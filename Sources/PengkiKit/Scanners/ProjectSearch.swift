@@ -18,7 +18,12 @@ actor ProjectSearch {
     let pruned: Set<String>
     /// The names one walk finds together; any other name gets a walk of its own.
     let sharedNames: Set<String>
+    /// How long the walk waits on one root before it leaves the rest of it
+    /// out; nil waits as long as the disk takes.
+    let timeLimit: Duration?
     private let walker: any FolderWalking
+    /// Hears of each folder the walk stopped waiting on.
+    private let stuck: (@Sendable (StuckFolder) -> Void)?
     /// What makes a folder a repository, a linked worktree or a submodule.
     private let gitName = ".git"
     /// The walk each name's callers listen to, while it can still be joined.
@@ -40,12 +45,16 @@ actor ProjectSearch {
         homeReal: String,
         outermostBuildFolders: Bool = true,
         walker: any FolderWalking = FileTree(),
+        timeLimit: Duration? = nil,
+        stuck: (@Sendable (StuckFolder) -> Void)? = nil,
     ) {
         self.roots = roots
         self.library = "\(homeReal)/Library"
         self.pruned = outermostBuildFolders ? Self.prunedNames.union(Self.buildFolderNames) : Self.prunedNames
         self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([self.gitName]) : []
+        self.timeLimit = timeLimit
         self.walker = walker
+        self.stuck = stuck
     }
 
     /// The folders called `name`, in the order the walk finds them, each as
@@ -78,30 +87,43 @@ actor ProjectSearch {
     }
 
     /// Off the actor, so a long walk keeps neither the walks for other
-    /// names nor the callers waiting. Not private, so the tests can check
-    /// the walk for every name against each name's own.
+    /// names nor the callers waiting. Each root's walk runs on a thread of
+    /// its own, and once the time limit passes the search goes on to the
+    /// next root without it. Not private, so the tests can check the walk
+    /// for every name against each name's own.
     @concurrent
-    nonisolated func walk(names: Set<String>, found: (_ name: String, _ folder: String) -> Void) async {
-        for root in self.roots {
-            self.walker.walk(root) { entry in
-                if Task.isCancelled {
-                    return .stop
-                }
-                // A folder comes again once its insides are done.
-                if entry.kind == .directoryPost {
-                    return .proceed
-                }
-                if entry.path.bytesEqual(self.library) {
-                    return .skipChildren
-                }
-                if names.contains(entry.name),
-                   entry.kind == .directory || entry.kind == .unreadable || entry.name == self.gitName
-                {
-                    found(entry.name, entry.path)
-                    return .skipChildren
-                }
-                return self.pruned.contains(entry.name) ? .skipChildren : .proceed
+    nonisolated func walk(names: Set<String>, found: @escaping @Sendable (_ name: String, _ folder: String) -> Void)
+        async
+    {
+        for root in self.roots where !Task.isCancelled {
+            let walk = DetachedWalk(root)
+            walk.start(with: self.walker) { entry in
+                self.visit(entry, names: names, found: found)
+            }
+            if let folder = await walk.wait(within: self.timeLimit) {
+                self.stuck?(StuckFolder(path: folder))
             }
         }
+    }
+
+    private nonisolated func visit(
+        _ entry: FileTree.Entry,
+        names: Set<String>,
+        found: (_ name: String, _ folder: String) -> Void,
+    ) -> FileTree.Decision {
+        // A folder comes again once its insides are done.
+        if entry.kind == .directoryPost {
+            return .proceed
+        }
+        if entry.path.bytesEqual(self.library) {
+            return .skipChildren
+        }
+        if names.contains(entry.name),
+           entry.kind == .directory || entry.kind == .unreadable || entry.name == self.gitName
+        {
+            found(entry.name, entry.path)
+            return .skipChildren
+        }
+        return self.pruned.contains(entry.name) ? .skipChildren : .proceed
     }
 }

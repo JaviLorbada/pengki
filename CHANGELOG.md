@@ -12,6 +12,10 @@ shows and the update window leaves out.
   since removing it would delete them. Its row says which, and the
   inspector lists them. Build output, such as `dist` or `.astro`,
   dependencies and Finder's `.DS_Store` files don't count.
+- A scan stops waiting on a project folder after a minute, so one in a
+  folder macOS guards, like Documents, can no longer keep it from
+  finishing while macOS asks for access. A note says which folder, and
+  where in Privacy & Security to allow it.
 
 ## 0.11.0
 

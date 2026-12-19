@@ -43,6 +43,8 @@ public struct ScanContext: Sendable {
             homeReal: policy.homeReal,
             outermostBuildFolders: config.outermostBuildFolders,
             walker: dependencies.walker,
+            timeLimit: config.projectSearchTimeLimit,
+            stuck: { warn($0.warning(policy: policy)) },
         )
         self.measurer = measurer
         self.concurrentFolders = concurrentFolders

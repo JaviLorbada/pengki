@@ -137,6 +137,37 @@ struct ScanTests {
         #expect(ScanConfig.fromEnvironment(environment, command: .original).homebrewTimeLimit == nil)
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `a project folder that never answers is left out once the search's time limit passes`() async throws {
+        let home = FakeHome()
+        for root in ["Stuck", "Fine"] {
+            home.touch(home.path("\(root)/App/Package.swift"))
+            home.fill(home.path("\(root)/App/.build"))
+        }
+        let homeReal = try #require(FileSystem.physicalDirectory(home.home))
+        let walk = StuckWalk(stuck: "\(homeReal)/Stuck")
+        defer { walk.letGo() }
+        var config = ScanConfig.fromEnvironment(home.environment, projects: "~/Stuck:~/Fine")
+        config.environment = home.environment
+        config.projectSearchTimeLimit = .milliseconds(50)
+        let dependencies = Dependencies(tools: FakeTools(home: home).tools, walker: walk)
+
+        let events = try await Engine(config: config, dependencies: dependencies).scan().collected()
+
+        #expect(events.result(.swiftpmBuilds)?.paths == ["\(homeReal)/Fine/App/.build"])
+        #expect(events.warnings.contains(
+            "The search didn't finish: \(homeReal)/Stuck took too long to read. If macOS asked for access to it, "
+                + "allow it in System Settings > Privacy & Security > Files & Folders.",
+        ))
+    }
+
+    @Test
+    func `only pengki gives the project search a time limit`() {
+        let environment = FakeHome().environment
+        #expect(ScanConfig.fromEnvironment(environment, command: .product).projectSearchTimeLimit == .seconds(60))
+        #expect(ScanConfig.fromEnvironment(environment, command: .original).projectSearchTimeLimit == nil)
+    }
+
     @Test
     func `homebrew that isn't installed says so and costs nothing`() async throws {
         let mac = FakeMac()
