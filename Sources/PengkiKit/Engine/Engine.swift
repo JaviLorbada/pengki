@@ -64,8 +64,8 @@ public struct Engine: Sendable {
     ///
     /// With `.report`, the default, items go one at a time in report order and
     /// events arrive as `ScanEvent` describes. With more concurrency, several
-    /// items are `started` before others `finish`, and `extras` can arrive
-    /// before `done`.
+    /// items are `started` before others `finish`, and the extras, worktrees
+    /// and Android Studio's listing are listed alongside the items.
     public func scan(_ options: ScanOptions = .report) -> AsyncStream<ScanEvent> {
         AsyncStream { continuation in
             let task = Task {

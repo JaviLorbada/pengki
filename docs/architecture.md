@@ -23,7 +23,10 @@ the project folder searches (`ScanOptions.interactive`).
 `SerialScan` runs the first and `ConcurrentScan` the second, both through a
 `ScanRun`, which sends the same events for each: it measures an item, sends
 `done`, and lists each `ScanListing` the config asks for: the extras, the
-worktrees, Android Studio's and the coding agents'.
+worktrees, Android Studio's and the coding agents'. The app's run lists them
+alongside the items from the start, so the Xcode versions, runtimes and
+simulators come within a second or two, and the worktrees once the walk
+through the project folders ends.
 
 Each item has a `Scanner`: it lists the folders the item would delete, each
 through the path policy, and measures them the way `du -sk` does. The same
@@ -70,8 +73,9 @@ walk goes on, and the item's count climbs from its first folder. The walk
 stops only once every item waiting on it has stopped. The result is sorted
 once all are in, so the report reads the same. As pengki the walk also
 hands over every `.git` it passes, and keeps what it found, so the
-worktree listing, after the items, reads its repositories from the walk
-instead of walking the folders again. It asks git about the repositories
+worktree listing reads its repositories from the walk instead of walking
+the folders again; in the app's run it often starts the walk the searches
+join. It asks git about the repositories
 and linked worktrees among them, none inside another, and like the
 searches none inside a build folder, where a repository is a build's own
 checkout.
