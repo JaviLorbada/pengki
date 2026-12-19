@@ -22,6 +22,8 @@ shows and the update window leaves out.
 - A note names a project folder macOS didn't allow a scan to read, and
   where in Privacy & Security to allow it, instead of leaving it out
   without a word.
+- When a clean can't take an item, Clean is ready for it again straight
+  away, instead of staying dimmed.
 
 ## 0.11.0
 

@@ -1,5 +1,7 @@
 import Foundation
+import Observation
 import PengkiKit
+import Synchronization
 import Testing
 @testable import PengkiApp
 
@@ -112,6 +114,31 @@ struct ScanModelTests {
         #expect(scan.isScanning)
         #expect(scan.beginCleaning() == nil, "no clean while scanning")
         scan.stopScan()
+    }
+
+    @Test
+    func `a view redrawn while a clean's end lands still hears that it ended`() {
+        let scan = FakeApp().scanModel()
+        #expect(scan.beginCleaning() != nil)
+        let heard = Mutex(false)
+        // As SwiftUI can, after an animated change: draw the view again from
+        // inside the change, before it lands, and observe it from there.
+        let redraw: @MainActor @Sendable () -> Void = {
+            withObservationTracking {
+                _ = scan.isCleaning
+            } onChange: {
+                heard.withLock { $0 = true }
+            }
+        }
+        withObservationTracking {
+            _ = scan.isCleaning
+        } onChange: {
+            MainActor.assumeIsolated {
+                redraw()
+            }
+        }
+        scan.endCleaning(warnings: [])
+        #expect(heard.withLock { $0 })
     }
 
     @Test
