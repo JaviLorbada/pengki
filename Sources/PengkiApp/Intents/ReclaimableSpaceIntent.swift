@@ -1,8 +1,8 @@
 import AppIntents
 
-/// How much Pengki can free, from Shortcuts, Spotlight and Siri: the
-/// reclaimable total of the scan on show, as the menu bar panel has it, in
-/// a sentence that says when that scan was. The sentence is the result, as
+/// How much Pengki can free, from Spotlight and Shortcuts: the reclaimable
+/// total of the scan on show, as the menu bar panel has it, in a sentence
+/// that says when that scan was. The sentence is the result, as
 /// Spotlight shows what an action returns. It reads the scan and starts
 /// nothing, so it runs without bringing the app forward.
 ///

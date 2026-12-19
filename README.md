@@ -375,7 +375,7 @@ flowchart TB
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
   Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · updates<br/>the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>changes of Space"]
   CLI["pengki<br/>command line"]
-  Intents["App Intents<br/>Shortcuts · Spotlight · Siri"]
+  Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]
   GitHub[("GitHub<br/>the latest release's appcast")]
 

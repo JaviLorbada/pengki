@@ -123,7 +123,6 @@ cat > "$app/Contents/Info.plist" <<EOF
 <dict>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
-  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleIdentifier</key><string>$bundle_id</string>
   <key>CFBundleExecutable</key><string>$PRODUCT_NAME</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -144,11 +143,11 @@ $updates
 </plist>
 EOF
 
-# The App Intents, which Shortcuts, Spotlight and Siri offer: the system
-# reads them from Metadata.appintents in Contents/Resources, not from the
-# code. Xcode makes it with two tools after linking. SwiftPM compiles what
-# they read, the list of sources and the constant values, and runs neither,
-# so they run here, with the flags Xcode passes them. The inputs are in
+# The App Intents, which Spotlight and Shortcuts offer: the system reads
+# them from Metadata.appintents in Contents/Resources, not from the code.
+# Xcode makes it with a tool after linking. SwiftPM compiles what it reads,
+# the list of sources and the constant values, and doesn't run it, so it
+# runs here, with the flags Xcode passes it. The inputs are in
 # SwiftPM's intermediates folder, which a new Xcode can move: then the build
 # fails, as an app without its intents would still run, and ship.
 case "$config" in
@@ -176,15 +175,6 @@ xcrun appintentsmetadataprocessor --module-name PengkiApp --toolchain-dir "$tool
   --deployment-aware-processing --no-app-shortcuts-localization --output "$resources" >&2
 if [[ ! -f "$metadata/extract.actionsdata" ]]; then
   echo "error: no App Intents metadata in $metadata" >&2
-  exit 1
-fi
-# The second trains Siri on the App Shortcuts' phrases, in the Info.plist's
-# development region. It exits 0 when it fails, so its output is the check.
-xcrun appintentsnltrainingprocessor --infoplist-path "$app/Contents/Info.plist" \
-  --temp-dir-path "$work/phrases" --bundle-id "$bundle_id" --product-path "$resources" \
-  --extracted-metadata-path "$metadata" --archive-ssu-assets >&2
-if [[ ! -d "$metadata/nlu" ]]; then
-  echo "error: no App Shortcuts phrases in $metadata" >&2
   exit 1
 fi
 
