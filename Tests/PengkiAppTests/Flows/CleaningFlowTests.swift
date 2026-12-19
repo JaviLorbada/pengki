@@ -83,6 +83,27 @@ struct CleaningFlowTests {
     }
 
     @Test
+    func `an item the clean couldn't take stays marked, and Clean is ready for it again`() async throws {
+        let fake = FakeApp()
+        _ = fake.write(64, to: ".npm/_cacache")
+        let app = await fake.scannedApp()
+        app.marks.setMarked(.npmCache, true)
+        // Nothing can leave .npm, so the clean takes nothing.
+        let parent = "\(fake.home.path)/.npm"
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: parent)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent) }
+        let overview = AccessibilityTree(OverviewView().environment(models: app), width: 1100, height: 800)
+        let clean = { overview.all.first { $0.role == "AXButton" && $0.label.hasPrefix("Clean") } }
+        #expect(clean()?.isEnabled == true)
+
+        await app.overview.clean(.npmCache)
+        await Condition { !app.scan.isCleaning }.met()
+        #expect(app.scan.rows[.npmCache]?.state == .measured)
+        #expect(app.marks.marked.contains(.npmCache))
+        #expect(clean()?.isEnabled == true)
+    }
+
+    @Test
     func `while deleting, the row counts down what is left and Scan Again waits`() async throws {
         let fake = FakeApp()
         fake.write(64, to: ".npm/_cacache")

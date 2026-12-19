@@ -370,6 +370,8 @@ extension ScanModel {
     /// and the results kept for the next launch. `warnings` join the scan's.
     func endCleaning(warnings: [String]) {
         self.isCleaning = false
+        // Again once it has landed: a view SwiftUI redraws while it lands would miss it.
+        self.withMutation(keyPath: \.isCleaning) {}
         self.warnings += warnings
         self.diskChanged()
     }
