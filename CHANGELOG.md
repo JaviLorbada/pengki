@@ -61,6 +61,8 @@ shows and the update window leaves out.
 - An orange label leads with a small flag, so it stands out without its
   color too. With Increase Contrast, labels have an edge and a deeper tint,
   and their words read at 7:1 or more.
+- While Pengki cleans, the total in the ring counts down as each item
+  goes.
 
 ## 0.11.0
 

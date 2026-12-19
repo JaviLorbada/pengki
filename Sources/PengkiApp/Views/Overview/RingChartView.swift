@@ -39,12 +39,7 @@ struct RingChartView: View {
                 }
                 .frame(width: diameter * 0.7, height: diameter * 0.7)
                 VStack(spacing: 2) {
-                    Text(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))
-                        .font(.system(size: diameter < 200 ? 22 : 30, weight: .bold))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .contentTransition(.numericText())
+                    RingTotalView(fontSize: diameter < 200 ? 22 : 30)
                     Text(
                         self.scan.isScanning
                             ? (self.scan.tally.showsPrevious ? "updating" : "found so far")
@@ -61,7 +56,8 @@ struct RingChartView: View {
             .accessibilityLabel("Reclaimable space")
             .accessibilityValue(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))
             .accessibilityChildren { self.segmentElements }
-            .animation(Motion.animation(.easeInOut(duration: 0.4)), value: self.scan.tally.reclaimableKilobytes)
+            // Moves as the segments do, not as the total counts down during a clean.
+            .animation(Motion.animation(.easeInOut(duration: 0.4)), value: shares)
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.overview.selection)
 
             FamilyLegendView(contrast: self.contrast, showsShare: width - diameter > 260)

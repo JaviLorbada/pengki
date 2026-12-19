@@ -41,6 +41,17 @@ struct TallyTests {
     }
 
     @Test
+    func `the totals keep what a clean is taking until it is gone, and leave out what it took`() {
+        let rows = Tally(ordered: [
+            ScanRow(.derivedData, .cleaning, kilobytes: 100),
+            ScanRow(.npmCache, .cleaned, kilobytes: 40),
+            ScanRow(.homebrew, .measured, kilobytes: 5),
+        ])
+        #expect(rows.reclaimableKilobytes == 105)
+        #expect(rows.kilobytes(of: .xcode) == 100)
+    }
+
+    @Test
     func `a waiting row with no last scan weighs the average so far, and an unmeasured one nothing`() {
         let rows = Tally(ordered: [
             ScanRow(.npmCache, .measured, kilobytes: 10),

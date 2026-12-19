@@ -53,6 +53,18 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `the ring's total counts down as a clean deletes an item`() {
+        self.scan.tally = Tally(ordered: [
+            ScanRow(.derivedData, .cleaning, kilobytes: 100),
+            ScanRow(.homebrew, .measured, kilobytes: 5),
+        ])
+        self.scan.removed = [.derivedData: 30 * 1024]
+        #expect(self.overview.leftKilobytes == 75)
+        self.scan.removed = [.derivedData: 200 * 1024]
+        #expect(self.overview.leftKilobytes == 5, "never below what is left")
+    }
+
+    @Test
     func `while a scan runs, the rows being measured lead the list, by the last scan's size`() {
         self.scan.tally = Tally(ordered: [
             ScanRow(.npmCache, .measured, kilobytes: 10),

@@ -98,6 +98,17 @@ final class OverviewViewModel {
         row.state == .cleaning ? self.scan.removedBytes(of: row.item) : 0
     }
 
+    /// The ring's total: the space to reclaim, counting down while a clean
+    /// deletes an item. Kept out of `Tally`, so the totals, the segments
+    /// and the legend move only as an item starts or ends; only the ring's
+    /// total reads it.
+    var leftKilobytes: Int64 {
+        let tally = self.scan.tally
+        let going = tally.rows.first { $0.state == .cleaning }
+        let gone = going.map { $0.kilobytes - $0.leftKilobytes(removedBytes: self.removedBytes(of: $0)) } ?? 0
+        return tally.reclaimableKilobytes - gone
+    }
+
     /// When a row's item was last used, or that it is in use now.
     func lastUse(of row: ScanRow) -> LastUse {
         LastUse(
