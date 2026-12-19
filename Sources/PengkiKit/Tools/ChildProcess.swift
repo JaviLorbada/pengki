@@ -10,6 +10,8 @@ final class ChildProcess: Sendable {
         var waiting: CheckedContinuation<ProcessOutput?, Never>?
         var processGroup: pid_t?
         var stopped = false
+        /// Asked to end, and not yet gone or forced.
+        var ending = false
     }
 
     private let executable: String
@@ -20,14 +22,25 @@ final class ChildProcess: Sendable {
     /// How long the processes get to exit on SIGTERM, which lets git remove
     /// its lock files, before SIGKILL ends whatever is left.
     private let grace = DispatchTimeInterval.seconds(1)
+    private let stopping: StoppingTools
     private let state = Mutex(State())
 
-    init(executable: String, arguments: [String], environment: [String: String], input: Data?, passthrough: Bool) {
+    /// - Parameter stopping: hears when the tool is asked to end, and when
+    ///   it has, or was forced to.
+    init(
+        executable: String,
+        arguments: [String],
+        environment: [String: String],
+        input: Data?,
+        passthrough: Bool,
+        stopping: StoppingTools,
+    ) {
         self.executable = executable
         self.arguments = arguments
         self.environment = environment
         self.input = input
         self.passthrough = passthrough
+        self.stopping = stopping
     }
 
     /// What the tool printed and how it exited, once it has exited and its
@@ -50,6 +63,7 @@ final class ChildProcess: Sendable {
                 let output = self.launch()
                 let waiting = self.state.withLock { $0.waiting.take() }
                 waiting?.resume(returning: output)
+                self.ended()
             }
         }
     }
@@ -108,9 +122,25 @@ final class ChildProcess: Sendable {
 
     /// SIGTERM to the group, then SIGKILL once the grace has passed.
     private func end(_ processGroup: pid_t) {
+        self.stopping.began()
+        self.state.withLock { $0.ending = true }
         killpg(processGroup, SIGTERM)
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + self.grace) {
             killpg(processGroup, SIGKILL)
+            self.ended()
+        }
+    }
+
+    /// The tool asked to end has: its output closed and it exited, or the
+    /// SIGKILL went out. Whichever comes first tells `stopping`.
+    private func ended() {
+        let wasEnding = self.state.withLock { state in
+            let ending = state.ending
+            state.ending = false
+            return ending
+        }
+        if wasEnding {
+            self.stopping.finished()
         }
     }
 }

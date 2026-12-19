@@ -68,6 +68,8 @@ extension ProcessRunning {
 /// Children get `LC_ALL=C` so their output parses the same in every locale.
 public struct LiveProcessRunner: ProcessRunning {
     public let environment: [String: String]
+    /// The tools this runner stopped that haven't ended yet.
+    let stopping = StoppingTools()
 
     public init(environment: [String: String]) {
         var environment = environment
@@ -106,6 +108,7 @@ public struct LiveProcessRunner: ProcessRunning {
             environment: self.environment,
             input: input,
             passthrough: passthrough,
+            stopping: self.stopping,
         )
         guard stopsWhenCancelled else {
             return await child.run()
