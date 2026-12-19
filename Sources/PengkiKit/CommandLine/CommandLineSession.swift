@@ -71,15 +71,16 @@ public enum CommandLineSession {
         let style: ReportStyle = terminal.outputIsInteractive && (environment["NO_COLOR"] ?? "").isEmpty
             ? .terminal
             : .plain
-        let sweep = TerminalSweep(engine: engine, terminal: terminal, style: style, command: command)
-        let found = await sweep.report()
+        let report = Report(style: style, command: command)
+        let sweep = TerminalSweep(engine: engine, terminal: terminal, report: report)
+        let found = await sweep.scan()
 
         guard options.run else {
-            terminal.write(Report.closing(foundAnything: !found.isEmpty, command: command))
+            terminal.write(report.closing(foundAnything: !found.isEmpty))
             return 0
         }
         guard !found.isEmpty else {
-            terminal.write(Report.closing(foundAnything: false, command: command))
+            terminal.write(report.closing(foundAnything: false))
             return 0
         }
 
