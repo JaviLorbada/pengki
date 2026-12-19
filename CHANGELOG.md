@@ -37,6 +37,9 @@ shows and the update window leaves out.
 - The alert after a clean that left things alone puts a blank line
   between them, so each folder and why it stayed reads as one. Show All,
   and a put back's list of folders still in the Trash, do the same.
+- A scan stops waiting for Homebrew after a minute, so a stuck `brew`
+  can no longer keep it from finishing. Homebrew's size then shows as
+  unknown, in the app and in `pengki`.
 
 ## 0.10.0
 
