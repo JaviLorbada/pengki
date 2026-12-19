@@ -13,6 +13,7 @@ import SwiftUI
 ///   macOS opened it, or the copy it stands in for, at login.
 /// - A change of the active Space closes the menu bar panel, as it does a
 ///   menu.
+/// - Quitting during a scan stops it, and waits for its tools to end.
 /// - Every half minute: the clock, the free space, and the daily scan.
 ///
 /// It is the one place that names the models' classes: they take each other
@@ -228,6 +229,27 @@ final class AppCoordinator {
             self.activator.activate()
         }
         self.rename.launchingFinished()
+    }
+
+    /// Whether quitting waits: a scan runs, and its tools stop first.
+    var quitWaits: Bool {
+        self.scan.isScanTaskRunning
+    }
+
+    /// Before quitting: the scan stops, and the app waits for its tools to
+    /// end, two seconds at most, so quitting never hangs.
+    func prepareToQuit() async {
+        let (stopped, stop) = AsyncStream<Never>.makeStream()
+        Task {
+            await self.scan.stopForQuit()
+            stop.finish()
+        }
+        let limit = Task {
+            try? await Task.sleep(for: .seconds(2))
+            stop.finish()
+        }
+        for await _ in stopped {}
+        limit.cancel()
     }
 
     /// The window is up: a scan, when the preferences ask for one at launch;

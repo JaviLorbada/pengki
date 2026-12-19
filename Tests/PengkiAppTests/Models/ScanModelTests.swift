@@ -67,6 +67,32 @@ struct ScanModelTests {
     }
 
     @Test
+    func `quitting stops a scan and every tool it started`() async {
+        let fake = FakeApp()
+        let runner = WaitingRunner()
+        var tools = Tools.unavailable
+        tools.simctl = LiveSimctlClient(runner: runner)
+        tools.brew = LiveBrewClient(runner: runner)
+        tools.xcodeDefaults = LiveXcodeDefaults(runner: runner)
+        tools.xcodeSelect = LiveXcodeSelect(runner: runner)
+        tools.git = LiveGitClient(runner: runner)
+        let scan = ScanModel(
+            environment: fake.environment(),
+            store: InMemoryScanStore(),
+            preferences: Preferences(storage: InMemoryPreferencesStore()),
+            dependencies: Dependencies(tools: tools),
+        )
+        scan.scan()
+        await Condition { runner.started.contains("brew cleanup --prune=all --dry-run") && runner.started.count > 1 }
+            .met()
+
+        await scan.stopForQuit()
+        await Condition { !scan.isScanTaskRunning && runner.stopped.count == runner.started.count }.met()
+        #expect(runner.stopped.sorted() == runner.started.sorted())
+        #expect(scan.rows[.homebrew]?.state == .notMeasured)
+    }
+
+    @Test
     func `a scan tells the coordinator it started, its items are measured, and it is all in`() async {
         let fake = FakeApp()
         fake.writeFourItems()

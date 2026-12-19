@@ -140,6 +140,14 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.scanTask != nil
     }
 
+    /// Stops the scan as the app quits, and returns once the tools it
+    /// started have ended: forcing the ones that ignore being asked takes
+    /// this process still running.
+    func stopForQuit() async {
+        self.stopScan()
+        await self.dependencies.tools.stopping.ended()
+    }
+
     /// The clock for "3 minutes ago", and the free space for the menu bar.
     func tick(now: Date) {
         self.now = now
