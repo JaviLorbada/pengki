@@ -9,6 +9,8 @@ public struct Tools: Sendable {
     public var lastUsedDates: any LastUsedDateReading
     public var trash: any TrashService
     public var freeSpace: any FreeSpaceReading
+    /// The tools the runner behind these stopped that haven't ended yet.
+    public let stopping: StoppingTools
 
     public init(
         simctl: any SimctlClient,
@@ -20,6 +22,7 @@ public struct Tools: Sendable {
         lastUsedDates: any LastUsedDateReading,
         trash: any TrashService,
         freeSpace: any FreeSpaceReading,
+        stopping: StoppingTools = StoppingTools(),
     ) {
         self.simctl = simctl
         self.brew = brew
@@ -30,6 +33,7 @@ public struct Tools: Sendable {
         self.lastUsedDates = lastUsedDates
         self.trash = trash
         self.freeSpace = freeSpace
+        self.stopping = stopping
     }
 
     /// The real tools, found through the environment's `PATH`.
@@ -53,6 +57,7 @@ public struct Tools: Sendable {
             lastUsedDates: SpotlightLastUsedDates(),
             trash: SystemTrash(),
             freeSpace: command == .original ? OsascriptFreeSpace(runner: runner) : SystemFreeSpace(),
+            stopping: runner.stopping,
         )
     }
 }

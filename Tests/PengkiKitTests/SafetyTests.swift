@@ -195,6 +195,43 @@ struct ProcessRunnerTests {
         #expect(await self.ended(started))
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `the tools a runner stops have ended when its wait does, forced once the grace has passed`() async throws {
+        let home = FakeHome()
+        let pids = home.path("pids")
+        let script = "(trap '' TERM; exec /bin/sleep 30) & echo $$ $! > '\(pids)'; wait"
+        let runner = LiveProcessRunner(environment: [:])
+        let run = Task {
+            await runner.run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
+        }
+        let started = try await self.processes(listedIn: pids)
+        let cancelled = ContinuousClock.now
+        run.cancel()
+        await runner.stopping.ended()
+        #expect(
+            ContinuousClock.now - cancelled >= .seconds(1),
+            "the child ignoring SIGTERM keeps it waiting for SIGKILL",
+        )
+        #expect(await self.ended(started))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `tools that end when asked end the wait at once`() async throws {
+        let home = FakeHome()
+        let pids = home.path("pids")
+        let script = "/bin/sleep 30 & echo $$ $! > '\(pids)'; wait"
+        let runner = LiveProcessRunner(environment: [:])
+        let run = Task {
+            await runner.run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
+        }
+        let started = try await self.processes(listedIn: pids)
+        let cancelled = ContinuousClock.now
+        run.cancel()
+        await runner.stopping.ended()
+        #expect(ContinuousClock.now - cancelled < .seconds(1))
+        #expect(await self.ended(started))
+    }
+
     @Test
     func `every tool a scan runs stops when the scan is cancelled, and nothing a clean runs does`() async {
         let runner = RecordingRunner(output: "")
