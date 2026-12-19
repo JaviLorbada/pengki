@@ -1,10 +1,10 @@
 import AppIntents
-import Foundation
 
 /// How much Pengki can free, from Shortcuts, Spotlight and Siri: the
-/// reclaimable total of the scan on show, as the menu bar panel has it,
-/// said and returned in bytes for a shortcut to use. It reads the scan and
-/// starts nothing, so it runs without bringing the app forward.
+/// reclaimable total of the scan on show, as the menu bar panel has it, in
+/// a sentence that says when that scan was. The sentence is the result, as
+/// Spotlight shows what an action returns. It reads the scan and starts
+/// nothing, so it runs without bringing the app forward.
 ///
 /// Its name is what saved shortcuts run it by: keep it.
 struct ReclaimableSpaceIntent: AppIntent {
@@ -16,8 +16,8 @@ struct ReclaimableSpaceIntent: AppIntent {
     @Dependency private var results: any ScanResults
 
     @MainActor
-    func perform() async throws -> some ReturnsValue<Measurement<UnitInformationStorage>> & ProvidesDialog {
+    func perform() async throws -> some ReturnsValue<String> {
         let space = ReclaimableSpace(self.results.tally, self.results.statusFacts)
-        return .result(value: space.measurement, dialog: "\(space.sentence)")
+        return .result(value: space.sentence)
     }
 }
