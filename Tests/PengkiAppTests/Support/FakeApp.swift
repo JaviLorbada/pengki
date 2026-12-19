@@ -64,12 +64,14 @@ struct FakeApp {
     func scanModel(
         store: (any ScanMemoryStore)? = InMemoryScanStore(),
         preferences: Preferences = Preferences(storage: InMemoryPreferencesStore()),
+        projectFolders: String = "",
+        dependencies: Dependencies = Dependencies(tools: .unavailable),
     ) -> ScanModel {
         ScanModel(
-            environment: self.environment(),
+            environment: self.environment(projectFolders: projectFolders),
             store: store,
             preferences: preferences,
-            dependencies: Dependencies(tools: .unavailable),
+            dependencies: dependencies,
         )
     }
 

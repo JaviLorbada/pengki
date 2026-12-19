@@ -54,6 +54,11 @@ public struct ScanConfig: Sendable {
     /// the script does under its name; as `pengki` it waits a minute, since
     /// the walk takes seconds even through tens of thousands of folders.
     public var projectSearchTimeLimit: Duration?
+    /// Whether the project search warns about a folder macOS kept it from,
+    /// refusing it or still waiting when the time limit passed, and says
+    /// where to allow access. Run under the original script's name it
+    /// doesn't, as the script's `find`, whose errors go nowhere, doesn't.
+    public var explainsGuardedFolders: Bool
     /// The environment the scan runs in. Git's `GIT_DIR` and `GIT_WORK_TREE`
     /// come from here.
     public var environment: [String: String]
@@ -74,6 +79,7 @@ public struct ScanConfig: Sendable {
         explainsFailedRemovals: Bool = true,
         homebrewTimeLimit: Duration? = nil,
         projectSearchTimeLimit: Duration? = nil,
+        explainsGuardedFolders: Bool = true,
         environment: [String: String] = [:],
     ) {
         self.home = home
@@ -91,6 +97,7 @@ public struct ScanConfig: Sendable {
         self.explainsFailedRemovals = explainsFailedRemovals
         self.homebrewTimeLimit = homebrewTimeLimit
         self.projectSearchTimeLimit = projectSearchTimeLimit
+        self.explainsGuardedFolders = explainsGuardedFolders
         self.environment = environment
     }
 
@@ -124,6 +131,7 @@ public struct ScanConfig: Sendable {
             explainsFailedRemovals: command == .product,
             homebrewTimeLimit: command == .product ? .seconds(60) : nil,
             projectSearchTimeLimit: command == .product ? .seconds(60) : nil,
+            explainsGuardedFolders: command == .product,
             environment: environment,
         )
     }

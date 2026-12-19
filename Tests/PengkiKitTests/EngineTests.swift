@@ -169,6 +169,23 @@ struct ScanTests {
     }
 
     @Test
+    func `a project folder macOS doesn't allow the search to read is named, with where to allow it, except as devclean`(
+    ) async throws {
+        let home = FakeHome()
+        let homeReal = try #require(FileSystem.physicalDirectory(home.home))
+        let dependencies = Dependencies(tools: FakeTools(home: home).tools, walker: RefusingWalk())
+        let warning = "Skipped \(homeReal)/Workspace: macOS didn't allow access to it. Allow it in System Settings > "
+            + "Privacy & Security > Files & Folders."
+
+        for command in [CommandName.product, .original] {
+            var config = ScanConfig.fromEnvironment(home.environment, command: command)
+            config.environment = home.environment
+            let events = try await Engine(config: config, dependencies: dependencies).scan().collected()
+            #expect(events.warnings.contains(warning) == (command == .product), "\(command)")
+        }
+    }
+
+    @Test
     func `homebrew that isn't installed says so and costs nothing`() async throws {
         let mac = FakeMac()
         mac.tools.brew.installed = false

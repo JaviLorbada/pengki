@@ -1,3 +1,5 @@
+import System
+
 /// Finds folders by name in the project folders, handing each over as soon
 /// as it's found. It never follows symlinks, and never descends into a
 /// match, `~/Library` or a pruned folder.
@@ -22,8 +24,8 @@ actor ProjectSearch {
     /// out; nil waits as long as the disk takes.
     let timeLimit: Duration?
     private let walker: any FolderWalking
-    /// Hears of each folder the walk stopped waiting on.
-    private let stuck: (@Sendable (StuckFolder) -> Void)?
+    /// Hears of each folder macOS kept the walk from; nil, nothing is said.
+    private let guarded: (@Sendable (GuardedFolder) -> Void)?
     /// What makes a folder a repository, a linked worktree or a submodule.
     private let gitName = ".git"
     /// The walk each name's callers listen to, while it can still be joined.
@@ -46,7 +48,7 @@ actor ProjectSearch {
         outermostBuildFolders: Bool = true,
         walker: any FolderWalking = FileTree(),
         timeLimit: Duration? = nil,
-        stuck: (@Sendable (StuckFolder) -> Void)? = nil,
+        guarded: (@Sendable (GuardedFolder) -> Void)? = nil,
     ) {
         self.roots = roots
         self.library = "\(homeReal)/Library"
@@ -54,7 +56,7 @@ actor ProjectSearch {
         self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([self.gitName]) : []
         self.timeLimit = timeLimit
         self.walker = walker
-        self.stuck = stuck
+        self.guarded = guarded
     }
 
     /// The folders called `name`, in the order the walk finds them, each as
@@ -101,7 +103,7 @@ actor ProjectSearch {
                 self.visit(entry, names: names, found: found)
             }
             if let folder = await walk.wait(within: self.timeLimit) {
-                self.stuck?(StuckFolder(path: folder))
+                self.guarded?(.waited(folder))
             }
         }
     }
@@ -123,6 +125,9 @@ actor ProjectSearch {
         {
             found(entry.name, entry.path)
             return .skipChildren
+        }
+        if entry.kind == .unreadable, entry.error == .notPermitted {
+            self.guarded?(.refused(entry.path))
         }
         return self.pruned.contains(entry.name) ? .skipChildren : .proceed
     }

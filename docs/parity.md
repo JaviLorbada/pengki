@@ -64,7 +64,9 @@ its row says unknown; under the script's name it waits as long as brew
 takes, as the script does (`ScanConfig.homebrewTimeLimit`). The project
 search likewise stops waiting on a project folder after a minute, and
 warns which folder it gave up on, where the script's `find` waits
-(`ScanConfig.projectSearchTimeLimit`).
+(`ScanConfig.projectSearchTimeLimit`). It also warns about a folder macOS
+refused, where the script's `find` says nothing
+(`ScanConfig.explainsGuardedFolders`).
 
 The whole run, from preflight to "Done.", is `CommandLineSession` in the
 kit, writing to a `Terminal`; the binary gives it standard input and output

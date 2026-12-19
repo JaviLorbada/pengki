@@ -79,8 +79,9 @@ and GCD share, and the search gives it a minute
 (`ScanConfig.projectSearchTimeLimit`). Then it stops waiting, keeps what
 was found, goes on to the next root, and warns which folder the walk was
 reading and where to allow access. Should the read ever return, the walk
-stops at its next entry; it holds nothing a later scan uses. The walk
-itself is a `FolderWalking`, `FileTree` on the disk, so the tests fake a
+stops at its next entry; it holds nothing a later scan uses. A folder
+macOS refused, its errno `EPERM`, gets a warning too
+(`ScanConfig.explainsGuardedFolders`). The walk itself is a `FolderWalking`, `FileTree` on the disk, so the tests fake a
 folder that never answers.
 
 Homebrew measures its own leftovers: `HomebrewScanner` reads what

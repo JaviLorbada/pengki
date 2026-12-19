@@ -78,6 +78,24 @@ struct ScanModelTests {
     }
 
     @Test
+    func `a project folder macOS doesn't allow the scan to read gets a note saying where to allow it`() async {
+        let fake = FakeApp()
+        fake.write(16, to: "Work/App")
+        let scan = fake.scanModel(
+            projectFolders: "\(fake.home.path)/Work",
+            dependencies: Dependencies(tools: .unavailable, walker: RefusingWalk()),
+        )
+        await scan.scanAndWait()
+        #expect(scan.warnings.count == 1)
+        let note = scan.warnings.first ?? ""
+        #expect(note.hasPrefix("Skipped /"))
+        #expect(note.hasSuffix(
+            "/Work: macOS didn't allow access to it. Allow it in System Settings > Privacy & Security > "
+                + "Files & Folders.",
+        ))
+    }
+
+    @Test
     func `a clean takes the rows, and a scan waits until it gives them back`() {
         let fake = FakeApp()
         let scan = fake.scanModel()

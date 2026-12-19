@@ -1,4 +1,5 @@
 public import Darwin
+public import System
 
 /// A physical walk over a folder with fts(3), the way `find` and `du` walk:
 /// symlinks are never followed, not even the root, and the process working
@@ -23,6 +24,17 @@ public struct FileTree: FolderWalking {
         public let level: Int
         public let kind: Kind
         public let status: stat?
+        /// Why it couldn't be read, when it couldn't.
+        public let error: Errno?
+
+        public init(path: String, name: String, level: Int, kind: Kind, status: stat? = nil, error: Errno? = nil) {
+            self.path = path
+            self.name = name
+            self.level = level
+            self.kind = kind
+            self.status = status
+            self.error = error
+        }
     }
 
     public enum Decision {
@@ -71,7 +83,15 @@ public struct FileTree: FolderWalking {
             let status: stat? = unsafe (kind == .error || node.pointee.fts_statp == nil)
                 ? nil
                 : node.pointee.fts_statp.pointee
-            switch visit(Entry(path: path, name: name, level: level, kind: kind, status: status)) {
+            let error = unsafe node.pointee.fts_errno
+            switch visit(Entry(
+                path: path,
+                name: name,
+                level: level,
+                kind: kind,
+                status: status,
+                error: error == 0 ? nil : Errno(rawValue: error),
+            )) {
             case .proceed:
                 break
             case .skipChildren:

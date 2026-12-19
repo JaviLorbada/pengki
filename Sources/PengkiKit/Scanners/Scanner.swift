@@ -38,13 +38,18 @@ public struct ScanContext: Sendable {
         self.config = config
         self.policy = policy
         self.dependencies = dependencies
+        let guarded: (@Sendable (GuardedFolder) -> Void)? = if config.explainsGuardedFolders {
+            { warn($0.warning(policy: policy)) }
+        } else {
+            nil
+        }
         self.projects = ProjectSearch(
             roots: roots,
             homeReal: policy.homeReal,
             outermostBuildFolders: config.outermostBuildFolders,
             walker: dependencies.walker,
             timeLimit: config.projectSearchTimeLimit,
-            stuck: { warn($0.warning(policy: policy)) },
+            guarded: guarded,
         )
         self.measurer = measurer
         self.concurrentFolders = concurrentFolders
