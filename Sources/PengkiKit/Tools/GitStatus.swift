@@ -6,9 +6,10 @@ struct GitStatus {
     let changes: Int
     /// The paths git ignores, as it lists them, a folder with a trailing
     /// slash, leaving out build output and dependencies: the build folders
-    /// the project search knows, such as `.build` or `node_modules`, and
-    /// what is inside them. Finder's `.DS_Store` files, which only remember
-    /// how a folder looked, are left out too.
+    /// the project search knows, such as `.build` or `node_modules`, a
+    /// bundler's `dist` and the types Astro generates in `.astro`, and what
+    /// is inside them. Finder's `.DS_Store` files, which only remember how a
+    /// folder looked, are left out too.
     let ignoredFiles: [String]
 
     /// Each entry is a status, a space and a path, ended by a NUL; a renamed
@@ -29,12 +30,14 @@ struct GitStatus {
             }
         }
         self.changes = changes
+        // Builds write these too. Among the project search's build folders,
+        // which it never looks inside, they would change what a scan finds.
+        let buildFolders = ProjectSearch.buildFolderNames.union(["dist", ".astro"])
         // A build folder or what's inside one: one of its folders, never the
         // file it names, is called like one. Or a Finder file.
         self.ignoredFiles = ignored.filter { path in
             let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-            return parts.last != ".DS_Store"
-                && !parts.dropLast().contains { ProjectSearch.buildFolderNames.contains(String($0)) }
+            return parts.last != ".DS_Store" && !parts.dropLast().contains { buildFolders.contains(String($0)) }
         }
     }
 
