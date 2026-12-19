@@ -1,12 +1,3 @@
-/// Dim text in a terminal, nothing otherwise.
-public struct ReportStyle: Sendable, Equatable {
-    public var dim: String
-    public var reset: String
-
-    public static let plain = ReportStyle(dim: "", reset: "")
-    public static let terminal = ReportStyle(dim: "\u{1B}[2m", reset: "\u{1B}[0m")
-}
-
 /// The text report, byte for byte what `bin/devclean` prints. Every function
 /// returns whole lines, each ending in a newline.
 ///
