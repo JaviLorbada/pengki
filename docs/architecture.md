@@ -19,6 +19,10 @@ The command line scans one item at a time in report order (`ScanOptions.report`)
 the app scans four at a time: the quick fixed folders first, then DerivedData
 and the compilation caches, which count up from the start, then Homebrew and
 the project folder searches (`ScanOptions.interactive`).
+`SerialScan` runs the first and `ConcurrentScan` the second, both through a
+`ScanRun`, which sends the same events for each: it measures an item, sends
+`done`, and lists each `ScanListing` the config asks for, the extras and
+Android Studio's.
 
 Each item has a `Scanner`: it lists the folders the item would delete, each
 through the path policy, and measures them the way `du -sk` does. Groups the
