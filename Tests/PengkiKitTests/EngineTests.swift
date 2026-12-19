@@ -58,6 +58,8 @@ struct ScanTests {
                 "extras"
             case .android:
                 "android"
+            case .agents:
+                "agents"
             }
         }
         .filter { $0 != "progress" }

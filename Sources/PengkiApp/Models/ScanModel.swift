@@ -252,6 +252,9 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
             self.isLoadingAndroid = false
             self.stopwatch = self.stopwatch?.lap(.android)
             self.finishTiming()
+        case .agents:
+            // The window doesn't ask for them yet.
+            break
         }
     }
 

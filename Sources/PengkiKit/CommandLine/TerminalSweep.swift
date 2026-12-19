@@ -38,7 +38,8 @@ struct TerminalSweep {
                 ))
             case .started,
                  .progress,
-                 .android:
+                 .android,
+                 .agents:
                 break
             }
         }

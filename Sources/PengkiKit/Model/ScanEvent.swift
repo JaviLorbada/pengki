@@ -1,7 +1,7 @@
 /// What a scan reports as it goes. Events arrive in this order:
 /// `projectFolders`, then for each item `started`, any `progress` and
 /// `warning`, and `finished`; then `done` once every item is measured, and
-/// last `extras` and `android` when the scan was asked for them.
+/// last `extras`, `android` and `agents` when the scan was asked for them.
 public enum ScanEvent: Sendable {
     /// Which project folders get searched, and which were missing or outside home.
     case projectFolders(ProjectFolders)
@@ -18,6 +18,8 @@ public enum ScanEvent: Sendable {
     case extras(Extras)
     /// What Android Studio keeps on disk.
     case android(AndroidReport)
+    /// What coding agents and AI tools keep on disk, the largest first.
+    case agents([AgentTool])
 }
 
 /// The project folders a scan searches for build folders.

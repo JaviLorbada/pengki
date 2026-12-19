@@ -14,15 +14,15 @@ One Swift package, three products:
 the project folders it searches, then each item `started`, its `progress` and
 `finished`, `done` with the total, and then the extras (installed Xcodes and
 simulator runtimes, and for the app every simulator) and, when the app asks
-for it, what Android Studio keeps.
+for them, what Android Studio keeps and what coding agents and AI tools keep.
 The command line scans one item at a time in report order (`ScanOptions.report`);
 the app scans four at a time: the quick fixed folders first, then DerivedData
 and the compilation caches, which count up from the start, then Homebrew and
 the project folder searches (`ScanOptions.interactive`).
 `SerialScan` runs the first and `ConcurrentScan` the second, both through a
 `ScanRun`, which sends the same events for each: it measures an item, sends
-`done`, and lists each `ScanListing` the config asks for, the extras and
-Android Studio's.
+`done`, and lists each `ScanListing` the config asks for: the extras,
+Android Studio's and the coding agents'.
 
 Each item has a `Scanner`: it lists the folders the item would delete, each
 through the path policy, and measures them the way `du -sk` does. The same
@@ -32,6 +32,9 @@ but not the folders it installs into. Groups the
 scan lists without cleaning them, like the extras and Android Studio's, have
 a `ListingScanner`: the same contract with a listing for a result, so a clean
 step can be added later without touching the command line's items.
+`AgentScanner` finds the tools `AgentCatalog` knows and measures what each
+keeps, part by part; [coding agents](coding-agents.md) lists them for
+people, and what Pengki never touches.
 
 The shared compilation caches and package checkouts under
 `~/Library/Caches` each have their own scanner and item. The shared package
@@ -122,7 +125,7 @@ In code, a scan and a clean read like this:
 let engine = try Engine(config: ScanConfig.fromEnvironment(environment),
                         dependencies: .live(environment: environment))
 for await event in engine.scan() { ... }   // projectFolders, started, progress, warning,
-                                           // finished, done, extras, android
+                                           // finished, done, extras, android, agents
 let outcome = await engine.clean(result, mode: .trash)   // or .delete, with
                                                          // { bytes in } for progress
 let restored = await engine.putBack(outcome)
