@@ -88,7 +88,7 @@ public struct SizeMeasurer: Sendable {
         var readable = true
         var repository: String?
 
-        FileTree.walk(path) { entry in
+        FileTree().walk(path) { entry in
             if repository == nil, let found = search?.repository(at: entry, in: path) {
                 repository = found
                 progress?(0)

@@ -42,6 +42,7 @@ public struct ScanContext: Sendable {
             roots: roots,
             homeReal: policy.homeReal,
             outermostBuildFolders: config.outermostBuildFolders,
+            walker: dependencies.walker,
         )
         self.measurer = measurer
         self.concurrentFolders = concurrentFolders

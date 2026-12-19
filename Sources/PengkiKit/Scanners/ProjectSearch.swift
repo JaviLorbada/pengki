@@ -18,6 +18,7 @@ actor ProjectSearch {
     let pruned: Set<String>
     /// The names one walk finds together; any other name gets a walk of its own.
     let sharedNames: Set<String>
+    private let walker: any FolderWalking
     /// What makes a folder a repository, a linked worktree or a submodule.
     private let gitName = ".git"
     /// The walk each name's callers listen to, while it can still be joined.
@@ -34,11 +35,17 @@ actor ProjectSearch {
     /// belong to it.
     static let buildFolderNames = searchedNames.union([".venv"])
 
-    init(roots: [String], homeReal: String, outermostBuildFolders: Bool = true) {
+    init(
+        roots: [String],
+        homeReal: String,
+        outermostBuildFolders: Bool = true,
+        walker: any FolderWalking = FileTree(),
+    ) {
         self.roots = roots
         self.library = "\(homeReal)/Library"
         self.pruned = outermostBuildFolders ? Self.prunedNames.union(Self.buildFolderNames) : Self.prunedNames
         self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([self.gitName]) : []
+        self.walker = walker
     }
 
     /// The folders called `name`, in the order the walk finds them, each as
@@ -76,7 +83,7 @@ actor ProjectSearch {
     @concurrent
     nonisolated func walk(names: Set<String>, found: (_ name: String, _ folder: String) -> Void) async {
         for root in self.roots {
-            FileTree.walk(root) { entry in
+            self.walker.walk(root) { entry in
                 if Task.isCancelled {
                     return .stop
                 }
