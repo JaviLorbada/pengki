@@ -11,7 +11,8 @@ shows and the update window leaves out.
 - A worktree holding files git ignores, such as a `.env`, now stays,
   since removing it would delete them. Its row says which, and the
   inspector lists them. Build output, such as `dist` or `.astro`,
-  dependencies and Finder's `.DS_Store` files don't count.
+  dependencies, a Swift package's `.swiftpm` folder and Finder's
+  `.DS_Store` files don't count.
 - A scan stops waiting on a project folder after a minute, so one in a
   folder macOS guards, like Documents, can no longer keep it from
   finishing while macOS asks for access. A note says which folder, and
