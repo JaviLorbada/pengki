@@ -401,6 +401,14 @@ extension WorktreeTests {
     }
 
     @Test
+    func `a Swift package's .swiftpm folder git ignores leaves nothing behind, but a file called .swiftpm counts`() {
+        // As git lists the folder, or what a package's own .gitignore names inside it.
+        #expect(GitStatus("!! .swiftpm/\0!! Kit/.swiftpm/xcode/xcuserdata/\0").losesNothing)
+        // A file named like the folder, and a file beside the folder.
+        #expect(GitStatus("!! .swiftpm\0!! Kit/.swiftpm/\0!! Kit/.netrc\0").ignoredFiles == [".swiftpm", "Kit/.netrc"])
+    }
+
+    @Test
     func `a worktree and pengki's report name the files git ignores that keep it, the first two by name`() throws {
         let home = FakeHome()
         let policy = try PathPolicy(home: home.home)

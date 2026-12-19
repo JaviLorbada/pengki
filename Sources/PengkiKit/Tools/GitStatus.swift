@@ -8,8 +8,9 @@ struct GitStatus {
     /// slash, leaving out build output and dependencies: the build folders
     /// the project search knows, such as `.build` or `node_modules`, a
     /// bundler's `dist` and the types Astro generates in `.astro`, and what
-    /// is inside them. Finder's `.DS_Store` files, which only remember how a
-    /// folder looked, are left out too.
+    /// is inside them. A Swift package's `.swiftpm` folder, which Xcode
+    /// makes again when the package is opened, and Finder's `.DS_Store`
+    /// files, which only remember how a folder looked, are left out too.
     let ignoredFiles: [String]
 
     /// Each entry is a status, a space and a path, ended by a NUL; a renamed
@@ -33,11 +34,16 @@ struct GitStatus {
         // Builds write these too. Among the project search's build folders,
         // which it never looks inside, they would change what a scan finds.
         let buildFolders = ProjectSearch.buildFolderNames.union(["dist", ".astro"])
-        // A build folder or what's inside one: one of its folders, never the
-        // file it names, is called like one. Or a Finder file.
+        // Not build output: the workspace Xcode makes for a Swift package and
+        // each person's settings for it, which come back when it's opened.
+        let packageWorkspace = ".swiftpm"
+        // A build folder, a package's workspace or what's inside one: one of
+        // its folders, never the file it names, is called like one. Or a
+        // Finder file.
         self.ignoredFiles = ignored.filter { path in
             let parts = path.split(separator: "/", omittingEmptySubsequences: false)
-            return parts.last != ".DS_Store" && !parts.dropLast().contains { buildFolders.contains(String($0)) }
+            return parts.last != ".DS_Store"
+                && !parts.dropLast().contains { buildFolders.contains(String($0)) || $0 == packageWorkspace }
         }
     }
 
