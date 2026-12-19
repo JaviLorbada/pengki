@@ -69,13 +69,10 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.environment = environment
         self.dependencies = dependencies
         self.preferences = preferences
-        let (engine, startupError) = Self.makeEngine(
-            preferences: preferences,
-            environment: environment,
-            dependencies: dependencies,
-        )
+        let setup = EngineSetup(preferences: preferences, environment: environment, dependencies: dependencies)
+        let engine = setup.engine
         self.engine = engine
-        self.startupError = startupError
+        self.startupError = setup.startupError
         self.store = store ?? engine.map { ScanStore.standard(home: $0.config.home) }
         self.volumeName = (try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeLocalizedNameKey]))?
             .volumeLocalizedName ?? "Macintosh HD"
@@ -83,24 +80,6 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.scanOrder = engine?.items ?? []
         self.diskSpace = engine?.diskSpace()
         self.restorePreviousScan()
-    }
-
-    private static func makeEngine(
-        preferences: Preferences,
-        environment: [String: String],
-        dependencies: Dependencies,
-    ) -> (Engine?, String?) {
-        var config = preferences.scanConfig(environment: environment)
-        #if DEBUG
-        if let skip = environment["PENGKI_SKIP"], let items = try? ScanConfig.parseSkip(skip) {
-            config.skipped.formUnion(items)
-        }
-        #endif
-        do {
-            return try (Engine(config: config, dependencies: dependencies), nil)
-        } catch {
-            return (nil, error.description)
-        }
     }
 
     // MARK: Scanning
@@ -111,11 +90,12 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         }
 
         // Preferences changed since the last scan apply from this one.
-        (self.engine, self.startupError) = Self.makeEngine(
+        let setup = EngineSetup(
             preferences: self.preferences,
             environment: self.environment,
             dependencies: self.dependencies,
         )
+        (self.engine, self.startupError) = (setup.engine, setup.startupError)
         guard let engine else {
             return
         }
