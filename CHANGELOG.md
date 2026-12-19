@@ -45,6 +45,8 @@ shows and the update window leaves out.
   build folders, instead of searching your project folders again. Like
   them, it no longer looks inside build, target and .venv folders, whose
   repositories are a build's own checkouts.
+- The menu bar item's panel closes when you switch to another Space, as a
+  menu does, so the next click on the item opens it on the Space you're on.
 
 ## 0.10.0
 
