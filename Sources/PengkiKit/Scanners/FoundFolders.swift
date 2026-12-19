@@ -16,8 +16,14 @@ final class FoundFolders: Sendable {
 
     private let state = Mutex(State())
 
+    /// Nothing once the walk has finished: a walk the search stopped
+    /// waiting for can still hand over the entry it was on.
     func append(_ folder: String, named name: String) {
         self.state.withLock { state in
+            guard !state.isFinished else {
+                return
+            }
+
             state.folders[name, default: []].append(folder)
             for caller in state.callers where caller.name == name {
                 caller.continuation.yield(folder)

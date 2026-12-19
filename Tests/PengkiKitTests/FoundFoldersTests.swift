@@ -50,6 +50,21 @@ struct FoundFoldersTests {
         #expect(await found.folders(named: "build", cancelling: walk)?.collected() == ["/p/build"])
     }
 
+    @Test
+    func `a folder handed over after the walk finished reaches no caller, even a late one`() async throws {
+        let found = FoundFolders()
+        let walk = self.walkUntilCancelled()
+        defer { walk.cancel() }
+        let builds = try #require(found.folders(named: "build", cancelling: walk))
+        found.append("/p/build", named: "build")
+        found.finish()
+
+        found.append("/q/build", named: "build")
+
+        #expect(await builds.collected() == ["/p/build"])
+        #expect(await found.folders(named: "build", cancelling: walk)?.collected() == ["/p/build"])
+    }
+
     /// Stands in for a walk that goes on until it's cancelled.
     private func walkUntilCancelled() -> Task<Void, Never> {
         Task {
