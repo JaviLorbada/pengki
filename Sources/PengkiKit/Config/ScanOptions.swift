@@ -23,6 +23,13 @@ public struct ScanOptions: Sendable, Equatable {
     /// caches, often the biggest, so their counts climb from the start.
     /// Installed Xcodes and runtimes are listed alongside.
     public static let interactive = ScanOptions(concurrentItems: 4, concurrentFolders: 4, order: Item.windowOrder)
+
+    /// The order the items a scan covers run in: the options' order, with
+    /// anything the order leaves out at the end.
+    func ordered(_ items: [Item]) -> [Item] {
+        let chosen = self.order.filter(items.contains)
+        return chosen + items.filter { !chosen.contains($0) }
+    }
 }
 
 extension Item {
