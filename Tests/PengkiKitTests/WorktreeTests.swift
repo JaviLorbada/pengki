@@ -304,7 +304,7 @@ struct WorktreeTests {
             )
         }
         let extras = Extras(worktrees: [worktree("clean", changes: 0), worktree("busy", changes: 3)])
-        let report = Report.extras(extras, staleDays: 90, policy: policy, command: .product)
+        let report = Report(style: .plain, command: .product).extras(extras, staleDays: 90, policy: policy)
         #expect(report.contains("Git worktrees\n"))
         #expect(report.contains("App, branch clean, last commit 2026-10-14"))
         #expect(report.contains(
@@ -312,7 +312,8 @@ struct WorktreeTests {
                 + "~/Workspace/App/.tool/worktrees/clean",
         ))
         #expect(report.contains("3 changes not committed, so it stays."))
-        #expect(!Report.extras(extras, staleDays: 90, policy: policy, command: .original).contains("worktree"))
+        let script = Report(style: .plain, command: .original).extras(extras, staleDays: 90, policy: policy)
+        #expect(!script.contains("worktree"))
     }
 
     @Test

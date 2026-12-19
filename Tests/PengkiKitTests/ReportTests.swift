@@ -4,6 +4,11 @@ import Testing
 
 @Suite("Report format")
 struct ReportFormatTests {
+    /// The report as `pengki` writes it to a file or a pipe.
+    private let report = Report(style: .plain, command: .product)
+    /// The report as the original script writes it.
+    private let script = Report(style: .plain, command: .original)
+
     @Test
     func `an item row pads by bytes, like printf under LC_ALL=C`() {
         let result = ItemResult(
@@ -12,7 +17,7 @@ struct ReportFormatTests {
             kilobytes: 8,
             location: ".build next to a Package.swift, in project folders",
         )
-        #expect(Report.row(result) == """
+        #expect(self.report.row(result) == """
           swiftpm-builds   SwiftPM .build folders (2)                   8 KB
                            .build next to a Package.swift, in project folders
 
@@ -22,7 +27,7 @@ struct ReportFormatTests {
     @Test
     func `an empty item shows none and no count`() {
         let result = ItemResult(item: .toolCaches, paths: [], kilobytes: 0, location: "where")
-        #expect(Report.row(result, style: .terminal) == """
+        #expect(Report(style: .terminal, command: .product).row(result) == """
           tool-caches      Tool caches                                  none
                            \u{1B}[2mwhere\u{1B}[0m
 
@@ -32,12 +37,12 @@ struct ReportFormatTests {
     @Test
     func `an item that couldn't be measured shows unknown, where the script shows none`() {
         let result = ItemResult(item: .homebrew, paths: [], kilobytes: 0, location: "where", sizeKnown: false)
-        #expect(Report.row(result) == """
+        #expect(self.report.row(result) == """
           homebrew         Homebrew old versions and downloads       unknown
                            where
 
         """)
-        #expect(Report.row(result, command: .original).hasSuffix(" none\n                   where\n"))
+        #expect(self.script.row(result).hasSuffix(" none\n                   where\n"))
     }
 
     @Test
@@ -48,8 +53,8 @@ struct ReportFormatTests {
         unsafe chmod(home.path(FakeHome.deviceInstalls), 0o100)
         defer { unsafe chmod(home.path(FakeHome.deviceInstalls), 0o755) }
         let result = try #require(await mac.engine().scan().collected().result(.deviceInstalls))
-        #expect(Report.row(result).split(separator: "\n").first?.hasSuffix(" unknown") == true)
-        #expect(Report.row(result, command: .original).split(separator: "\n").first?.hasSuffix(" none") == true)
+        #expect(self.report.row(result).split(separator: "\n").first?.hasSuffix(" unknown") == true)
+        #expect(self.script.row(result).split(separator: "\n").first?.hasSuffix(" none") == true)
     }
 
     @Test
@@ -82,7 +87,7 @@ struct ReportFormatTests {
             location: "~/Library/Developer/Xcode/DerivedData",
             derivedData: breakdown,
         )
-        #expect(Report.row(result) == """
+        #expect(self.report.row(result) == """
           derived-data     Xcode DerivedData                            3 MB
                            ~/Library/Developer/Xcode/DerivedData
                              Compilation cache, all projects            2 MB
@@ -110,7 +115,7 @@ struct ReportFormatTests {
                 workspacePath: "/w",
             )
         }
-        let text = Report.derivedData(DerivedDataBreakdown(projects: projects))
+        let text = self.report.derivedData(DerivedDataBreakdown(projects: projects))
         #expect(text.contains("1 more project                             8 KB\n"))
         #expect(!text.contains("Compilation cache"))
         #expect(!text.contains("Other"))
@@ -125,22 +130,22 @@ struct ReportFormatTests {
             folder: "/",
             workspacePath: "/w",
         )
-        #expect(Report.derivedData(DerivedDataBreakdown(projects: [project])).hasPrefix(
+        #expect(self.report.derivedData(DerivedDataBreakdown(projects: [project])).hasPrefix(
             "                     AVeryLongProjectFolde project gone         8 KB\n",
         ))
     }
 
     @Test
     func `the summary prints Total and Free space now`() {
-        #expect(Report.summary(totalKilobytes: nil, freeBytes: 28_600_000_000) == """
+        #expect(self.report.summary(totalKilobytes: nil, freeBytes: 28_600_000_000) == """
           ------------------------------------------------------------------
           Total                                                         none
           Free space now                                             28.6 GB
 
 
         """)
-        #expect(Report.summary(totalKilobytes: 3_077_864, freeBytes: 1)
-            .contains("Total                                                       3.2 GB\n"))
+        let summary = self.report.summary(totalKilobytes: 3_077_864, freeBytes: 1)
+        #expect(summary.contains("Total                                                       3.2 GB\n"))
     }
 
     @Test(arguments: [
@@ -170,7 +175,7 @@ struct ReportFormatTests {
         ),
     ])
     func `project folder lines`(folders: ProjectFolders, expected: String) {
-        #expect(Report.projectFolders(folders) == expected)
+        #expect(self.report.projectFolders(folders) == expected)
     }
 
     @Test
@@ -232,7 +237,7 @@ struct ReportFormatTests {
                 ),
             ],
         )
-        #expect(Report.extras(extras, staleDays: 90, policy: policy, command: .original) == """
+        #expect(self.script.extras(extras, staleDays: 90, policy: policy) == """
         Also worth a look. devclean never deletes these:
 
         Xcode versions
@@ -257,7 +262,7 @@ struct ReportFormatTests {
     @Test
     func `empty extras say None found`() throws {
         let home = FakeHome()
-        let text = try Report.extras(Extras(), staleDays: 90, policy: PathPolicy(home: home.home), command: .original)
+        let text = try self.script.extras(Extras(), staleDays: 90, policy: PathPolicy(home: home.home))
         #expect(text ==
             "Also worth a look. devclean never deletes these:\n\nXcode versions\n  None found.\n\nSimulator "
             + "runtimes\n  None found.\n\n")

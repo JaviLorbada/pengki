@@ -1,14 +1,25 @@
-/// The text report, byte for byte what `bin/devclean` prints. Every function
-/// returns whole lines, each ending in a newline.
+/// The text report, byte for byte what `bin/devclean` prints, in the style
+/// the terminal takes and in the words of the command it runs as. Every
+/// method returns whole lines, each ending in a newline.
 ///
 /// Widths count bytes, as `printf` does under `LC_ALL=C`.
-public enum Report {
-    public static let separator = "------------------------------------------------------------------"
+public struct Report: Sendable {
+    /// Whether the dim lines are dimmed.
+    private let style: ReportStyle
+    /// `pengki` or the original script, whose report differs in places.
+    private let command: CommandName
 
-    public static let scanning = "Scanning developer caches. Big ones can take a minute...\n"
+    public let scanning = "Scanning developer caches. Big ones can take a minute...\n"
+
+    private let separator = "------------------------------------------------------------------"
+
+    public init(style: ReportStyle, command: CommandName) {
+        self.style = style
+        self.command = command
+    }
 
     /// Which project folders get searched and which don't exist, then a blank line.
-    public static func projectFolders(_ folders: ProjectFolders, command: CommandName = .product) -> String {
+    public func projectFolders(_ folders: ProjectFolders) -> String {
         let found = folders.found.joined(separator: ", ")
         let missing = folders.missing.joined(separator: ", ")
         let outside = folders.outside.joined(separator: ", ")
@@ -25,7 +36,7 @@ public enum Report {
 
         if found.isEmpty {
             return "Project folders: none found\(suffix).\n"
-                + "Use --projects or \(command.variable("PROJECT_DIRS")) to say where your code lives.\n\n"
+                + "Use --projects or \(self.command.variable("PROJECT_DIRS")) to say where your code lives.\n\n"
         }
         return "Project folders: \(found)\(suffix)\n\n"
     }
@@ -33,27 +44,23 @@ public enum Report {
     /// An item's row, the dim line saying where it looks, and for DerivedData
     /// the breakdown. As `pengki`, an item that couldn't be measured says
     /// unknown, where the script says none.
-    public static func row(
-        _ result: ItemResult,
-        style: ReportStyle = .plain,
-        command: CommandName = .product,
-    ) -> String {
+    public func row(_ result: ItemResult) -> String {
         let size = if result.isEmpty {
-            !result.sizeKnown && command == .product ? "unknown" : "none"
+            !result.sizeKnown && self.command == .product ? "unknown" : "none"
         } else {
             SizeText.of(kilobytes: result.kilobytes)
         }
-        var text = "  \(left(result.item.rawValue, 16)) \(self.left(result.label, 38)) \(self.right(size, 10))\n"
-        text += "  \(self.left("", 16)) \(style.dim)\(result.location)\(style.reset)\n"
+        var text = "  \(self.left(result.item.rawValue, 16)) \(self.left(result.label, 38)) \(self.right(size, 10))\n"
+        text += "  \(self.left("", 16)) \(self.style.dim)\(result.location)\(self.style.reset)\n"
         if let breakdown = result.derivedData, !result.isEmpty {
-            text += self.derivedData(breakdown, style: style)
+            text += self.derivedData(breakdown)
         }
         return text
     }
 
     /// The shared caches first, then the five biggest project folders and a
     /// summary of the rest.
-    public static func derivedData(_ breakdown: DerivedDataBreakdown, style: ReportStyle = .plain) -> String {
+    public func derivedData(_ breakdown: DerivedDataBreakdown) -> String {
         let indent = String(repeating: " ", count: 21)
         func part(_ name: String, _ kilobytes: Int64) -> String {
             "\(indent)\(self.left(name, 38)) \(self.right(SizeText.of(kilobytes: kilobytes), 8))\n"
@@ -80,14 +87,14 @@ public enum Report {
         if breakdown.otherKilobytes > 0 {
             text += part("Other", breakdown.otherKilobytes)
         }
-        text += "  \(self.left("", 16)) \(style.dim)Each part comes back as you build; projects you no longer build "
-            + "stay gone.\(style.reset)\n"
+        text += "  \(self.left("", 16)) \(self.style.dim)Each part comes back as you build; projects you no longer "
+            + "build stay gone.\(self.style.reset)\n"
         return text
     }
 
     /// The separator, Total, Free space now, and a blank line.
     /// - Parameter totalKilobytes: nil when nothing was found.
-    public static func summary(totalKilobytes: Int64?, freeBytes: Int64) -> String {
+    public func summary(totalKilobytes: Int64?, freeBytes: Int64) -> String {
         "  \(self.separator)\n"
             + "  \(self.left("Total", 55)) "
             + "\(self.right(totalKilobytes.map { SizeText.of(kilobytes: $0) } ?? "none", 10))\n"
@@ -96,20 +103,14 @@ public enum Report {
     }
 
     /// Installed Xcodes and simulator runtimes, which the tool never deletes.
-    public static func extras(
-        _ extras: Extras,
-        staleDays: Int,
-        policy: PathPolicy,
-        style: ReportStyle = .plain,
-        command: CommandName = .product,
-    ) -> String {
-        var text = "Also worth a look. \(command.name) never deletes these:\n\n"
+    public func extras(_ extras: Extras, staleDays: Int, policy: PathPolicy) -> String {
+        var text = "Also worth a look. \(self.command.name) never deletes these:\n\n"
 
         text += "Xcode versions\n"
         for xcode in extras.xcodes {
             text += "  \(self.left(xcode.title, 24)) \(self.right(SizeText.of(kilobytes: xcode.kilobytes), 10))   "
                 + "\(xcode.note)\n"
-            text += "    \(style.dim)\(policy.tilde(xcode.path))\(style.reset)\n"
+            text += "    \(self.style.dim)\(policy.tilde(xcode.path))\(self.style.reset)\n"
         }
         if extras.xcodes.isEmpty {
             text += "  None found.\n"
@@ -126,7 +127,7 @@ public enum Report {
                 + "\(runtime.note)\n"
             if let reason = runtime.flagReason(staleDays: staleDays) {
                 flagged += 1
-                text += "    \(style.dim)\(reason). Remove with: \(runtime.removalCommand)\(style.reset)\n"
+                text += "    \(self.style.dim)\(reason). Remove with: \(runtime.removalCommand)\(self.style.reset)\n"
             }
         }
         if extras.runtimes.isEmpty {
@@ -136,24 +137,24 @@ public enum Report {
         }
         text += "\n"
         // Never under the original script's name, whose report has no such section.
-        if command == .product {
-            text += self.worktrees(extras.worktrees, policy: policy, style: style)
+        if self.command == .product {
+            text += self.worktrees(extras.worktrees, policy: policy)
         }
         return text
     }
 
     /// The git worktrees of the repositories in the project folders, with the
     /// command that removes each one with nothing in it to lose.
-    static func worktrees(_ worktrees: [GitWorktree], policy: PathPolicy, style: ReportStyle) -> String {
+    private func worktrees(_ worktrees: [GitWorktree], policy: PathPolicy) -> String {
         var text = "Git worktrees\n"
         for worktree in worktrees {
             text += "  \(self.left(worktree.name, 24)) \(self.right(SizeText.of(kilobytes: worktree.kilobytes), 10))   "
                 + "\(worktree.note)\n"
             if let kept = worktree.keptBecause {
-                text += "    \(style.dim)\(kept), so it stays.\(style.reset)\n"
+                text += "    \(self.style.dim)\(kept), so it stays.\(self.style.reset)\n"
             } else {
-                text += "    \(style.dim)Nothing to lose. Remove with: "
-                    + "\(worktree.removalCommand(policy: policy))\(style.reset)\n"
+                text += "    \(self.style.dim)Nothing to lose. Remove with: "
+                    + "\(worktree.removalCommand(policy: policy))\(self.style.reset)\n"
             }
         }
         if worktrees.isEmpty {
@@ -165,35 +166,35 @@ public enum Report {
     }
 
     /// The last line of a report that deleted nothing.
-    public static func closing(foundAnything: Bool, command: CommandName = .product) -> String {
+    public func closing(foundAnything: Bool) -> String {
         foundAnything
-            ? "Nothing deleted. Run '\(command.name) --run' to delete the caches in the first list.\n"
+            ? "Nothing deleted. Run '\(self.command.name) --run' to delete the caches in the first list.\n"
             : "Nothing to clean.\n"
     }
 
-    public static func confirmation(totalKilobytes: Int64) -> String {
+    public func confirmation(totalKilobytes: Int64) -> String {
         "Delete \(SizeText.of(kilobytes: totalKilobytes))? [y/N] "
     }
 
-    public static func deleting(_ result: ItemResult) -> String {
+    public func deleting(_ result: ItemResult) -> String {
         "  Deleting \(result.label)...\n"
     }
 
     /// - Parameters: free space before and after, in bytes.
-    public static func done(freeBefore: Int64, freeAfter: Int64) -> String {
+    public func done(freeBefore: Int64, freeAfter: Int64) -> String {
         "\nDone. Free space: \(SizeText.of(bytes: freeBefore)) -> \(SizeText.of(bytes: freeAfter))\n"
     }
 
     // MARK: Padding
 
     /// `%-Ns`
-    static func left(_ text: String, _ width: Int) -> String {
+    private func left(_ text: String, _ width: Int) -> String {
         let count = text.utf8.count
         return count >= width ? text : text + String(repeating: " ", count: width - count)
     }
 
     /// `%Ns`
-    static func right(_ text: String, _ width: Int) -> String {
+    private func right(_ text: String, _ width: Int) -> String {
         let count = text.utf8.count
         return count >= width ? text : String(repeating: " ", count: width - count) + text
     }
