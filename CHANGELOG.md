@@ -47,6 +47,9 @@ shows and the update window leaves out.
   repositories are a build's own checkouts.
 - The menu bar item's panel closes when you switch to another Space, as a
   menu does, so the next click on the item opens it on the Space you're on.
+- Shortcuts and Spotlight have two Pengki actions: Scan opens the window
+  and starts a scan, and Get Reclaimable Space says how much the last scan
+  found, without scanning again.
 
 ## 0.10.0
 
