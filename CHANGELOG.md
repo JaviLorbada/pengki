@@ -8,48 +8,77 @@ shows and the update window leaves out.
 
 ## Unreleased
 
+## 0.11.0
+
+Pengki has a new icon, a glass ring with a bite out of it. Scans finish
+sooner, and the biggest sizes count up from the first second, where you can
+see them. Spotlight can start a scan, or say how much the last one found.
+And when a clean leaves a folder alone, it says why, in an alert that fits
+the screen.
+
+- Pengki's new icon is a glass ring in the chart's five colours, with a
+  bite out of the blue segment. The menu bar keeps its ring.
+- A scan searches your project folders once for node_modules, Pods,
+  Cargo and build folders together, instead of once for each, so it
+  finishes sooner.
+- The Worktrees list finds its repositories in the same search as the
+  build folders, instead of searching your project folders again. Like
+  them, it no longer looks inside build, target and .venv folders, whose
+  repositories are a build's own checkouts.
+- A scan measures DerivedData and the compilation caches right after the
+  quick items, so the biggest sizes count up from the first second,
+  instead of last.
+- node_modules, Pods, Cargo and build folders count up as each one is
+  found, instead of showing their size only once the search of your
+  project folders ends.
+- While a scan runs, the items being measured lead the Overview's list,
+  so their sizes count up where you can see them, and each moves to its
+  place by size once measured.
+- Spotlight has two Pengki actions: Scan opens the window and starts a
+  scan, and Get Reclaimable Space says how much the last scan found,
+  without scanning again.
 - When a clean can't delete a folder, the app and `pengki` say why, such
   as "something was still writing to it" or "some of it is locked or
   protected by macOS".
 - A clean tries a folder it couldn't delete once more, after the rest of
   its item, so one that something held up for a moment still goes.
-- Pengki's new icon is a glass ring in the chart's five colours, with a
-  bite out of the blue segment. The menu bar keeps its ring.
 - Why a clean couldn't delete a folder goes to the system log, under the
   Clean category, to find what held it up.
-- While a scan runs, the items being measured lead the Overview's list,
-  so their sizes count up where you can see them, and each moves to its
-  place by size once measured.
 - When a clean leaves a lot alone, its alert stays short enough to fit
   the screen, with a line for each item and its OK button in reach. Show
   All lists everything in a sheet that scrolls, and you can select and
   copy from it. A put back that leaves many folders in the Trash does the
   same.
-- node_modules, Pods, Cargo and build folders count up as each one is
-  found, instead of showing their size only once the search of your
-  project folders ends.
-- A scan measures DerivedData and the compilation caches right after the
-  quick items, so the biggest sizes count up from the first second,
-  instead of last.
-- A scan searches your project folders once for node_modules, Pods,
-  Cargo and build folders together, instead of once for each, so it
-  finishes sooner.
 - The alert after a clean that left things alone puts a blank line
   between them, so each folder and why it stayed reads as one. Show All,
   and a put back's list of folders still in the Trash, do the same.
+- The menu bar item's panel closes when you switch to another Space, as a
+  menu does, so the next click on the item opens it on the Space you're on.
 - A scan stops waiting for Homebrew after a minute, so a stuck `brew`
   can no longer keep it from finishing. Homebrew's size then shows as
   unknown, in the app and in `pengki`, whose report now says unknown for
   anything it couldn't measure, where it said none.
-- The Worktrees list finds its repositories in the same search as the
-  build folders, instead of searching your project folders again. Like
-  them, it no longer looks inside build, target and .venv folders, whose
-  repositories are a build's own checkouts.
-- The menu bar item's panel closes when you switch to another Space, as a
-  menu does, so the next click on the item opens it on the Space you're on.
-- Spotlight has two Pengki actions: Scan opens the window and starts a
-  scan, and Get Reclaimable Space says how much the last scan found,
-  without scanning again.
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| The icon, light, 256 px | <img width="256" alt="Before: a coloured ring above a frosted dish" src="https://github.com/user-attachments/assets/c4d0988a-53a4-4243-b9f4-43f8bb265267" /> | <img width="256" alt="After: a glass ring with a bite, on a frosted white grid" src="https://github.com/user-attachments/assets/d219b073-74f3-47f7-aedd-7330781feb7a" /> |
+| The icon, light, 32 px | <img width="32" alt="Before: a coloured ring above a frosted dish, 32 px" src="https://github.com/user-attachments/assets/7d70f0ba-1209-4ba4-bdf2-8c2a023bd9df" /> | <img width="32" alt="After: a glass ring with a bite, on a frosted white grid, 32 px" src="https://github.com/user-attachments/assets/5f349642-f5b1-419e-b737-ff2559f4b49c" /> |
+| The icon, dark, 256 px | <img width="256" alt="Before: a coloured ring above a dish on indigo" src="https://github.com/user-attachments/assets/f13af8a5-a384-4d72-b57d-3af29b255d81" /> | <img width="256" alt="After: a glass ring with a bite, on an indigo grid" src="https://github.com/user-attachments/assets/eea9fd75-b560-403c-84ff-cc2e56681ff3" /> |
+| The icon, dark, 32 px | <img width="32" alt="Before: a coloured ring above a dish on indigo, 32 px" src="https://github.com/user-attachments/assets/f98a5b9b-2426-41d6-a033-d9c5c56e5a73" /> | <img width="32" alt="After: a glass ring with a bite, on an indigo grid, 32 px" src="https://github.com/user-attachments/assets/95f81bb3-dc11-46a9-a6bf-77c0fb8563a8" /> |
+| Three seconds into a scan | <img width="400" alt="Before: 365 MB found so far, and Xcode DerivedData not started" src="https://github.com/user-attachments/assets/3ad39fd3-b626-45c0-a98a-64d47e16805c" /> | <img width="400" alt="After: 3.2 GB found so far, Xcode DerivedData's 2.8 GB in" src="https://github.com/user-attachments/assets/239d99a8-551f-4be4-a1cc-99b3d432fa2e" /> |
+| node_modules folders, ten seconds in | <img width="400" alt="Before: node_modules folders says Measuring with no size" src="https://github.com/user-attachments/assets/26d9fb7d-a495-4fd5-bb35-7736d0da1b95" /> | <img width="400" alt="After: node_modules folders shows 537 MB while still measuring" src="https://github.com/user-attachments/assets/62c398bd-9851-4afc-b475-64f631dd487d" /> |
+| The items list, mid-scan | <img width="400" alt="Before: the items being measured sit below the ones already measured" src="https://github.com/user-attachments/assets/5675ca4c-7d3a-4d1e-a430-274c753fb18c" /> | <img width="400" alt="After: the items being measured lead the list, counting up" src="https://github.com/user-attachments/assets/e4ab9d87-d125-452f-a969-42be41fe77ac" /> |
+| Scan, in Spotlight | | <img width="400" alt="Spotlight lists the Scan action for scan" src="https://github.com/user-attachments/assets/eb714774-b468-4a5f-a9de-6d01a21a6087" /> |
+| Get Reclaimable Space, in Spotlight | | <img width="400" alt="Spotlight lists the Get Reclaimable Space action for reclaimab" src="https://github.com/user-attachments/assets/66890386-bf6f-4b88-8d51-4c7d5509d82e" /> |
+| Get Reclaimable Space's answer | | <img width="400" alt="Spotlight shows: Pengki can free 63.5 GB, from its scan just now." src="https://github.com/user-attachments/assets/883c000b-db6e-4dd0-93f6-92d1456cff5b" /> |
+| Folders a clean couldn't delete | <img width="350" alt="Before: the alert lists three .build folders, each line naming only the folder" src="https://github.com/user-attachments/assets/1c4da68c-241d-4496-a9ac-e51ad213dc60" /> | <img width="350" alt="After: each line ends with why, such as something was still writing to it" src="https://github.com/user-attachments/assets/d4092c8f-8f8f-4d6d-8822-c15fcc020911" /> |
+| The alert, 46 folders left alone | <img width="400" alt="Before: the alert lists all 46 folders and runs past the bottom of the screen, its OK button out of sight" src="https://github.com/user-attachments/assets/eb4fc23a-4c3b-4a09-b1b6-4d09ff26c3c9" /> | <img width="400" alt="After: the alert says SwiftPM .build folders: 46 folders were left alone, with Show All and OK" src="https://github.com/user-attachments/assets/9517dd19-8c64-418b-b58a-34a7766383e2" /> |
+| Show All | | <img width="400" alt="Show All lists eight folders left alone, a blank line apart" src="https://github.com/user-attachments/assets/997646d2-1ce3-44cf-aa81-97a5a495f113" /> |
+| Three folders left alone | <img width="400" alt="Before: three entries run together, each wrapping to three lines" src="https://github.com/user-attachments/assets/94ea8fde-d654-47f5-916e-0c684156cd94" /> | <img width="400" alt="After: the three entries a blank line apart" src="https://github.com/user-attachments/assets/49c8e48b-0d89-4a1f-b65f-4e38aa1ffb5b" /> |
+| Folders a put back left in the Trash | <img width="400" alt="Before: a wrapped path reads as two folders" src="https://github.com/user-attachments/assets/ac94dba3-3416-462c-b6fe-6b5f086031c2" /> | <img width="400" alt="After: the folders a blank line apart, the wrapped path plainly one" src="https://github.com/user-attachments/assets/d1339d77-ffd3-491f-914a-075bbdfb3029" /> |
+| A brew that never answers | <img width="400" alt="Before: 20 seconds in, Homebrew still measuring, 15 of 16 items measured" src="https://github.com/user-attachments/assets/ced85022-edfd-4a21-8215-e38f2b53f79a" /> | <img width="400" alt="After: a minute in, Homebrew's size unknown, scanned, 16 items" src="https://github.com/user-attachments/assets/ad068449-301e-4947-8098-b1475aebef7a" /> |
 
 ## 0.10.0
 
