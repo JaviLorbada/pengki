@@ -37,9 +37,11 @@ struct Tally {
     }
 
     /// Rows whose size counts toward the totals on screen: measured with
-    /// something to reclaim, counting up, or still showing the last scan.
+    /// something to reclaim, counting up, still showing the last scan, or
+    /// being cleaned, whole until they are gone. The ring's total counts
+    /// down apart from them (`OverviewViewModel.leftKilobytes`).
     private var counted: [ScanRow] {
-        self.ordered.filter { $0.isLive || $0.isCounting || $0.showsPrevious }
+        self.ordered.filter { $0.isLive || $0.isCounting || $0.showsPrevious || $0.state == .cleaning }
     }
 
     /// The total on screen: this scan's sizes where it has them, the running

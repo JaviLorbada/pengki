@@ -20,8 +20,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     private(set) var startupError: String?
     private(set) var rows: [Item: ScanRow] = [:]
     /// While deleting, how much of each item is gone so far. Apart from the
-    /// rows: it changes ten times a second, and only the row being cleaned
-    /// and the inspector show it, so only they redraw.
+    /// rows: it changes ten times a second, and only the row being cleaned,
+    /// the inspector and the ring show it, so only they redraw.
     private(set) var removedBytes: [Item: Int64] = [:]
     private(set) var scanOrder: [Item] = []
     private(set) var isScanning = false

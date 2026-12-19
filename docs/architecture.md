@@ -417,7 +417,7 @@ sequenceDiagram
     end
     Cleaning->>Engine: clean(result, mode)
     Engine-->>Cleaning: removed so far
-    Cleaning->>Scan: cleaningProgress, apart from the rows: only its row redraws, counting down
+    Cleaning->>Scan: cleaningProgress, apart from the rows: only its row and the ring redraw, counting down
     Cleaning->>Scan: finishCleaning(item, outcome)
     Cleaning->>Marks: cleaned(item), no longer ticked
   end
