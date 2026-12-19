@@ -2,6 +2,8 @@
 enum ScanListing: Sendable, CaseIterable {
     /// Installed Xcodes, simulator runtimes and the rest.
     case extras
+    /// Git worktrees, which wait for the walk through the project folders.
+    case worktrees
     /// What Android Studio keeps.
     case android
     /// What coding agents and AI tools keep.
@@ -12,6 +14,8 @@ enum ScanListing: Sendable, CaseIterable {
         switch self {
         case .extras:
             config.includeExtras
+        case .worktrees:
+            config.includeExtras && config.includeWorktrees
         case .android:
             config.includeAndroid
         case .agents:
@@ -24,6 +28,8 @@ enum ScanListing: Sendable, CaseIterable {
         switch self {
         case .extras:
             await .extras(ExtrasScanner().scan(in: context))
+        case .worktrees:
+            await .worktrees(WorktreeScanner().scan(in: context))
         case .android:
             await .android(AndroidScanner().scan(in: context))
         case .agents:

@@ -31,7 +31,8 @@ final class FakeTools: @unchecked Sendable {
     /// Finder's free space in bytes, nil to fall back to `df`'s figure.
     var freeBytes: Int64?
     var gitEnvironment: [String: String]
-    /// Replaces git with an answer, nil meaning git failed.
+    /// Replaces git with an answer, nil meaning git failed: given the folder,
+    /// and the name `ls-files` asks about or `worktree list`.
     var gitAnswer: (@Sendable (String, String) async -> String?)?
     let trashFolder: String
 
@@ -241,8 +242,13 @@ struct FakeGit: GitClient {
         return await self.answer(directory, name)
     }
 
-    // Answers only `ls-files`; everything else fails, as a broken git would.
-    func worktreeList(in directory: String) async -> String? { nil }
+    func worktreeList(in directory: String) async -> String? {
+        self.log.record("git -C \(directory) worktree list --porcelain")
+        return await self.answer(directory, "worktree list")
+    }
+
+    // Answers only `ls-files` and `worktree list`; everything else fails, as
+    // a broken git would.
     func status(in directory: String) async -> String? { nil }
     func refsContainingHead(in directory: String) async -> String? { nil }
     func headCommitTime(in directory: String) async -> String? { nil }

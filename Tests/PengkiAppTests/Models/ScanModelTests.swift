@@ -124,6 +124,20 @@ struct ScanModelTests {
     }
 
     @Test
+    func `a scan lists the worktrees on their own and is timed once they're in`() async {
+        let fake = FakeApp()
+        fake.writeFourItems()
+        let scan = fake.scanModel()
+        scan.scan()
+        #expect(scan.isLoadingWorktrees)
+
+        await Condition { !scan.isScanTaskRunning }.met()
+        #expect(!scan.isLoadingWorktrees)
+        #expect(scan.extras?.worktrees == [])
+        #expect(scan.scanTiming != nil)
+    }
+
+    @Test
     func `a clean takes the rows, and a scan waits until it gives them back`() {
         let fake = FakeApp()
         let scan = fake.scanModel()

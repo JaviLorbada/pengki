@@ -13,16 +13,17 @@ One Swift package, three products:
 `Engine` scans one home folder. `Engine.scan(_:)` returns an `AsyncStream<ScanEvent>`:
 the project folders it searches, then each item `started`, its `progress` and
 `finished`, `done` with the total, and then the extras (installed Xcodes and
-simulator runtimes, and for the app every simulator) and, when the app asks
-for them, what Android Studio keeps and what coding agents and AI tools keep.
+simulator runtimes, and for the app every simulator), the git worktrees and,
+when the app asks for them, what Android Studio keeps and what coding agents
+and AI tools keep.
 The command line scans one item at a time in report order (`ScanOptions.report`);
 the app scans four at a time: the quick fixed folders first, then DerivedData
 and the compilation caches, which count up from the start, then Homebrew and
 the project folder searches (`ScanOptions.interactive`).
 `SerialScan` runs the first and `ConcurrentScan` the second, both through a
 `ScanRun`, which sends the same events for each: it measures an item, sends
-`done`, and lists each `ScanListing` the config asks for: the extras,
-Android Studio's and the coding agents'.
+`done`, and lists each `ScanListing` the config asks for: the extras, the
+worktrees, Android Studio's and the coding agents'.
 
 Each item has a `Scanner`: it lists the folders the item would delete, each
 through the path policy, and measures them the way `du -sk` does. The same

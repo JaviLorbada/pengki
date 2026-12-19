@@ -30,7 +30,7 @@ struct WorktreesContentView: View {
                     }
                 } else {
                     EmptyExtrasRowView(
-                        text: self.scan.isLoadingExtras ? "Listing worktrees…" : "No worktrees found.",
+                        text: self.scan.isLoadingWorktrees ? "Listing worktrees…" : "No worktrees found.",
                     )
                 }
             }
@@ -50,7 +50,7 @@ struct WorktreesContentView: View {
 
     /// Listed, and none found.
     private var isEmpty: Bool {
-        !self.scan.isLoadingExtras && (self.scan.extras?.worktrees.isEmpty ?? false)
+        !self.scan.isLoadingWorktrees && (self.scan.extras?.worktrees.isEmpty ?? false)
     }
 }
 
@@ -155,7 +155,7 @@ struct WorktreeInspectorView: View {
             ContentUnavailableView(
                 "No worktree",
                 systemImage: "arrow.triangle.branch",
-                description: Text(self.scan.isLoadingExtras ? "Listing worktrees…" : "No worktrees found."),
+                description: Text(self.scan.isLoadingWorktrees ? "Listing worktrees…" : "No worktrees found."),
             )
         }
     }

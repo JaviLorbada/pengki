@@ -1,3 +1,4 @@
+import PengkiKit
 import Testing
 @testable import PengkiApp
 
@@ -5,9 +6,21 @@ import Testing
 struct ScanStopwatchTests {
     private let start = ContinuousClock.now
 
+    /// A scan's settings, listing what each flag asks for.
+    private func config(extras: Bool, worktrees: Bool = false, android: Bool) -> ScanConfig {
+        ScanConfig(
+            home: "/Users/someone",
+            projectDirectories: [],
+            applicationsDirectories: [],
+            includeExtras: extras,
+            includeAndroid: android,
+            includeWorktrees: worktrees,
+        )
+    }
+
     @Test
     func `a scan that lists nothing is timed once its items are measured`() {
-        let stopwatch = ScanStopwatch(waitsForExtras: false, waitsForAndroid: false, start: self.start)
+        let stopwatch = ScanStopwatch(listing: self.config(extras: false, android: false), start: self.start)
         #expect(stopwatch.timing == nil)
 
         let timing = stopwatch.lap(.items, at: self.start + .seconds(2)).timing
@@ -17,7 +30,7 @@ struct ScanStopwatchTests {
 
     @Test
     func `it waits for the listings the scan makes, and ends with the last of them`() {
-        let measured = ScanStopwatch(waitsForExtras: true, waitsForAndroid: true, start: self.start)
+        let measured = ScanStopwatch(listing: self.config(extras: true, android: true), start: self.start)
             .lap(.items, at: self.start + .seconds(2))
         #expect(measured.timing == nil)
 
@@ -30,8 +43,22 @@ struct ScanStopwatchTests {
     }
 
     @Test
+    func `it waits for the worktrees when the scan lists them`() {
+        let listed = ScanStopwatch(
+            listing: self.config(extras: true, worktrees: true, android: false),
+            start: self.start,
+        )
+        .lap(.items, at: self.start + .seconds(2))
+        .lap(.extras, at: self.start + .seconds(1))
+        #expect(listed.timing == nil, "the worktrees aren't in yet")
+
+        let timing = listed.lap(.worktrees, at: self.start + .seconds(4)).timing
+        #expect(timing?.total == 4)
+    }
+
+    @Test
     func `listings in before the items wait for them`() {
-        let listed = ScanStopwatch(waitsForExtras: true, waitsForAndroid: false, start: self.start)
+        let listed = ScanStopwatch(listing: self.config(extras: true, android: false), start: self.start)
             .lap(.extras, at: self.start + .seconds(1))
         #expect(listed.timing == nil)
 

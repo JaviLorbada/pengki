@@ -19,7 +19,7 @@ public struct ScanConfig: Sendable {
     /// asks for it; the command line's report has no such section.
     public var includeAgents = false
     /// Whether to list the git worktrees of repositories in the project
-    /// folders with the extras. Run under the original script's name the tool
+    /// folders after the extras. Run under the original script's name the tool
     /// runs no git for them, so its report and tool calls stay the script's.
     public var includeWorktrees: Bool
     /// Whether to list every simulator with the extras, in each of simctl's

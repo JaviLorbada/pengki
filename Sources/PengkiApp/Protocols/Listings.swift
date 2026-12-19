@@ -13,6 +13,7 @@ protocol Listings: AnyObject {
     /// What Android Studio keeps.
     var android: AndroidReport? { get }
     var isLoadingExtras: Bool { get }
+    var isLoadingWorktrees: Bool { get }
     var isLoadingAndroid: Bool { get }
     /// The path rule, which writes paths the way the window shows them.
     var policy: PathPolicy? { get }
