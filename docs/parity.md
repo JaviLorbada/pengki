@@ -61,7 +61,10 @@ script's names only the folder (`ScanConfig.explainsFailedRemovals`).
 As `pengki`, a row it couldn't measure says unknown, where the script's
 says none. A scan stops waiting for Homebrew's dry run after a minute, and
 its row says unknown; under the script's name it waits as long as brew
-takes, as the script does (`ScanConfig.homebrewTimeLimit`).
+takes, as the script does (`ScanConfig.homebrewTimeLimit`). The project
+search likewise stops waiting on a project folder after a minute, and
+warns which folder it gave up on, where the script's `find` waits
+(`ScanConfig.projectSearchTimeLimit`).
 
 The whole run, from preflight to "Done.", is `CommandLineSession` in the
 kit, writing to a `Terminal`; the binary gives it standard input and output

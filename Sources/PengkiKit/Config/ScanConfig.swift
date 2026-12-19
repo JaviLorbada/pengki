@@ -49,6 +49,11 @@ public struct ScanConfig: Sendable {
     /// script does under its name; as `pengki` it waits a minute, since the
     /// dry run takes 2 to 7 seconds and a big Cellar on a slow disk longer.
     public var homebrewTimeLimit: Duration?
+    /// How long the project search waits on one project folder before it
+    /// leaves the rest of it out. Nil waits as long as the disk takes, as
+    /// the script does under its name; as `pengki` it waits a minute, since
+    /// the walk takes seconds even through tens of thousands of folders.
+    public var projectSearchTimeLimit: Duration?
     /// The environment the scan runs in. Git's `GIT_DIR` and `GIT_WORK_TREE`
     /// come from here.
     public var environment: [String: String]
@@ -68,6 +73,7 @@ public struct ScanConfig: Sendable {
         retriesFailedRemovals: Bool = true,
         explainsFailedRemovals: Bool = true,
         homebrewTimeLimit: Duration? = nil,
+        projectSearchTimeLimit: Duration? = nil,
         environment: [String: String] = [:],
     ) {
         self.home = home
@@ -84,6 +90,7 @@ public struct ScanConfig: Sendable {
         self.retriesFailedRemovals = retriesFailedRemovals
         self.explainsFailedRemovals = explainsFailedRemovals
         self.homebrewTimeLimit = homebrewTimeLimit
+        self.projectSearchTimeLimit = projectSearchTimeLimit
         self.environment = environment
     }
 
@@ -116,6 +123,7 @@ public struct ScanConfig: Sendable {
             retriesFailedRemovals: command == .product,
             explainsFailedRemovals: command == .product,
             homebrewTimeLimit: command == .product ? .seconds(60) : nil,
+            projectSearchTimeLimit: command == .product ? .seconds(60) : nil,
             environment: environment,
         )
     }

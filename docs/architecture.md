@@ -65,6 +65,17 @@ and linked worktrees among them, none inside another, and like the
 searches none inside a build folder, where a repository is a build's own
 checkout.
 
+A read in a folder macOS guards, like ~/Documents, can wait on macOS's
+access prompt, and can't be interrupted. So each root's walk runs on a
+thread of its own (`DetachedWalk`), off the few threads Swift concurrency
+and GCD share, and the search gives it a minute
+(`ScanConfig.projectSearchTimeLimit`). Then it stops waiting, keeps what
+was found, goes on to the next root, and warns which folder the walk was
+reading and where to allow access. Should the read ever return, the walk
+stops at its next entry; it holds nothing a later scan uses. The walk
+itself is a `FolderWalking`, `FileTree` on the disk, so the tests fake a
+folder that never answers.
+
 Homebrew measures its own leftovers: `HomebrewScanner` reads what
 `brew cleanup --prune=all --dry-run` says it would free. brew can wait
 forever, as git under it does when its config links to a folder macOS asks
