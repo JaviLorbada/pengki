@@ -1,0 +1,60 @@
+import PengkiKit
+
+/// What the screens read of a scan: the rows' totals, the facts the status
+/// lines are written from, and paths as the window shows them.
+extension ScanModel {
+    /// The rows' order, totals and weights.
+    var tally: Tally {
+        Tally(order: self.scanOrder, rows: self.rows)
+    }
+
+    /// What the status lines are written from.
+    var statusFacts: StatusText.Facts {
+        let tally = self.tally
+        return StatusText.Facts(
+            startupError: self.startupError,
+            isScanning: self.isScanning,
+            measured: tally.measuredCount,
+            items: tally.rows.count,
+            notMeasured: tally.notMeasuredCount,
+            showsPrevious: tally.showsPrevious,
+            lastScan: self.lastScan,
+            previousScanDate: self.previousScanDate,
+            now: self.now,
+        )
+    }
+
+    /// Whether there is a home to scan.
+    var canScan: Bool {
+        self.engine != nil
+    }
+
+    /// Whether Scan Again or Stop can be used.
+    var canScanOrStop: Bool {
+        self.engine != nil && !self.isCleaning && !self.isRemovingListing
+    }
+
+    /// The home folder scanned.
+    var home: String? {
+        self.engine?.config.home
+    }
+
+    /// The path rule, which writes paths the way the window shows them.
+    var policy: PathPolicy? {
+        self.engine?.policy
+    }
+
+    /// `path` with the home folder as `~`.
+    func tilde(_ path: String) -> String {
+        self.engine?.policy.tilde(path) ?? path
+    }
+
+    /// What `parts` of `item` take, as this scan measured them.
+    func kilobytes(of parts: Set<ItemPart>, in item: Item) -> Int64 {
+        guard let result = self.rows[item]?.result else {
+            return 0
+        }
+
+        return parts.reduce(0) { $0 + result.kilobytes(of: $1) }
+    }
+}
