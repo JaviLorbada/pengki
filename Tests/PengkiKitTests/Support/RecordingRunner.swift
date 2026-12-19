@@ -4,8 +4,14 @@ import Synchronization
 
 /// Answers every run with the same output, and keeps what it was asked.
 final class RecordingRunner: ProcessRunning {
+    private struct Recorded {
+        var calls: [[String]] = []
+        var inputs: [Data] = []
+        var stoppable: [[String]] = []
+    }
+
     private let output: String
-    private let recorded = Mutex<(calls: [[String]], inputs: [Data])>(([], []))
+    private let recorded = Mutex(Recorded())
 
     init(output: String) {
         self.output = output
@@ -17,6 +23,11 @@ final class RecordingRunner: ProcessRunning {
 
     var inputs: [Data] {
         self.recorded.withLock { $0.inputs }
+    }
+
+    /// The calls that asked to stop when their task is cancelled.
+    var stoppableCalls: [[String]] {
+        self.recorded.withLock { $0.stoppable }
     }
 
     func locate(_ name: String) -> String? {
@@ -34,6 +45,9 @@ final class RecordingRunner: ProcessRunning {
             recorded.calls.append([name] + arguments)
             if let input {
                 recorded.inputs.append(input)
+            }
+            if stopsWhenCancelled {
+                recorded.stoppable.append([name] + arguments)
             }
         }
         return ProcessOutput(status: 0, standardOutput: Data(self.output.utf8))

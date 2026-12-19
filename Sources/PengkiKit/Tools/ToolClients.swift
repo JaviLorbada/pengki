@@ -1,7 +1,9 @@
 import CoreServices
 public import Foundation
 
-/// `xcrun simctl`, the only way Pengki touches simulators.
+/// `xcrun simctl`, the only way Pengki touches simulators. Cancelling the
+/// task ends a listing, and everything it started; a delete or an erase
+/// is never stopped halfway.
 public protocol SimctlClient: Sendable {
     /// Whether `xcrun` is installed.
     var isAvailable: Bool { get }
@@ -29,20 +31,22 @@ public protocol BrewClient: Sendable {
     func cleanup() async -> Bool
 }
 
-/// `defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation`.
+/// `defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation`, which
+/// cancelling the task ends.
 public protocol XcodeDefaultsReading: Sendable {
     /// The custom DerivedData location, empty when none is set.
     func customDerivedDataLocation() async -> String
 }
 
-/// `xcode-select -p`.
+/// `xcode-select -p`, which cancelling the task ends.
 public protocol XcodeSelectReading: Sendable {
     /// The selected developer folder, empty when it can't tell.
     func selectedDeveloperDirectory() async -> String
 }
 
 /// `git`, asked whether it tracks anything in a folder, and about the
-/// worktrees of a repository.
+/// worktrees of a repository. Cancelling the task ends a question, and
+/// everything git started; removing a worktree is never stopped halfway.
 public protocol GitClient: Sendable {
     /// What `git -C directory ls-files -- name` prints, nil when git fails.
     func trackedFiles(in directory: String, named name: String) async -> String?
@@ -105,7 +109,12 @@ public struct LiveSimctlClient: SimctlClient {
     }
 
     public func unavailableDevicesListing() async -> String {
-        guard let output = await runner.run("xcrun", ["simctl", "list", "devices", "unavailable"]) else {
+        guard let output = await runner.run(
+            "xcrun",
+            ["simctl", "list", "devices", "unavailable"],
+            stopsWhenCancelled: true,
+        )
+        else {
             return ""
         }
 
@@ -113,7 +122,7 @@ public struct LiveSimctlClient: SimctlClient {
     }
 
     public func runtimesJSON() async -> Data? {
-        guard let output = await runner.run("xcrun", ["simctl", "runtime", "list", "-j"]),
+        guard let output = await runner.run("xcrun", ["simctl", "runtime", "list", "-j"], stopsWhenCancelled: true),
               output.succeeded
         else {
             return nil
@@ -123,7 +132,11 @@ public struct LiveSimctlClient: SimctlClient {
     }
 
     public func devicesJSON(in set: Simulator.DeviceSet) async -> Data? {
-        guard let output = await self.runner.run("xcrun", ["simctl"] + set.simctlArguments + ["list", "devices", "-j"]),
+        guard let output = await self.runner.run(
+                  "xcrun",
+                  ["simctl"] + set.simctlArguments + ["list", "devices", "-j"],
+                  stopsWhenCancelled: true,
+              ),
               output.succeeded
         else {
             return nil
@@ -184,7 +197,12 @@ public struct LiveXcodeDefaults: XcodeDefaultsReading {
     }
 
     public func customDerivedDataLocation() async -> String {
-        await self.runner.run("defaults", ["read", "com.apple.dt.Xcode", "IDECustomDerivedDataLocation"])?.text ?? ""
+        await self.runner
+            .run(
+                "defaults",
+                ["read", "com.apple.dt.Xcode", "IDECustomDerivedDataLocation"],
+                stopsWhenCancelled: true,
+            )?.text ?? ""
     }
 }
 
@@ -196,7 +214,7 @@ public struct LiveXcodeSelect: XcodeSelectReading {
     }
 
     public func selectedDeveloperDirectory() async -> String {
-        await self.runner.run("xcode-select", ["-p"])?.text ?? ""
+        await self.runner.run("xcode-select", ["-p"], stopsWhenCancelled: true)?.text ?? ""
     }
 }
 
@@ -234,7 +252,7 @@ public struct LiveGitClient: GitClient {
     }
 
     private func text(_ arguments: [String]) async -> String? {
-        guard let output = await runner.run("git", arguments), output.succeeded else {
+        guard let output = await runner.run("git", arguments, stopsWhenCancelled: true), output.succeeded else {
             return nil
         }
 

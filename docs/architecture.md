@@ -90,7 +90,10 @@ its own, so the ruby and git it started end too: SIGTERM, so git can remove
 its lock files, then SIGKILL a second later. It returns at once, without
 waiting for the output those processes hold open, and the row's size is
 unknown. The clean's `brew cleanup` has no limit: stopped halfway, it would
-leave Homebrew half cleaned.
+leave Homebrew half cleaned. Every other tool a scan runs stops the same
+way when the scan is cancelled: simctl's listings, git's questions,
+`defaults` and `xcode-select` only read, so stopping one leaves nothing
+half done. What a clean runs is never stopped halfway.
 
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each
