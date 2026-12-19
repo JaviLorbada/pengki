@@ -2,7 +2,8 @@
 /// `projectFolders`, then for each item `started`, any `progress` and
 /// `warning`, and `finished`; then `done` once every item is measured, and
 /// last `extras`, `worktrees`, `android` and `agents` when the scan was asked
-/// for them.
+/// for them. The window's scan lists those alongside the items instead, so
+/// they can come at any point after `projectFolders`.
 public enum ScanEvent: Sendable {
     /// Which project folders get searched, and which were missing or outside home.
     case projectFolders(ProjectFolders)

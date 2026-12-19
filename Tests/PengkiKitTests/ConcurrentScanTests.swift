@@ -97,6 +97,45 @@ struct ConcurrentScanTests {
         #expect(try searches.contains(#require(started.last)))
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `lists the extras without waiting for the items or the worktrees`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        let p = home.projects
+        // Two build folders in a repository, which git never answers about,
+        // nor about the repository's worktrees.
+        home.mkdir("\(p)/App/.git")
+        home.touch("\(p)/App/Package.swift")
+        home.fill("\(p)/App/.build")
+        home.fillXcodeBuild("\(p)/App/build")
+        mac.tools.gitAnswer = { _, _ in
+            try? await Task.sleep(for: .seconds(3600))
+            return ""
+        }
+        let options = ScanOptions(concurrentItems: 2, concurrentFolders: 1, order: [.swiftpmBuilds, .xcodeBuilds])
+
+        var finished: [Item] = []
+        var listedWorktrees = false
+        var listed = false
+        for await event in try mac.engine().scan(options) {
+            if case let .finished(result) = event {
+                finished.append(result.item)
+            }
+            if case .worktrees = event {
+                listedWorktrees = true
+            }
+            if case .extras = event {
+                listed = true
+                break
+            }
+        }
+
+        #expect(listed)
+        #expect(!listedWorktrees)
+        #expect(!finished.contains(.swiftpmBuilds))
+        #expect(!finished.contains(.xcodeBuilds))
+    }
+
     @Test
     func `measuring several folders at once gives the same sizes`() async throws {
         let mac = self.richMac()

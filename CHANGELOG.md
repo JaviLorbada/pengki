@@ -34,6 +34,9 @@ shows and the update window leaves out.
   "in use now" while Xcode is open, for what it works in. The label is
   blue while in use and turns orange once untouched as long as Settings'
   "Flag as unused after", as flagged runtimes and simulators do.
+- During a scan, Xcode versions, simulator runtimes and simulators show
+  within a second or two instead of after every item, and worktrees as
+  soon as the project folders are searched.
 
 ## 0.11.0
 
