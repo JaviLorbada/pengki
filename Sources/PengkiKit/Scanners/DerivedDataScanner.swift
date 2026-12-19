@@ -31,25 +31,26 @@ public struct DerivedDataScanner: Scanner {
         }
 
         // Measured entry by entry, once, for both the total and the breakdown.
-        let (breakdown, known) = await Self.breakdown(of: folder, context: context, progress: progress)
+        let (breakdown, measured) = await Self.breakdown(of: folder, context: context, progress: progress)
         return ItemResult(
             item: self.item,
             paths: paths,
             kilobytes: breakdown.totalKilobytes,
             location: location,
             derivedData: breakdown,
-            sizeKnown: known,
+            sizeKnown: measured.allSatisfy(\.readable),
+            lastModified: measured.compactMap(\.lastModified).max(),
         )
     }
 
     /// One part per entry in the folder: the shared compilation and module
     /// caches, a project folder when its `info.plist` names a workspace, other
-    /// otherwise.
+    /// otherwise. With it, each entry's measurement.
     static func breakdown(
         of folder: String,
         context: ScanContext,
         progress: @escaping @Sendable (Int64) -> Void,
-    ) async -> (DerivedDataBreakdown, Bool) {
+    ) async -> (DerivedDataBreakdown, [Measurement]) {
         // The glob `* .[!.]*`: every entry except names starting with "..".
         let names = context.files.childNames(folder).filter { !$0.hasPrefix("..") }
         let measured = await context.measure(names.map { "\(folder)/\($0)" }, progress: progress)
@@ -64,7 +65,12 @@ public struct DerivedDataScanner: Scanner {
             case "ModuleCache.noindex":
                 result.moduleCacheKilobytes += kilobytes
             default:
-                if let project = project(at: "\(folder)/\(name)", kilobytes: kilobytes, files: context.files) {
+                if let project = project(
+                    at: "\(folder)/\(name)",
+                    kilobytes: kilobytes,
+                    lastModified: measurement.lastModified,
+                    files: context.files,
+                ) {
                     projects.append(project)
                 } else {
                     result.otherKilobytes += kilobytes
@@ -73,7 +79,7 @@ public struct DerivedDataScanner: Scanner {
         }
 
         result.projects = self.sorted(projects)
-        return (result, measured.allSatisfy(\.readable))
+        return (result, measured)
     }
 
     /// `sort -k1,1nr`: largest first, ties by the whole line in byte order.
@@ -98,6 +104,7 @@ public struct DerivedDataScanner: Scanner {
     static func project(
         at entry: String,
         kilobytes: Int64,
+        lastModified: Date? = nil,
         files: any FileSystemAccess = LiveFileSystem(),
     ) -> DerivedDataProject? {
         let plist = PropertyList.dictionary(at: "\(entry)/info.plist")
@@ -118,6 +125,7 @@ public struct DerivedDataScanner: Scanner {
             kilobytes: kilobytes,
             folder: entry,
             workspacePath: workspace,
+            lastModified: lastModified,
         )
     }
 

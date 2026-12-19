@@ -174,6 +174,9 @@ extension Scanner {
     ) async -> ItemResult {
         let kilobytes = measured.reduce(0) { $0 + $1.kilobytes }
         let known = measured.allSatisfy(\.readable)
+        let changes = zip(paths, measured).compactMap { path, measurement in
+            measurement.lastModified.map { (path, $0) }
+        }
         return await ItemResult(
             item: item,
             paths: paths,
@@ -182,6 +185,8 @@ extension Scanner {
             sizeKnown: known,
             folderKilobytes: Dictionary(uniqueKeysWithValues: zip(paths, measured.map(\.kilobytes))),
             kept: kept,
+            lastModified: changes.map(\.1).max(),
+            folderLastModified: Dictionary(uniqueKeysWithValues: changes),
         )
     }
 }

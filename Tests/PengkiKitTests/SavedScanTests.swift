@@ -4,23 +4,25 @@ import Testing
 
 @Suite("Saved scans")
 struct SavedScanTests {
+    private let breakdown = DerivedDataBreakdown(
+        compilationCacheKilobytes: 10,
+        moduleCacheKilobytes: 2,
+        otherKilobytes: 1,
+        projects: [
+            DerivedDataProject(
+                name: "A/A",
+                status: .built("2026-10-20"),
+                kilobytes: 5,
+                folder: "/dd/A",
+                workspacePath: "/w/A",
+                lastModified: Date(timeIntervalSince1970: 1_791_500_000),
+            ),
+            DerivedDataProject(name: "B/B", status: .gone, kilobytes: 3, folder: "/dd/B", workspacePath: "/w/B"),
+        ],
+    )
+
     private func sample(home: String) -> SavedScan {
-        let breakdown = DerivedDataBreakdown(
-            compilationCacheKilobytes: 10,
-            moduleCacheKilobytes: 2,
-            otherKilobytes: 1,
-            projects: [
-                DerivedDataProject(
-                    name: "A/A",
-                    status: .built("2026-10-20"),
-                    kilobytes: 5,
-                    folder: "/dd/A",
-                    workspacePath: "/w/A",
-                ),
-                DerivedDataProject(name: "B/B", status: .gone, kilobytes: 3, folder: "/dd/B", workspacePath: "/w/B"),
-            ],
-        )
-        return SavedScan(
+        SavedScan(
             date: Date(timeIntervalSince1970: 1_792_000_000),
             home: home,
             results: [
@@ -29,7 +31,8 @@ struct SavedScanTests {
                     paths: ["\(home)/dd"],
                     kilobytes: 21,
                     location: "~/dd",
-                    derivedData: breakdown,
+                    derivedData: self.breakdown,
+                    lastModified: Date(timeIntervalSince1970: 1_791_500_000),
                 ),
                 ItemResult(
                     item: .swiftpmBuilds,
@@ -42,6 +45,7 @@ struct SavedScanTests {
                         repository: "\(home)/App/.build/Clone",
                         kilobytes: 146,
                     )],
+                    folderLastModified: [:],
                 ),
                 ItemResult(
                     item: .homebrew,

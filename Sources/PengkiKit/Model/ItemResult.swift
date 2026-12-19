@@ -1,3 +1,5 @@
+public import Foundation
+
 /// What one item found: the folders it would delete and how much space they take.
 public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     public var item: Item
@@ -20,6 +22,12 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     /// (`ScanConfig.listsKeptFolders`). Nil for items that never keep a
     /// folder, and in scans saved before.
     public var kept: [KeptFolder]?
+    /// When anything in its folders last changed. Nil for Homebrew, which
+    /// has no folders, and in scans saved before.
+    public internal(set) var lastModified: Date?
+    /// When each folder last changed, by path, when the item measured them
+    /// one by one.
+    public internal(set) var folderLastModified: [String: Date]?
 
     public var id: Item {
         self.item
@@ -47,6 +55,8 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         sizeKnown: Bool = true,
         folderKilobytes: [String: Int64]? = nil,
         kept: [KeptFolder]? = nil,
+        lastModified: Date? = nil,
+        folderLastModified: [String: Date]? = nil,
     ) {
         self.item = item
         self.paths = paths
@@ -56,6 +66,8 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         self.sizeKnown = sizeKnown
         self.folderKilobytes = folderKilobytes
         self.kept = kept
+        self.lastModified = lastModified
+        self.folderLastModified = folderLastModified
     }
 }
 
@@ -100,17 +112,27 @@ public struct DerivedDataProject: Sendable, Equatable, Identifiable, Codable {
     /// The project's folder inside DerivedData.
     public var folder: String
     public var workspacePath: String
+    /// When anything in its folder last changed; nil in scans saved before.
+    public let lastModified: Date?
 
     public var id: String {
         self.folder
     }
 
-    public init(name: String, status: Status, kilobytes: Int64, folder: String, workspacePath: String) {
+    public init(
+        name: String,
+        status: Status,
+        kilobytes: Int64,
+        folder: String,
+        workspacePath: String,
+        lastModified: Date? = nil,
+    ) {
         self.name = name
         self.status = status
         self.kilobytes = kilobytes
         self.folder = folder
         self.workspacePath = workspacePath
+        self.lastModified = lastModified
     }
 
     public var statusText: String {
