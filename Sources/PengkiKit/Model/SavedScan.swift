@@ -14,14 +14,24 @@ public struct SavedScan: Codable, Sendable, Equatable {
     public var extras: Extras?
     /// Absent in scans saved before the app listed Android Studio.
     public var android: AndroidReport?
+    /// Absent in scans saved before the app listed coding agents and AI tools.
+    public var agents: [AgentTool]?
 
-    public init(date: Date, home: String, results: [ItemResult], extras: Extras?, android: AndroidReport? = nil) {
+    public init(
+        date: Date,
+        home: String,
+        results: [ItemResult],
+        extras: Extras?,
+        android: AndroidReport? = nil,
+        agents: [AgentTool]? = nil,
+    ) {
         self.version = Self.currentVersion
         self.date = date
         self.home = home
         self.results = results
         self.extras = extras
         self.android = android
+        self.agents = agents
     }
 }
 
