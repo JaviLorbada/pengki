@@ -87,7 +87,7 @@ struct PengkiApp: App {
             AppCommands(scan: self.app.scan, window: self.app.window, updates: self.app.updates)
             HelpCommands(links: self.app.links)
         }
-        // The window, asked for from outside it, as Scan from Shortcuts does.
+        // The window, asked for from outside it, as Scan from Spotlight does.
         // The scene is there while its window is closed and the menu bar item
         // is off, when no view of the app is.
         .onChange(of: self.app.window.openRequests) {
