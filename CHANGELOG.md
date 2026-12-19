@@ -41,6 +41,10 @@ shows and the update window leaves out.
   can no longer keep it from finishing. Homebrew's size then shows as
   unknown, in the app and in `pengki`, whose report now says unknown for
   anything it couldn't measure, where it said none.
+- The Worktrees list finds its repositories in the same search as the
+  build folders, instead of searching your project folders again. Like
+  them, it no longer looks inside build, target and .venv folders, whose
+  repositories are a build's own checkouts.
 
 ## 0.10.0
 
