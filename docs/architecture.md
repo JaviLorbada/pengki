@@ -25,7 +25,10 @@ the project folder searches (`ScanOptions.interactive`).
 Android Studio's.
 
 Each item has a `Scanner`: it lists the folders the item would delete, each
-through the path policy, and measures them the way `du -sk` does. Groups the
+through the path policy, and measures them the way `du -sk` does. The same
+walk keeps when each folder last changed, the newest modification time of
+anything in it, folders included: npm dates the files it installs long ago,
+but not the folders it installs into. Groups the
 scan lists without cleaning them, like the extras and Android Studio's, have
 a `ListingScanner`: the same contract with a listing for a result, so a clean
 step can be added later without touching the command line's items.
