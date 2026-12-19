@@ -1,5 +1,4 @@
 public import Foundation
-import Synchronization
 
 /// Scans and cleans one home folder with one set of tools.
 public struct Engine: Sendable {
@@ -71,10 +70,11 @@ public struct Engine: Sendable {
         AsyncStream { continuation in
             let task = Task {
                 let interval = self.signposts.scan(options)
+                let run = self.startRun(options, events: continuation)
                 if options.concurrentItems > 1 {
-                    await self.runConcurrently(continuation, options: options)
+                    await ConcurrentScan(run: run, atOnce: options.concurrentItems).scan()
                 } else {
-                    await self.run(continuation, options: options)
+                    await SerialScan(run: run).scan()
                 }
                 interval.end()
                 continuation.finish()
@@ -83,125 +83,21 @@ public struct Engine: Sendable {
         }
     }
 
-    private func makeContext(_ continuation: AsyncStream<ScanEvent>.Continuation, options: ScanOptions) -> ScanContext {
+    /// Sends the project folders the scan searches, and returns the run
+    /// that scans them.
+    private func startRun(_ options: ScanOptions, events: AsyncStream<ScanEvent>.Continuation) -> ScanRun {
         let folders = self.policy.projectFolders(self.config.projectDirectories)
-        continuation.yield(.projectFolders(folders))
-        return ScanContext(
+        events.yield(.projectFolders(folders))
+        let context = ScanContext(
             config: self.config,
             policy: self.policy,
             dependencies: self.dependencies,
             roots: folders.roots,
             measurer: self.measurer,
             concurrentFolders: options.concurrentFolders,
-            warn: { continuation.yield(.warning($0)) },
+            warn: { events.yield(.warning($0)) },
         )
-    }
-
-    private func run(_ continuation: AsyncStream<ScanEvent>.Continuation, options: ScanOptions) async {
-        let context = self.makeContext(continuation, options: options)
-
-        var totalKilobytes: Int64 = 0
-        for item in options.ordered(self.items) {
-            if Task.isCancelled {
-                return
-            }
-            continuation.yield(.started(item))
-            let result = await context.scan(item) { bytes in
-                continuation.yield(.progress(item, bytes: bytes))
-            }
-            if Task.isCancelled {
-                return
-            }
-            if !result.isEmpty {
-                totalKilobytes += result.kilobytes
-            }
-            continuation.yield(.finished(result))
-        }
-
-        let free = DiskSpace.of(self.config.home)?.availableKilobytes ?? 0
-        continuation.yield(.done(totalBytes: totalKilobytes * 1024, freeBytes: free * 1024))
-
-        if self.config.includeExtras, !Task.isCancelled {
-            await continuation.yield(.extras(ExtrasScanner().scan(in: context)))
-        }
-        if self.config.includeAndroid, !Task.isCancelled {
-            await continuation.yield(.android(AndroidScanner().scan(in: context)))
-        }
-    }
-
-    private enum Job: Sendable {
-        case item(Item)
-        case extras
-        case android
-    }
-
-    /// Up to `concurrentItems` jobs at a time, in the options' order, with
-    /// the extras as one more job. `done` goes out when the last item finishes.
-    private func runConcurrently(_ continuation: AsyncStream<ScanEvent>.Continuation, options: ScanOptions) async {
-        let context = self.makeContext(continuation, options: options)
-        let order = options.ordered(self.items)
-        let jobs = order
-            .map(Job.item) + (self.config.includeExtras ? [.extras] : []) +
-            (self.config.includeAndroid ? [.android] : [])
-        let progress = Mutex((finished: 0, kilobytes: Int64(0)))
-
-        await withTaskGroup(of: Void.self) { group in
-            var pending = jobs.makeIterator()
-            func perform(_ job: Job) async {
-                switch job {
-                case .extras:
-                    let extras = await ExtrasScanner().scan(in: context)
-                    if !Task.isCancelled {
-                        continuation.yield(.extras(extras))
-                    }
-                case .android:
-                    let report = await AndroidScanner().scan(in: context)
-                    if !Task.isCancelled {
-                        continuation.yield(.android(report))
-                    }
-                case let .item(item):
-                    continuation.yield(.started(item))
-                    let result = await context.scan(item) { bytes in
-                        continuation.yield(.progress(item, bytes: bytes))
-                    }
-                    guard !Task.isCancelled else {
-                        return
-                    }
-
-                    continuation.yield(.finished(result))
-                    let (finished, total) = progress.withLock { state in
-                        state.finished += 1
-                        if !result.isEmpty {
-                            state.kilobytes += result.kilobytes
-                        }
-                        return (state.finished, state.kilobytes)
-                    }
-                    if finished == order.count {
-                        let free = DiskSpace.of(self.config.home)?.availableKilobytes ?? 0
-                        continuation.yield(.done(totalBytes: total * 1024, freeBytes: free * 1024))
-                    }
-                }
-            }
-            for _ in 0..<options.concurrentItems {
-                guard let job = pending.next() else {
-                    break
-                }
-
-                group.addTask { await perform(job) }
-            }
-            while await group.next() != nil {
-                if Task.isCancelled {
-                    group.cancelAll(); continue
-                }
-                if let job = pending.next() {
-                    group.addTask { await perform(job) }
-                }
-            }
-        }
-        if order.isEmpty {
-            let free = DiskSpace.of(self.config.home)?.availableKilobytes ?? 0
-            continuation.yield(.done(totalBytes: 0, freeBytes: free * 1024))
-        }
+        return ScanRun(context: context, items: options.ordered(self.items), events: events)
     }
 
     /// Free space on the home folder's volume, with what Finder counts as
