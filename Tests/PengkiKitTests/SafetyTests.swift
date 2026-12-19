@@ -196,6 +196,35 @@ struct ProcessRunnerTests {
     }
 
     @Test
+    func `every tool a scan runs stops when the scan is cancelled, and nothing a clean runs does`() async {
+        let runner = RecordingRunner(output: "")
+        let simctl = LiveSimctlClient(runner: runner)
+        let brew = LiveBrewClient(runner: runner)
+        let git = LiveGitClient(runner: runner)
+        _ = await simctl.unavailableDevicesListing()
+        _ = await simctl.runtimesJSON()
+        _ = await simctl.devicesJSON(in: .testing)
+        _ = await brew.cleanupDryRun()
+        _ = await LiveXcodeDefaults(runner: runner).customDerivedDataLocation()
+        _ = await LiveXcodeSelect(runner: runner).selectedDeveloperDirectory()
+        _ = await git.trackedFiles(in: "/Atlas", named: ".build")
+        _ = await git.worktreeList(in: "/Atlas")
+        _ = await git.status(in: "/Atlas")
+        _ = await git.refsContainingHead(in: "/Atlas")
+        _ = await git.headCommitTime(in: "/Atlas")
+        let scanned = runner.calls
+
+        _ = await simctl.deleteUnavailable()
+        _ = await simctl.deleteRuntime("Atlas-Runtime")
+        _ = await simctl.perform(.erase, on: UUID(), in: .default)
+        _ = await brew.cleanup()
+        _ = await git.removeWorktree("/Atlas-feature", from: "/Atlas")
+
+        #expect(scanned.count == 11)
+        #expect(runner.stoppableCalls == scanned)
+    }
+
+    @Test
     func `cancelling any other run lets it finish`() async {
         let runner = LiveProcessRunner(environment: [:])
         let run = Task {

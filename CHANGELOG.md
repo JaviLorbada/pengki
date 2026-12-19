@@ -16,6 +16,8 @@ shows and the update window leaves out.
   folder macOS guards, like Documents, can no longer keep it from
   finishing while macOS asks for access. A note says which folder, and
   where in Privacy & Security to allow it.
+- Stopping a scan stops every tool it started, such as git and simctl,
+  where only Homebrew's check stopped before.
 
 ## 0.11.0
 
