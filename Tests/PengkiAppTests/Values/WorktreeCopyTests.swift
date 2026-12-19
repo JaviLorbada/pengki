@@ -25,12 +25,15 @@ struct WorktreeCopyTests {
     }
 
     @Test
-    func `a worktree holding files git ignores says so`() {
+    func `a worktree holding files git ignores says so and lists them`() {
         let env = GitWorktree(named: "env", ignoredFiles: [".env"])
         #expect(env.whatHappens == "It holds a file git ignores, which removing it would delete. Move it out of "
             + "the worktree or delete it, and it can go.")
+        #expect(env.ignoredFilesList == ".env")
         let two = GitWorktree(named: "two", ignoredFiles: [".env", ".idea/"])
         #expect(two.whatHappens.hasPrefix("It holds 2 files git ignores"))
+        #expect(two.ignoredFilesList == ".env\n.idea/")
+        #expect(sampleWorktrees[2].ignoredFilesList == nil)
         // A scan saved before Pengki looked can't say.
         var unknown = sampleWorktrees[2]
         unknown.ignoredFiles = nil

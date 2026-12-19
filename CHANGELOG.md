@@ -9,8 +9,8 @@ shows and the update window leaves out.
 ## Unreleased
 
 - A worktree holding files git ignores, such as a `.env`, now stays,
-  since removing it would delete them. Its row says which. Build output
-  and dependencies don't count.
+  since removing it would delete them. Its row says which, and the
+  inspector lists them. Build output and dependencies don't count.
 
 ## 0.11.0
 
