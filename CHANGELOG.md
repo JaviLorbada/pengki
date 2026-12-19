@@ -19,6 +19,9 @@ shows and the update window leaves out.
   where in Privacy & Security to allow it.
 - Stopping a scan stops every tool it started, such as git and simctl,
   where only Homebrew's check stopped before.
+- A note names a project folder macOS didn't allow a scan to read, and
+  where in Privacy & Security to allow it, instead of leaving it out
+  without a word.
 
 ## 0.11.0
 
