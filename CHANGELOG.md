@@ -8,6 +8,10 @@ shows and the update window leaves out.
 
 ## Unreleased
 
+- A worktree holding files git ignores, such as a `.env`, now stays,
+  since removing it would delete them. Its row says which. Build output
+  and dependencies don't count.
+
 ## 0.11.0
 
 Pengki has a new icon, a glass ring with a bite out of it. Scans finish

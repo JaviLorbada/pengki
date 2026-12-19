@@ -152,7 +152,7 @@ struct WorktreeScanner: ListingScanner {
         in context: ScanContext,
     ) async -> GitWorktree {
         let git = context.tools.git
-        let status = await git.status(in: entry.path)
+        let status = await git.status(in: entry.path).map { GitStatus($0) }
         let refs = await git.refsContainingHead(in: entry.path)
         let time = await git.headCommitTime(in: entry.path)
         return await GitWorktree(
@@ -161,7 +161,8 @@ struct WorktreeScanner: ListingScanner {
             branch: entry.branch,
             kilobytes: context.measurer.measureOffPool(real).kilobytes,
             lastCommit: time.flatMap { TimeInterval($0) }.map { Date(timeIntervalSince1970: $0) },
-            changes: status.map { $0.split(separator: "\n").count },
+            changes: status?.changes,
+            ignoredFiles: status?.ignoredFiles,
             commitsKept: entry.branch != nil || !(refs ?? "").isEmpty,
             isLocked: entry.isLocked,
         )

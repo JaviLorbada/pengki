@@ -212,7 +212,7 @@ struct LoggingGit: GitClient {
     }
 
     func status(in directory: String) async -> String? {
-        self.log.record("git -C \(directory) status --porcelain")
+        self.log.record("git -C \(directory) status --porcelain -z --ignored=matching")
         return await self.live.status(in: directory)
     }
 
