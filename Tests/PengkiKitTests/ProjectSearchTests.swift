@@ -33,7 +33,7 @@ struct ProjectSearchTests {
         let search = ProjectSearch(roots: roots, homeReal: homeReal)
 
         var found: [String: [String]] = [:]
-        for name in ProjectSearch.searchedNames.union([ProjectSearch.gitName]).sorted() {
+        for name in ProjectSearch.searchedNames.sorted() {
             found[name] = await search.folders(named: name).collected()
             let alone = await self.ownWalk(name, in: search)
             #expect(found[name] == alone, "\(name)")
@@ -42,9 +42,9 @@ struct ProjectSearchTests {
         #expect(found["build"]?.contains("\(homeReal)/Workspace/Gone/build") == true)
         #expect(found["Pods"]?.contains("\(FileSystem.dirname(homeReal))/Code/Game/Pods") == true)
         // A .git of every kind, but none inside a build folder.
-        #expect(found[ProjectSearch.gitName]?.sortedBytewise() == ["Alias", "Linked", "Repo"].map {
-            "\(homeReal)/Workspace/\($0)/.git"
-        })
+        let gits = await search.gits().collected()
+        #expect(await gits == self.ownWalk(".git", in: search))
+        #expect(gits.sortedBytewise() == ["Alias", "Linked", "Repo"].map { "\(homeReal)/Workspace/\($0)/.git" })
     }
 
     @Test
