@@ -1,5 +1,6 @@
 import Darwin
 import Dispatch
+public import Foundation
 import Synchronization
 
 /// What `du -sk` would print for one path, and whether every part of it could be read.
@@ -11,11 +12,16 @@ public struct Measurement: Sendable, Equatable {
     /// The first git repository a `RepositorySearch` found: the folder is
     /// kept, so its size is its own and not the item's.
     public var repository: String?
+    /// When anything in the folder, the folder and its folders included,
+    /// last changed: the newest modification time, in whole seconds as a
+    /// saved scan keeps it. Nil when nothing in it could be read.
+    public let lastModified: Date?
 
-    public init(kilobytes: Int64, readable: Bool = true, repository: String? = nil) {
+    public init(kilobytes: Int64, readable: Bool = true, repository: String? = nil, lastModified: Date? = nil) {
         self.kilobytes = kilobytes
         self.readable = readable
         self.repository = repository
+        self.lastModified = lastModified
     }
 }
 
@@ -87,6 +93,7 @@ public struct SizeMeasurer: Sendable {
         var visited = 0
         var readable = true
         var repository: String?
+        var newest: Int?
 
         FileTree().walk(path) { entry in
             if repository == nil, let found = search?.repository(at: entry, in: path) {
@@ -101,6 +108,10 @@ public struct SizeMeasurer: Sendable {
                 if repository == nil {
                     progress?((blocks + 1) / 2 * 1024)
                 }
+            }
+            // A directory comes twice, before and after its children.
+            if entry.kind != .directory, let status = entry.status {
+                newest = max(newest ?? .min, status.st_mtimespec.tv_sec)
             }
             switch entry.kind {
             case .directory:
@@ -127,7 +138,12 @@ public struct SizeMeasurer: Sendable {
         if repository == nil {
             progress?(kilobytes * 1024)
         }
-        return Measurement(kilobytes: kilobytes, readable: readable, repository: repository)
+        return Measurement(
+            kilobytes: kilobytes,
+            readable: readable,
+            repository: repository,
+            lastModified: newest.map { Date(timeIntervalSince1970: TimeInterval($0)) },
+        )
     }
 
     /// The files with more than one hard link met so far, so each counts

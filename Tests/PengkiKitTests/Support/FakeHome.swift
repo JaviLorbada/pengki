@@ -77,7 +77,12 @@ final class FakeHome: @unchecked Sendable {
             preconditionFailure("\(date) is not a yyyyMMddHHmm date")
         }
 
-        let seconds = Int(modified.timeIntervalSince1970)
+        self.setModified(path, modified)
+    }
+
+    /// Sets a file's or folder's modification time, in whole seconds.
+    func setModified(_ path: String, _ date: Date) {
+        let seconds = Int(date.timeIntervalSince1970)
         var times = [timeval(tv_sec: seconds, tv_usec: 0), timeval(tv_sec: seconds, tv_usec: 0)]
         unsafe utimes(path, &times)
     }
