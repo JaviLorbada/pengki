@@ -137,4 +137,21 @@ struct SavedScanTests {
         let extras = try JSONDecoder().decode(Extras.self, from: Data(#"{ "xcodes": [], "runtimes": [] }"#.utf8))
         #expect(extras.simulators.isEmpty)
     }
+
+    @Test
+    func `A scan keeps its coding agents, and one saved before they were listed comes back without them`() throws {
+        let home = FakeHome()
+        let store = ScanStore.standard(home: home.home)
+        let date = Date(timeIntervalSince1970: 1_792_000_000)
+        let atlas = AgentTool(
+            name: "Atlas",
+            parts: [AgentPart(kind: .history, paths: [home.path(".atlas/sessions")], kilobytes: 12)],
+        )
+        try store.save(SavedScan(date: date, home: home.home, results: [], extras: nil, agents: [atlas]))
+        #expect(store.load(home: home.home)?.agents == [atlas])
+
+        try store.save(SavedScan(date: date, home: home.home, results: [], extras: nil))
+        #expect(try !String(contentsOf: store.url, encoding: .utf8).contains("agents"))
+        #expect(store.load(home: home.home)?.agents == nil)
+    }
 }
