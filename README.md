@@ -92,8 +92,8 @@ built to err on the side of keeping things.
 - **Worktrees only with nothing to lose.** Pengki removes a git worktree
   only when you ask, with git's own `git worktree remove`, and only when it
   has no uncommitted changes, holds no files git ignores other than build
-  output and dependencies, and a branch holds every commit in it. The
-  branch stays.
+  output, dependencies and Finder's `.DS_Store` files, and a branch holds
+  every commit in it. The branch stays.
 - **Simulators only when you ask.** Pengki deletes or erases a simulator,
   or all the shut-down ones Xcode made for previews and tests, only when you
   ask from the Simulators screen.
