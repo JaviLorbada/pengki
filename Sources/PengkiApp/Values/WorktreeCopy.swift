@@ -1,0 +1,33 @@
+import PengkiKit
+
+/// The words the Worktrees screen and the removal sheet use for a worktree.
+extension GitWorktree {
+    /// What its row says after its name: why it stays, "1 change not
+    /// committed", or else its repository and branch, "Atlas, fix-login".
+    var caption: String {
+        self.keptBecause ?? "\(self.repositoryName), \(self.branch ?? "detached")"
+    }
+
+    /// What removing it does, or why Pengki keeps it.
+    var whatHappens: String {
+        if self.isLocked {
+            return "It's locked with git worktree lock, so git keeps it until it's unlocked."
+        }
+        guard let changes else {
+            return "Git couldn't say whether it has changes, so it stays."
+        }
+
+        if changes > 0 {
+            let count = changes == 1 ? "a change" : "\(changes) changes"
+            let them = changes == 1 ? "it" : "them"
+            return "It has \(count) not committed. Commit or discard \(them) in the worktree, and it can go."
+        }
+        if !self.commitsKept {
+            return "It has commits on no branch, which removing it would lose. Make a branch for them first."
+        }
+        let kept = self.branch.map { "The branch \($0) stays in the repository" }
+            ?? "A branch already holds its commits"
+        return "Git removes the folder, with the dependencies and build output in it. \(kept), so nothing "
+            + "committed is lost."
+    }
+}

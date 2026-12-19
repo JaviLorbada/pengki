@@ -70,7 +70,7 @@ private struct WorktreeRowView: View {
             // The reason or the branch gives way first, then the name truncates.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(self.worktree.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(2)
-                Text(kept ?? WorktreeWords.origin(self.worktree))
+                Text(self.worktree.caption)
                     .font(.caption)
                     .foregroundStyle(.muted)
                     .lineLimit(1)
@@ -198,7 +198,7 @@ struct WorktreeDetailsView: View {
                 .buttonStyle(.link)
             }
             InspectorSectionView(kept == nil ? "What happens" : "Why it stays") {
-                Text(WorktreeWords.whatHappens(self.worktree))
+                Text(self.worktree.whatHappens)
             }
             InspectorSectionView("Runs") {
                 Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
@@ -224,8 +224,7 @@ struct RemoveWorktreeSheetView: View {
             Text("Remove the worktree \(self.worktree.name)?")
                 .font(.title3.weight(.semibold))
             Text(
-                "This frees \(SizeText.of(kilobytes: self.worktree.kilobytes)). "
-                    + WorktreeWords.whatHappens(self.worktree),
+                "This frees \(SizeText.of(kilobytes: self.worktree.kilobytes)). " + self.worktree.whatHappens,
             )
             .foregroundStyle(.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -300,33 +299,5 @@ enum WorktreeWords {
 
     private static func count(_ worktrees: [GitWorktree]) -> String {
         worktrees.count == 1 ? "1 worktree" : "\(worktrees.count) worktrees"
-    }
-
-    /// "Atlas, fix-login": its repository and branch, for a row.
-    static func origin(_ worktree: GitWorktree) -> String {
-        "\(worktree.repositoryName), \(worktree.branch ?? "detached")"
-    }
-
-    /// What removing it does, or why Pengki keeps it.
-    static func whatHappens(_ worktree: GitWorktree) -> String {
-        if worktree.isLocked {
-            return "It's locked with git worktree lock, so git keeps it until it's unlocked."
-        }
-        guard let changes = worktree.changes else {
-            return "Git couldn't say whether it has changes, so it stays."
-        }
-
-        if changes > 0 {
-            let count = changes == 1 ? "a change" : "\(changes) changes"
-            let them = changes == 1 ? "it" : "them"
-            return "It has \(count) not committed. Commit or discard \(them) in the worktree, and it can go."
-        }
-        if !worktree.commitsKept {
-            return "It has commits on no branch, which removing it would lose. Make a branch for them first."
-        }
-        let kept = worktree.branch.map { "The branch \($0) stays in the repository" }
-            ?? "A branch already holds its commits"
-        return "Git removes the folder, with the dependencies and build output in it. \(kept), so nothing "
-            + "committed is lost."
     }
 }
