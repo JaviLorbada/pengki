@@ -8,7 +8,7 @@ import Foundation
 /// Listing changes nothing.
 struct WorktreeScanner: ListingScanner {
     func scan(in context: ScanContext) async -> [GitWorktree] {
-        let gits = await context.projects.folders(named: ProjectSearch.gitName).reduce(into: []) { $0.append($1) }
+        let gits = await context.projects.gits().reduce(into: []) { $0.append($1) }
         let repositories = self.repositories(among: gits, under: context.projects.roots, policy: context.policy)
         var seen: Set<String> = []
         var worktrees: [GitWorktree] = []

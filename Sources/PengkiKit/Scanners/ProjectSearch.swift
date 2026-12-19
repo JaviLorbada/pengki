@@ -18,6 +18,8 @@ actor ProjectSearch {
     let pruned: Set<String>
     /// The names one walk finds together; any other name gets a walk of its own.
     let sharedNames: Set<String>
+    /// What makes a folder a repository, a linked worktree or a submodule.
+    private let gitName = ".git"
     /// The walk each name's callers listen to, while it can still be joined.
     private var searches: [String: (found: FoundFolders, walk: Task<Void, Never>)] = [:]
 
@@ -32,21 +34,17 @@ actor ProjectSearch {
     /// belong to it.
     static let buildFolderNames = searchedNames.union([".venv"])
 
-    /// What makes a folder a repository, a linked worktree or a submodule. A
-    /// search for it finds every one, whether a folder, a file or a symlink.
-    static let gitName = ".git"
-
     init(roots: [String], homeReal: String, outermostBuildFolders: Bool = true) {
         self.roots = roots
         self.library = "\(homeReal)/Library"
         self.pruned = outermostBuildFolders ? Self.prunedNames.union(Self.buildFolderNames) : Self.prunedNames
-        self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([Self.gitName]) : []
+        self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([self.gitName]) : []
     }
 
-    /// The folders called `name`, or for `gitName` every `.git`, in the
-    /// order the walk finds them, each as soon as it's found. What the walk
-    /// found stays for a caller after it ends. The walk stops once every
-    /// caller has stopped listening; a caller after that starts it again.
+    /// The folders called `name`, in the order the walk finds them, each as
+    /// soon as it's found. What the walk found stays for a caller after it
+    /// ends. The walk stops once every caller has stopped listening; a
+    /// caller after that starts it again.
     func folders(named name: String) -> AsyncStream<String> {
         if let search = self.searches[name], let folders = search.found.folders(named: name, cancelling: search.walk) {
             return folders
@@ -64,6 +62,12 @@ actor ProjectSearch {
         }
         // A walk no one has joined yet can't have stopped.
         return self.folders(named: name)
+    }
+
+    /// Every `.git` the walk passes, whether a folder, a file or a symlink,
+    /// handed over as `folders(named:)` hands over folders.
+    func gits() -> AsyncStream<String> {
+        self.folders(named: self.gitName)
     }
 
     /// Off the actor, so a long walk keeps neither the walks for other
@@ -84,7 +88,7 @@ actor ProjectSearch {
                     return .skipChildren
                 }
                 if names.contains(entry.name),
-                   entry.kind == .directory || entry.kind == .unreadable || entry.name == Self.gitName
+                   entry.kind == .directory || entry.kind == .unreadable || entry.name == self.gitName
                 {
                     found(entry.name, entry.path)
                     return .skipChildren
