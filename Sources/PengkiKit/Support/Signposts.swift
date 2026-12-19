@@ -35,6 +35,13 @@ struct Signposts: Sendable {
         return Interval(name, on: self.scanning, state: state)
     }
 
+    /// Listing what coding agents and AI tools keep.
+    func agents() -> Interval {
+        let name: StaticString = "Agents"
+        let state = self.scanning.beginInterval(name, id: self.scanning.makeSignpostID())
+        return Interval(name, on: self.scanning, state: state)
+    }
+
     /// One item: finding its folders and measuring them.
     func item(_ item: Item) -> Interval {
         let name: StaticString = "Item"

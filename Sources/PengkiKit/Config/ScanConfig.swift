@@ -15,6 +15,9 @@ public struct ScanConfig: Sendable {
     /// Whether to list what Android Studio keeps. Only the app asks for it;
     /// the command line's report has no such section.
     public var includeAndroid: Bool
+    /// Whether to list what coding agents and AI tools keep. Only the app
+    /// asks for it; the command line's report has no such section.
+    public var includeAgents = false
     /// Whether to list the git worktrees of repositories in the project
     /// folders with the extras. Run under the original script's name the tool
     /// runs no git for them, so its report and tool calls stay the script's.

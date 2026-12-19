@@ -4,6 +4,8 @@ enum ScanListing: Sendable, CaseIterable {
     case extras
     /// What Android Studio keeps.
     case android
+    /// What coding agents and AI tools keep.
+    case agents
 
     /// Whether a scan with this config lists it.
     func isIncluded(in config: ScanConfig) -> Bool {
@@ -12,6 +14,8 @@ enum ScanListing: Sendable, CaseIterable {
             config.includeExtras
         case .android:
             config.includeAndroid
+        case .agents:
+            config.includeAgents
         }
     }
 
@@ -22,6 +26,8 @@ enum ScanListing: Sendable, CaseIterable {
             await .extras(ExtrasScanner().scan(in: context))
         case .android:
             await .android(AndroidScanner().scan(in: context))
+        case .agents:
+            await .agents(AgentScanner().scan(in: context))
         }
     }
 }
