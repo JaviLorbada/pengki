@@ -12,7 +12,7 @@ struct WorktreeFixture {
     init(_ home: FakeHome, at repository: String? = nil) {
         self.home = home
         self.repository = repository ?? "\(home.projects)/App"
-        home.write("\(self.repository)/.gitignore", "build/\n.build/\nnode_modules/\n.env\n")
+        home.write("\(self.repository)/.gitignore", "build/\n.build/\nnode_modules/\n.env\n.DS_Store\n")
         home.write("\(self.repository)/README", "App\n")
         self.git(["-C", self.repository, "init", "-q", "-b", "main"])
         self.git(["-C", self.repository, "add", ".gitignore", "README"])
@@ -360,7 +360,7 @@ extension WorktreeTests {
     }
 
     @Test
-    func `build output and dependencies git ignores don't keep a worktree`() async throws {
+    func `build output, dependencies and Finder's .DS_Store files git ignores don't keep a worktree`() async throws {
         let mac = FakeMac()
         let home = mac.home
         let fixture = WorktreeFixture(home)
@@ -368,6 +368,8 @@ extension WorktreeTests {
         home.fill("\(built)/build/output")
         home.fill("\(built)/node_modules/kit/index.js")
         home.fill("\(built)/Packages/Kit/.build/debug/Kit")
+        home.write("\(built)/.DS_Store", "")
+        home.write("\(built)/Sources/.DS_Store", "")
         let engine = try mac.engine()
 
         let worktree = try #require(await engine.extras().worktrees.first)
@@ -377,18 +379,18 @@ extension WorktreeTests {
     }
 
     @Test
-    func `git's status gives the changes and the files git ignores, leaving out build output`() {
+    func `git's status gives the changes and the files git ignores, leaving out build output and .DS_Store`() {
         let status = GitStatus(
             [
                 "R  new name.swift", "old name.swift", "?? notes.txt",
                 "!! .env", "!! .idea/", "!! docs/run.log", "!! build",
                 "!! build/", "!! .build/", "!! Packages/Kit/.build/", "!! web/node_modules/", "!! target/debug.log",
-                "",
+                "!! .DS_Store", "!! Sources/.DS_Store", "!! .DS_Store.bak", "",
             ].joined(separator: "\0"),
         )
         #expect(status.changes == 2)
         // A file called like a build folder isn't one.
-        #expect(status.ignoredFiles == [".env", ".idea/", "docs/run.log", "build"])
+        #expect(status.ignoredFiles == [".env", ".idea/", "docs/run.log", "build", ".DS_Store.bak"])
         #expect(!status.losesNothing)
         #expect(GitStatus("!! \u{301}notes\0").ignoredFiles == ["\u{301}notes"])
         #expect(GitStatus("!! node_modules/\0").losesNothing)
