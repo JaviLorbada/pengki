@@ -97,18 +97,11 @@ public struct Engine: Sendable {
         )
     }
 
-    /// The order items run in: the options' order, without skipped items,
-    /// with anything the order leaves out at the end.
-    private func ordered(_ options: ScanOptions) -> [Item] {
-        let chosen = options.order.filter(self.items.contains)
-        return chosen + self.items.filter { !chosen.contains($0) }
-    }
-
     private func run(_ continuation: AsyncStream<ScanEvent>.Continuation, options: ScanOptions) async {
         let context = self.makeContext(continuation, options: options)
 
         var totalKilobytes: Int64 = 0
-        for item in self.ordered(options) {
+        for item in options.ordered(self.items) {
             if Task.isCancelled {
                 return
             }
@@ -146,7 +139,7 @@ public struct Engine: Sendable {
     /// the extras as one more job. `done` goes out when the last item finishes.
     private func runConcurrently(_ continuation: AsyncStream<ScanEvent>.Continuation, options: ScanOptions) async {
         let context = self.makeContext(continuation, options: options)
-        let order = self.ordered(options)
+        let order = options.ordered(self.items)
         let jobs = order
             .map(Job.item) + (self.config.includeExtras ? [.extras] : []) +
             (self.config.includeAndroid ? [.android] : [])
