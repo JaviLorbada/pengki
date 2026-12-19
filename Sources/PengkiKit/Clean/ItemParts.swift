@@ -118,7 +118,11 @@ extension ItemResult {
             for case let .folder(path) in parts {
                 result.paths.removeAll { $0 == path }
                 result.folderKilobytes?[path] = nil
+                result.folderLastModified?[path] = nil
                 result.kept?.removeAll { $0.path.bytesEqual(path) }
+            }
+            if let changes = result.folderLastModified {
+                result.lastModified = changes.values.max()
             }
         }
         return result
@@ -134,6 +138,10 @@ extension ItemResult {
             for case let .folder(path) in parts where before.paths.contains(path) && !result.paths.contains(path) {
                 result.paths.append(path)
                 result.folderKilobytes?[path] = before.folderKilobytes?[path]
+                result.folderLastModified?[path] = before.folderLastModified?[path]
+            }
+            if let changes = result.folderLastModified {
+                result.lastModified = changes.values.max()
             }
             result.paths = result.paths.sortedBytewise()
             for case let .folder(path) in parts {

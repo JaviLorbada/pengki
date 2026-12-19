@@ -87,6 +87,14 @@ final class FakeHome: @unchecked Sendable {
         unsafe utimes(path, &times)
     }
 
+    /// Sets the modification time of a folder and of everything in it.
+    func setModifiedThroughout(_ folder: String, _ date: Date) {
+        for name in FileManager.default.subpaths(atPath: folder) ?? [] {
+            self.setModified("\(folder)/\(name)", date)
+        }
+        self.setModified(folder, date)
+    }
+
     /// Creates a build folder with the output xcodebuild leaves behind.
     func fillXcodeBuild(_ path: String) {
         self.fill("\(path)/App.build")
