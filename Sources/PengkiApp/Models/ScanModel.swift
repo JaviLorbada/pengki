@@ -26,6 +26,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     /// A runtime, simulator or worktree is being removed.
     private(set) var isRemovingListing = false
     private(set) var isLoadingExtras = false
+    private(set) var isLoadingWorktrees = false
     private(set) var isLoadingAndroid = false
     private(set) var lastScan: Date?
     /// When the results on screen came from the last launch's scan.
@@ -113,11 +114,9 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.warnings = []
         self.isScanning = true
         self.isLoadingExtras = engine.config.includeExtras
+        self.isLoadingWorktrees = engine.config.includeExtras && engine.config.includeWorktrees
         self.isLoadingAndroid = engine.config.includeAndroid
-        self.stopwatch = ScanStopwatch(
-            waitsForExtras: engine.config.includeExtras,
-            waitsForAndroid: engine.config.includeAndroid,
-        )
+        self.stopwatch = ScanStopwatch(listing: engine.config)
         self.scanTiming = nil
         self.onStart?()
 
@@ -179,7 +178,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     }
 
     private func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
-        guard let engine, !self.isScanning, !self.isLoadingExtras, !self.isCleaning, !self.isRemovingListing else {
+        guard let engine, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
             return false
         }
 
@@ -222,24 +221,26 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
                 self.rows[result.item]?.state = .measured
             }
         case .done:
-            self.stopwatch = self.stopwatch?.lap(.items)
             self.diskSpace = self.engine?.diskSpace()
             self.lastScan = Date()
             self.now = Date()
             self.previousScanDate = nil
             withAnimation(Motion.animation()) { self.isScanning = false }
             self.onItemsMeasured?(false)
-            self.finishTiming()
-        case let .extras(extras):
-            withAnimation(Motion.animation()) { self.extras = extras }
+            self.finish(.items)
+        case let .extras(found):
+            // The worktrees come on their own; until then, the last ones stay.
+            withAnimation(Motion.animation()) { self.extras = found.replacing(worktrees: self.extras?.worktrees ?? []) }
             self.isLoadingExtras = false
-            self.stopwatch = self.stopwatch?.lap(.extras)
-            self.finishTiming()
+            self.finish(.extras)
+        case let .worktrees(listed):
+            withAnimation(Motion.animation()) { self.extras = (self.extras ?? Extras()).replacing(worktrees: listed) }
+            self.isLoadingWorktrees = false
+            self.finish(.worktrees)
         case let .android(report):
             withAnimation(Motion.animation()) { self.android = report }
             self.isLoadingAndroid = false
-            self.stopwatch = self.stopwatch?.lap(.android)
-            self.finishTiming()
+            self.finish(.android)
         case .agents:
             // The window doesn't ask for them yet.
             break
@@ -254,9 +255,10 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.pendingProgress = [:]
     }
 
-    /// Once the items, the extras and Android Studio are all in: the timing,
-    /// and a copy of the results for the next launch.
-    private func finishTiming() {
+    /// `phase` is in. Once the items and every listing are: the timing, and
+    /// a copy of the results for the next launch.
+    private func finish(_ phase: ScanStopwatch.Phase) {
+        self.stopwatch = self.stopwatch?.lap(phase)
         guard let timing = self.stopwatch?.timing else {
             return
         }
@@ -268,6 +270,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
 
     private func finishScan() {
         self.isLoadingExtras = false
+        self.isLoadingWorktrees = false
         self.isLoadingAndroid = false
         guard self.isScanning else {
             return

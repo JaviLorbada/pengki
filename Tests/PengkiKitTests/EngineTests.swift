@@ -29,7 +29,7 @@ extension [ScanEvent] {
 @Suite("Scanning")
 struct ScanTests {
     @Test
-    func `events arrive in order: folders, each item, done, extras`() async throws {
+    func `events arrive in order: folders, each item, done, extras, worktrees`() async throws {
         let mac = FakeMac()
         let home = mac.home
         home.fill(home.path("Library/Caches/org.swift.swiftpm"))
@@ -56,17 +56,18 @@ struct ScanTests {
                 "done"
             case .extras:
                 "extras"
-            case .android:
-                "android"
-            case .agents:
-                "agents"
+            case .worktrees:
+                "worktrees"
+            case .android,
+                 .agents:
+                "a listing not asked for"
             }
         }
         .filter { $0 != "progress" }
         let measured = Item.allCases.filter { $0 != .homebrew }.flatMap { item in
             ["start \(item.rawValue)", "finish \(item.rawValue)"]
         }
-        let expected = ["folders"] + measured + ["done", "extras"]
+        let expected = ["folders"] + measured + ["done", "extras", "worktrees"]
         #expect(kinds == expected)
         #expect(events.contains {
             if case let .progress(.swiftpmCache, bytes) = $0 {
@@ -75,7 +76,7 @@ struct ScanTests {
                 false
             }
         })
-        guard case let .done(total, _) = events[events.count - 2] else {
+        guard case let .done(total, _) = events[events.count - 3] else {
             Issue.record("no done"); return
         }
 

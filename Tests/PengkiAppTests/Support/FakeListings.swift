@@ -9,6 +9,7 @@ final class FakeListings: Listings {
     var extras: Extras?
     var android: AndroidReport?
     var isLoadingExtras = false
+    var isLoadingWorktrees = false
     var isLoadingAndroid = false
     var policy: PathPolicy?
     var removes = true

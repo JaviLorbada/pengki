@@ -1,7 +1,8 @@
 /// What a scan reports as it goes. Events arrive in this order:
 /// `projectFolders`, then for each item `started`, any `progress` and
 /// `warning`, and `finished`; then `done` once every item is measured, and
-/// last `extras`, `android` and `agents` when the scan was asked for them.
+/// last `extras`, `worktrees`, `android` and `agents` when the scan was asked
+/// for them.
 public enum ScanEvent: Sendable {
     /// Which project folders get searched, and which were missing or outside home.
     case projectFolders(ProjectFolders)
@@ -14,8 +15,12 @@ public enum ScanEvent: Sendable {
     case finished(ItemResult)
     /// Every item is measured. `totalBytes` counts only items with something to reclaim.
     case done(totalBytes: Int64, freeBytes: Int64)
-    /// Installed Xcodes and simulator runtimes.
+    /// Installed Xcodes, simulator runtimes and, when the config asks, every
+    /// simulator; its worktrees come in their own event.
     case extras(Extras)
+    /// The linked git worktrees of the repositories in the project folders,
+    /// once the walk through those folders ends.
+    case worktrees([GitWorktree])
     /// What Android Studio keeps on disk.
     case android(AndroidReport)
     /// What coding agents and AI tools keep on disk, the largest first.

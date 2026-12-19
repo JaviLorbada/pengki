@@ -55,6 +55,6 @@ final class WorktreesViewModel {
     }
 
     var subtitle: String {
-        StatusText.worktrees(self.scan.extras?.worktrees, isLoading: self.scan.isLoadingExtras)
+        StatusText.worktrees(self.scan.extras?.worktrees, isLoading: self.scan.isLoadingWorktrees)
     }
 }

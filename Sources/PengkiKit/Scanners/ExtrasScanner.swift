@@ -1,7 +1,8 @@
 import Foundation
 
-/// Installed Xcodes, simulator runtimes and, when the config asks, git
-/// worktrees and every simulator. Listed, never deleted by a scan.
+/// Installed Xcodes, simulator runtimes and, when the config asks, every
+/// simulator. Listed, never deleted by a scan. Worktrees, which wait for
+/// the project folders' walk, have a scanner of their own.
 struct ExtrasScanner: ListingScanner {
     func scan(in context: ScanContext) async -> Extras {
         let interval = context.signposts.extras()
@@ -16,7 +17,6 @@ struct ExtrasScanner: ListingScanner {
         return await Extras(
             xcodes: self.xcodes(in: context),
             runtimes: self.runtimes(in: context, now: now, devices: deviceSets.lists[.default]),
-            worktrees: context.config.includeWorktrees ? WorktreeScanner().scan(in: context) : [],
             simulators: deviceSets.simulators(now: now),
         )
     }

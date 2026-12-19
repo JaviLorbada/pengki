@@ -20,6 +20,11 @@ public struct Extras: Sendable, Codable, Equatable {
         self.simulators = simulators
     }
 
+    /// These extras with the worktrees listed on their own instead.
+    public func replacing(worktrees: [GitWorktree]) -> Extras {
+        Extras(xcodes: self.xcodes, runtimes: self.runtimes, worktrees: worktrees, simulators: self.simulators)
+    }
+
     enum CodingKeys: String, CodingKey {
         case xcodes
         case runtimes

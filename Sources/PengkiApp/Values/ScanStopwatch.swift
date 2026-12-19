@@ -1,32 +1,41 @@
+import PengkiKit
+
 /// Times a scan from its start: until every item was measured, and until
-/// the listings it waits for, the extras and Android Studio's, were in too.
+/// the listings it waits for, the extras, worktrees and Android Studio's,
+/// were in too.
 struct ScanStopwatch {
     /// What a scan waits for before it's done.
     enum Phase {
         /// Every item measured.
         case items
-        /// The Xcodes, runtimes and worktrees listed.
+        /// The Xcodes, runtimes and simulators listed.
         case extras
+        /// The worktrees listed, once the project folders are walked.
+        case worktrees
         /// What Android Studio keeps, listed.
         case android
     }
 
     private let start: ContinuousClock.Instant
-    private let waitsForExtras: Bool
-    private let waitsForAndroid: Bool
+    /// The listings the scan makes, which it waits for.
+    private let listings: Set<Phase>
     /// Seconds from the start to each phase that is in.
     private let laps: [Phase: Double]
 
-    /// Starts timing a scan; it waits for the extras, Android Studio's
-    /// listing, or both, when the scan makes them.
-    init(waitsForExtras: Bool, waitsForAndroid: Bool, start: ContinuousClock.Instant = .now) {
-        self.init(start: start, waitsForExtras: waitsForExtras, waitsForAndroid: waitsForAndroid, laps: [:])
+    /// Starts timing a scan made with `config`; it waits for the listings
+    /// the config asks for.
+    init(listing config: ScanConfig, start: ContinuousClock.Instant = .now) {
+        let asked: [Phase: Bool] = [
+            .extras: config.includeExtras,
+            .worktrees: config.includeExtras && config.includeWorktrees,
+            .android: config.includeAndroid,
+        ]
+        self.init(start: start, listings: Set(asked.filter(\.value).keys), laps: [:])
     }
 
-    private init(start: ContinuousClock.Instant, waitsForExtras: Bool, waitsForAndroid: Bool, laps: [Phase: Double]) {
+    private init(start: ContinuousClock.Instant, listings: Set<Phase>, laps: [Phase: Double]) {
         self.start = start
-        self.waitsForExtras = waitsForExtras
-        self.waitsForAndroid = waitsForAndroid
+        self.listings = listings
         self.laps = laps
     }
 
@@ -34,8 +43,7 @@ struct ScanStopwatch {
     func lap(_ phase: Phase, at now: ContinuousClock.Instant = .now) -> ScanStopwatch {
         ScanStopwatch(
             start: self.start,
-            waitsForExtras: self.waitsForExtras,
-            waitsForAndroid: self.waitsForAndroid,
+            listings: self.listings,
             laps: self.laps.merging([phase: (now - self.start) / .seconds(1)]) { $1 },
         )
     }
@@ -43,10 +51,7 @@ struct ScanStopwatch {
     /// Seconds from the start until every item was measured, and until
     /// everything was in; nil until then.
     var timing: (items: Double, total: Double)? {
-        guard let items = self.laps[.items],
-              !self.waitsForExtras || self.laps[.extras] != nil,
-              !self.waitsForAndroid || self.laps[.android] != nil
-        else {
+        guard let items = self.laps[.items], self.listings.allSatisfy({ self.laps[$0] != nil }) else {
             return nil
         }
 

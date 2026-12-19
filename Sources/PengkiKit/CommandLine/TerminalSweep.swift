@@ -12,6 +12,8 @@ struct TerminalSweep {
         self.terminal.write(self.report.scanning)
 
         var found: [ItemResult] = []
+        // Written once the worktrees, which come after them, are in too.
+        var extras: Extras?
         for await event in self.engine.scan() {
             switch event {
             case let .projectFolders(folders):
@@ -30,18 +32,23 @@ struct TerminalSweep {
                     totalKilobytes: found.isEmpty ? nil : totalBytes / 1024,
                     freeBytes: self.engine.freeBytes(),
                 ))
-            case let .extras(extras):
-                self.terminal.write(self.report.extras(
-                    extras,
-                    staleDays: self.engine.config.staleDays,
-                    policy: self.engine.policy,
-                ))
+            case let .extras(listed):
+                extras = listed
+            case let .worktrees(worktrees):
+                extras?.worktrees = worktrees
             case .started,
                  .progress,
                  .android,
                  .agents:
                 break
             }
+        }
+        if let extras {
+            self.terminal.write(self.report.extras(
+                extras,
+                staleDays: self.engine.config.staleDays,
+                policy: self.engine.policy,
+            ))
         }
         return found
     }

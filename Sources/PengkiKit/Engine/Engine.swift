@@ -115,9 +115,15 @@ public struct Engine: Sendable {
         return (DiskSpace.of(self.config.home)?.availableKilobytes ?? 0) * 1024
     }
 
-    /// Lists installed Xcodes and simulator runtimes again, without scanning the items.
+    /// Lists installed Xcodes, simulator runtimes and, when the config asks,
+    /// worktrees again, without scanning the items.
     public func extras() async -> Extras {
-        await ExtrasScanner().scan(in: self.listingContext())
+        let context = self.listingContext()
+        var extras = await ExtrasScanner().scan(in: context)
+        if self.config.includeWorktrees {
+            extras.worktrees = await WorktreeScanner().scan(in: context)
+        }
+        return extras
     }
 
     /// Lists what Android Studio keeps, without scanning the items.
