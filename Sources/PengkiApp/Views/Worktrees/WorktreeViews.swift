@@ -200,6 +200,13 @@ struct WorktreeDetailsView: View {
             InspectorSectionView(kept == nil ? "What happens" : "Why it stays") {
                 Text(self.worktree.whatHappens)
             }
+            if let ignored = self.worktree.ignoredFilesList {
+                InspectorSectionView("Files git ignores") {
+                    Text(ignored)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                }
+            }
             InspectorSectionView("Runs") {
                 Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
                     .font(.caption.monospaced())

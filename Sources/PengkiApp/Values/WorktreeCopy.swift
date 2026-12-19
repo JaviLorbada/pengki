@@ -36,4 +36,13 @@ extension GitWorktree {
         return "Git removes the folder, with the dependencies and build output in it. \(kept), so nothing "
             + "committed is lost."
     }
+
+    /// The files git ignores that keep it, a line each; nil when none do.
+    var ignoredFilesList: String? {
+        guard let ignoredFiles, !ignoredFiles.isEmpty else {
+            return nil
+        }
+
+        return ignoredFiles.joined(separator: "\n")
+    }
 }
