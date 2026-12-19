@@ -12,7 +12,7 @@ struct WorktreeFixture {
     init(_ home: FakeHome, at repository: String? = nil) {
         self.home = home
         self.repository = repository ?? "\(home.projects)/App"
-        home.write("\(self.repository)/.gitignore", "build/\n")
+        home.write("\(self.repository)/.gitignore", "build/\n.build/\nnode_modules/\n.env\n")
         home.write("\(self.repository)/README", "App\n")
         self.git(["-C", self.repository, "init", "-q", "-b", "main"])
         self.git(["-C", self.repository, "add", ".gitignore", "README"])
@@ -241,24 +241,6 @@ struct WorktreeTests {
     }
 
     @Test
-    func `a worktree named like its repository is told apart by its parent folder`() {
-        func named(_ path: String) -> String {
-            GitWorktree(
-                path: path,
-                repository: "/h/Workspace/App",
-                branch: nil,
-                kilobytes: 0,
-                lastCommit: nil,
-                changes: 0,
-                commitsKept: true,
-                isLocked: false,
-            ).name
-        }
-        #expect(named("/h/.tool/worktrees/fix-login/App") == "fix-login/App")
-        #expect(named("/h/Workspace/App/.tool/worktrees/fix-login") == "fix-login")
-    }
-
-    @Test
     func `git's porcelain listing gives the linked worktrees in order, without the main working copy`() {
         let listing = """
         worktree /r/App
@@ -299,6 +281,7 @@ struct WorktreeTests {
                 kilobytes: 2048,
                 lastCommit: Date(timeIntervalSince1970: 1_792_000_000),
                 changes: changes,
+                ignoredFiles: [],
                 commitsKept: true,
                 isLocked: false,
             )
@@ -317,6 +300,34 @@ struct WorktreeTests {
     }
 
     @Test
+    func `a scan saved before worktrees were listed reads with none`() throws {
+        let json = Data(#"{"xcodes":[],"runtimes":[]}"#.utf8)
+        #expect(try JSONDecoder().decode(Extras.self, from: json).worktrees.isEmpty)
+    }
+}
+
+/// How a worktree reads: its name, and the paths in the command that removes it.
+extension WorktreeTests {
+    @Test
+    func `a worktree named like its repository is told apart by its parent folder`() {
+        func named(_ path: String) -> String {
+            GitWorktree(
+                path: path,
+                repository: "/h/Workspace/App",
+                branch: nil,
+                kilobytes: 0,
+                lastCommit: nil,
+                changes: 0,
+                ignoredFiles: [],
+                commitsKept: true,
+                isLocked: false,
+            ).name
+        }
+        #expect(named("/h/.tool/worktrees/fix-login/App") == "fix-login/App")
+        #expect(named("/h/Workspace/App/.tool/worktrees/fix-login") == "fix-login")
+    }
+
+    @Test
     func `a path the shell would change is quoted in the command`() throws {
         let home = FakeHome()
         let policy = try PathPolicy(home: home.home)
@@ -326,11 +337,88 @@ struct WorktreeTests {
         // A joiner or an accent after a quote makes one character with it.
         #expect(ShellWord.quoted("'\u{200D} '\u{301}") == "''\\''\u{200D} '\\''\u{301}'")
     }
+}
+
+/// The files git ignores, which `git worktree remove` deletes with the worktree.
+extension WorktreeTests {
+    @Test
+    func `a worktree holding a file git ignores that isn't build output stays, and git is never asked`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        let fixture = WorktreeFixture(home)
+        let secrets = fixture.add(home.path(".tool/worktrees/secrets"), branch: "secrets")
+        home.write("\(secrets)/.env", "TOKEN=1\n")
+        home.fill("\(secrets)/node_modules/kit/index.js")
+        let engine = try mac.engine()
+
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.changes == 0 && worktree.ignoredFiles == [".env"])
+        #expect(worktree.keptBecause == "Holds .env, which git ignores")
+        #expect(await !engine.removeWorktree(worktree))
+        #expect(home.exists("\(secrets)/.env"))
+        #expect(!mac.tools.log.calls.contains { $0.contains("worktree remove") })
+    }
 
     @Test
-    func `a scan saved before worktrees were listed reads with none`() throws {
-        let json = Data(#"{"xcodes":[],"runtimes":[]}"#.utf8)
-        #expect(try JSONDecoder().decode(Extras.self, from: json).worktrees.isEmpty)
+    func `build output and dependencies git ignores don't keep a worktree`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        let fixture = WorktreeFixture(home)
+        let built = fixture.add(home.path(".tool/worktrees/built"), branch: "built")
+        home.fill("\(built)/build/output")
+        home.fill("\(built)/node_modules/kit/index.js")
+        home.fill("\(built)/Packages/Kit/.build/debug/Kit")
+        let engine = try mac.engine()
+
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.ignoredFiles == [] && worktree.keptBecause == nil)
+        #expect(await engine.removeWorktree(worktree))
+        #expect(!home.exists(built))
+    }
+
+    @Test
+    func `git's status gives the changes and the files git ignores, leaving out build output`() {
+        let status = GitStatus(
+            [
+                "R  new name.swift", "old name.swift", "?? notes.txt",
+                "!! .env", "!! .idea/", "!! docs/run.log", "!! build",
+                "!! build/", "!! .build/", "!! Packages/Kit/.build/", "!! web/node_modules/", "!! target/debug.log",
+                "",
+            ].joined(separator: "\0"),
+        )
+        #expect(status.changes == 2)
+        // A file called like a build folder isn't one.
+        #expect(status.ignoredFiles == [".env", ".idea/", "docs/run.log", "build"])
+        #expect(!status.losesNothing)
+        #expect(GitStatus("!! \u{301}notes\0").ignoredFiles == ["\u{301}notes"])
+        #expect(GitStatus("!! node_modules/\0").losesNothing)
+        #expect(GitStatus("").losesNothing)
+    }
+
+    @Test
+    func `a worktree and pengki's report name the files git ignores that keep it, the first two by name`() throws {
+        let home = FakeHome()
+        let policy = try PathPolicy(home: home.home)
+        func worktree(_ ignored: [String]) -> GitWorktree {
+            GitWorktree(
+                path: home.path(".tool/worktrees/fix"),
+                repository: home.path("Workspace/App"),
+                branch: "fix",
+                kilobytes: 2048,
+                lastCommit: nil,
+                changes: 0,
+                ignoredFiles: ignored,
+                commitsKept: true,
+                isLocked: false,
+            )
+        }
+        #expect(worktree([]).keptBecause == nil)
+        #expect(worktree([".env"]).keptBecause == "Holds .env, which git ignores")
+        #expect(worktree([".env", ".idea/"]).keptBecause == "Holds .env and .idea/, which git ignores")
+        #expect(worktree([".env", ".idea/", "notes.md"]).keptBecause == "Holds .env and 2 more that git ignores")
+        let extras = Extras(worktrees: [worktree([".env"])])
+        let report = Report(style: .plain, command: .product).extras(extras, staleDays: 90, policy: policy)
+        #expect(report.contains("Holds .env, which git ignores, so it stays."))
     }
 }
 

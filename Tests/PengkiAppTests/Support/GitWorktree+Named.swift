@@ -7,6 +7,7 @@ extension GitWorktree {
         named name: String,
         branch: String? = "javi/feature-with-a-long-branch-name",
         changes: Int = 0,
+        ignoredFiles: [String] = [],
         commitsKept: Bool = true,
         locked: Bool = false,
     ) {
@@ -17,6 +18,7 @@ extension GitWorktree {
             kilobytes: 623_000,
             lastCommit: Date(timeIntervalSince1970: 1_792_000_000),
             changes: changes,
+            ignoredFiles: ignoredFiles,
             commitsKept: commitsKept,
             isLocked: locked,
         )

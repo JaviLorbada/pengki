@@ -53,6 +53,11 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     /// Files changed or not tracked, as `git status --porcelain` lists them;
     /// nil when git couldn't tell.
     public var changes: Int?
+    /// The files git ignores, which removing it would delete, leaving out
+    /// build output and dependencies, such as `.build` or `node_modules`; a
+    /// folder ends with a slash. Nil when git couldn't tell, or in a scan
+    /// saved before Pengki looked.
+    public var ignoredFiles: [String]?
     /// Whether a branch or a remote branch holds every commit in it, so that
     /// removing it loses none.
     public var commitsKept: Bool
@@ -65,6 +70,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         kilobytes: Int64,
         lastCommit: Date?,
         changes: Int?,
+        ignoredFiles: [String]?,
         commitsKept: Bool,
         isLocked: Bool,
     ) {
@@ -74,6 +80,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         self.kilobytes = kilobytes
         self.lastCommit = lastCommit
         self.changes = changes
+        self.ignoredFiles = ignoredFiles
         self.commitsKept = commitsKept
         self.isLocked = isLocked
     }
@@ -104,7 +111,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         if self.isLocked {
             return "Locked"
         }
-        guard let changes else {
+        guard let changes, let ignoredFiles else {
             return "Couldn't check it for changes"
         }
 
@@ -113,6 +120,16 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         }
         if changes > 1 {
             return "\(changes) changes not committed"
+        }
+        if let first = ignoredFiles.first {
+            switch ignoredFiles.count {
+            case 1:
+                return "Holds \(first), which git ignores"
+            case 2:
+                return "Holds \(first) and \(ignoredFiles[1]), which git ignores"
+            default:
+                return "Holds \(first) and \(ignoredFiles.count - 1) more that git ignores"
+            }
         }
         if !self.commitsKept {
             return "Commits on no branch"

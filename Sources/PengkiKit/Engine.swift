@@ -302,7 +302,7 @@ public struct Engine: Sendable {
                   .linkedWorktrees
                   .first(where: { FileSystem.physicalDirectory($0.path)?.bytesEqual(real) ?? false }),
               !entry.isLocked, !entry.isPrunable,
-              let status = await git.status(in: entry.path), status.isEmpty
+              let status = await git.status(in: entry.path), GitStatus(status).losesNothing
         else {
             return false
         }

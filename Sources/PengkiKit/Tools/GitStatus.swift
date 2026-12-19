@@ -1,0 +1,44 @@
+/// `git status --porcelain -z --ignored=matching`, read for what removing a
+/// worktree would lose: its changes, and the files git ignores, which `git
+/// worktree remove` deletes with it.
+struct GitStatus {
+    /// Files changed or not tracked.
+    let changes: Int
+    /// The paths git ignores, as it lists them, a folder with a trailing
+    /// slash, leaving out build output and dependencies: the build folders
+    /// the project search knows, such as `.build` or `node_modules`, and
+    /// what is inside them.
+    let ignoredFiles: [String]
+
+    /// Each entry is a status, a space and a path, ended by a NUL; a renamed
+    /// or copied file's is followed by the path it came from. Read as bytes:
+    /// a path starting with an accent makes one character with the space.
+    init(_ porcelain: String) {
+        var changes = 0
+        var ignored: [String] = []
+        var cameFrom = false
+        for entry in porcelain.split(separator: "\0").map(String.init) {
+            if cameFrom {
+                cameFrom = false
+            } else if entry.hasBytePrefix("!! ") {
+                ignored.append(entry.removingPrefix("!! "))
+            } else {
+                changes += 1
+                cameFrom = entry.utf8.prefix(2).contains { $0 == UInt8(ascii: "R") || $0 == UInt8(ascii: "C") }
+            }
+        }
+        self.changes = changes
+        // A build folder or what's inside one: one of its folders, never the
+        // file it names, is called like one.
+        self.ignoredFiles = ignored.filter { path in
+            !path.split(separator: "/", omittingEmptySubsequences: false)
+                .dropLast()
+                .contains { ProjectSearch.buildFolderNames.contains(String($0)) }
+        }
+    }
+
+    /// Whether removing the worktree loses nothing git can see.
+    var losesNothing: Bool {
+        self.changes == 0 && self.ignoredFiles.isEmpty
+    }
+}

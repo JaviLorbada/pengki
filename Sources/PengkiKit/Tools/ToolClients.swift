@@ -48,8 +48,9 @@ public protocol GitClient: Sendable {
     func trackedFiles(in directory: String, named name: String) async -> String?
     /// What `git -C directory worktree list --porcelain` prints, nil when git fails.
     func worktreeList(in directory: String) async -> String?
-    /// What `git -C directory status --porcelain` prints, one line per changed
-    /// or untracked file; nil when git fails.
+    /// What `git -C directory status --porcelain -z --ignored=matching`
+    /// prints, an entry for each changed or untracked file and each path
+    /// git ignores; nil when git fails.
     func status(in directory: String) async -> String?
     /// The branches and remote branches that contain HEAD, one per line; nil
     /// when git fails.
@@ -58,7 +59,8 @@ public protocol GitClient: Sendable {
     /// when git fails.
     func headCommitTime(in directory: String) async -> String?
     /// `git -C repository worktree remove path`, never forced: git refuses a
-    /// worktree with changes, and keeps its branch.
+    /// worktree with changes, and keeps its branch. It deletes the files git
+    /// ignores.
     func removeWorktree(_ path: String, from repository: String) async -> Bool
 }
 
@@ -214,7 +216,7 @@ public struct LiveGitClient: GitClient {
     }
 
     public func status(in directory: String) async -> String? {
-        await self.text(["-C", directory, "status", "--porcelain"])
+        await self.text(["-C", directory, "status", "--porcelain", "-z", "--ignored=matching"])
     }
 
     public func refsContainingHead(in directory: String) async -> String? {
