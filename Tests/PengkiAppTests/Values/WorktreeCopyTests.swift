@@ -40,4 +40,11 @@ struct WorktreeCopyTests {
         #expect(unknown.keptBecause == "Couldn't check it for changes")
         #expect(unknown.whatHappens == "Git couldn't say whether it has changes, so it stays.")
     }
+
+    @Test
+    func `under the list, the screen says when Remove runs, files git ignores included`() {
+        #expect(sampleWorktrees.removalRule == "Remove keeps the branch and runs only when there's nothing to lose: "
+            + "no changes waiting to be committed, no files git ignores other than build output and dependencies, "
+            + "and every commit on a branch.")
+    }
 }

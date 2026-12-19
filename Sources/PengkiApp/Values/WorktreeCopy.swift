@@ -46,3 +46,12 @@ extension GitWorktree {
         return ignoredFiles.joined(separator: "\n")
     }
 }
+
+/// The words the Worktrees screen uses for its list.
+extension [GitWorktree] {
+    /// Said under the list: when Remove runs, the same whatever it holds.
+    var removalRule: String {
+        "Remove keeps the branch and runs only when there's nothing to lose: no changes waiting to be committed, "
+            + "no files git ignores other than build output and dependencies, and every commit on a branch."
+    }
+}

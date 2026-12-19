@@ -34,18 +34,18 @@ struct WorktreesContentView: View {
                     )
                 }
             }
-            Text(
-                self.isEmpty
-                    ? WorktreeWords.whereFound
-                    : "Remove keeps the branch and runs only when there's nothing to lose: no changes waiting to be "
-                        + "committed, and every commit on a branch.",
-            )
-            .font(.callout)
-            .foregroundStyle(.muted)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(self.isEmpty ? WorktreeWords.whereFound : self.worktrees.removalRule)
+                .font(.callout)
+                .foregroundStyle(.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
+    }
+
+    /// The worktrees listed, none before the first listing.
+    private var worktrees: [GitWorktree] {
+        self.scan.extras?.worktrees ?? []
     }
 
     /// Listed, and none found.
