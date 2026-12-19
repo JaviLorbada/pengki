@@ -1,10 +1,10 @@
-import Darwin
+public import Darwin
 
 /// A physical walk over a folder with fts(3), the way `find` and `du` walk:
 /// symlinks are never followed, not even the root, and the process working
 /// directory is never changed, so walks can run on several threads at once.
-enum FileTree {
-    enum Kind {
+public struct FileTree: FolderWalking {
+    public enum Kind {
         /// A directory, before its children.
         case directory
         /// A directory, after its children.
@@ -17,15 +17,15 @@ enum FileTree {
         case error
     }
 
-    struct Entry {
-        let path: String
-        let name: String
-        let level: Int
-        let kind: Kind
-        let status: stat?
+    public struct Entry {
+        public let path: String
+        public let name: String
+        public let level: Int
+        public let kind: Kind
+        public let status: stat?
     }
 
-    enum Decision {
+    public enum Decision {
         case proceed
         /// Do not descend into this directory.
         case skipChildren
@@ -33,7 +33,9 @@ enum FileTree {
         case stop
     }
 
-    static func walk(_ root: String, _ visit: (Entry) -> Decision) {
+    public init() {}
+
+    public func walk(_ root: String, _ visit: (Entry) -> Decision) {
         guard let rootCopy = unsafe strdup(root) else {
             return
         }
@@ -82,7 +84,7 @@ enum FileTree {
         }
     }
 
-    private static func entryName(_ node: UnsafeMutablePointer<FTSENT>) -> String {
+    private func entryName(_ node: UnsafeMutablePointer<FTSENT>) -> String {
         unsafe withUnsafePointer(to: &node.pointee.fts_name) {
             unsafe $0.withMemoryRebound(to: CChar.self, capacity: Int(node.pointee.fts_namelen) + 1) {
                 unsafe String(cString: $0)

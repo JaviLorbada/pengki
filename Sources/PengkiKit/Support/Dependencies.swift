@@ -12,11 +12,19 @@ public struct Dependencies: Sendable {
     public var tools: Tools
     /// Listing, reading and removing files.
     public var files: any FileSystemAccess
+    /// Walking the project folders.
+    public var walker: any FolderWalking
     public var clock: any WallClock
 
-    public init(tools: Tools, files: any FileSystemAccess = LiveFileSystem(), clock: any WallClock = SystemClock()) {
+    public init(
+        tools: Tools,
+        files: any FileSystemAccess = LiveFileSystem(),
+        walker: any FolderWalking = FileTree(),
+        clock: any WallClock = SystemClock(),
+    ) {
         self.tools = tools
         self.files = files
+        self.walker = walker
         self.clock = clock
     }
 

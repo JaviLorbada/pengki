@@ -10,7 +10,7 @@ struct TreeRemoverTests {
     /// allocated blocks, which the removal reports as it goes.
     private func allocatedBytes(under path: String) -> Int64 {
         var bytes: Int64 = 0
-        FileTree.walk(path) { entry in
+        FileTree().walk(path) { entry in
             if entry.kind == .other, let status = entry.status {
                 bytes += Int64(status.st_blocks) * 512
             }
