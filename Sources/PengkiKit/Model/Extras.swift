@@ -54,8 +54,9 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     /// nil when git couldn't tell.
     public var changes: Int?
     /// The files git ignores, which removing it would delete, leaving out
-    /// build output and dependencies, such as `.build` or `node_modules`,
-    /// and Finder's `.DS_Store` files; a folder ends with a slash. Nil when git couldn't tell, or in a scan
+    /// build output and dependencies, such as `.build`, `dist` or
+    /// `node_modules`, and Finder's `.DS_Store` files; a folder ends with a
+    /// slash. Nil when git couldn't tell, or in a scan
     /// saved before Pengki looked.
     public var ignoredFiles: [String]?
     /// Whether a branch or a remote branch holds every commit in it, so that

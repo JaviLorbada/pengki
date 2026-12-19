@@ -12,7 +12,7 @@ struct WorktreeFixture {
     init(_ home: FakeHome, at repository: String? = nil) {
         self.home = home
         self.repository = repository ?? "\(home.projects)/App"
-        home.write("\(self.repository)/.gitignore", "build/\n.build/\nnode_modules/\n.env\n.DS_Store\n")
+        home.write("\(self.repository)/.gitignore", "build/\n.build/\nnode_modules/\ndist/\n.astro/\n.env\n.DS_Store\n")
         home.write("\(self.repository)/README", "App\n")
         self.git(["-C", self.repository, "init", "-q", "-b", "main"])
         self.git(["-C", self.repository, "add", ".gitignore", "README"])
@@ -368,6 +368,9 @@ extension WorktreeTests {
         home.fill("\(built)/build/output")
         home.fill("\(built)/node_modules/kit/index.js")
         home.fill("\(built)/Packages/Kit/.build/debug/Kit")
+        // A bundler's output, and the types Astro generates.
+        home.fill("\(built)/site/dist/index.html")
+        home.fill("\(built)/site/.astro/types.d.ts")
         home.write("\(built)/.DS_Store", "")
         home.write("\(built)/Sources/.DS_Store", "")
         let engine = try mac.engine()
@@ -385,7 +388,7 @@ extension WorktreeTests {
                 "R  new name.swift", "old name.swift", "?? notes.txt",
                 "!! .env", "!! .idea/", "!! docs/run.log", "!! build",
                 "!! build/", "!! .build/", "!! Packages/Kit/.build/", "!! web/node_modules/", "!! target/debug.log",
-                "!! .DS_Store", "!! Sources/.DS_Store", "!! .DS_Store.bak", "",
+                "!! .DS_Store", "!! Sources/.DS_Store", "!! .DS_Store.bak", "!! dist/", "!! site/.astro/", "",
             ].joined(separator: "\0"),
         )
         #expect(status.changes == 2)

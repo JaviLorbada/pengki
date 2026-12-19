@@ -10,8 +10,8 @@ shows and the update window leaves out.
 
 - A worktree holding files git ignores, such as a `.env`, now stays,
   since removing it would delete them. Its row says which, and the
-  inspector lists them. Build output, dependencies and Finder's
-  `.DS_Store` files don't count.
+  inspector lists them. Build output, such as `dist` or `.astro`,
+  dependencies and Finder's `.DS_Store` files don't count.
 
 ## 0.11.0
 
