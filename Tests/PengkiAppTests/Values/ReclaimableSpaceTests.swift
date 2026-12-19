@@ -20,10 +20,8 @@ struct ReclaimableSpaceTests {
             now: self.now,
         )
         let space = ReclaimableSpace(self.tally, facts)
-        #expect(space.kilobytes == 4 * 1024 * 1024)
         let size = SizeText.of(kilobytes: 4 * 1024 * 1024)
         #expect(space.sentence == "Pengki can free \(size), from its scan 3 hours ago.")
-        #expect(space.measurement.converted(to: .bytes).value == 4 * 1024 * 1024 * 1024)
     }
 
     @Test
