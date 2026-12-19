@@ -6,7 +6,7 @@ import SwiftUI
 @main
 struct PengkiApp: App {
     @NSApplicationDelegateAdaptor
-    private var delegate: AppDelegate // swiftlint:disable:this unused_declaration - SwiftUI installs it
+    private var delegate: AppDelegate
     @State private var app: AppCoordinator
     @Environment(\.openWindow) private var openWindow
 
@@ -45,6 +45,7 @@ struct PengkiApp: App {
         UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
         let app = AppCoordinator(notifier: Self.notifier, updater: Self.updater)
         self.app = app
+        self.delegate.app = app
         // What the App Intents reach the app through, before one can run:
         // the system may launch the app just to perform one. Here and not in
         // the coordinator, which tests build many of at once. The registry
@@ -130,6 +131,9 @@ struct PengkiApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// The app, which `PengkiApp` hands over as it starts.
+    var app: AppCoordinator?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
         if DebugLaunch.isRequested {
@@ -147,5 +151,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Without the item, closing the window quits, as a utility does.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !(UserDefaults.standard.object(forKey: Preferences.Key.showInMenuBar) as? Bool ?? true)
+    }
+
+    /// Every way to quit comes here: the app menu, the menu bar panel, an
+    /// update, logging out. During a scan, the app stays until the scan's
+    /// tools have ended, at most two seconds, as `AppCoordinator` says.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let app, app.quitWaits else {
+            return .terminateNow
+        }
+
+        Task {
+            await app.prepareToQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }

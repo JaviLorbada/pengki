@@ -103,7 +103,7 @@ way when the scan is cancelled: simctl's listings, git's questions,
 half done. What a clean runs is never stopped halfway. The runner keeps
 the tools it is stopping until each has ended or been forced
 (`Tools.stopping`), each runner its own: the SIGKILL comes from this
-process, so a process that quits first leaves what ignores SIGTERM running.
+process, so the app waits for it as it quits.
 
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each
@@ -286,7 +286,7 @@ models and the window's view model through protocols, as view models do.
 | `Tally` | Row order, totals, each family's share, the ring's weights. | `ScanModel`, the charts, the sidebar |
 | `StatusText` | The status lines, the subtitles' words, "3 minutes ago". | The view models, the menu bar |
 | `CleanPrompt` | The questions' words, by name up to three and by count past that. | `CleaningModel`, the window's alerts |
-| `AppCoordinator` | Builds everything; wires a scan's start and end to the marks, the selection and the growth check; the half-minute tick and the daily scan, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background. | The app's scenes and menus |
+| `AppCoordinator` | Builds everything; wires a scan's start and end to the marks, the selection and the growth check; the half-minute tick and the daily scan, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background; and quitting during a scan, which stops it and waits for its tools to end, two seconds at most. | The app's scenes and menus, the app delegate |
 
 State is `private(set)`. What a view binds stays settable (the screen, the
 chart, the Trash toggle, an open sheet); everything else changes through a
@@ -340,7 +340,7 @@ The app's folders follow those kinds, and its tests use the same ones.
 
 | Folder | What's in it |
 |---|---|
-| `App` | `PengkiApp` (the scenes, and what the App Intents reach), `AppCommands` and `HelpCommands` (the menus), `AppCoordinator`, the daily scan and the growth check. |
+| `App` | `PengkiApp` (the scenes, what the App Intents reach, and the app delegate every quit goes through), `AppCommands` and `HelpCommands` (the menus), `AppCoordinator`, the daily scan and the growth check. |
 | `Protocols` | What the models and view models see of each other. |
 | `Intents` | The App Intents, Scan and Get Reclaimable Space. |
 | `Models` | The shared models and `Preferences`. |

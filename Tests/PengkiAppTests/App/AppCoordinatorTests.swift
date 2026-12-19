@@ -32,6 +32,19 @@ struct AppCoordinatorTests {
     }
 
     @Test
+    func `quitting waits only while a scan runs, and stops it first`() async {
+        let fake = FakeApp()
+        fake.writeFourItems()
+        let app = fake.scanningApp()
+        #expect(!app.quitWaits)
+        app.scan.scan()
+        #expect(app.quitWaits)
+        await app.prepareToQuit()
+        await Condition { !app.quitWaits }.met()
+        #expect(!app.scan.isScanning)
+    }
+
+    @Test
     func `cleaning starts out the way the preferences say`() {
         let fake = FakeApp()
         fake.storage.set(false, forKey: Preferences.Key.moveToTrash)

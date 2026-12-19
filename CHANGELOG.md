@@ -24,6 +24,9 @@ shows and the update window leaves out.
   without a word.
 - When a clean can't take an item, Clean is ready for it again straight
   away, instead of staying dimmed.
+- Quitting Pengki in the middle of a scan stops the tools the scan started,
+  such as Homebrew's check, instead of leaving them running after Pengki
+  has gone.
 
 ## 0.11.0
 
