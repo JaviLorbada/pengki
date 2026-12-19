@@ -1,7 +1,7 @@
 import AppIntents
 
-/// Scan, from Shortcuts, Spotlight and Siri: the system brings the app to
-/// the front, the window opens on the overview, and a scan starts, as Scan
+/// Scan, from Spotlight and Shortcuts: the system brings the app to the
+/// front, the window opens on the overview, and a scan starts, as Scan
 /// Now's does. While a scan runs, the window shows that one; while a clean
 /// runs, none starts, as in the window.
 ///

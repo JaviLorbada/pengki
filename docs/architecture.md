@@ -203,7 +203,7 @@ flowchart TB
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
   Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · updates<br/>the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>changes of Space"]
   CLI["pengki<br/>command line"]
-  Intents["App Intents<br/>Shortcuts · Spotlight · Siri"]
+  Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]
   GitHub[("GitHub<br/>the latest release's appcast")]
 
@@ -232,7 +232,7 @@ only shared models call the kit, and only the kit touches macOS. No view
 reads the coordinator: the scenes put its models in the environment with
 `environment(models:)`, and each view takes only those it reads. Rows,
 cells and ring segments take plain values. The App Intents, which
-Shortcuts, Spotlight and Siri run, are the other way in: they call the
+Spotlight and Shortcuts run, are the other way in: they call the
 models and the window's view model through protocols, as view models do.
 
 | Type | What it owns | Who uses it |
@@ -314,7 +314,7 @@ The app's folders follow those kinds, and its tests use the same ones.
 |---|---|
 | `App` | `PengkiApp` (the scenes, and what the App Intents reach), `AppCommands` and `HelpCommands` (the menus), `AppCoordinator`, the daily scan and the growth check. |
 | `Protocols` | What the models and view models see of each other. |
-| `Intents` | The App Intents, Scan and Get Reclaimable Space, and `PengkiShortcuts`, their phrases. |
+| `Intents` | The App Intents, Scan and Get Reclaimable Space. |
 | `Models` | The shared models and `Preferences`. |
 | `ViewModels` | A view model per screen, and `Removal`. |
 | `Values` | `Tally`, `StatusText`, `CleanPrompt`, `ReclaimableSpace` (what Get Reclaimable Space answers), `CleanNotice` (what the window says after a clean, a few lines however much was left alone), `LeftAlone` (what a clean left alone of one item), `AlertLines` (an alert's lines, a blank line apart, the first few when there are many), `PendingClean` (the question a clean waits on), `PartsClean` (what a parts clean took, and putting it back), `FeedbackLink` (the issue forms, filled in), the items', a kept folder's and the simulators' words, what VoiceOver says for an Overview row and an inspector line (`SpokenRow`, `SpokenLine`), the Simulators screen's subtitle (`SimulatorsSubtitle`), `SimulatorRequest`, the delete or erase a simulator's sheet waits on, `SimulatorsDeletion`, what Delete All deletes and the booted ones it leaves, free space and a disk's capacity as Finder writes them (sizes are the kit's `SizeText`), the window's and Settings' sizes (`WindowLayout`, `SettingsLayout`), `ScanStopwatch`, which times a scan, `DockIcon`, when the app shows in the Dock, `WaitingUpdate`, an update found or downloaded, with its row's words, `LaunchEnvironment`, the `PATH` the tools run with, Homebrew's places added when Finder opens the app, and `LaunchEvent`, whether macOS opened the app at login. |
@@ -394,19 +394,18 @@ sequenceDiagram
 
 ### App Intents
 
-Scan and Get Reclaimable Space run from Shortcuts, Spotlight and Siri, and
-`PengkiShortcuts` gives them phrases that say the app's name, so Pengki Dev
-answers to its own. An intent takes the protocols as `@Dependency`
-properties, which `PengkiApp.init` registers with App Intents'
-`AppDependencyManager` before one can run, as the system may launch the app
-just to perform one. The coordinator doesn't, as tests build many of it at
-once. `perform()` only calls the protocols: what it decides is in
-`ReclaimableSpace` and `WindowViewModel.open(_:)`, which the tests build
-with fakes. The window's scene opens the window each time `openRequests`
-grows: the scene is there while the window is closed and the menu bar item
-is off, when no view is. macOS has no App Intents routing to scenes
-(`onAppIntentExecution`), so the scene watches the count instead. Nothing
-cleans from an intent yet.
+Scan and Get Reclaimable Space run from Spotlight and Shortcuts. They have
+no App Shortcuts, the phrases Siri knows, which macOS doesn't offer. An
+intent takes the protocols as `@Dependency` properties, which
+`PengkiApp.init` registers with App Intents' `AppDependencyManager` before
+one can run, as the system may launch the app just to perform one. The
+coordinator doesn't, as tests build many of it at once. `perform()` only
+calls the protocols: what it decides is in `ReclaimableSpace` and
+`WindowViewModel.open(_:)`, which the tests build with fakes. The window's
+scene opens the window each time `openRequests` grows: the scene is there
+while the window is closed and the menu bar item is off, when no view is.
+macOS has no App Intents routing to scenes (`onAppIntentExecution`), so the
+scene watches the count instead. Nothing cleans from an intent yet.
 `Scripts/package_app.sh` writes the metadata the system reads them from, as
 [packaging](packaging.md) says.
 

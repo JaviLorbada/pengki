@@ -69,16 +69,14 @@ The script builds the `PengkiApp` executable and wraps it in a bundle:
   appcast, and the app people download ignores both. `SUEnableAutomaticChecks`
   is left out, so Sparkle asks on the second launch whether to check
   automatically, and `SUEnableSystemProfiling` is off.
-- **The App Intents**, the actions Shortcuts, Spotlight and Siri offer, go
-  in `Contents/Resources/Metadata.appintents`: the system reads them from
-  there, not from the code. Xcode makes it after linking with two tools,
-  which SwiftPM compiles the inputs for but doesn't run, so the script runs
-  them with Xcode's flags: `appintentsmetadataprocessor` writes the actions,
-  `extract.actionsdata`, and `appintentsnltrainingprocessor` trains Siri on
-  the phrases, in `nlu`, in the plist's `CFBundleDevelopmentRegion`. The
-  script fails when their inputs aren't in SwiftPM's intermediates folder,
-  as after a new Xcode moves it, or a tool writes nothing: an app without
-  them still runs, with no actions. macOS reads a bundle's actions once it
+- **The App Intents**, the actions Spotlight and Shortcuts offer, go in
+  `Contents/Resources/Metadata.appintents`: the system reads them from
+  there, not from the code. Xcode makes it after linking with
+  `appintentsmetadataprocessor`, which SwiftPM compiles the inputs for but
+  doesn't run, so the script runs it with Xcode's flags, and it writes the
+  actions, `extract.actionsdata`. The script fails when its inputs aren't in
+  SwiftPM's intermediates folder, as after a new Xcode moves it, or it
+  writes nothing: an app without it still runs, with no actions. macOS reads a bundle's actions once it
   has opened; `/usr/bin/log show --last 5m --predicate 'process == "linkd"'`
   says when it has.
 - **The signature** is ad hoc with the hardened runtime, enough to run the app
