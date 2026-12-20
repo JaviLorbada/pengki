@@ -1,9 +1,9 @@
 import PengkiKit
 import SwiftUI
 
-/// The items, largest first, and while a scan runs the ones being measured
-/// above them: mark, color, name, a proportional bar, size and what can be
-/// done with it.
+/// The items, largest first or the longest unused first, and while a scan
+/// runs the ones being measured above them: mark, color, name, a
+/// proportional bar, size and what can be done with it.
 struct ItemsCardView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
@@ -37,6 +37,7 @@ struct ItemsCardView: View {
     }
 
     private func table(rows: [ScanRow], showsBar: Bool) -> some View {
+        @Bindable var overview = self.overview
         let largest = Double(max(rows.map(\.shownKilobytes).max() ?? 1, 1))
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -46,6 +47,14 @@ struct ItemsCardView: View {
                     .foregroundStyle(.muted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                Picker("Sort by", selection: $overview.order) {
+                    ForEach(ItemsOrder.allCases) { order in
+                        Text(order.rawValue).tag(order)
+                    }
+                }
+                .pickerStyle(.menu)
+                .buttonStyle(.borderless)
+                .fixedSize()
                 Button("Mark all") {
                     self.marks.markAll()
                 }

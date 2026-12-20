@@ -169,4 +169,14 @@ struct LastUseTests {
         #expect(recency(30, []) == .unused)
         #expect(self.use(self.row(.homebrew, lastModified: nil)).recency == nil)
     }
+
+    @Test
+    func `to sort by, its date is when it last changed, or now while it is in use`() {
+        let derivedData = self.row(.derivedData, lastModified: self.threeWeeksAgo)
+        #expect(self.use(derivedData).lastTouched == self.threeWeeksAgo)
+        #expect(self.use(derivedData, running: [.xcode]).lastTouched == self.now)
+        let ahead = self.row(.swiftpmBuilds, lastModified: self.now.addingTimeInterval(3600))
+        #expect(self.use(ahead).lastTouched == self.now)
+        #expect(self.use(self.row(.homebrew, lastModified: nil)).lastTouched == nil)
+    }
 }

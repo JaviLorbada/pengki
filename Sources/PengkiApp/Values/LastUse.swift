@@ -86,6 +86,15 @@ struct LastUse {
         return self.now.timeIntervalSince(date) < TimeInterval(self.unusedAfter) * 24 * 3600 ? .recent : .unused
     }
 
+    /// When it was last used or changed, to sort by: now while it is in
+    /// use, and never later than now; nil when there is no date to go by.
+    var lastTouched: Date? {
+        if self.xcodeOpen, self.xcodeWorksIn {
+            return self.now
+        }
+        return self.date.map { min($0, self.now) }
+    }
+
     /// Whether Xcode works in the item as it runs: it indexes and builds
     /// into DerivedData and the compilation cache, and resolves packages
     /// into the shared checkouts.

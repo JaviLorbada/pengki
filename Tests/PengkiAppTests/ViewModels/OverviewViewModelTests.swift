@@ -71,6 +71,31 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `sorted by last use, the longest unused lead, after the rows being measured`() {
+        let now = Date(timeIntervalSince1970: 1_793_000_000)
+        self.scan.statusFacts = StatusText.Facts(now: now)
+        let result = { (item: Item, kilobytes: Int64, daysAgo: Double?) in
+            ItemResult(
+                item: item,
+                paths: ["/\(item.rawValue)"],
+                kilobytes: kilobytes,
+                location: "",
+                lastModified: daysAgo.map { now.addingTimeInterval(-$0 * 24 * 3600) },
+            )
+        }
+        let measured = Tally(measured: [
+            result(.derivedData, 256, 1),
+            result(.swiftpmCache, 192, 60),
+            result(.homebrew, 128, nil),
+        ])
+        self.scan.tally = Tally(ordered: measured.ordered + [ScanRow(.npmCache, .measuring, kilobytes: 8)])
+        let overview = self.overview
+        #expect(overview.rows.map(\.item) == [.npmCache, .derivedData, .swiftpmCache, .homebrew])
+        overview.order = .lastUse
+        #expect(overview.rows.map(\.item) == [.npmCache, .swiftpmCache, .derivedData, .homebrew])
+    }
+
+    @Test
     func `clean on a row selects the item and asks to clean it`() async {
         let overview = self.overview
         overview.select(.derivedData)

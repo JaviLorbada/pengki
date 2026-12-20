@@ -75,11 +75,11 @@ enum StatusText {
     }
 
     /// Beside the overview list's title: how far the scan has got, or how
-    /// many items there are.
-    static func items(_ facts: Facts) -> String {
+    /// many items there are and in what order.
+    static func items(_ facts: Facts, order: ItemsOrder) -> String {
         facts.isScanning
             ? "\(facts.measured) of \(facts.items) measured"
-            : "\(facts.items), largest first"
+            : "\(facts.items), \(order.note)"
     }
 
     /// "just now", "3 minutes ago", "yesterday".
