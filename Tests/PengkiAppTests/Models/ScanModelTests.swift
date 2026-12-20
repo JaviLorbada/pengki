@@ -230,6 +230,28 @@ struct ScanModelTests {
     }
 
     @Test
+    func `listing again after a removal says the worktrees are being listed too`() async {
+        let fake = FakeApp()
+        let tool = RuntimeRemovalRunner()
+        let scan = self.removalScan(fake, tool: tool)
+        scan.showListings(extras: sampleExtras, android: nil)
+        let listed = AsyncStream<Void>.makeStream()
+        tool.list = {
+            for await _ in listed.stream {}
+        }
+        let removal = Task {
+            await scan.removeRuntime(sampleExtras.runtimes[0])
+        }
+        await Condition { tool.listingCount == 1 }.met()
+        #expect(scan.isLoadingExtras)
+        #expect(scan.isLoadingWorktrees)
+
+        listed.continuation.finish()
+        #expect(await removal.value)
+        #expect(!scan.isLoadingWorktrees)
+    }
+
+    @Test
     func `a scan or clean keeps removal from reaching the tool`() async {
         let fake = FakeApp()
         let tool = RuntimeRemovalRunner()
