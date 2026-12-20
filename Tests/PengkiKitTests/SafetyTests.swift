@@ -235,10 +235,7 @@ struct ProcessRunnerTests {
     func `a tool stopped before its process group is known still keeps the wait until it has ended`() async throws {
         let home = FakeHome()
         let pids = home.path("pids")
-        let ready = home.path("ready")
-        // Its pids come once the child ignores SIGTERM, so SIGKILL ends it.
-        let script = "(trap '' TERM; : > '\(ready)'; exec /bin/sleep 30) & "
-            + "until [ -e '\(ready)' ]; do /bin/sleep 0.01; done; echo $$ $! > '\(pids)'; wait"
+        let script = self.childIgnoringTermScript(writingTo: pids, in: home)
         let stopping = StoppingTools()
         let launch = DispatchSemaphore(value: 0)
         let child = ChildProcess(
