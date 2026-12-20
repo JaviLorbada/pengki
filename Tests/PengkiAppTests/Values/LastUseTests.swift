@@ -27,6 +27,17 @@ struct LastUseTests {
         return row
     }
 
+    /// Unused after this many days, as Settings' "Flag as unused after" says.
+    private let unusedAfter = 30
+
+    private func use(_ row: ScanRow, running: Set<DeveloperApp> = []) -> LastUse {
+        LastUse(row: row, running: running, now: self.now, unusedAfter: self.unusedAfter)
+    }
+
+    private func use(_ part: ItemPart, of result: ItemResult, running: Set<DeveloperApp> = []) -> LastUse {
+        LastUse(part: part, of: result, running: running, now: self.now, unusedAfter: self.unusedAfter)
+    }
+
     /// Each item, and whether its tool writes to it as it works, so that a
     /// change is a use, or only as it installs or downloads, so that a
     /// change is all the date says.
@@ -59,14 +70,13 @@ struct LastUseTests {
         _ item: Item,
         _ verb: String,
     ) {
-        let use = LastUse(row: self.row(item, lastModified: self.threeWeeksAgo), running: [], now: self.now)
-        #expect(use.text == "\(verb) \(self.threeWeeks)")
+        #expect(self.use(self.row(item, lastModified: self.threeWeeksAgo)).text == "\(verb) \(self.threeWeeks)")
     }
 
     @Test
     func `while Xcode is open, what it works in as it runs is in use now`() {
         let text = { (item: Item, running: Set<DeveloperApp>) in
-            LastUse(row: self.row(item, lastModified: self.threeWeeksAgo), running: running, now: self.now).text
+            self.use(self.row(item, lastModified: self.threeWeeksAgo), running: running).text
         }
         for item in [Item.derivedData, .compilationCache, .sourcePackages] {
             #expect(text(item, [.xcode]) == "in use now", "\(item)")
@@ -96,9 +106,8 @@ struct LastUseTests {
             location: "",
             derivedData: DerivedDataBreakdown(projects: [project]),
         )
-        let projectUse = LastUse(part: .folder(project.folder), of: derivedData, running: [.xcode], now: self.now)
-        #expect(projectUse.text == "used \(self.threeWeeks)")
-        #expect(LastUse(part: .moduleCache, of: derivedData, running: [.xcode], now: self.now).text == "in use now")
+        #expect(self.use(.folder(project.folder), of: derivedData, running: [.xcode]).text == "used \(self.threeWeeks)")
+        #expect(self.use(.moduleCache, of: derivedData, running: [.xcode]).text == "in use now")
 
         let builds = ItemResult(
             item: .nodeModules,
@@ -107,33 +116,65 @@ struct LastUseTests {
             location: "",
             folderLastModified: ["/w/Atlas/node_modules": self.threeWeeksAgo],
         )
-        let folderUse = LastUse(part: .folder("/w/Atlas/node_modules"), of: builds, running: [], now: self.now)
-        #expect(folderUse.text == "changed \(self.threeWeeks)")
+        #expect(self.use(.folder("/w/Atlas/node_modules"), of: builds).text == "changed \(self.threeWeeks)")
+    }
+
+    @Test
+    func `a gone project's folder says so, and nothing builds into it again`() {
+        let gone = DerivedDataProject(
+            name: "WeatherDemo/WeatherDemo",
+            status: .gone,
+            kilobytes: 8,
+            folder: "/dd/WeatherDemo-abc",
+            workspacePath: "/w/WeatherDemo/WeatherDemo.xcodeproj",
+            lastModified: self.now.addingTimeInterval(-3600),
+        )
+        let derivedData = ItemResult(
+            item: .derivedData,
+            paths: ["/dd"],
+            kilobytes: 8,
+            location: "",
+            derivedData: DerivedDataBreakdown(projects: [gone]),
+        )
+        let use = self.use(.folder(gone.folder), of: derivedData, running: [.xcode])
+        #expect(use.text == "project gone")
+        #expect(use.recency == .unused)
     }
 
     @Test
     func `nothing is said without a date, with nothing to clean, or once it is cleaned`() {
-        #expect(LastUse(row: self.row(.homebrew, lastModified: nil), running: [], now: self.now).text == nil)
+        #expect(self.use(self.row(.homebrew, lastModified: nil)).text == nil)
         let empty = self.row(.derivedData, lastModified: self.threeWeeksAgo, kilobytes: 0)
-        #expect(LastUse(row: empty, running: [.xcode], now: self.now).text == nil)
+        #expect(self.use(empty, running: [.xcode]).text == nil)
         var cleaned = self.row(.swiftpmBuilds, lastModified: self.threeWeeksAgo)
         cleaned.state = .cleaned
-        #expect(LastUse(row: cleaned, running: [], now: self.now).text == nil)
+        #expect(self.use(cleaned).text == nil)
     }
 
     @Test
     func `a date after now, from a clock set wrong, reads as just now`() {
         let ahead = self.row(.swiftpmBuilds, lastModified: self.now.addingTimeInterval(3600))
-        #expect(LastUse(row: ahead, running: [], now: self.now).text == "used just now")
+        #expect(self.use(ahead).text == "used just now")
     }
 
     @Test
     func `on its own line it starts with a capital`() {
-        let use = LastUse(
-            row: self.row(.derivedData, lastModified: self.threeWeeksAgo),
-            running: [.xcode],
-            now: self.now,
-        )
+        let use = self.use(self.row(.derivedData, lastModified: self.threeWeeksAgo), running: [.xcode])
         #expect(use.capitalized == "In use now")
+    }
+
+    @Test
+    func `its label's color steps from in use now, through this week and lately, to unused after Settings' days`() {
+        let recency = { (daysAgo: Double, running: Set<DeveloperApp>) in
+            let date = self.now.addingTimeInterval(-daysAgo * 24 * 3600)
+            return self.use(self.row(.derivedData, lastModified: date), running: running).recency
+        }
+        #expect(recency(400, [.xcode]) == .inUse)
+        #expect(recency(6.9, []) == .thisWeek)
+        #expect(recency(7, []) == .lately)
+        #expect(recency(29.9, []) == .lately)
+        #expect(recency(30, []) == .unused)
+        #expect(recency(-1, []) == .thisWeek)
+        #expect(self.use(self.row(.homebrew, lastModified: nil)).recency == nil)
     }
 }

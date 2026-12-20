@@ -137,6 +137,7 @@ final class AppCoordinator {
             cleaning: cleaning,
             totals: cleaning,
             apps: runningApps,
+            preferences: preferences,
         )
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
         self.xcodes = XcodesViewModel(scan: scan)

@@ -6,7 +6,9 @@ import PengkiKit
 /// newest change in its folders says when: where the tool writes as it
 /// works, as a build writes its output, a change is a use, "used 3 weeks
 /// ago"; where it writes only as it installs or downloads, a change is all
-/// the date says, "changed 3 weeks ago".
+/// the date says, "changed 3 weeks ago". A DerivedData project whose
+/// project is gone says so. Its label's color says how recently, up to
+/// unused after Settings' "Flag as unused after".
 struct LastUse {
     private let item: Item
     private let date: Date?
@@ -14,38 +16,52 @@ struct LastUse {
     /// every project shares: which folders the open Xcode works in, it
     /// doesn't say.
     private let xcodeOpen: Bool
+    /// Whether it is a DerivedData project whose project is gone, so that
+    /// nothing builds into it again.
+    private let gone: Bool
     private let now: Date
+    /// Settings' "Flag as unused after", in days.
+    private let unusedAfter: Int
+    private let week: TimeInterval = 7 * 24 * 3600
 
     /// A row's, while it shows something to clean, this scan's or the last one's.
-    init(row: ScanRow, running: Set<DeveloperApp>, now: Date) {
+    init(row: ScanRow, running: Set<DeveloperApp>, now: Date, unusedAfter: Int) {
         let result = row.isLive || row.showsPrevious ? row.shownResult : nil
         let shows = !(result?.isEmpty ?? true)
         self.item = row.item
         self.date = shows ? result?.lastModified : nil
         self.xcodeOpen = shows && running.contains(.xcode)
+        self.gone = false
         self.now = now
+        self.unusedAfter = unusedAfter
     }
 
     /// A part's: a DerivedData project's, or one of the item's folders.
-    init(part: ItemPart, of result: ItemResult, running: Set<DeveloperApp>, now: Date) {
+    init(part: ItemPart, of result: ItemResult, running: Set<DeveloperApp>, now: Date, unusedAfter: Int) {
         self.item = result.item
         switch part {
         case let .folder(path):
-            self.date = result.derivedData?.projects.first { $0.folder == path }?.lastModified
-                ?? result.folderLastModified?[path]
+            let project = result.derivedData?.projects.first { $0.folder == path }
+            self.date = project?.lastModified ?? result.folderLastModified?[path]
             self.xcodeOpen = false
+            self.gone = project?.status == .gone
         case .compilationCache,
              .moduleCache,
              .other:
             self.date = nil
             self.xcodeOpen = running.contains(.xcode)
+            self.gone = false
         }
         self.now = now
+        self.unusedAfter = unusedAfter
     }
 
-    /// "in use now", "used 3 weeks ago", "changed yesterday"; nil when
-    /// there is no date to go by.
+    /// "in use now", "used 3 weeks ago", "changed yesterday", "project
+    /// gone"; nil when there is no date to go by.
     var text: String? {
+        if self.gone {
+            return "project gone"
+        }
         if self.xcodeOpen, self.xcodeWorksIn {
             return "in use now"
         }
@@ -54,6 +70,25 @@ struct LastUse {
         }
 
         return "\(self.isUse ? "used" : "changed") \(StatusText.relative(min(date, self.now), to: self.now))"
+    }
+
+    /// How recently, for its label's color; nil when there is no date to go by.
+    var recency: Recency? {
+        if self.gone {
+            return .unused
+        }
+        if self.xcodeOpen, self.xcodeWorksIn {
+            return .inUse
+        }
+        guard let date else {
+            return nil
+        }
+
+        let age = self.now.timeIntervalSince(date)
+        if age < self.week {
+            return .thisWeek
+        }
+        return age < TimeInterval(self.unusedAfter) * 24 * 3600 ? .lately : .unused
     }
 
     /// The words on a line of their own: "Used 3 weeks ago".
