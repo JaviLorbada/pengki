@@ -33,6 +33,17 @@ struct RingChartView: View {
                 RingView(segments: self.outerSegments(shares), innerRatio: 0.75, contrast: self.contrast) {
                     self.select($0)
                 }
+                // Handed over to RingBiteView at once, so the two never fade over
+                // each other: Charts can draw a segment twice as bright while
+                // it fades. Nothing else in it moves until the clean ends.
+                .transaction { transaction in
+                    if self.scan.isCleaning {
+                        transaction.animation = nil
+                    }
+                }
+                .overlay {
+                    RingBitesView(contrast: self.contrast, innerRatio: 0.75)
+                }
                 .frame(width: diameter, height: diameter)
                 RingView(segments: self.innerSegments(shares), innerRatio: 0.786, contrast: self.contrast) {
                     self.select($0)
@@ -55,10 +66,7 @@ struct RingChartView: View {
             .accessibilityHidden(true)
             // The ring closes up around what is left once a clean ends. Before
             // the segments' own: of two that move the chart, the nearest wins.
-            .animation(
-                self.scan.isCleaning ? nil : Motion.animation(.easeInOut(duration: 0.6)),
-                value: self.scan.isCleaning,
-            )
+            .animation(self.scan.isCleaning ? nil : Motion.closing, value: self.scan.isCleaning)
             // Moves as the segments do, not as the total counts down during a clean.
             .animation(Motion.animation(.easeInOut(duration: 0.4)), value: shares)
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.overview.selection)
@@ -172,11 +180,14 @@ struct RingChartView: View {
              .measuring,
              .notMeasured:
             return self.contrast.placeholder
-        case .cleaning,
+        case .cleaning where row.takenWhole,
              .cleaned:
+            // Drawn over the chart, fading, while a clean takes it, then gone.
+            return .clear
+        case .cleaning:
             return self.contrast.cleaned
         case .measured:
-            if self.overview.selection == nil || self.overview.selection == row.item {
+            if self.overview.isShown(row.item) {
                 return Palette.color(row.item)
             }
             return Palette.color(row.item).opacity(self.contrast.dimmed)

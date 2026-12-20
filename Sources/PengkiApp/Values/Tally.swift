@@ -109,10 +109,11 @@ struct Tally {
     /// The weight a ring segment gets: its size once measured, otherwise what
     /// it took last time or the average so far, so the ring is whole from the start.
     /// What a clean took keeps its place until that clean ends, and then
-    /// the ring closes up.
-    func chartWeight(_ row: ScanRow) -> Double {
+    /// the ring closes up; `keepingCleaned` keeps it while it still
+    /// fades.
+    func chartWeight(_ row: ScanRow, keepingCleaned: Bool = false) -> Double {
         switch row.state {
-        case .cleaned where !(row.takenWhole && self.isCleaning):
+        case .cleaned where !(row.takenWhole && (self.isCleaning || keepingCleaned)):
             return 0
         case .measured,
              .cleaning,
@@ -130,6 +131,36 @@ struct Tally {
             let measured = self.rows.filter(\.wasMeasured)
             let total = measured.reduce(0) { $0 + Double($1.kilobytes) }
             return measured.isEmpty || total == 0 ? 1 : total / Double(measured.count)
+        }
+    }
+}
+
+// MARK: The bites
+
+extension Tally {
+    /// How far a clean has eaten the row's segment (`RingBite.eaten`): not
+    /// at all while it deletes it, as `OverviewViewModel.ringBites` feeds
+    /// in how far it has got, and nil while the ring draws it as it is, as
+    /// it does an item the clean couldn't take.
+    func eaten(_ row: ScanRow) -> Double? {
+        switch row.state {
+        case .cleaning where row.takenWhole:
+            0
+        case .cleaned where row.takenWhole:
+            2
+        default:
+            nil
+        }
+    }
+
+    /// The segments a clean eats, where the ring had them as it began.
+    var ringBites: [RingBite] {
+        let rows = Family.allCases.flatMap { $0.items.compactMap { self.byItem[$0] } }
+        let shares = ChartScale.shares(rows.map { self.chartWeight($0, keepingCleaned: true) })
+        var start = 0.0
+        return zip(rows, shares).compactMap { row, share in
+            defer { start += share }
+            return self.eaten(row).map { RingBite(item: row.item, start: start, end: start + share, eaten: $0) }
         }
     }
 }

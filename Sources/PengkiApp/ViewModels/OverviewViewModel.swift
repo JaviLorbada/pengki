@@ -133,10 +133,30 @@ final class OverviewViewModel {
     /// and the legend move only as an item starts or ends; only the ring's
     /// total reads it.
     var leftKilobytes: Int64 {
-        let tally = self.scan.tally
-        let going = tally.rows.first { $0.state == .cleaning }
-        let gone = going.map { $0.kilobytes - $0.leftKilobytes(removedBytes: self.removedBytes(of: $0)) } ?? 0
-        return tally.reclaimableKilobytes - gone
+        let gone = self.going.map { $0.kilobytes - $0.leftKilobytes(removedBytes: self.removedBytes(of: $0)) } ?? 0
+        return self.scan.tally.reclaimableKilobytes - gone
+    }
+
+    /// The segments a clean eats, the one it deletes as far as it has got.
+    /// Kept out of `Tally` like `leftKilobytes`: only the bites read it.
+    var ringBites: [RingBite] {
+        let bites = self.scan.tally.ringBites
+        guard let going = self.going else {
+            return bites
+        }
+
+        let progress = going.cleaningProgress(removedBytes: self.removedBytes(of: going)) ?? 0
+        return bites.map { $0.item == going.item ? $0.eating(progress) : $0 }
+    }
+
+    /// The row a clean is deleting.
+    private var going: ScanRow? {
+        self.scan.tally.rows.first { $0.state == .cleaning }
+    }
+
+    /// Drawn in full in the chart: nothing is selected, or this is.
+    func isShown(_ item: Item) -> Bool {
+        self.selection == nil || self.selection == item
     }
 
     /// When a row's item was last used, or that it is in use now.
