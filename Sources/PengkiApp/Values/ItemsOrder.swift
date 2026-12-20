@@ -1,13 +1,24 @@
 import Foundation
 
 /// How the Overview orders its items: largest first, or by when they were
-/// last used, the longest unused first, as the likeliest to clean.
+/// last used, the longest unused first, as the likeliest to clean. The raw
+/// values are what the preferences keep, so they stay as they are.
 enum ItemsOrder: String, CaseIterable, Identifiable {
-    case size = "Size"
-    case lastUse = "Last Used"
+    case size
+    case lastUse
 
     var id: Self {
         self
+    }
+
+    /// Its name in the Sort by picker.
+    var title: String {
+        switch self {
+        case .size:
+            "Size"
+        case .lastUse:
+            "Last Used"
+        }
     }
 
     /// After the number of items: "largest first".
