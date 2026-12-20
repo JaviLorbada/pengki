@@ -219,6 +219,17 @@ enum Motion {
     static func animation(_ animation: Animation = .easeInOut(duration: 0.4)) -> Animation? {
         self.reduced ? nil : animation
     }
+
+    /// How what is left of a segment fades as a clean takes it.
+    static var bite: Animation {
+        .easeInOut(duration: 0.4)
+    }
+
+    /// How the ring closes up once a clean ends, after the last segment has
+    /// faded; with Reduce Motion, at once.
+    static var closing: Animation {
+        self.reduced ? .linear(duration: 0.01).delay(0.4) : .easeInOut(duration: 0.6).delay(0.4)
+    }
 }
 
 extension Color {
