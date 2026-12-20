@@ -99,13 +99,14 @@ private struct RuntimeRowView: View {
                         self.runtimes.askToRemove(self.runtime)
                     }
                     .labelStyle(.iconOnly)
-                    .help("Remove Runtime")
                 } else {
                     Button("Remove Runtime") {
                         self.runtimes.askToRemove(self.runtime)
                     }
                 }
             }
+            .disabled(self.runtimes.removalBlock != nil)
+            .help(Text(self.runtimes.removalBlock ?? "Remove Runtime"))
             .controlSize(.small)
             .rowControl()
             .frame(width: self.columns == .compact ? 28 : 118)
@@ -136,10 +137,12 @@ struct RuntimeInspectorView: View {
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
                 Button("Remove Runtime") {
-                    self.runtimes.removal.ask(runtime)
+                    self.runtimes.askToRemove(runtime)
                 }
                 .buttonStyle(.prominentAction)
                 .controlSize(.large)
+                .disabled(self.runtimes.removalBlock != nil)
+                .help(Text(self.runtimes.removalBlock ?? "Removes it with simctl."))
                 .frame(maxWidth: .infinity)
                 .padding(18)
             }
@@ -247,7 +250,7 @@ struct RemoveRuntimeSheetView: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(self.runtimes.removal.isRemoving)
+                .disabled(self.runtimes.removal.isRemoving || self.runtimes.removalBlock != nil)
             }
         }
         .padding(20)

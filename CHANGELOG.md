@@ -39,6 +39,8 @@ shows and the update window leaves out.
   soon as the project folders are searched.
 - The Overview's items can be sorted by when they were last used, the
   longest unused first, from Sort by in the list's header.
+- While a scan runs, Remove is turned off for runtimes, simulators and
+  worktrees, and says to wait for the scan, where it used to fail.
 
 ## 0.11.0
 

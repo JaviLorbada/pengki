@@ -13,6 +13,7 @@ final class FakeListings: Listings {
     var isLoadingAndroid = false
     var agents: [AgentTool]?
     var isLoadingAgents = false
+    var isScanTaskRunning = false
     var policy: PathPolicy?
     var removes = true
     private(set) var askedToRemove: [String] = []
