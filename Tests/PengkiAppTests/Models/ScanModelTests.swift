@@ -399,3 +399,26 @@ extension ScanModelTests {
         await Condition { scan.diskSpace?.freeKilobytes == 43 * 1024 }.met()
     }
 }
+
+@MainActor
+@Suite("Rows a clean takes whole")
+struct ScanTakenWholeTests {
+    @Test
+    func `a whole clean takes its rows whole, a parts clean doesn't, and the next clean starts afresh`() throws {
+        let fake = FakeApp()
+        let scan = fake.scanModel()
+        scan.showResults(sampleResults.filter { scan.scanOrder.contains($0.item) })
+        let whole = scan.scanOrder[0]
+        let parts = scan.scanOrder[1]
+        #expect(scan.beginCleaning() != nil)
+        scan.startCleaning(whole)
+        scan.startCleaning(parts, kilobytes: 5)
+        #expect(try #require(scan.rows[whole]).takenWhole)
+        #expect(try !#require(scan.rows[parts]).takenWhole)
+        scan.finishCleaning(whole, outcome: nil)
+        scan.endCleaning(warnings: [])
+        #expect(scan.beginCleaning() != nil)
+        #expect(scan.rows.values.allSatisfy { !$0.takenWhole })
+        scan.endCleaning(warnings: [])
+    }
+}

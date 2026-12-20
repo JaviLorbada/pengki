@@ -53,6 +53,12 @@ struct RingChartView: View {
             }
             .frame(width: diameter, height: diameter)
             .accessibilityHidden(true)
+            // The ring closes up around what is left once a clean ends. Before
+            // the segments' own: of two that move the chart, the nearest wins.
+            .animation(
+                self.scan.isCleaning ? nil : Motion.animation(.easeInOut(duration: 0.6)),
+                value: self.scan.isCleaning,
+            )
             // Moves as the segments do, not as the total counts down during a clean.
             .animation(Motion.animation(.easeInOut(duration: 0.4)), value: shares)
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.overview.selection)

@@ -3,8 +3,12 @@ import PengkiKit
 
 extension Tally {
     /// `rows`, in that order.
-    init(ordered rows: [ScanRow]) {
-        self.init(order: rows.map(\.item), rows: Dictionary(uniqueKeysWithValues: rows.map { ($0.item, $0) }))
+    init(ordered rows: [ScanRow], isCleaning: Bool = false) {
+        self.init(
+            order: rows.map(\.item),
+            rows: Dictionary(uniqueKeysWithValues: rows.map { ($0.item, $0) }),
+            isCleaning: isCleaning,
+        )
     }
 
     /// `results` as rows, every one measured, in that order.
