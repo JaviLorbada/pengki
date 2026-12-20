@@ -5,4 +5,6 @@
 protocol AppActivating {
     func activate()
     func terminate()
+    /// Lets a quit the app held back go ahead.
+    func resumeQuit()
 }

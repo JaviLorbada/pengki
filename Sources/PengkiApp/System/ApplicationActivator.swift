@@ -11,4 +11,9 @@ struct ApplicationActivator: AppActivating {
     func terminate() {
         NSApplication.shared.terminate(nil)
     }
+
+    /// The answer to the `.terminateLater` the app delegate gave.
+    func resumeQuit() {
+        NSApplication.shared.reply(toApplicationShouldTerminate: true)
+    }
 }

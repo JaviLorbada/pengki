@@ -1,8 +1,8 @@
 import Foundation
-import PengkiKit
 import Synchronization
 import Testing
 @testable import PengkiApp
+@testable import PengkiKit
 
 /// The coordinator builds the real models and wires one's events to the
 /// others, so its tests build the whole app on a fake home and check that
@@ -32,16 +32,36 @@ struct AppCoordinatorTests {
     }
 
     @Test
-    func `quitting waits only while a scan runs, and stops it first`() async {
+    func `quitting waits only while a scan runs, and goes ahead once the scan has stopped`() async {
         let fake = FakeApp()
         fake.writeFourItems()
         let app = fake.scanningApp()
-        #expect(!app.quitWaits)
+        #expect(app.quitRequested(), "nothing runs, so it quits at once")
+        #expect(app.quitting == nil)
+
         app.scan.scan()
-        #expect(app.quitWaits)
-        await app.prepareToQuit()
-        await Condition { !app.quitWaits }.met()
+        #expect(!app.quitRequested())
+        #expect(!app.quitRequested(), "asked again, it still waits, once")
+        await app.quitting?.value
+        #expect(fake.activator.resumedQuits == 1)
+        await Condition { !app.scan.isScanTaskRunning }.met()
         #expect(!app.scan.isScanning)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `quitting goes ahead after two seconds, though a tool hasn't ended`() async {
+        let fake = FakeApp()
+        fake.writeFourItems()
+        let tools = Tools.unavailable
+        tools.stopping.began()
+        let app = fake.scanningApp(dependencies: Dependencies(tools: tools))
+        app.scan.scan()
+        let asked = ContinuousClock.now
+        #expect(!app.quitRequested())
+        await app.quitting?.value
+        #expect(fake.activator.resumedQuits == 1)
+        #expect(ContinuousClock.now - asked >= .seconds(2))
+        tools.stopping.finished()
     }
 
     @Test
