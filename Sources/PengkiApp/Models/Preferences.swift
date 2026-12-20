@@ -54,7 +54,7 @@ final class Preferences {
     }
 
     /// Runtimes, system images and emulators unused this many days get
-    /// flagged, and the Overview's last-use labels turn green.
+    /// flagged, and so are the Overview's items and their parts.
     var staleDays: Int {
         didSet { self.storage.set(self.staleDays, forKey: Key.staleDays) }
     }

@@ -1,12 +1,12 @@
-/// How recently something was last used or changed, in the steps its label's
-/// color shows, so what is no longer used stands out at a glance.
+/// How recently something was last used or changed, as its label's color
+/// says it at a glance, in the colors the rest of the app uses: in use now,
+/// as a booted simulator is; used recently, with nothing to flag; or
+/// unused, flagged as runtimes and simulators are.
 enum Recency {
     /// In use now.
     case inUse
-    /// Within the last week.
-    case thisWeek
-    /// Longer ago, but not as long as Settings' "Flag as unused after".
-    case lately
+    /// Used or changed more recently than Settings' "Flag as unused after".
+    case recent
     /// Untouched at least as long as Settings' "Flag as unused after".
     case unused
 }
