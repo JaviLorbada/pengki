@@ -31,9 +31,9 @@ shows and the update window leaves out.
   and in the inspector, and so does each build folder, node_modules folder
   and DerivedData project: "used 3 weeks ago" where a tool writes as it
   works, "changed 3 weeks ago" where a change is all a date can say, and
-  "in use now" while Xcode is open, for what it works in. The label is red
-  while in use, orange this week, yellow after, and green once untouched as
-  long as Settings' "Flag as unused after".
+  "in use now" while Xcode is open, for what it works in. The label is
+  blue while in use and turns orange once untouched as long as Settings'
+  "Flag as unused after", as flagged runtimes and simulators do.
 
 ## 0.11.0
 

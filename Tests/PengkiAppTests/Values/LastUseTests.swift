@@ -158,17 +158,15 @@ struct LastUseTests {
     }
 
     @Test
-    func `its label's color steps from in use now, through this week and lately, to unused after Settings' days`() {
+    func `its label says in use now, used recently, or unused after Settings' days`() {
         let recency = { (daysAgo: Double, running: Set<DeveloperApp>) in
             let date = self.now.addingTimeInterval(-daysAgo * 24 * 3600)
             return self.use(self.row(.derivedData, lastModified: date), running: running).recency
         }
         #expect(recency(400, [.xcode]) == .inUse)
-        #expect(recency(6.9, []) == .thisWeek)
-        #expect(recency(7, []) == .lately)
-        #expect(recency(29.9, []) == .lately)
+        #expect(recency(-1, []) == .recent)
+        #expect(recency(29.9, []) == .recent)
         #expect(recency(30, []) == .unused)
-        #expect(recency(-1, []) == .thisWeek)
         #expect(self.use(self.row(.homebrew, lastModified: nil)).recency == nil)
     }
 }

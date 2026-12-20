@@ -143,7 +143,7 @@ struct OverviewViewModelTests {
         )
         let overview = self.overview
         self.preferences.staleDays = 90
-        #expect(overview.lastUse(of: row).recency == .lately)
+        #expect(overview.lastUse(of: row).recency == .recent)
         self.preferences.staleDays = 60
         #expect(overview.lastUse(of: row).recency == .unused)
     }

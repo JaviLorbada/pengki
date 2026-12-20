@@ -22,7 +22,6 @@ struct LastUse {
     private let now: Date
     /// Settings' "Flag as unused after", in days.
     private let unusedAfter: Int
-    private let week: TimeInterval = 7 * 24 * 3600
 
     /// A row's, while it shows something to clean, this scan's or the last one's.
     init(row: ScanRow, running: Set<DeveloperApp>, now: Date, unusedAfter: Int) {
@@ -84,11 +83,7 @@ struct LastUse {
             return nil
         }
 
-        let age = self.now.timeIntervalSince(date)
-        if age < self.week {
-            return .thisWeek
-        }
-        return age < TimeInterval(self.unusedAfter) * 24 * 3600 ? .lately : .unused
+        return self.now.timeIntervalSince(date) < TimeInterval(self.unusedAfter) * 24 * 3600 ? .recent : .unused
     }
 
     /// Whether Xcode works in the item as it runs: it indexes and builds
