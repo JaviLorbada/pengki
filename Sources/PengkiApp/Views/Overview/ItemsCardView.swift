@@ -15,7 +15,8 @@ struct ItemsCardView: View {
     static func showsBar(forWidth width: CGFloat) -> Bool { width >= 600 }
 
     static let headerHeight: CGFloat = 34
-    static let rowHeight: CGFloat = 33
+    /// Two lines: the name, and under it when it was last used and its family.
+    static let rowHeight: CGFloat = 45
     /// The line under a row that holds a kept folder.
     static let warningHeight: CGFloat = 20
 
@@ -100,11 +101,11 @@ struct ItemRowView: View {
         // dark blue item would vanish on it.
         let emphasized = selected && self.appearsActive
         let warning = self.kept.warning(for: self.row.item)
-        let lastUse = self.overview.lastUse(of: self.row).text
-        let spoken = SpokenRow(self.row, marked: self.marked, warning: warning, lastUse: lastUse)
+        let lastUse = self.overview.lastUse(of: self.row)
+        let spoken = SpokenRow(self.row, marked: self.marked, warning: warning, lastUse: lastUse.text)
         VStack(alignment: .leading, spacing: 0) {
             self.columns(emphasized: emphasized, lastUse: lastUse)
-                .frame(height: 32)
+                .frame(height: ItemsCardView.rowHeight - 1)
             if let warning {
                 self.warningLine(warning, emphasized: emphasized)
             }
@@ -148,7 +149,7 @@ struct ItemRowView: View {
     }
 
     /// The mark, the color, the name, the bar, the size and what can be done.
-    private func columns(emphasized: Bool, lastUse: String?) -> some View {
+    private func columns(emphasized: Bool, lastUse: LastUse) -> some View {
         HStack(spacing: 12) {
             Toggle("Mark \(self.row.item.name) for cleaning", isOn: Binding(
                 get: { self.marked },
@@ -165,20 +166,16 @@ struct ItemRowView: View {
             Button {
                 self.overview.select(self.row.item)
             } label: {
-                HStack(spacing: 0) {
-                    // The family and the last use show whole or not at all:
-                    // cut down beside a long name in a narrow window, they
-                    // were stray letters. The family goes first.
+                VStack(alignment: .leading, spacing: 3) {
+                    self.name
+                    // The family shows whole or not at all: cut down beside
+                    // the label in a narrow window, it was stray letters.
                     ViewThatFits(in: .horizontal) {
-                        self.name(caption: [self.row.item.family.name, lastUse].compactMap(\.self))
-                        if let lastUse {
-                            self.name(caption: [lastUse])
-                        }
-                        self.name
+                        self.caption(lastUse, family: true)
+                        self.caption(lastUse, family: false)
                     }
-                    Spacer(minLength: 0)
                 }
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -232,14 +229,19 @@ struct ItemRowView: View {
             .lineLimit(1)
     }
 
-    /// The name, and after it in small words "Xcode · used 3 weeks ago".
-    private func name(caption: [String]) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            self.name
-            Text(caption.joined(separator: " · "))
-                .font(.caption)
-                .foregroundStyle(.muted)
-                .lineLimit(1)
+    /// Under the name: when it was last used, on a label whose color says
+    /// how recently, then its family, "Xcode".
+    private func caption(_ lastUse: LastUse, family: Bool) -> some View {
+        HStack(spacing: 6) {
+            if let text = lastUse.text, let recency = lastUse.recency {
+                LastUseBadgeView(text: text, recency: recency)
+            }
+            if family {
+                Text(self.row.item.family.name)
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+                    .lineLimit(1)
+            }
         }
     }
 

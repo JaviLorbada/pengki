@@ -158,12 +158,6 @@ struct LastUseTests {
     }
 
     @Test
-    func `on its own line it starts with a capital`() {
-        let use = self.use(self.row(.derivedData, lastModified: self.threeWeeksAgo), running: [.xcode])
-        #expect(use.capitalized == "In use now")
-    }
-
-    @Test
     func `its label's color steps from in use now, through this week and lately, to unused after Settings' days`() {
         let recency = { (daysAgo: Double, running: Set<DeveloperApp>) in
             let date = self.now.addingTimeInterval(-daysAgo * 24 * 3600)

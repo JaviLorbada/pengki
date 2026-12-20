@@ -27,11 +27,13 @@ shows and the update window leaves out.
 - Quitting Pengki in the middle of a scan stops the tools the scan started,
   such as Homebrew's check, instead of leaving them running after Pengki
   has gone.
-- Each item says when it was last used, on its row and in the inspector,
-  and so does each build folder, node_modules folder and DerivedData
-  project: "used 3 weeks ago" where a tool writes as it works, "changed 3
-  weeks ago" where a change is all a date can say, and "in use now" while
-  Xcode is open, for what it works in.
+- Each item says when it was last used, on a label under its row's name
+  and in the inspector, and so does each build folder, node_modules folder
+  and DerivedData project: "used 3 weeks ago" where a tool writes as it
+  works, "changed 3 weeks ago" where a change is all a date can say, and
+  "in use now" while Xcode is open, for what it works in. The label is red
+  while in use, orange this week, yellow after, and green once untouched as
+  long as Settings' "Flag as unused after".
 
 ## 0.11.0
 

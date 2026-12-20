@@ -53,7 +53,8 @@ final class Preferences {
         didSet { self.storage.set(self.skippedItems.map(\.rawValue).sorted(), forKey: Key.skippedItems) }
     }
 
-    /// Runtimes, system images and emulators unused this many days get flagged.
+    /// Runtimes, system images and emulators unused this many days get
+    /// flagged, and the Overview's last-use labels turn green.
     var staleDays: Int {
         didSet { self.storage.set(self.staleDays, forKey: Key.staleDays) }
     }

@@ -61,7 +61,6 @@ struct PartsListView: View {
     @Environment(ScanModel.self) private var scan
     @Environment(MarksModel.self) private var marks
     @Environment(CleaningModel.self) private var cleaning
-    @Environment(\.colorScheme) private var colorScheme
     let result: ItemResult
     let color: Color
     /// Whether parts can be ticked: this scan's result, not the last one's.
@@ -86,7 +85,8 @@ struct PartsListView: View {
         let id: String
         let name: String
         var status = ""
-        var gone = false
+        /// How recently its status says it was used, for its label's color.
+        var recency: Recency?
         /// A second line, the folder's path, for a build item's folder.
         var detail: String?
         let kilobytes: Int64
@@ -111,10 +111,12 @@ struct PartsListView: View {
         let names = Self.folderNames(self.result.paths)
         let shown = self.showsAll ? folders[...] : folders.prefix(Self.shown)
         var lines = shown.map { folder in
-            Line(
+            let lastUse = self.overview.lastUse(of: .folder(folder.path), in: self.result)
+            return Line(
                 id: folder.path,
                 name: names[folder.path] ?? folder.path,
-                status: self.overview.lastUse(of: .folder(folder.path), in: self.result).text ?? "",
+                status: lastUse.text ?? "",
+                recency: lastUse.recency,
                 detail: self.scan.tilde(folder.path),
                 kilobytes: folder.kilobytes,
                 help: self.scan.tilde(folder.path),
@@ -144,17 +146,18 @@ struct PartsListView: View {
         }
         let shown = self.showsAll ? breakdown.projects[...] : breakdown.projects.prefix(Self.shown)
         for project in shown {
-            let status = switch project.status {
-            case let .built(day):
-                self.overview.lastUse(of: .folder(project.folder), in: self.result).text ?? "built \(day)"
-            case .gone:
-                "project gone"
+            let lastUse = self.overview.lastUse(of: .folder(project.folder), in: self.result)
+            // A scan saved before dates says only the day it last built.
+            let built = if case let .built(day) = project.status {
+                "built \(day)"
+            } else {
+                ""
             }
             lines.append(Line(
                 id: project.folder,
                 name: DerivedDataParts.displayName(project),
-                status: status,
-                gone: project.status == .gone,
+                status: lastUse.text ?? built,
+                recency: lastUse.recency,
                 kilobytes: project.kilobytes,
                 help: self.scan.tilde(project.workspacePath),
                 part: .folder(project.folder),
@@ -224,30 +227,24 @@ struct PartsListView: View {
                         .help(line.help)
                 }
                 Spacer(minLength: 4)
-                Text(line.status)
-                    .font(.caption)
-                    .foregroundStyle(
-                        line.gone
-                            ? AnyShapeStyle(Palette.text(.orange, dark: self.colorScheme == .dark))
-                            : AnyShapeStyle(.muted),
-                    )
-                    .lineLimit(1)
-                    // "changed 3 months ago" whole beside a folder, whose
-                    // path the next line shows; a project's name comes first.
-                    .layoutPriority(line.detail == nil ? 0 : 1)
                 Text(SizeText.of(kilobytes: line.kilobytes))
                     .fontWeight(.semibold)
                     .monospacedDigit()
                     .frame(width: 60, alignment: .trailing)
             }
             .font(.callout)
-            if let detail = line.detail {
-                Text(detail)
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .padding(.leading, indent)
+            // Under the name, as on the Overview's rows: when it was last
+            // used, then a folder's path, beside it when the whole path fits.
+            if !line.status.isEmpty || line.detail != nil {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        self.caption(line)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        self.caption(line)
+                    }
+                }
+                .padding(.leading, indent)
             }
             ThinBarView(fraction: Double(line.kilobytes) / largest, color: self.color, height: 3)
                 .padding(.leading, indent)
@@ -261,6 +258,21 @@ struct PartsListView: View {
             } else {
                 self.toggleAll()
             }
+        }
+    }
+
+    /// When a part was last used, and a folder's path, cut in its middle.
+    @ViewBuilder
+    private func caption(_ line: Line) -> some View {
+        if !line.status.isEmpty {
+            PartStatusView(status: line.status, recency: line.recency)
+        }
+        if let detail = line.detail {
+            Text(detail)
+                .font(.caption2.monospaced())
+                .foregroundStyle(.muted)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
     }
 
