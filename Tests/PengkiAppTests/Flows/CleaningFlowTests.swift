@@ -120,21 +120,22 @@ struct CleaningFlowTests {
         let cleaning = Task {
             await app.cleaning.confirmClean(pending)
         }
-        await Condition { (app.scan.rows[.npmCache]?.removedBytes ?? 0) > 0 }.met()
+        await Condition { app.scan.removedBytes(of: .npmCache) > 0 }.met()
 
         #expect(app.scan.isCleaning)
         #expect(!app.scan.canScanOrStop)
         app.scan.scan()
         #expect(!app.scan.isScanning, "a scan waits for the clean")
         let row = try #require(app.scan.rows[.npmCache])
-        #expect(row.leftKilobytes == kilobytes - 32)
-        #expect(row.cleaningProgress == Double(32) / Double(kilobytes))
+        let removed = app.scan.removedBytes(of: .npmCache)
+        #expect(row.leftKilobytes(removedBytes: removed) == kilobytes - 32)
+        #expect(row.cleaningProgress(removedBytes: removed) == Double(32) / Double(kilobytes))
 
         files.letGo()
         await cleaning.value
         #expect(app.scan.canScanOrStop)
         #expect(app.scan.rows[.npmCache]?.state == .cleaned)
-        #expect(app.scan.rows[.npmCache]?.cleaningProgress == nil)
+        #expect(app.scan.removedBytes(of: .npmCache) == 0)
     }
 }
 

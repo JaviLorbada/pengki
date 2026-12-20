@@ -103,6 +103,14 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `only the row being cleaned reads what its delete has removed`() {
+        self.scan.removed = [.derivedData: 128 * 1024]
+        let overview = self.overview
+        #expect(overview.removedBytes(of: ScanRow(.derivedData, .cleaning, kilobytes: 256)) == 128 * 1024)
+        #expect(overview.removedBytes(of: ScanRow(.derivedData, .measured, kilobytes: 256)) == 0)
+    }
+
+    @Test
     func `clean on a row selects the item and asks to clean it`() async {
         let overview = self.overview
         overview.select(.derivedData)

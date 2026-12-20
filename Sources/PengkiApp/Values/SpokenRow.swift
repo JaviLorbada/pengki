@@ -5,12 +5,15 @@ import PengkiKit
 /// whether it is marked, and a kept folder's warning.
 struct SpokenRow {
     let row: ScanRow
+    /// While deleting, how much of it is gone so far.
+    let removedBytes: Int64
     let marked: Bool
     let warning: String?
     let lastUse: String?
 
-    init(_ row: ScanRow, marked: Bool, warning: String?, lastUse: String? = nil) {
+    init(_ row: ScanRow, removedBytes: Int64 = 0, marked: Bool, warning: String?, lastUse: String? = nil) {
         self.row = row
+        self.removedBytes = removedBytes
         self.marked = marked
         self.warning = warning
         self.lastUse = lastUse
@@ -42,7 +45,7 @@ struct SpokenRow {
         case .notMeasured:
             "not measured"
         case .cleaning:
-            "cleaning, \(SizeText.of(kilobytes: self.row.leftKilobytes)) left"
+            "cleaning, \(SizeText.of(kilobytes: self.row.leftKilobytes(removedBytes: self.removedBytes))) left"
         case .cleaned:
             "\(SizeText.of(kilobytes: self.row.kilobytes)), \(self.row.canPutBack ? "in the Trash" : "deleted")"
         case .measured where !self.row.sizeKnown && self.row.kilobytes == 0:

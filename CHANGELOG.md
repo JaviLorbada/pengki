@@ -49,6 +49,8 @@ shows and the update window leaves out.
 - Cleaning drops fewer frames: as an item starts, a scan ends or a
   listing comes in, the window moves for under half a second and stops,
   where it went on drawing every frame for most of a second.
+- Deleting is smoother: as an item counts down, only its row and the
+  inspector redraw, where the whole window used to, ten times a second.
 
 ## 0.11.0
 

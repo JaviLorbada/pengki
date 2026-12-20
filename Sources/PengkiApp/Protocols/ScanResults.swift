@@ -1,3 +1,5 @@
+import PengkiKit
+
 /// What a scan found, as the overview, the marks and the kept folders read it.
 ///
 /// `ScanModel` conforms. `OverviewViewModel`, `MarksModel` and
@@ -12,6 +14,8 @@ protocol ScanResults: AnyObject, Sendable {
     var statusFacts: StatusText.Facts { get }
     /// Whether a clean holds the rows.
     var isCleaning: Bool { get }
+    /// While deleting `item`, how much of it is gone so far; 0 otherwise.
+    func removedBytes(of item: Item) -> Int64
     /// `path` with the home folder as `~`.
     func tilde(_ path: String) -> String
 }

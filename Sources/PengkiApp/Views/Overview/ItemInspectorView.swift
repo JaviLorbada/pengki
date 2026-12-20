@@ -157,7 +157,7 @@ struct ItemDetailsView: View {
         case .measured:
             !row.sizeKnown && row.kilobytes == 0 ? "?" : SizeText.of(kilobytes: row.kilobytes)
         case .cleaning:
-            SizeText.of(kilobytes: row.leftKilobytes)
+            SizeText.of(kilobytes: row.leftKilobytes(removedBytes: self.overview.removedBytes(of: row)))
         case .cleaned:
             SizeText.of(kilobytes: row.kilobytes)
         }
@@ -172,7 +172,9 @@ struct ItemDetailsView: View {
         case .notMeasured:
             "not measured"
         case .cleaning:
-            row.cleaningProgress == nil ? "cleaning" : "left to delete"
+            row.cleaningProgress(removedBytes: self.overview.removedBytes(of: row)) == nil
+                ? "cleaning"
+                : "left to delete"
         case .cleaned:
             row.canPutBack ? "in Trash" : "deleted"
         case .measured:
