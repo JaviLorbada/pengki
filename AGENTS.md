@@ -18,6 +18,7 @@
 - No protocol for the coordinator, which nothing depends on, or for a view model as its views see it: views take the class from the environment.
 - A protocol whose callers and conformers live on the main actor is `@MainActor` as a whole, not member by member, as `AppUpdating`, `AppActivating` and `DockIconShowing` are; each conformer says `@MainActor` itself. Only a protocol that crosses actors is `Sendable`.
 - Numbers and words are plain values, tested without a model: `Tally`, `StatusText`, `CleanPrompt`.
+- A status takes its color from `StatusColor`, by what it means (`docs/design.md`, Status colors); a view never names a hue. A better color changes there, for every screen.
 - A view takes from the environment only the models it reads; rows, cells and ring segments take values.
 - A view holds no logic and calls no AppKit or system API. It binds, calls its models' methods and uses SwiftUI's own environment actions (`openWindow`, `openSettings`); anything else goes through its view model.
 - State is `private(set)`. Only what a view binds stays settable (the screen, the chart, the Trash toggle, an open sheet); everything else changes through a method named for what it does.
@@ -32,7 +33,7 @@
 
 ## Build, test, lint
 - `make build`, `make test` (Swift Testing, in parallel), `make lint` (strict), `make format`.
-- `make lint` enforces the house rules too (`custom_rules` in `.swiftlint.yml`): a `View` suffix under `Views`, no free functions, `Mutex` not `NSLock`, and Swift Testing with backticked test names.
+- `make lint` enforces the house rules too (`custom_rules` in `.swiftlint.yml`): a `View` suffix under `Views`, no free functions, `Mutex` not `NSLock`, status colors by meaning, and Swift Testing with backticked test names.
 - `make acceptance DOTFILES=<dotfiles checkout>`: the bash script's bats suite against the binary, then both side by side on a fake home.
 - `make app` packages `build/Pengki Dev.app`, a development build with its own name, icon, bundle id and data, so it runs beside the released app; `make release` zips the tool and the released app into `dist/`.
 - Swift 6 strict concurrency and zero warnings. The dependencies are swift-argument-parser, for the tool, and Sparkle, which updates the app; ask before adding one.
