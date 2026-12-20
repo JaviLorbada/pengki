@@ -204,6 +204,16 @@ custom_rules:
     match_kinds: [keyword, identifier, typeidentifier]
     message: "Write tests with Swift Testing: import Testing, not XCTest (AGENTS.md)."
     severity: warning
+  status_colors_by_meaning:
+    name: "Status colors by meaning"
+    included: ".*/Sources/PengkiApp/Views/.*\\.swift"
+    excluded: ".*/Sources/PengkiApp/Views/Style/.*\\.swift"
+    # A hue named outright. Outside Style, a status takes its color from
+    # StatusColor, so each color keeps one meaning on every screen.
+    regex: '\.(?:red|orange|yellow|green|blue|mint|teal|cyan|indigo|purple|pink|brown|accentColor|system(?:Red|Orange|Yellow|Green|Blue|Mint|Teal|Cyan|Indigo|Purple|Pink|Brown))\b'
+    match_kinds: [identifier]
+    message: "Color a status by what it means, with StatusColor, not a hue (docs/design.md, Status colors)."
+    severity: warning
   backticked_test_name:
     name: "Backticked test name"
     included: ".*/Tests/.*\\.swift"
