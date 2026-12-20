@@ -10,7 +10,7 @@ import SwiftUI
 struct BiteShape {
     /// The bites the whole segment takes.
     let count: Int
-    private let center: CGPoint
+    let center: CGPoint
     private let outer: Double
     private let inner: Double
     private let to: Double
@@ -105,6 +105,16 @@ struct BiteShape {
         self.arc(at: self.inner, from: before[0].angle, to: front[0].angle, into: &path)
         path.closeSubpath()
         return path
+    }
+
+    /// Where bite `bite`'s crumbs break off: the edge it leaves, or for the
+    /// last, the edge it bites into.
+    func crumbEdge(_ bite: Int) -> [CGPoint] {
+        guard bite >= 1, bite <= self.count else {
+            return []
+        }
+
+        return self.fronts[min(bite, self.count - 1)].map(self.point)
     }
 
     /// Straight out from the ring's center through `point`.
