@@ -5,7 +5,7 @@ import PengkiKit
 extension ScanModel {
     /// The rows' order, totals and weights.
     var tally: Tally {
-        Tally(order: self.scanOrder, rows: self.rows)
+        Tally(order: self.scanOrder, rows: self.rows, isCleaning: self.isCleaning)
     }
 
     /// What the status lines are written from.

@@ -32,6 +32,8 @@ screenshots, which the release page shows and the update window leaves out.
 - On the Overview, the up and down arrow keys move through the items too,
   and Space marks the one selected. Tab stops once at the list, instead of
   at every item, then goes on to the inspector's lines.
+- When a clean ends, the ring closes up around what's left, where it kept
+  what the clean took in grey until the next scan.
 
 ## 0.12.0
 

@@ -388,6 +388,7 @@ extension ScanModel {
         }
 
         self.isCleaning = true
+        self.rows = self.rows.mapValues(\.forNextClean)
         return engine
     }
 
@@ -413,6 +414,7 @@ extension ScanModel {
         withAnimation(Motion.animation(.easeInOut(duration: 0.25))) {
             self.rows[item]?.state = .cleaning
             self.rows[item]?.cleaningKilobytes = kilobytes
+            self.rows[item]?.takenWhole = kilobytes == nil
         }
     }
 

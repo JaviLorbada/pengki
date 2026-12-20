@@ -21,6 +21,9 @@ struct ScanRow: Identifiable {
     /// While cleaning parts of it, their size; the whole otherwise.
     var cleaningKilobytes: Int64?
     var outcome: CleanOutcome?
+    /// Taken whole by the clean that runs, or ran last: the ring keeps its
+    /// segment in place until that clean ends.
+    var takenWhole = false
 
     /// What the last scan found, shown dimmed until this scan reaches the item.
     var previous: ItemResult?
@@ -110,6 +113,13 @@ struct ScanRow: Identifiable {
     /// Measured at some point, whatever happened since.
     var wasMeasured: Bool {
         [.measured, .cleaning, .cleaned].contains(self.state)
+    }
+
+    /// The row as the next clean finds it, not taken by the last.
+    var forNextClean: ScanRow {
+        var row = self
+        row.takenWhole = false
+        return row
     }
 
     var canPutBack: Bool {
