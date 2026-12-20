@@ -100,9 +100,10 @@ struct ItemRowView: View {
         // dark blue item would vanish on it.
         let emphasized = selected && self.appearsActive
         let warning = self.kept.warning(for: self.row.item)
-        let spoken = SpokenRow(self.row, marked: self.marked, warning: warning)
+        let lastUse = self.overview.lastUse(of: self.row).text
+        let spoken = SpokenRow(self.row, marked: self.marked, warning: warning, lastUse: lastUse)
         VStack(alignment: .leading, spacing: 0) {
-            self.columns(emphasized: emphasized)
+            self.columns(emphasized: emphasized, lastUse: lastUse)
                 .frame(height: 32)
             if let warning {
                 self.warningLine(warning, emphasized: emphasized)
@@ -147,7 +148,7 @@ struct ItemRowView: View {
     }
 
     /// The mark, the color, the name, the bar, the size and what can be done.
-    private func columns(emphasized: Bool) -> some View {
+    private func columns(emphasized: Bool, lastUse: String?) -> some View {
         HStack(spacing: 12) {
             Toggle("Mark \(self.row.item.name) for cleaning", isOn: Binding(
                 get: { self.marked },
@@ -165,15 +166,13 @@ struct ItemRowView: View {
                 self.overview.select(self.row.item)
             } label: {
                 HStack(spacing: 0) {
-                    // The family shows whole or not at all: cut down beside a
-                    // long name in a narrow window, it was a stray letter.
+                    // The family and the last use show whole or not at all:
+                    // cut down beside a long name in a narrow window, they
+                    // were stray letters. The family goes first.
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            self.name
-                            Text(self.row.item.family.name)
-                                .font(.caption)
-                                .foregroundStyle(.muted)
-                                .lineLimit(1)
+                        self.name(caption: [self.row.item.family.name, lastUse].compactMap(\.self))
+                        if let lastUse {
+                            self.name(caption: [lastUse])
                         }
                         self.name
                     }
@@ -231,6 +230,17 @@ struct ItemRowView: View {
         Text(self.row.result?.label ?? self.row.item.name)
             .fontWeight(.medium)
             .lineLimit(1)
+    }
+
+    /// The name, and after it in small words "Xcode · used 3 weeks ago".
+    private func name(caption: [String]) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            self.name
+            Text(caption.joined(separator: " · "))
+                .font(.caption)
+                .foregroundStyle(.muted)
+                .lineLimit(1)
+        }
     }
 
     private var barColor: Color {

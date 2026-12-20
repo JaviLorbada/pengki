@@ -57,6 +57,7 @@ enum DerivedDataParts {
 /// the kept ones, which `KeptListView` shows. Past the five largest projects or
 /// folders, the rest open to show each.
 struct PartsListView: View {
+    @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     @Environment(MarksModel.self) private var marks
     @Environment(CleaningModel.self) private var cleaning
@@ -113,6 +114,7 @@ struct PartsListView: View {
             Line(
                 id: folder.path,
                 name: names[folder.path] ?? folder.path,
+                status: self.overview.lastUse(of: .folder(folder.path), in: self.result).text ?? "",
                 detail: self.scan.tilde(folder.path),
                 kilobytes: folder.kilobytes,
                 help: self.scan.tilde(folder.path),
@@ -144,7 +146,7 @@ struct PartsListView: View {
         for project in shown {
             let status = switch project.status {
             case let .built(day):
-                "built \(day)"
+                self.overview.lastUse(of: .folder(project.folder), in: self.result).text ?? "built \(day)"
             case .gone:
                 "project gone"
             }
@@ -230,6 +232,9 @@ struct PartsListView: View {
                             : AnyShapeStyle(.muted),
                     )
                     .lineLimit(1)
+                    // "changed 3 months ago" whole beside a folder, whose
+                    // path the next line shows; a project's name comes first.
+                    .layoutPriority(line.detail == nil ? 0 : 1)
                 Text(SizeText.of(kilobytes: line.kilobytes))
                     .fontWeight(.semibold)
                     .monospacedDigit()

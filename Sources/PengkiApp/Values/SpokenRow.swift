@@ -1,17 +1,19 @@
 import PengkiKit
 
 /// What VoiceOver says for an overview row: the item as the row names it,
-/// then its size or what is happening to it, whether it is marked, and a
-/// kept folder's warning.
+/// then its size or what is happening to it, when it was last used,
+/// whether it is marked, and a kept folder's warning.
 struct SpokenRow {
     let row: ScanRow
     let marked: Bool
     let warning: String?
+    let lastUse: String?
 
-    init(_ row: ScanRow, marked: Bool, warning: String?) {
+    init(_ row: ScanRow, marked: Bool, warning: String?, lastUse: String? = nil) {
         self.row = row
         self.marked = marked
         self.warning = warning
+        self.lastUse = lastUse
     }
 
     /// "Tool caches (3), Other tools".
@@ -19,11 +21,11 @@ struct SpokenRow {
         "\(self.row.result?.label ?? self.row.item.name), \(self.row.item.family.name)"
     }
 
-    /// "204.8 GB, not marked", or "measuring, 1 MB so far" for a row that
-    /// can't be marked yet.
+    /// "204.8 GB, used 3 weeks ago, not marked", or "measuring, 1 MB so
+    /// far" for a row that can't be marked yet.
     var value: String {
         let marks = self.row.isLive ? (self.marked ? "marked" : "not marked") : nil
-        let sentence = [self.state, marks].compactMap(\.self).joined(separator: ", ")
+        let sentence = [self.state, self.lastUse, marks].compactMap(\.self).joined(separator: ", ")
         return self.warning.map { "\(sentence). \($0)" } ?? sentence
     }
 

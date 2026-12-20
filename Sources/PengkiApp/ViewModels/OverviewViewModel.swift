@@ -81,6 +81,16 @@ final class OverviewViewModel {
         return ordered.filter { $0.state == .measuring } + ordered.filter { $0.state != .measuring }
     }
 
+    /// When a row's item was last used, or that it is in use now.
+    func lastUse(of row: ScanRow) -> LastUse {
+        LastUse(row: row, running: self.apps.running, now: self.scan.statusFacts.now)
+    }
+
+    /// When one of an item's parts was last used, or that it is in use now.
+    func lastUse(of part: ItemPart, in result: ItemResult) -> LastUse {
+        LastUse(part: part, of: result, running: self.apps.running, now: self.scan.statusFacts.now)
+    }
+
     /// Beside the list's title: how far the scan has got, or how many items.
     var itemsNote: String {
         StatusText.items(self.scan.statusFacts)

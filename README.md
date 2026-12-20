@@ -175,6 +175,9 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
 - **Keep part of an item.** Select DerivedData and tick single projects, or
   a shared cache, in the inspector, then clean just those. Build folders
   work the same way. A project can go while Xcode is open, after a question.
+- **See what you still use.** Each row says when its item was last used,
+  or that it is in use now, and the inspector says it for each folder and
+  project.
 - **See what holds a repository.** A build folder that holds a git
   repository counts with its item, with a yellow warning under the row, and
   its inspector lists it under Kept, with its size and where the repository
