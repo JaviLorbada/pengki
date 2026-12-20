@@ -179,7 +179,8 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
 - **See what you still use.** Each row says when its item was last used,
   or that it is in use now, on a label that is blue while in use and turns
   orange once it goes unused, and the inspector says it for each folder and
-  project. Sort by Last Used to see the longest unused first.
+  project. Sort by Last Used to see the longest unused first; the list
+  keeps that order the next time it opens.
 - **See what holds a repository.** A build folder that holds a git
   repository counts with its item, with a yellow warning under the row, and
   its inspector lists it under Kept, with its size and where the repository

@@ -96,6 +96,13 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `the list keeps its order for the next launch`() {
+        self.overview.order = .lastUse
+        #expect(self.preferences.itemsOrder == .lastUse)
+        #expect(self.overview.order == .lastUse, "a new window's list starts in the saved order")
+    }
+
+    @Test
     func `clean on a row selects the item and asks to clean it`() async {
         let overview = self.overview
         overview.select(.derivedData)

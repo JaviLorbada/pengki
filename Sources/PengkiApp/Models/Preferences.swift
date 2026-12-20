@@ -18,8 +18,8 @@ final class InMemoryPreferencesStore: PreferencesStore {
     func set(_ value: Any?, forKey key: String) { self.values[key] = value }
 }
 
-/// What the Settings window changes. The command line reads none of it: it
-/// keeps its environment variables and flags.
+/// What the Settings window changes, and the Overview's order. The command
+/// line reads none of it: it keeps its environment variables and flags.
 @MainActor
 @Observable
 final class Preferences {
@@ -32,6 +32,7 @@ final class Preferences {
         static let derivedDataGrowthGigabytes = "derivedDataGrowthGigabytes"
         static let showInMenuBar = "showInMenuBar"
         static let showInDock = "showInDock"
+        static let itemsOrder = "itemsOrder"
     }
 
     /// Today's defaults, the folders the script searches.
@@ -84,6 +85,12 @@ final class Preferences {
         didSet { self.storage.set(self.showInDock, forKey: Key.showInDock) }
     }
 
+    /// The Overview's order, which its Sort by picker sets, kept for the
+    /// next launch.
+    var itemsOrder: ItemsOrder {
+        didSet { self.storage.set(self.itemsOrder.rawValue, forKey: Key.itemsOrder) }
+    }
+
     /// Show in Dock as its switch in Settings reads it: off without the menu
     /// bar item, since closing the window then quits the app and leaves the
     /// setting nothing to do. The saved choice stays, and shows again once
@@ -109,6 +116,8 @@ final class Preferences {
         self.derivedDataGrowthGigabytes = min(max(growth, Self.growthRange.lowerBound), Self.growthRange.upperBound)
         self.showInMenuBar = storage.object(forKey: Key.showInMenuBar) as? Bool ?? true
         self.showInDock = storage.object(forKey: Key.showInDock) as? Bool ?? true
+        self.itemsOrder = (storage.object(forKey: Key.itemsOrder) as? String)
+            .flatMap(ItemsOrder.init(rawValue:)) ?? .size
     }
 
     var usesDefaultProjectFolders: Bool {

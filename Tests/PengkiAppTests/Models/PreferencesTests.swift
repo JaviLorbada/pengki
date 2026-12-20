@@ -22,6 +22,7 @@ struct PreferencesTests {
         #expect(preferences.scanOnLaunch)
         #expect(preferences.showInMenuBar)
         #expect(preferences.showInDock)
+        #expect(preferences.itemsOrder == .size)
         // The same folders the command line searches without PENGKI_PROJECT_DIRS.
         let config = preferences.scanConfig(environment: ["HOME": "/Users/someone"])
         #expect(config.projectDirectories.map { $0.replacing("~", with: "/Users/someone") }
@@ -40,6 +41,7 @@ struct PreferencesTests {
         preferences.scanOnLaunch = false
         preferences.showInMenuBar = false
         preferences.showInDock = false
+        preferences.itemsOrder = .lastUse
 
         let again = Preferences(storage: storage)
         #expect(again.projectFolders == ["~/Code"])
@@ -49,6 +51,14 @@ struct PreferencesTests {
         #expect(!again.scanOnLaunch)
         #expect(!again.showInMenuBar)
         #expect(!again.showInDock)
+        #expect(again.itemsOrder == .lastUse)
+    }
+
+    @Test
+    func `an order this version doesn't know starts largest first`() {
+        let storage = InMemoryPreferencesStore()
+        storage.set("Oldest", forKey: "itemsOrder")
+        #expect(Preferences(storage: storage).itemsOrder == .size)
     }
 
     @Test

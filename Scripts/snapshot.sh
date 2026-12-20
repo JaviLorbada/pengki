@@ -235,7 +235,7 @@ make_worktrees() {
 
 # Today's default preferences, as launch arguments: they win over whatever
 # the Settings window saved, and nothing is written.
-defaults_args=(-scanOnLaunch YES -skippedItems "()" -staleDays 90 -moveToTrash YES
+defaults_args=(-scanOnLaunch YES -skippedItems "()" -staleDays 90 -moveToTrash YES -itemsOrder size
   -projectFolders "${PROJECT_FOLDERS:-(\"~/Developer\")}")
 
 stubs="$work/stubs"
