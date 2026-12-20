@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// An item's segment of the ring and the bites a clean takes out of it, in
-/// points, drawn as the chart draws its segments: inside the gaps between
-/// them, with rounded corners. The bites eat it clockwise from its start,
-/// each right across the ring with three tooth marks (`BiteProfile`) and a
-/// little different from the last (`BiteNoise`); the last takes all that
-/// is left.
+/// points: what is left after each bite, the chunk each one tears off and
+/// the edge it leaves, drawn as the chart draws its segments, inside the
+/// gaps between them with rounded corners. The bites eat it clockwise from
+/// its start, each right across the ring with three tooth marks
+/// (`BiteProfile`) and a little different from the last (`BiteNoise`); the
+/// last takes all that is left.
 struct BiteShape {
     /// The bites the whole segment takes.
     let count: Int
@@ -83,6 +84,33 @@ struct BiteShape {
         self.arc(at: self.inner, from: self.end(at: self.inner), to: front[0].angle, into: &path)
         path.closeSubpath()
         return path
+    }
+
+    /// What bite `bite`, counted from 1, tears off: what was left before it
+    /// up to the edge it leaves, and for the last, all of it.
+    func chunk(_ bite: Int) -> Path {
+        guard bite >= 1, bite <= self.count else {
+            return Path()
+        }
+        guard bite < self.count else {
+            return self.food(after: bite - 1)
+        }
+
+        let front = self.fronts[bite]
+        let before = self.fronts[bite - 1]
+        var path = Path()
+        self.trace(front.map(self.point), into: &path)
+        self.arc(at: self.outer, from: front[front.count - 1].angle, to: before[before.count - 1].angle, into: &path)
+        self.trace(before.reversed().map(self.point), into: &path)
+        self.arc(at: self.inner, from: before[0].angle, to: front[0].angle, into: &path)
+        path.closeSubpath()
+        return path
+    }
+
+    /// Straight out from the ring's center through `point`.
+    func outward(at point: CGPoint) -> CGVector {
+        let length = max(0.001, hypot(point.x - self.center.x, point.y - self.center.y))
+        return CGVector(dx: (point.x - self.center.x) / length, dy: (point.y - self.center.y) / length)
     }
 
     /// The edge bite `bite` leaves on what is left, from the hole to the
