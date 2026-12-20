@@ -38,6 +38,7 @@ final class AppCoordinator {
     let simulators: SimulatorsViewModel
     let worktrees: WorktreesViewModel
     let android: AndroidViewModel
+    let agents: AgentsViewModel
     let menuBar: MenuBarViewModel
     let settings: SettingsViewModel
     /// Opens the Help menu's pages in the browser.
@@ -145,6 +146,7 @@ final class AppCoordinator {
         self.simulators = SimulatorsViewModel(scan: scan, preferences: preferences, apps: runningApps)
         self.worktrees = WorktreesViewModel(scan: scan)
         self.android = AndroidViewModel(window: window, scan: scan, preferences: preferences)
+        self.agents = AgentsViewModel(window: window, scan: scan)
         let activator = activator ?? ApplicationActivator()
         self.activator = activator
         self.menuBar = MenuBarViewModel(scan: scan, updates: updates, app: activator)
@@ -354,6 +356,7 @@ extension View {
             .environment(app.simulators)
             .environment(app.worktrees)
             .environment(app.android)
+            .environment(app.agents)
             .environment(app.menuBar)
             .environment(app.settings)
     }

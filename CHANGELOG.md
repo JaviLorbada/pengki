@@ -41,6 +41,9 @@ shows and the update window leaves out.
   longest unused first, from Sort by in the list's header.
 - While a scan runs, Remove is turned off for runtimes, simulators and
   worktrees, and says to wait for the scan, where it used to fail.
+- The sidebar lists the coding agents and AI tools it finds, with what
+  each keeps, part by part: history, caches and sandbox images. Pengki
+  only lists them, and never touches their settings, sign-ins or memory.
 
 ## 0.11.0
 

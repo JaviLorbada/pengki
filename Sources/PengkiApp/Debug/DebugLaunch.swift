@@ -15,7 +15,7 @@ import PengkiKit
 ///   switches screens once the scan and the extras are done, the way a
 ///   click in the sidebar does; `scanning`
 ///   instead winds the finished scan back to look half done, and `blocks`
-///   shows the overview's blocks.
+///   shows the overview's blocks, and `agent:<name>` a coding agent's screen.
 /// - `PENGKI_SELECT=swiftpm-builds` selects an item, a runtime by its id,
 ///   or an Xcode by its folder's name, such as `Xcode-26.4.app`.
 /// - `PENGKI_CHART=blocks|ring` picks the overview's chart, as the toggle

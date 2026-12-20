@@ -50,7 +50,8 @@ sweep into it, and this app only cleans what you choose.
   folders, and keep the rest.
 - **Points at the rest:** installed Xcodes, simulator runtimes, every
   simulator and what its data takes, Android Studio's SDK and emulators,
-  and git worktrees, with what looks unused flagged. Remove a runtime, a
+  git worktrees, and what [coding agents and AI tools](docs/coding-agents.md)
+  keep, with what looks unused flagged. Remove a runtime, a
   simulator or a worktree from there, after it asks.
 - **Keeps an eye out:** a menu bar item with the free space, a daily scan,
   and a notification when DerivedData has grown a lot.
@@ -185,8 +186,8 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
   sits, to tick and clean on its own. An item holding one never starts
   ticked, and cleaning it asks first.
 - **Look at what it won't clean.** The sidebar's Also worth a look lists
-  installed Xcodes, simulator runtimes, simulators, Android Studio's files
-  and git worktrees, with their sizes, flagging what looks unused. A runtime
+  installed Xcodes, simulator runtimes, simulators, Android Studio's files,
+  git worktrees and coding agents, with their sizes, flagging what looks unused. A runtime
   can be removed from there after confirming, and a worktree when nothing in
   it would be lost.
 - **See where simulators take space.** Simulators lists each simulator with
@@ -341,7 +342,7 @@ with fakes in place of the others.
 flowchart TB
   subgraph Views["Views · SwiftUI"]
     direction LR
-    Screens["Overview · Xcodes · Runtimes<br/>Simulators · Worktrees · Android"]
+    Screens["Overview · Xcodes · Runtimes<br/>Simulators · Worktrees · Android<br/>coding agents"]
     Chrome["Sidebar · header · inspector<br/>menu bar · Settings"]
   end
 
@@ -355,6 +356,7 @@ flowchart TB
     SimulatorsVM[SimulatorsViewModel]
     WorktreesVM[WorktreesViewModel]
     AndroidVM[AndroidViewModel]
+    AgentsVM[AgentsViewModel]
     MenuBarVM[MenuBarViewModel]
     SettingsVM[SettingsViewModel]
   end

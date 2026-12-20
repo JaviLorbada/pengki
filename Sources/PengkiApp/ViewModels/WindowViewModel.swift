@@ -11,6 +11,8 @@ enum Screen: Hashable {
     case androidSDK
     case gradleCaches
     case worktrees
+    /// A coding agent or AI tool, by the name the kit gives it.
+    case agentTool(String)
 }
 
 /// The window's own state: the screen on show, Ring or Blocks, whether and

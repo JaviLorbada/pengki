@@ -9,6 +9,7 @@ struct ContentView: View {
     @Environment(SimulatorsViewModel.self) private var simulators
     @Environment(WorktreesViewModel.self) private var worktrees
     @Environment(AndroidViewModel.self) private var android
+    @Environment(AgentsViewModel.self) private var agents
     @Environment(CleaningModel.self) private var cleaning
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The window's width, which caps the sidebar's.
@@ -58,6 +59,8 @@ struct ContentView: View {
                         GradleCachesView()
                     case .worktrees:
                         WorktreesView()
+                    case .agentTool:
+                        ScrollView { AgentToolView() }
                     }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
@@ -215,6 +218,8 @@ struct ContentView: View {
             AndroidInspectorView()
         case .worktrees:
             WorktreeInspectorView()
+        case .agentTool:
+            AgentInspectorView()
         }
     }
 
@@ -239,6 +244,8 @@ struct ContentView: View {
             self.android.subtitle
         case .worktrees:
             self.worktrees.subtitle
+        case .agentTool:
+            self.agents.subtitle
         }
     }
 
@@ -260,6 +267,8 @@ struct ContentView: View {
             "Gradle caches"
         case .worktrees:
             "Worktrees"
+        case let .agentTool(name):
+            name
         }
     }
 }

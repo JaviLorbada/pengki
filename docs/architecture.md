@@ -197,7 +197,7 @@ Observation, in four kinds of piece:
 flowchart TB
   subgraph Views["Views · SwiftUI"]
     direction LR
-    Screens["Overview · Xcodes · Runtimes<br/>Simulators · Worktrees · Android"]
+    Screens["Overview · Xcodes · Runtimes<br/>Simulators · Worktrees · Android<br/>coding agents"]
     Chrome["Sidebar · header · inspector<br/>menu bar · Settings"]
   end
 
@@ -211,6 +211,7 @@ flowchart TB
     SimulatorsVM[SimulatorsViewModel]
     WorktreesVM[WorktreesViewModel]
     AndroidVM[AndroidViewModel]
+    AgentsVM[AgentsViewModel]
     MenuBarVM[MenuBarViewModel]
     SettingsVM[SettingsViewModel]
   end
@@ -278,6 +279,7 @@ models and the window's view model through protocols, as view models do.
 | `SimulatorsViewModel` | The selected simulator and its delete or erase sheet, and the sheet that deletes all the previews and tests ones; the ones Xcode and Simulator show, apart from those Xcode made for previews and tests; the subtitle and what each card says. | Simulators |
 | `WorktreesViewModel` | The selected worktree, its removal sheet, the subtitle, the git command. | Worktrees |
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles. | The three Android screens |
+| `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `MenuBarViewModel` | An update that waits, Scan Now's title and whether it can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
@@ -318,7 +320,7 @@ hands it fakes instead, so a view model's test needs no scan.
 | `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel` |
 | `Cleaning` | Asking to clean items or an item's ticked parts, and Put Back. | `CleaningModel` | `OverviewViewModel` |
 | `CleaningTotals` | What this session moved to the Trash and deleted. | `CleaningModel` | `OverviewViewModel` |
-| `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `ScanIntent` |
+| `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `AgentsViewModel`, `ScanIntent` |
 | `Scanning` | Whether a scan runs, whether the window's scan control is available, and starting a scan. | `ScanModel` | `MenuBarViewModel`, `ScanIntent` |
 | `UpdateChecking` | Whether the build updates itself, whether a check can start, starting one, and the update that waits, with installing it once it is downloaded. | `UpdatesModel` | `MenuBarViewModel` |
 
@@ -350,8 +352,8 @@ The app's folders follow those kinds, and its tests use the same ones.
 | `Intents` | The App Intents, Scan and Get Reclaimable Space. |
 | `Models` | The shared models and `Preferences`. |
 | `ViewModels` | A view model per screen, and `Removal`. |
-| `Values` | `Tally`, `StatusText`, `CleanPrompt`, `ReclaimableSpace` (what Get Reclaimable Space answers), `CleanNotice` (what the window says after a clean, a few lines however much was left alone), `LeftAlone` (what a clean left alone of one item), `AlertLines` (an alert's lines, a blank line apart, the first few when there are many), `PendingClean` (the question a clean waits on), `PartsClean` (what a parts clean took, and putting it back), `FeedbackLink` (the issue forms, filled in), the items', a kept folder's, a worktree's and the simulators' words, `LastUse` (when an item or a part was last used, and whether its date says a use or only a change), `Recency` (how recently, in the steps its label's color shows), `ItemsOrder` (the Overview's order, largest first or the longest unused first), what VoiceOver says for an Overview row and an inspector line (`SpokenRow`, `SpokenLine`), the Simulators screen's subtitle (`SimulatorsSubtitle`), `SimulatorRequest`, the delete or erase a simulator's sheet waits on, `SimulatorsDeletion`, what Delete All deletes and the booted ones it leaves, free space and a disk's capacity as Finder writes them (sizes are the kit's `SizeText`), the window's and Settings' sizes (`WindowLayout`, `SettingsLayout`), `ScanStopwatch`, which times a scan, `EngineSetup`, the engine a scan runs with, built from the preferences, or why there is none, `DockIcon`, when the app shows in the Dock, `WaitingUpdate`, an update found or downloaded, with its row's words, `LaunchEnvironment`, the `PATH` the tools run with, Homebrew's places added when Finder opens the app, and `LaunchEvent`, whether macOS opened the app at login. |
-| `Views` | A folder per screen (`Overview`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
+| `Values` | `Tally`, `StatusText`, `CleanPrompt`, `ReclaimableSpace` (what Get Reclaimable Space answers), `CleanNotice` (what the window says after a clean, a few lines however much was left alone), `LeftAlone` (what a clean left alone of one item), `AlertLines` (an alert's lines, a blank line apart, the first few when there are many), `PendingClean` (the question a clean waits on), `PartsClean` (what a parts clean took, and putting it back), `FeedbackLink` (the issue forms, filled in), the items', a kept folder's, a worktree's, the simulators' and a coding agent's parts' words, `LastUse` (when an item or a part was last used, and whether its date says a use or only a change), `Recency` (how recently, in the steps its label's color shows), `ItemsOrder` (the Overview's order, largest first or the longest unused first), what VoiceOver says for an Overview row and an inspector line (`SpokenRow`, `SpokenLine`), the Simulators screen's subtitle (`SimulatorsSubtitle`), `SimulatorRequest`, the delete or erase a simulator's sheet waits on, `SimulatorsDeletion`, what Delete All deletes and the booted ones it leaves, free space and a disk's capacity as Finder writes them (sizes are the kit's `SizeText`), the window's and Settings' sizes (`WindowLayout`, `SettingsLayout`), `ScanStopwatch`, which times a scan, `EngineSetup`, the engine a scan runs with, built from the preferences, or why there is none, `DockIcon`, when the app shows in the Dock, `WaitingUpdate`, an update found or downloaded, with its row's words, `LaunchEnvironment`, the `PATH` the tools run with, Homebrew's places added when Finder opens the app, and `LaunchEvent`, whether macOS opened the app at login. |
+| `Views` | A folder per screen (`Overview`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`, `Agents`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
 | `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward and quitting it, the login item, and when launching finishes. |
 | `Debug` | Development builds only: the debug launch and the screenshots. |
 

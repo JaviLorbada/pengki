@@ -31,6 +31,8 @@ struct ScreenRequest {
         switch self.screen {
         case let name? where Self.screens[name] != nil:
             app.window.screen = Self.screens[name] ?? .overview
+        case let name? where name.hasPrefix("agent:"):
+            app.window.screen = .agentTool(String(name.dropFirst("agent:".count)))
         case "blocks":
             app.window.chartStyle = .blocks
         case "scanning":
