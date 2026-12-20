@@ -19,6 +19,10 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     private(set) var engine: Engine?
     private(set) var startupError: String?
     private(set) var rows: [Item: ScanRow] = [:]
+    /// While deleting, how much of each item is gone so far. Apart from the
+    /// rows: it changes ten times a second, and only the row being cleaned
+    /// and the inspector show it, so only they redraw.
+    private(set) var removedBytes: [Item: Int64] = [:]
     private(set) var scanOrder: [Item] = []
     private(set) var isScanning = false
     /// A clean is running; no scan starts until it ends.
@@ -394,14 +398,19 @@ extension ScanModel {
 
     /// While deleting, how much of `item` is gone so far.
     func cleaningProgress(_ item: Item, removedBytes: Int64) {
-        self.rows[item]?.removedBytes = removedBytes
+        self.removedBytes[item] = removedBytes
+    }
+
+    /// While deleting `item`, how much of it is gone so far; 0 otherwise.
+    func removedBytes(of item: Item) -> Int64 {
+        self.removedBytes[item] ?? 0
     }
 
     /// The whole of `item` went: with `outcome` when something was removed,
     /// back to measured when nothing was.
     func finishCleaning(_ item: Item, outcome: CleanOutcome?) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
-            self.rows[item]?.removedBytes = 0
+            self.removedBytes[item] = nil
             if let outcome {
                 self.rows[item]?.state = .cleaned
                 self.rows[item]?.outcome = outcome
@@ -414,7 +423,7 @@ extension ScanModel {
     /// Parts of `item` went, and `left` is what remains of it.
     func finishCleaningParts(_ item: Item, left: ItemResult) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
-            self.rows[item]?.removedBytes = 0
+            self.removedBytes[item] = nil
             self.rows[item]?.result = left
             self.rows[item]?.state = .measured
             self.rows[item]?.cleaningKilobytes = nil

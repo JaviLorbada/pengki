@@ -359,3 +359,27 @@ struct ScanMemoryTests {
         #expect(row.shownKilobytes == 900)
     }
 }
+
+extension ScanModelTests {
+    @Test
+    func `a clean's count leaves the rows alone, so only what shows it redraws`() throws {
+        let scan = FakeApp().scanModel()
+        scan.showResults(sampleResults.filter { scan.scanOrder.contains($0.item) })
+        let item = try #require(scan.tally.live.first?.item)
+        #expect(scan.beginCleaning() != nil)
+        scan.startCleaning(item)
+        let redrawn = Mutex(false)
+        withObservationTracking {
+            _ = scan.rows
+        } onChange: {
+            redrawn.withLock { $0 = true }
+        }
+
+        scan.cleaningProgress(item, removedBytes: 4096)
+        #expect(!redrawn.withLock { $0 }, "ten times a second, every view reading the rows would redraw")
+        #expect(scan.removedBytes(of: item) == 4096)
+
+        scan.finishCleaning(item, outcome: nil)
+        #expect(scan.removedBytes(of: item) == 0)
+    }
+}

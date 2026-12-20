@@ -17,9 +17,15 @@ final class FakeScanResults: ScanResults {
     var tally: Tally
     var statusFacts = StatusText.Facts()
     var isCleaning = false
+    /// What a delete has removed so far, by item.
+    var removed: [Item: Int64] = [:]
 
     init(_ results: [ItemResult] = []) {
         self.tally = Tally(measured: results)
+    }
+
+    func removedBytes(of item: Item) -> Int64 {
+        self.removed[item] ?? 0
     }
 
     /// The sample data's home, `/Users/someone`, as `~`.
@@ -40,6 +46,8 @@ final class FakeScanRows: ScanRows {
     private(set) var isCleaning = false
     private(set) var cleansBegun = 0
     private(set) var warnings: [String] = []
+    /// What a delete has removed so far, by item, apart from the rows as in `ScanModel`.
+    private(set) var removed: [Item: Int64] = [:]
     let cleaner: FakeCleaner
 
     init(_ results: [ItemResult], cleaner: FakeCleaner = FakeCleaner()) {
@@ -68,17 +76,17 @@ final class FakeScanRows: ScanRows {
     }
 
     func cleaningProgress(_ item: Item, removedBytes: Int64) {
-        self.rows[item]?.removedBytes = removedBytes
+        self.removed[item] = removedBytes
     }
 
     func finishCleaning(_ item: Item, outcome: CleanOutcome?) {
-        self.rows[item]?.removedBytes = 0
+        self.removed[item] = nil
         self.rows[item]?.state = outcome == nil ? .measured : .cleaned
         self.rows[item]?.outcome = outcome
     }
 
     func finishCleaningParts(_ item: Item, left: ItemResult) {
-        self.rows[item]?.removedBytes = 0
+        self.removed[item] = nil
         self.rows[item]?.result = left
         self.rows[item]?.state = .measured
         self.rows[item]?.cleaningKilobytes = nil

@@ -92,6 +92,12 @@ final class OverviewViewModel {
         return ordered.filter { $0.state == .measuring } + ordered.filter { $0.state != .measuring }
     }
 
+    /// While deleting a row's item, how much of it is gone so far. Read
+    /// only for the row being cleaned, so the others don't redraw as it counts.
+    func removedBytes(of row: ScanRow) -> Int64 {
+        row.state == .cleaning ? self.scan.removedBytes(of: row.item) : 0
+    }
+
     /// When a row's item was last used, or that it is in use now.
     func lastUse(of row: ScanRow) -> LastUse {
         LastUse(

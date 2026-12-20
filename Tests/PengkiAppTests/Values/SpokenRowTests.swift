@@ -34,6 +34,8 @@ struct SpokenRowTests {
     func `it says what a clean left, and where it went`() {
         var row = ScanRow(.npmCache, .cleaning, kilobytes: 2048)
         #expect(SpokenRow(row, marked: true, warning: nil).value == "cleaning, \(self.size) left")
+        let halfGone = SpokenRow(row, removedBytes: 1024 * 1024, marked: true, warning: nil)
+        #expect(halfGone.value == "cleaning, \(SizeText.of(kilobytes: 1024)) left")
         row.state = .cleaned
         var outcome = CleanOutcome(item: .npmCache, mode: .trash)
         outcome.removed = [CleanOutcome.Removed(original: "/npm", trashed: "/Trash/npm")]

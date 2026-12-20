@@ -111,9 +111,16 @@ struct ItemRowView: View {
         let emphasized = selected && self.appearsActive
         let warning = self.kept.warning(for: self.row.item)
         let lastUse = self.overview.lastUse(of: self.row)
-        let spoken = SpokenRow(self.row, marked: self.marked, warning: warning, lastUse: lastUse.text)
+        let removed = self.overview.removedBytes(of: self.row)
+        let spoken = SpokenRow(
+            self.row,
+            removedBytes: removed,
+            marked: self.marked,
+            warning: warning,
+            lastUse: lastUse.text,
+        )
         VStack(alignment: .leading, spacing: 0) {
-            self.columns(emphasized: emphasized, lastUse: lastUse)
+            self.columns(emphasized: emphasized, lastUse: lastUse, removed: removed)
                 .frame(height: ItemsCardView.rowHeight - 1)
             if let warning {
                 self.warningLine(warning, emphasized: emphasized)
@@ -158,7 +165,7 @@ struct ItemRowView: View {
     }
 
     /// The mark, the color, the name, the bar, the size and what can be done.
-    private func columns(emphasized: Bool, lastUse: LastUse) -> some View {
+    private func columns(emphasized: Bool, lastUse: LastUse, removed: Int64) -> some View {
         HStack(spacing: 12) {
             Toggle("Mark \(self.row.item.name) for cleaning", isOn: Binding(
                 get: { self.marked },
@@ -193,14 +200,17 @@ struct ItemRowView: View {
 
             if self.showsBar {
                 ThinBarView(
-                    fraction: Double(self.row.state == .cleaning ? self.row.leftKilobytes : self.row.shownKilobytes)
-                        / self.largest,
+                    fraction: Double(
+                        self.row.state == .cleaning
+                            ? self.row.leftKilobytes(removedBytes: removed)
+                            : self.row.shownKilobytes,
+                    ) / self.largest,
                     color: emphasized ? .white : self.barColor,
                 )
                 .frame(width: 120)
             }
 
-            Text(self.sizeText)
+            Text(self.sizeText(removed: removed))
                 .font(.callout.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(self.row.isLive ? AnyShapeStyle(.primary) : AnyShapeStyle(.muted))
@@ -209,7 +219,7 @@ struct ItemRowView: View {
                 .frame(width: 64, alignment: .trailing)
                 .contentTransition(.numericText())
 
-            RowActionView(row: self.row, canClean: self.canClean, clean: self.clean)
+            RowActionView(row: self.row, removedBytes: removed, canClean: self.canClean, clean: self.clean)
                 .frame(width: 84)
         }
     }
@@ -274,7 +284,7 @@ struct ItemRowView: View {
         }
     }
 
-    private var sizeText: String {
+    private func sizeText(removed: Int64) -> String {
         switch self.row.state {
         case .waiting:
             self.row.showsPrevious && self.row.shownKilobytes > 0
@@ -285,7 +295,7 @@ struct ItemRowView: View {
         case .measuring:
             self.row.progressBytes > 0 ? SizeText.of(bytes: self.row.progressBytes) : ""
         case .cleaning:
-            SizeText.of(kilobytes: self.row.leftKilobytes)
+            SizeText.of(kilobytes: self.row.leftKilobytes(removedBytes: removed))
         case .cleaned:
             SizeText.of(kilobytes: self.row.kilobytes)
         case .measured:
@@ -303,6 +313,8 @@ struct ItemRowView: View {
 /// The trailing cell of a row: what can be done now, or what is happening.
 struct RowActionView: View {
     let row: ScanRow
+    /// While deleting, how much of it is gone so far.
+    let removedBytes: Int64
     let canClean: Bool
     let clean: () -> Void
 
@@ -315,7 +327,7 @@ struct RowActionView: View {
         case .notMeasured:
             Text("Not measured").font(.caption).foregroundStyle(.muted)
         case .cleaning:
-            if let progress = self.row.cleaningProgress {
+            if let progress = self.row.cleaningProgress(removedBytes: self.removedBytes) {
                 ProgressView(value: progress).progressViewStyle(.circular).controlSize(.small)
             } else {
                 ProgressView().controlSize(.small)
