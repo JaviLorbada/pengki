@@ -237,19 +237,19 @@ final class AppCoordinator {
     }
 
     /// Before quitting: the scan stops, and the app waits for its tools to
-    /// end, two seconds at most, so quitting never hangs.
+    /// end or for two seconds, whichever comes first. The other is
+    /// cancelled, so quitting never hangs.
     func prepareToQuit() async {
-        let (stopped, stop) = AsyncStream<Never>.makeStream()
-        Task {
-            await self.scan.stopForQuit()
-            stop.finish()
+        await withTaskGroup { group in
+            group.addTask {
+                await self.scan.stopForQuit()
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(2))
+            }
+            await group.next()
+            group.cancelAll()
         }
-        let limit = Task {
-            try? await Task.sleep(for: .seconds(2))
-            stop.finish()
-        }
-        for await _ in stopped {}
-        limit.cancel()
     }
 
     /// The window is up: a scan, when the preferences ask for one at launch;
