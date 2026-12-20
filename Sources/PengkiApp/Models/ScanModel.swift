@@ -28,6 +28,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     private(set) var isLoadingExtras = false
     private(set) var isLoadingWorktrees = false
     private(set) var isLoadingAndroid = false
+    private(set) var isLoadingAgents = false
     private(set) var lastScan: Date?
     /// When the results on screen came from the last launch's scan.
     private(set) var previousScanDate: Date?
@@ -38,6 +39,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     private(set) var extras: Extras?
     /// What Android Studio keeps.
     private(set) var android: AndroidReport?
+    /// What coding agents and AI tools keep, the largest first.
+    private(set) var agents: [AgentTool]?
     private(set) var projectFolders: ProjectFolders?
     private(set) var warnings: [String] = []
     /// How long the last scan took, in seconds since it started: until every
@@ -116,6 +119,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.isLoadingExtras = engine.config.includeExtras
         self.isLoadingWorktrees = engine.config.includeExtras && engine.config.includeWorktrees
         self.isLoadingAndroid = engine.config.includeAndroid
+        self.isLoadingAgents = engine.config.includeAgents
         self.stopwatch = ScanStopwatch(listing: engine.config)
         self.scanTiming = nil
         self.onStart?()
@@ -241,9 +245,10 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
             withAnimation(Motion.animation()) { self.android = report }
             self.isLoadingAndroid = false
             self.finish(.android)
-        case .agents:
-            // The window doesn't ask for them yet.
-            break
+        case let .agents(tools):
+            withAnimation(Motion.animation()) { self.agents = tools }
+            self.isLoadingAgents = false
+            self.finish(.agents)
         }
     }
 
@@ -272,6 +277,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.isLoadingExtras = false
         self.isLoadingWorktrees = false
         self.isLoadingAndroid = false
+        self.isLoadingAgents = false
         guard self.isScanning else {
             return
         }
@@ -304,6 +310,7 @@ extension ScanModel {
         }
         self.extras = saved.extras
         self.android = saved.android
+        self.agents = saved.agents
         self.previousScanDate = saved.date
     }
 
@@ -336,6 +343,7 @@ extension ScanModel {
             results: results,
             extras: self.extras,
             android: self.android,
+            agents: self.agents,
         )
         try? store.save(scan)
     }

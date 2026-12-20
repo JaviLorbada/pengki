@@ -1,8 +1,8 @@
 import PengkiKit
 
 /// Times a scan from its start: until every item was measured, and until
-/// the listings it waits for, the extras, worktrees and Android Studio's,
-/// were in too.
+/// the listings it waits for, the extras, worktrees, Android Studio's and
+/// the coding agents', were in too.
 struct ScanStopwatch {
     /// What a scan waits for before it's done.
     enum Phase {
@@ -14,6 +14,8 @@ struct ScanStopwatch {
         case worktrees
         /// What Android Studio keeps, listed.
         case android
+        /// What coding agents and AI tools keep, listed.
+        case agents
     }
 
     private let start: ContinuousClock.Instant
@@ -29,6 +31,7 @@ struct ScanStopwatch {
             .extras: config.includeExtras,
             .worktrees: config.includeExtras && config.includeWorktrees,
             .android: config.includeAndroid,
+            .agents: config.includeAgents,
         ]
         self.init(start: start, listings: Set(asked.filter(\.value).keys), laps: [:])
     }

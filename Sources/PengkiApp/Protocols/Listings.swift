@@ -1,11 +1,11 @@
 import PengkiKit
 
 /// What a scan lists besides the items: the Xcodes, runtimes, simulators and
-/// worktrees, and what Android Studio keeps. Removing one, or deleting
+/// worktrees, and what Android Studio and coding agents keep. Removing one, or deleting
 /// or erasing simulators, lists them again.
 ///
-/// `ScanModel` conforms. The Xcodes, runtimes, simulators, worktrees and
-/// Android view models take it.
+/// `ScanModel` conforms. The Xcodes, runtimes, simulators, worktrees,
+/// Android and agents view models take it.
 @MainActor
 protocol Listings: AnyObject {
     /// Installed Xcodes, runtimes, simulators and worktrees.
@@ -15,6 +15,9 @@ protocol Listings: AnyObject {
     var isLoadingExtras: Bool { get }
     var isLoadingWorktrees: Bool { get }
     var isLoadingAndroid: Bool { get }
+    /// What coding agents and AI tools keep, the largest first.
+    var agents: [AgentTool]? { get }
+    var isLoadingAgents: Bool { get }
     /// The path rule, which writes paths the way the window shows them.
     var policy: PathPolicy? { get }
     /// Removes a runtime through simctl. Whether simctl removed it.
