@@ -7,6 +7,8 @@ import PengkiKit
 @Observable
 final class RuntimeRemovalRunner: ProcessRunning {
     var remove: () async -> Bool = { true }
+    /// Runs while simctl lists the runtimes again.
+    var list: () async -> Void = {}
     private(set) var removalCount = 0
     private(set) var listingCount = 0
 
@@ -27,6 +29,7 @@ final class RuntimeRemovalRunner: ProcessRunning {
             return await ProcessOutput(status: self.remove() ? 0 : 1)
         case ["simctl", "runtime", "list"]:
             self.listingCount += 1
+            await self.list()
             return ProcessOutput(status: 0, standardOutput: Data("{}".utf8))
         default:
             return nil

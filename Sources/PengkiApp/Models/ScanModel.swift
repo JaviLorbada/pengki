@@ -193,9 +193,11 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         }
 
         self.isLoadingExtras = true
+        self.isLoadingWorktrees = engine.config.includeWorktrees
         let fresh = await engine.extras()
         withAnimation(Motion.animation()) { self.extras = fresh }
         self.isLoadingExtras = false
+        self.isLoadingWorktrees = false
         self.diskSpace = engine.diskSpace()
         return true
     }
