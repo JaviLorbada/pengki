@@ -2,8 +2,9 @@ import SwiftUI
 
 /// What is left of an item's segment of the outer ring while a clean eats
 /// it, drawn over the chart, which leaves the segment out meanwhile: bite
-/// by bite, each tearing off a chunk, in one Canvas that only redraws while
-/// something moves. With Reduce Motion, it fades instead.
+/// by bite, each tearing off a chunk and knocking off crumbs, in one Canvas
+/// that only redraws while something moves. With Reduce Motion, it fades
+/// instead.
 struct RingBiteView: View {
     let bite: RingBite
     let color: Color
@@ -13,8 +14,8 @@ struct RingBiteView: View {
     let gap: CGFloat
     @State private var chews: BiteChews
     @State private var isMoving = false
-    /// Room around the ring for the chunks to fly in.
-    private let margin = 24.0
+    /// Room around the ring for the chunks to fly and the crumbs to fall in.
+    private let margin = 56.0
     /// Rounded as the chart rounds its segments' corners.
     private let corner = 2.0
 
@@ -74,11 +75,13 @@ struct RingBiteView: View {
         let flesh = GraphicsContext.Shading.color(self.color)
         let done = self.chews.done(at: now)
 
-        // What is left, its fresh cut in shadow.
+        // What is left, its fresh cut in shadow, jolting as a chunk tears off.
         if done < shape.count {
             var left = context
-            self.fill(shape.food(after: done), with: flesh, in: &left)
             let edge = shape.edge(done)
+            let jolt = edge.isEmpty ? .zero : self.chews.jolt(at: now, toward: shape.outward(at: edge[edge.count / 2]))
+            left.translateBy(x: jolt.width, y: jolt.height)
+            self.fill(shape.food(after: done), with: flesh, in: &left)
             if !edge.isEmpty {
                 left.blendMode = .sourceAtop
                 for (width, shadow) in [(7.0, 0.12), (2.5, 0.3)] {
@@ -91,32 +94,56 @@ struct RingBiteView: View {
             }
         }
 
-        // The chunks, carried off with their cuts in shadow.
+        // The chunks, carried off with their cuts in shadow, and the crumbs.
         for bite in self.chews.moving(at: now) {
+            let noise = BiteNoise(item: self.bite.item, bite: bite)
             let chunk = shape.chunk(bite)
             let origin = CGPoint(x: chunk.boundingRect.midX, y: chunk.boundingRect.midY)
-            guard let flight = self.chews.flight(
+            if let flight = self.chews.flight(
                 of: bite,
                 at: now,
                 from: origin,
                 away: shape.outward(at: origin),
-                spin: BiteNoise(item: self.bite.item, bite: bite).value(5) * 2 - 1,
-            ) else {
+                spin: noise.value(5) * 2 - 1,
+            ) {
+                self.carry(chunk, of: bite, in: shape, flight: flight, context: context)
+            }
+            guard let age = self.chews.age(of: bite, at: now) else {
                 continue
             }
 
-            var carried = context
-            carried.opacity = flight.opacity
-            carried.concatenate(flight.transform)
-            carried.fill(chunk, with: flesh)
-            carried.clip(to: chunk)
-            for cut in [shape.edge(bite - 1), shape.edge(bite)] where !cut.isEmpty {
-                carried.stroke(
-                    Path { $0.addLines(cut) },
-                    with: .color(self.color.mix(with: .black, by: 0.3)),
-                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round),
+            let crumbs = BiteCrumbs(edge: shape.crumbEdge(bite), center: shape.center, noise: noise)
+            for crumb in crumbs.crumbs(at: age) where crumb.opacity > 0 {
+                var piece = context
+                piece.opacity = crumb.opacity
+                let tone = crumb.shade < 0 ? Color.black : Color.white
+                piece.fill(
+                    Path { $0.addLines(crumb.corners) },
+                    with: .color(self.color.mix(with: tone, by: abs(crumb.shade))),
                 )
             }
+        }
+    }
+
+    /// Bite `bite`'s chunk where its flight has got to, its cuts in shadow.
+    private func carry(
+        _ chunk: Path,
+        of bite: Int,
+        in shape: BiteShape,
+        flight: (transform: CGAffineTransform, opacity: Double),
+        context: GraphicsContext,
+    ) {
+        var carried = context
+        carried.opacity = flight.opacity
+        carried.concatenate(flight.transform)
+        carried.fill(chunk, with: .color(self.color))
+        carried.clip(to: chunk)
+        for cut in [shape.edge(bite - 1), shape.edge(bite)] where !cut.isEmpty {
+            carried.stroke(
+                Path { $0.addLines(cut) },
+                with: .color(self.color.mix(with: .black, by: 0.3)),
+                style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round),
+            )
         }
     }
 

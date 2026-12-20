@@ -49,11 +49,11 @@ struct BiteChewsTests {
     }
 
     @Test
-    func `a bite counts once it has gone in, and moves until its chunk has gone`() {
+    func `a bite counts once it has gone in, and moves until its crumbs have fallen`() {
         let chews = BiteChews().taking(2, at: 0)
         #expect(chews.done(at: 0.1) == 1)
-        #expect(chews.done(at: 0.3) == 2)
-        #expect(chews.moving(at: 0.3) == [1, 2])
+        #expect(chews.done(at: 0.5) == 2)
+        #expect(chews.moving(at: 0.5) == [1, 2])
         #expect(chews.moving(at: chews.settled) == [])
         #expect(chews.age(of: 2, at: 0.1) == nil, "not in yet")
     }
@@ -81,5 +81,14 @@ struct BiteChewsTests {
         #expect(moved.x > 55)
         #expect((middle?.opacity ?? 1) < 1)
         #expect(chews.flight(of: 1, at: chews.flying, from: origin, away: away, spin: 1) == nil)
+    }
+
+    @Test
+    func `what is left jolts toward the bite, then settles`() {
+        let chews = BiteChews().taking(1, at: 0)
+        let away = CGVector(dx: 0, dy: -1)
+        #expect(chews.jolt(at: 0, toward: away) == .zero)
+        #expect(chews.jolt(at: 0.1, toward: away).height < -0.5)
+        #expect(chews.jolt(at: 1, toward: away) == .zero)
     }
 }

@@ -1,24 +1,27 @@
 import Foundation
 import SwiftUI
 
-/// When each of a segment's bites goes in, and how its chunk moves. A bite
-/// goes in as soon as the clean gets to it and a chew after the one before;
-/// when the clean gets ahead by several, they all go in within a moment, so
-/// the bites never hold the ring up once the clean ends. A bite cuts at
-/// once, and its chunk flies off.
+/// When each of a segment's bites goes in, and how it moves. A bite goes in
+/// as soon as the clean gets to it and a chew after the one before; when
+/// the clean gets ahead by several, they all go in within a moment, so the
+/// bites never hold the ring up once the clean ends. A bite cuts at once:
+/// its chunk flies off as what is left jolts toward it, and its crumbs fall.
 struct BiteChews {
     /// When each bite went in, first to last, in seconds.
     private(set) var times: [TimeInterval] = []
     /// How long a chunk flies.
     let flying = 0.32
+    /// How long a bite moves, until its last crumb has fallen.
+    private let moves = 0.9
     /// Between two chews.
     private let pause = 0.26
     /// The longest the bites the clean has got ahead by take to go in.
     private let catchUp = 0.6
+    private let jolting = 0.2
 
     /// When everything has stopped moving.
     var settled: TimeInterval {
-        (self.times.last ?? -.infinity) + self.flying
+        (self.times.last ?? -.infinity) + self.moves
     }
 
     /// With bites up to `count` going in from `now`.
@@ -59,7 +62,7 @@ struct BiteChews {
 
     /// The bites still moving at `now`, counted from 1.
     func moving(at now: TimeInterval) -> [Int] {
-        self.times.indices.filter { now >= self.times[$0] && now < self.times[$0] + self.flying }.map { $0 + 1 }
+        self.times.indices.filter { now >= self.times[$0] && now < self.times[$0] + self.moves }.map { $0 + 1 }
     }
 
     /// Where bite `bite`'s chunk is at `now`, from `origin` where it was torn
@@ -87,6 +90,18 @@ struct BiteChews {
                 y: origin.y + direction.dy * 18 * eased - 4 * eased,
             ))
         return (transform: transform, opacity: 1 - progress * progress)
+    }
+
+    /// How far what is left has jolted at `now` toward the latest bite,
+    /// pulled `toward` it as its chunk tears off.
+    func jolt(at now: TimeInterval, toward direction: CGVector) -> CGSize {
+        let done = self.done(at: now)
+        guard let age = self.age(of: done, at: now), age < self.jolting else {
+            return .zero
+        }
+
+        let pull = 1.4 * sin(.pi * age / self.jolting)
+        return CGSize(width: direction.dx * pull, height: direction.dy * pull)
     }
 }
 
