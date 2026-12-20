@@ -144,6 +144,7 @@ final class Preferences {
         config.skipped = self.skippedItems
         config.staleDays = self.staleDays
         config.includeAndroid = true
+        config.includeAgents = true
         config.listsKeptFolders = true
         config.includeSimulators = true
         return config

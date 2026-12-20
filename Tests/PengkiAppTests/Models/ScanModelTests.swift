@@ -308,6 +308,22 @@ struct ScanMemoryTests {
     }
 
     @Test
+    func `A scan lists the coding agents, and the next launch shows the ones it found`() async throws {
+        let fake = FakeApp()
+        let store = InMemoryScanStore()
+        let first = fake.scanModel(store: store)
+        await first.scanAndWait()
+        #expect(first.agents == [], "the fake home has none")
+        #expect(!first.isLoadingAgents)
+
+        var saved = try #require(first.policy.flatMap { store.load(home: $0.homeReal) })
+        #expect(saved.agents == [])
+        saved.agents = [AgentTool(name: "Atlas", parts: [AgentPart(kind: .caches, paths: [], kilobytes: 8)])]
+        try store.save(saved)
+        #expect(fake.scanModel(store: store).agents == saved.agents)
+    }
+
+    @Test
     func `while measuring, an item counts toward the totals`() {
         var row = ScanRow(item: .derivedData)
         row.state = .measuring

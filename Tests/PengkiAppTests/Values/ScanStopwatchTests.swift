@@ -7,8 +7,8 @@ struct ScanStopwatchTests {
     private let start = ContinuousClock.now
 
     /// A scan's settings, listing what each flag asks for.
-    private func config(extras: Bool, worktrees: Bool = false, android: Bool) -> ScanConfig {
-        ScanConfig(
+    private func config(extras: Bool, worktrees: Bool = false, android: Bool, agents: Bool = false) -> ScanConfig {
+        var config = ScanConfig(
             home: "/Users/someone",
             projectDirectories: [],
             applicationsDirectories: [],
@@ -16,6 +16,8 @@ struct ScanStopwatchTests {
             includeAndroid: android,
             includeWorktrees: worktrees,
         )
+        config.includeAgents = agents
+        return config
     }
 
     @Test
@@ -30,11 +32,15 @@ struct ScanStopwatchTests {
 
     @Test
     func `it waits for the listings the scan makes, and ends with the last of them`() {
-        let measured = ScanStopwatch(listing: self.config(extras: true, android: true), start: self.start)
-            .lap(.items, at: self.start + .seconds(2))
+        let measured = ScanStopwatch(
+            listing: self.config(extras: true, android: true, agents: true),
+            start: self.start,
+        )
+        .lap(.items, at: self.start + .seconds(2))
         #expect(measured.timing == nil)
 
         let android = measured.lap(.android, at: self.start + .seconds(5))
+            .lap(.agents, at: self.start + .seconds(4))
         #expect(android.timing == nil, "the extras aren't in yet")
 
         let timing = android.lap(.extras, at: self.start + .milliseconds(3500)).timing

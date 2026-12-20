@@ -11,6 +11,8 @@ final class FakeListings: Listings {
     var isLoadingExtras = false
     var isLoadingWorktrees = false
     var isLoadingAndroid = false
+    var agents: [AgentTool]?
+    var isLoadingAgents = false
     var policy: PathPolicy?
     var removes = true
     private(set) var askedToRemove: [String] = []
