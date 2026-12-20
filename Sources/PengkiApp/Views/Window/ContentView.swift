@@ -423,8 +423,9 @@ struct DotView: View {
     }
 }
 
-/// A small label, such as "selected" or "used 3 weeks ago", tinted in the
-/// color of what its status says.
+/// A small label, such as "selected" or "used 5 months ago", tinted in the
+/// color of what its status says. With nothing to flag it has no badge, only
+/// plain muted words, "used 3 days ago", so a badge always says something.
 ///
 /// The text is a darker shade of the color in light mode and a lighter one
 /// in dark mode: the color itself on its tint is about 2:1 for orange and
@@ -437,11 +438,22 @@ struct BadgeView: View {
     let status: StatusColor
 
     var body: some View {
+        if self.status.hasBadge {
+            self.badge
+        } else {
+            Text(self.text)
+                .font(.caption)
+                .foregroundStyle(.muted)
+                .lineLimit(1)
+        }
+    }
+
+    private var badge: some View {
         let onSelection = self.prominence == .increased
         let dark = self.colorScheme == .dark
         let color = self.status.color
         let textColor = Palette.text(color, dark: dark)
-        Text(self.text)
+        return Text(self.text)
             .font(.caption2.weight(.semibold))
             .lineLimit(1)
             .foregroundStyle(onSelection ? .white : textColor)

@@ -238,12 +238,17 @@ struct ItemRowView: View {
             .lineLimit(1)
     }
 
-    /// Under the name: when it was last used, on a label whose color says
-    /// how recently, then its family, "Xcode".
+    /// Under the name: when it was last used, on a badge when that is worth
+    /// a look, then its family: "used 3 days ago · Xcode".
     private func caption(_ lastUse: LastUse, family: Bool) -> some View {
-        HStack(spacing: 6) {
-            if let text = lastUse.text, let recency = lastUse.recency {
-                LastUseBadgeView(text: text, recency: recency)
+        let status = StatusColor(lastUse: lastUse.recency)
+        return HStack(spacing: 6) {
+            if let text = lastUse.text {
+                BadgeView(text: text, status: status)
+                if family, !status.hasBadge {
+                    // Plain words would run into the family's.
+                    Text("·").font(.caption).foregroundStyle(.muted)
+                }
             }
             if family {
                 Text(self.row.item.family.name)

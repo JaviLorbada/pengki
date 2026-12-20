@@ -85,7 +85,7 @@ struct PartsListView: View {
         let id: String
         let name: String
         var status = ""
-        /// How recently its status says it was used, for its label's color.
+        /// How recently its status says it was used, for how it shows.
         var recency: Recency?
         /// A second line, the folder's path, for a build item's folder.
         var detail: String?
@@ -265,7 +265,7 @@ struct PartsListView: View {
     @ViewBuilder
     private func caption(_ line: Line) -> some View {
         if !line.status.isEmpty {
-            PartStatusView(status: line.status, recency: line.recency)
+            BadgeView(text: line.status, status: StatusColor(lastUse: line.recency))
         }
         if let detail = line.detail {
             Text(detail)

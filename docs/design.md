@@ -46,10 +46,13 @@ don't reach.
 | Meaning | Color | Where |
 |---|---|---|
 | Active | The accent | A booted simulator, the selected Xcode, an item in use now |
-| Nothing to flag | Gray | The dots of runtimes, simulators, worktrees and Xcodes with nothing flagged, an item used recently |
+| Nothing to flag | Gray, or muted words | The dots of runtimes, simulators, worktrees and Xcodes with nothing flagged; an item used recently, in plain words |
 | Flagged | Orange | Unused past Settings' "Flag as unused after", a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
 | Done | Green | "In Trash" and "Deleted" after a clean |
 | Caution | Yellow | A folder that holds a git repository, the scan's notes |
+
+Nothing to flag never sits on a badge: its words stay plain and muted, so
+a badge always says something, in use or worth a look.
 
 Red is no status: nothing the app shows is that urgent, and orange already
 asks for a look. The family hues above are for chart marks only.
