@@ -82,7 +82,8 @@ frames. Three things differ on purpose: the chart picker's thumb, which can be
 dragged, settles with a short spring of about half a second; a row being
 measured pulses, 0.6 seconds each way; and the ring closes up after a clean
 in 0.6 seconds, since every segment left slides at once, some of them a long
-way round. With Reduce Motion on, nothing moves.
+way round. With Reduce Motion on, nothing moves: what a clean takes fades
+out of the ring instead of being eaten.
 
 Only the ring's total rolls its digits. Every other number changes at once,
 even while the bar or the row beside it moves: rolling digits are drawn on
