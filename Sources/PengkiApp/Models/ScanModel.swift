@@ -64,6 +64,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     /// Progress that arrived since the screen last showed it.
     @ObservationIgnored private var pendingProgress: [Item: Int64] = [:]
     @ObservationIgnored private var progressFlush: Task<Void, Never>?
+    @ObservationIgnored private var diskSpaceMeasure: Task<Void, Never>?
     private var scanTask: Task<Void, Never>?
 
     /// - Parameter store: where the last scan is kept for the next launch;
@@ -158,7 +159,26 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     /// The clock for "3 minutes ago", and the free space for the menu bar.
     func tick(now: Date) {
         self.now = now
-        self.diskSpace = self.engine?.diskSpace() ?? self.diskSpace
+        self.measureDiskSpace()
+    }
+
+    /// Measures the free space again off the main actor: macOS takes 10 to
+    /// 30 ms to answer, two or three frames. The last figure stays until
+    /// the new one comes, and a measure started since replaces it.
+    private func measureDiskSpace() {
+        guard let engine else {
+            return
+        }
+
+        self.diskSpaceMeasure?.cancel()
+        self.diskSpaceMeasure = Task {
+            let space = await engine.measureDiskSpace()
+            guard !Task.isCancelled, let space else {
+                return
+            }
+
+            self.diskSpace = space
+        }
     }
 
     /// Removes a runtime through simctl, then lists the extras again.
@@ -202,7 +222,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         withAnimation(Motion.animation()) { self.extras = fresh }
         self.isLoadingExtras = false
         self.isLoadingWorktrees = false
-        self.diskSpace = engine.diskSpace()
+        self.measureDiskSpace()
         return true
     }
 
@@ -231,7 +251,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
                 self.rows[result.item]?.state = .measured
             }
         case .done:
-            self.diskSpace = self.engine?.diskSpace()
+            self.measureDiskSpace()
             self.lastScan = Date()
             self.now = Date()
             self.previousScanDate = nil
@@ -297,7 +317,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
             self.isScanning = false
         }
         self.lastScan = Date()
-        self.diskSpace = self.engine?.diskSpace()
+        self.measureDiskSpace()
         self.onItemsMeasured?(true)
     }
 }
@@ -383,7 +403,7 @@ extension ScanModel {
 
     /// Something was cleaned or put back: the free space and the kept results follow.
     private func diskChanged() {
-        self.diskSpace = self.engine?.diskSpace() ?? self.diskSpace
+        self.measureDiskSpace()
         self.saveScan()
     }
 

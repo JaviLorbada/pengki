@@ -382,4 +382,20 @@ extension ScanModelTests {
         scan.finishCleaning(item, outcome: nil)
         #expect(scan.removedBytes(of: item) == 0)
     }
+
+    @Test
+    func `the free space is measured again once a clean ends, and every half minute`() async {
+        let freeSpace = FakeFreeSpace(bytes: 42 * 1024 * 1024)
+        var tools = Tools.unavailable
+        tools.freeSpace = freeSpace
+        let fake = FakeApp()
+        let scan = fake.scanModel(dependencies: Dependencies(tools: tools))
+        #expect(scan.beginCleaning() != nil)
+        scan.endCleaning(warnings: [])
+        await Condition { scan.diskSpace?.freeKilobytes == 42 * 1024 }.met()
+
+        freeSpace.set(43 * 1024 * 1024)
+        scan.tick(now: Date())
+        await Condition { scan.diskSpace?.freeKilobytes == 43 * 1024 }.met()
+    }
 }

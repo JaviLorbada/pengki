@@ -32,11 +32,20 @@ public struct DiskSpace: Sendable, Equatable {
         }
 
         let blockSize = Int64(info.f_bsize)
-        let finderBytes = includingPurgeable ? SystemFreeSpace().readAvailableBytes(on: path) : nil
-        let finderKilobytes = finderBytes.map { $0 / 1024 }
-        return DiskSpace(
+        let space = DiskSpace(
             totalKilobytes: Int64(info.f_blocks) * blockSize / 1024,
             availableKilobytes: Int64(info.f_bavail) * blockSize / 1024,
+        )
+        return space.including(finderBytes: includingPurgeable ? SystemFreeSpace().readAvailableBytes(on: path) : nil)
+    }
+
+    /// This space with Finder's figure, when macOS gave one. Less than a
+    /// kilobyte counts as none.
+    func including(finderBytes: Int64?) -> DiskSpace {
+        let finderKilobytes = finderBytes.map { $0 / 1024 }
+        return DiskSpace(
+            totalKilobytes: self.totalKilobytes,
+            availableKilobytes: self.availableKilobytes,
             availableIncludingPurgeableKilobytes: finderKilobytes == 0 ? nil : finderKilobytes,
         )
     }

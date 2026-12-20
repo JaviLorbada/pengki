@@ -51,6 +51,8 @@ shows and the update window leaves out.
   where it went on drawing every frame for most of a second.
 - Deleting is smoother: as an item counts down, only its row and the
   inspector redraw, where the whole window used to, ten times a second.
+- The window no longer skips frames as a clean or a scan ends, or every
+  half minute, while macOS works out the free space.
 
 ## 0.11.0
 

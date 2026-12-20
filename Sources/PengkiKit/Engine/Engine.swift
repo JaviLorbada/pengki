@@ -101,9 +101,19 @@ public struct Engine: Sendable {
     }
 
     /// Free space on the home folder's volume, with what Finder counts as
-    /// available beside `df`'s figure.
+    /// available beside `df`'s figure. macOS takes 10 to 30 ms to give
+    /// Finder's, so the app reads it this way only before it draws anything.
     public func diskSpace() -> DiskSpace? {
         DiskSpace.of(self.config.home, includingPurgeable: true)
+    }
+
+    /// `diskSpace()` again, off the caller's actor, so a window goes on
+    /// drawing while macOS answers. Finder's figure comes from the tools,
+    /// as `freeBytes()` takes it.
+    @concurrent
+    public func measureDiskSpace() async -> DiskSpace? {
+        let finderBytes = await self.tools.freeSpace.availableBytes(on: self.config.home)
+        return DiskSpace.of(self.config.home)?.including(finderBytes: finderBytes)
     }
 
     /// Bytes free on the home folder's volume as Finder shows them, or as
