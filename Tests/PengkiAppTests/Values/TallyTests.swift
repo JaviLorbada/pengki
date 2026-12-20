@@ -75,7 +75,27 @@ struct TallyTests {
         let cleaning = Tally(ordered: rows, isCleaning: true)
         #expect(cleaning.chartWeight(taken) == 40)
         #expect(cleaning.chartWeight(earlier) == 0, "closed up after an earlier clean")
-        #expect(Tally(ordered: rows).chartWeight(taken) == 0)
+        let done = Tally(ordered: rows)
+        #expect(done.chartWeight(taken) == 0)
+        #expect(done.chartWeight(taken, keepingCleaned: true) == 40, "while it still fades")
+    }
+
+    @Test
+    func `the ring eats what a clean takes where it was, and leaves an item it couldn't take whole`() {
+        let rows = [
+            ScanRow(.derivedData, .cleaning, kilobytes: 100, takenWhole: true),
+            ScanRow(.npmCache, .cleaned, kilobytes: 40, takenWhole: true),
+            ScanRow(.homebrew, .measured, kilobytes: 30, takenWhole: true),
+            ScanRow(.swiftpmCache, .measured, kilobytes: 20),
+        ]
+        let cleaning = Tally(ordered: rows, isCleaning: true).ringBites
+        let eaten = Dictionary(uniqueKeysWithValues: cleaning.map { ($0.item, $0.eaten) })
+        #expect(eaten == [.derivedData: 0, .npmCache: 2], "how far it has got comes apart")
+        #expect(cleaning.allSatisfy { $0.end > $0.start })
+        let done = Tally(ordered: Array(rows.dropFirst())).ringBites
+        let during = Tally(ordered: Array(rows.dropFirst()), isCleaning: true).ringBites
+        #expect(done.map(\.item) == [.npmCache], "drawn by the chart again")
+        #expect(done.map(\.start) == during.filter { $0.item == .npmCache }.map(\.start))
     }
 
     @Test
