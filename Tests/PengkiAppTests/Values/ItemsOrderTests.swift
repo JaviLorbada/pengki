@@ -21,6 +21,12 @@ struct ItemsOrderTests {
     }
 
     @Test
+    func `the picker names each order, and the preferences keep a name that stays`() {
+        #expect(ItemsOrder.allCases.map(\.title) == ["Size", "Last Used"])
+        #expect(ItemsOrder.allCases.map(\.rawValue) == ["size", "lastUse"])
+    }
+
+    @Test
     func `by size, the rows stay largest first`() {
         let sorted = ItemsOrder.size.sorted(self.rows) { _ in self.now }
         #expect(sorted.map(\.item) == self.rows.map(\.item))

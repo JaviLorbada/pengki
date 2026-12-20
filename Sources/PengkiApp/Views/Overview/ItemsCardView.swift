@@ -49,7 +49,7 @@ struct ItemsCardView: View {
                 Spacer(minLength: 0)
                 Picker("Sort by", selection: $overview.order) {
                     ForEach(ItemsOrder.allCases) { order in
-                        Text(order.rawValue).tag(order)
+                        Text(order.title).tag(order)
                     }
                 }
                 .pickerStyle(.menu)
