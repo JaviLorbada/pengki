@@ -9,8 +9,13 @@ import PengkiKit
 final class OverviewViewModel {
     /// The item the inspector shows; the chart and the list select it.
     private(set) var selection: Item?
-    /// The list's order; its header's picker sets it.
-    var order = ItemsOrder.size
+    /// The list's order; its header's picker sets it, and the preferences
+    /// keep it for the next launch.
+    var order: ItemsOrder {
+        get { self.preferences.itemsOrder }
+        set { self.preferences.itemsOrder = newValue }
+    }
+
     private let window: any Navigation
     private let scan: any ScanResults
     private let cleaning: any Cleaning

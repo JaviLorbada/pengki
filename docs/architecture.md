@@ -271,7 +271,7 @@ models and the window's view model through protocols, as view models do.
 | Type | What it owns | Who uses it |
 |---|---|---|
 | `WindowViewModel` | The screen on show, Ring or Blocks, whether the inspector shows and where: docked, or floating once the window is too narrow; the sheet that lists a notice in full; and the window asked to open from outside it, which the window's scene opens. | Sidebar, header, the View menu, the window's scene |
-| `OverviewViewModel` | The selected item, picking a family, the status line, the Clean buttons and Put Back. | Ring, Blocks, items list, inspector, Overview footer |
+| `OverviewViewModel` | The selected item, picking a family, the list's order (kept in `Preferences` for the next launch), the status line, the Clean buttons and Put Back. | Ring, Blocks, items list, inspector, Overview footer |
 | `KeptFoldersViewModel` | The build folders a scan kept for their git repositories: the warning under their row, the inspector's list of them, and ticking one to clean it. | Items list, the inspector's Kept list |
 | `XcodesViewModel` | The selected Xcode and the screen's subtitle. | Xcode versions |
 | `RuntimesViewModel` | The selected runtime, its removal sheet, the subtitle. | Simulator runtimes |
