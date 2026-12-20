@@ -232,6 +232,46 @@ struct ProcessRunnerTests {
         #expect(await self.ended(started))
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `a tool stopped before its process group is known still keeps the wait until it has ended`() async throws {
+        let home = FakeHome()
+        let pids = home.path("pids")
+        let ready = home.path("ready")
+        // Its pids come once the child ignores SIGTERM, so SIGKILL ends it.
+        let script = "(trap '' TERM; : > '\(ready)'; exec /bin/sleep 30) & "
+            + "until [ -e '\(ready)' ]; do /bin/sleep 0.01; done; echo $$ $! > '\(pids)'; wait"
+        let stopping = StoppingTools()
+        let launch = DispatchSemaphore(value: 0)
+        let child = ChildProcess(
+            executable: "/bin/sh",
+            arguments: ["-c", script],
+            environment: [:],
+            input: nil,
+            passthrough: false,
+            stopping: stopping,
+            started: { launch.wait() },
+        )
+        let run = Task {
+            await child.run()
+        }
+        let started = try await self.processes(listedIn: pids)
+        child.stop()
+        let waiting = Task {
+            await stopping.ended()
+        }
+        // Long enough for a wait that ignores the stop to have ended already.
+        try await Task.sleep(for: .milliseconds(300))
+        let released = ContinuousClock.now
+        launch.signal()
+        #expect(await run.value == nil)
+        await waiting.value
+        #expect(
+            ContinuousClock.now - released >= .seconds(1),
+            "the wait lasts until SIGKILL ends the child ignoring SIGTERM",
+        )
+        #expect(await self.ended(started))
+    }
+
     @Test
     func `every tool a scan runs stops when the scan is cancelled, and nothing a clean runs does`() async {
         let runner = RecordingRunner(output: "")

@@ -10,6 +10,8 @@ final class ChildProcess: Sendable {
         var waiting: CheckedContinuation<ProcessOutput?, Never>?
         var processGroup: pid_t?
         var stopped = false
+        /// Handed to the launch, which hasn't returned yet.
+        var running = false
         /// Asked to end, and not yet gone or forced.
         var ending = false
     }
@@ -23,10 +25,14 @@ final class ChildProcess: Sendable {
     /// its lock files, before SIGKILL ends whatever is left.
     private let grace = DispatchTimeInterval.seconds(1)
     private let stopping: StoppingTools
+    private let started: @Sendable () -> Void
     private let state = Mutex(State())
 
-    /// - Parameter stopping: hears when the tool is asked to end, and when
-    ///   it has, or was forced to.
+    /// - Parameters:
+    ///   - stopping: hears when the tool is asked to end, and when it has,
+    ///     or was forced to.
+    ///   - started: runs once the tool has started, before its process
+    ///     group is known, where the tests hold the launch.
     init(
         executable: String,
         arguments: [String],
@@ -34,6 +40,7 @@ final class ChildProcess: Sendable {
         input: Data?,
         passthrough: Bool,
         stopping: StoppingTools,
+        started: @escaping @Sendable () -> Void = {},
     ) {
         self.executable = executable
         self.arguments = arguments
@@ -41,6 +48,7 @@ final class ChildProcess: Sendable {
         self.input = input
         self.passthrough = passthrough
         self.stopping = stopping
+        self.started = started
     }
 
     /// What the tool printed and how it exited, once it has exited and its
@@ -51,6 +59,7 @@ final class ChildProcess: Sendable {
             let stopped = self.state.withLock { state in
                 if !state.stopped {
                     state.waiting = continuation
+                    state.running = true
                 }
                 return state.stopped
             }
@@ -61,7 +70,10 @@ final class ChildProcess: Sendable {
 
             DispatchQueue.global(qos: .userInitiated).async {
                 let output = self.launch()
-                let waiting = self.state.withLock { $0.waiting.take() }
+                let waiting = self.state.withLock { state in
+                    state.running = false
+                    return state.waiting.take()
+                }
                 waiting?.resume(returning: output)
                 self.ended()
             }
@@ -69,8 +81,14 @@ final class ChildProcess: Sendable {
     }
 
     /// Ends the tool and every process in its group, and makes `run` return nil.
+    /// A run under way counts as ending from here, even before its group is
+    /// known, so a wait that starts now lasts until the tool has ended.
     func stop() {
         let (waiting, processGroup) = self.state.withLock { state in
+            if state.running, !state.stopped {
+                self.stopping.began()
+                state.ending = true
+            }
             state.stopped = true
             return (state.waiting.take(), state.processGroup)
         }
@@ -97,6 +115,7 @@ final class ChildProcess: Sendable {
         } catch {
             return nil
         }
+        self.started()
         let stopped = self.state.withLock { state in
             state.processGroup = process.processIdentifier
             return state.stopped
@@ -122,8 +141,6 @@ final class ChildProcess: Sendable {
 
     /// SIGTERM to the group, then SIGKILL once the grace has passed.
     private func end(_ processGroup: pid_t) {
-        self.stopping.began()
-        self.state.withLock { $0.ending = true }
         killpg(processGroup, SIGTERM)
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + self.grace) {
             killpg(processGroup, SIGKILL)
