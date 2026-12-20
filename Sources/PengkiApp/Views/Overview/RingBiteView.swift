@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// What is left of an item's segment of the outer ring while a clean eats
-/// it, drawn over the chart, which leaves the segment out meanwhile: it
-/// fades as the clean goes.
+/// it, drawn over the chart, which leaves the segment out meanwhile: bite
+/// by bite as the clean goes. With Reduce Motion, it fades instead.
 struct RingBiteView: View {
     let bite: RingBite
     let color: Color
@@ -15,21 +15,21 @@ struct RingBiteView: View {
 
     var body: some View {
         Canvas { context, size in
-            let segment = BiteShape(
+            let shape = BiteShape(
                 bite: self.bite,
                 in: CGRect(origin: .zero, size: size),
                 innerRatio: self.innerRatio,
                 inset: self.corner,
                 gap: self.gap,
             )
-            .segment
-            context.fill(segment, with: .color(self.color))
+            let left = shape.food(after: Motion.reduced ? 0 : self.bite.taken(innerRatio: self.innerRatio))
+            context.fill(left, with: .color(self.color))
             context.stroke(
-                segment,
+                left,
                 with: .color(self.color),
                 style: StrokeStyle(lineWidth: 2 * self.corner, lineJoin: .round),
             )
         }
-        .opacity(self.bite.opacity * self.alpha)
+        .opacity((Motion.reduced ? self.bite.opacity : 1) * self.alpha)
     }
 }

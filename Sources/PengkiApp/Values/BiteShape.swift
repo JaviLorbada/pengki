@@ -1,15 +1,24 @@
 import SwiftUI
 
-/// An item's segment of the ring while a clean eats it, in points, drawn
-/// as the chart draws its segments: inside the gaps between them, with
-/// rounded corners.
+/// An item's segment of the ring and the bites a clean takes out of it, in
+/// points, drawn as the chart draws its segments: inside the gaps between
+/// them, with rounded corners. The bites eat it clockwise from its start,
+/// each right across the ring with three tooth marks (`BiteProfile`) and a
+/// little different from the last (`BiteNoise`); the last takes all that
+/// is left.
 struct BiteShape {
-    let center: CGPoint
+    /// The bites the whole segment takes.
+    let count: Int
+    private let center: CGPoint
     private let outer: Double
     private let inner: Double
-    private let from: Double
     private let to: Double
     private let clearance: Double
+    /// Each bite's cut edge, from the hole to the rim, as angles clockwise
+    /// from the top and distances from the center; first the segment's start.
+    private let fronts: [[(angle: Double, distance: Double)]]
+    /// Points on a bite's edge across the ring.
+    private let steps = 48
 
     /// The segment of `bite` in a ring filling `rect`, whose hole is
     /// `innerRatio` of it across and whose segments stand `gap` apart,
@@ -17,44 +26,104 @@ struct BiteShape {
     /// then stroke it twice `inset` wide.
     init(bite: RingBite, in rect: CGRect, innerRatio: Double, inset: Double, gap: Double) {
         let radius = min(rect.width, rect.height) / 2
+        let thickness = radius * (1 - innerRatio)
+        let outer = radius - inset
+        let inner = radius * innerRatio + inset
+        let clearance = gap / 2 + inset
+        let from = bite.start * 2 * .pi
+        let to = bite.end * 2 * .pi
+        let count = bite.count(innerRatio: innerRatio)
+        self.count = count
         self.center = CGPoint(x: rect.midX, y: rect.midY)
-        self.outer = radius - inset
-        self.inner = radius * innerRatio + inset
-        self.from = bite.start * 2 * .pi
-        self.to = bite.end * 2 * .pi
-        self.clearance = gap / 2 + inset
+        self.outer = outer
+        self.inner = inner
+        self.to = to
+        self.clearance = clearance
+
+        let first = from + asin(min(1, clearance / outer))
+        let last = to - asin(min(1, clearance / outer))
+        // The rim the bites go along, in the ring's thickness.
+        let length = max(0, last - first) * radius / thickness
+        let profile = BiteProfile()
+        let steps = self.steps
+        var fronts = [[
+            (angle: from + asin(min(1, clearance / inner)), distance: inner),
+            (angle: first, distance: outer),
+        ]]
+        for index in 1..<count {
+            let noise = BiteNoise(item: bite.item, bite: index)
+            let teeth = 0.85 + 0.35 * noise.value(0)
+            let arch = 0.8 + 0.4 * noise.value(1)
+            let tilt = (noise.value(3) - 0.5) * 0.3
+            // How far along the rim from the start the bite's middle reaches.
+            let reach = Double(index) * length / Double(count) + (noise.value(2) - 0.5) * 0.25
+            fronts.append((0...steps).map { step in
+                let across = Double(step) / Double(steps)
+                let distance = inner + (outer - inner) * across
+                let ahead = reach + profile.reach(across: across, teeth: teeth, arch: arch) + tilt * (across - 0.5)
+                let margin = asin(min(1, clearance / distance))
+                let angle = first + ahead * thickness / radius
+                return (angle: min(to - margin, max(from + margin, angle)), distance: distance)
+            })
+        }
+        self.fronts = fronts
     }
 
-    /// The whole segment.
-    var segment: Path {
-        // Angles from the top, clockwise; Path's start at the right.
-        let turn = Double.pi / 2
+    /// What is left after `bites` of them: the whole segment before the
+    /// first, nothing after the last.
+    func food(after bites: Int) -> Path {
+        guard bites >= 0, bites < self.count else {
+            return Path()
+        }
+
+        let front = self.fronts[bites]
         var path = Path()
-        path.addArc(
-            center: self.center,
-            radius: self.outer,
-            startAngle: .radians(self.start(at: self.outer) - turn),
-            endAngle: .radians(self.end(at: self.outer) - turn),
-            clockwise: false,
-        )
-        path.addArc(
-            center: self.center,
-            radius: self.inner,
-            startAngle: .radians(self.end(at: self.inner) - turn),
-            endAngle: .radians(self.start(at: self.inner) - turn),
-            clockwise: true,
-        )
+        self.trace(front.map(self.point), into: &path)
+        self.arc(at: self.outer, from: front[front.count - 1].angle, to: self.end(at: self.outer), into: &path)
+        self.arc(at: self.inner, from: self.end(at: self.inner), to: front[0].angle, into: &path)
         path.closeSubpath()
         return path
     }
 
-    /// Where the segment starts at `distance` from the center, clear of the gap.
-    private func start(at distance: Double) -> Double {
-        self.from + asin(min(1, self.clearance / distance))
+    /// The edge bite `bite` leaves on what is left, from the hole to the
+    /// rim; none for the last, which leaves nothing.
+    func edge(_ bite: Int) -> [CGPoint] {
+        guard bite >= 1, bite < self.count else {
+            return []
+        }
+
+        return self.fronts[bite].map(self.point)
     }
 
     /// Where the segment ends at `distance` from the center, clear of the gap.
     private func end(at distance: Double) -> Double {
         self.to - asin(min(1, self.clearance / distance))
+    }
+
+    private func point(_ polar: (angle: Double, distance: Double)) -> CGPoint {
+        CGPoint(
+            x: self.center.x + polar.distance * sin(polar.angle),
+            y: self.center.y - polar.distance * cos(polar.angle),
+        )
+    }
+
+    /// `points` on from where `path` has got to, or starting it.
+    private func trace(_ points: [CGPoint], into path: inout Path) {
+        for point in points {
+            if path.isEmpty {
+                path.move(to: point)
+            } else {
+                path.addLine(to: point)
+            }
+        }
+    }
+
+    /// The rim at `distance` from angle `start` to `finish`, either way
+    /// round, a point for about every point of it.
+    private func arc(at distance: Double, from start: Double, to finish: Double, into path: inout Path) {
+        let steps = max(1, Int(abs(finish - start) * distance))
+        self.trace((0...steps).map { step in
+            self.point((angle: start + (finish - start) * Double(step) / Double(steps), distance: distance))
+        }, into: &path)
     }
 }

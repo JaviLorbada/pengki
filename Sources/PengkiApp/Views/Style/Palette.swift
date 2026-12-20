@@ -220,7 +220,8 @@ enum Motion {
         self.reduced ? nil : animation
     }
 
-    /// How what is left of a segment fades as a clean takes it.
+    /// How what is left of a segment fades as a clean takes it, with
+    /// Reduce Motion, which has no bites.
     static var bite: Animation {
         .easeInOut(duration: 0.4)
     }
