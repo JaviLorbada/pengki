@@ -1,0 +1,84 @@
+import Foundation
+import SwiftUI
+
+/// When each of a segment's bites goes in, and how its chunk moves. A bite
+/// goes in as soon as the clean gets to it and a chew after the one before;
+/// when the clean gets ahead by several, they all go in within a moment, so
+/// the bites never hold the ring up once the clean ends. A bite cuts at
+/// once, and its chunk flies off.
+struct BiteChews {
+    /// When each bite went in, first to last, in seconds.
+    private(set) var times: [TimeInterval] = []
+    /// How long a chunk flies.
+    let flying = 0.32
+    /// Between two chews.
+    private let pause = 0.26
+    /// The longest the bites the clean has got ahead by take to go in.
+    private let catchUp = 0.6
+
+    /// When everything has stopped moving.
+    var settled: TimeInterval {
+        (self.times.last ?? -.infinity) + self.flying
+    }
+
+    /// With bites up to `count` going in from `now`.
+    func taking(_ count: Int, at now: TimeInterval) -> BiteChews {
+        let waiting = count - self.times.count
+        guard waiting > 0 else {
+            return self
+        }
+
+        let pause = min(self.pause, self.catchUp / Double(waiting))
+        var chews = self
+        for _ in 0..<waiting {
+            chews.times.append(max(now, (chews.times.last ?? -.infinity) + pause))
+        }
+        return chews
+    }
+
+    /// The bites that have gone in by `now`.
+    func done(at now: TimeInterval) -> Int {
+        self.times.count { $0 <= now }
+    }
+
+    /// How long ago bite `bite`, counted from 1, went in, nil if it hasn't yet.
+    func age(of bite: Int, at now: TimeInterval) -> TimeInterval? {
+        guard bite >= 1, bite <= self.times.count, self.times[bite - 1] <= now else {
+            return nil
+        }
+
+        return now - self.times[bite - 1]
+    }
+
+    /// The bites still moving at `now`, counted from 1.
+    func moving(at now: TimeInterval) -> [Int] {
+        self.times.indices.filter { now >= self.times[$0] && now < self.times[$0] + self.flying }.map { $0 + 1 }
+    }
+
+    /// Where bite `bite`'s chunk is at `now`, from `origin` where it was torn
+    /// off, flying `away`, turning the way `spin` says and shrinking as it
+    /// fades; nil once it has gone.
+    func flight(
+        of bite: Int,
+        at now: TimeInterval,
+        from origin: CGPoint,
+        away direction: CGVector,
+        spin: Double,
+    ) -> (transform: CGAffineTransform, opacity: Double)? {
+        guard let age = self.age(of: bite, at: now), age < self.flying else {
+            return nil
+        }
+
+        let progress = age / self.flying
+        let eased = 1 - (1 - progress) * (1 - progress)
+        let scale = 1 - 0.45 * eased
+        let transform = CGAffineTransform(translationX: -origin.x, y: -origin.y)
+            .concatenating(CGAffineTransform(scaleX: scale, y: scale))
+            .concatenating(CGAffineTransform(rotationAngle: spin * 0.6 * eased))
+            .concatenating(CGAffineTransform(
+                translationX: origin.x + direction.dx * 18 * eased,
+                y: origin.y + direction.dy * 18 * eased - 4 * eased,
+            ))
+        return (transform: transform, opacity: 1 - progress * progress)
+    }
+}

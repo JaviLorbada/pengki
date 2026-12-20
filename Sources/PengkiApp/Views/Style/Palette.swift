@@ -226,10 +226,10 @@ enum Motion {
         .easeInOut(duration: 0.4)
     }
 
-    /// How the ring closes up once a clean ends, after the last segment has
-    /// faded; with Reduce Motion, at once.
+    /// How the ring closes up once a clean ends, after its last chunks have
+    /// flown; with Reduce Motion, at once after the fade.
     static var closing: Animation {
-        self.reduced ? .linear(duration: 0.01).delay(0.4) : .easeInOut(duration: 0.6).delay(0.4)
+        self.reduced ? .linear(duration: 0.01).delay(0.4) : .easeInOut(duration: 0.6).delay(0.9)
     }
 }
 

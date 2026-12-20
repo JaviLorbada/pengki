@@ -50,6 +50,21 @@ struct BiteShapeTests {
     }
 
     @Test
+    func `a chunk is what its bite takes of what was left`() {
+        for bite in 1...self.shape.count {
+            let taken = self.area(self.shape.food(after: bite - 1)) - self.area(self.shape.food(after: bite))
+            #expect(abs(self.area(self.shape.chunk(bite)) - taken) < taken * 0.05 + 1)
+        }
+    }
+
+    @Test
+    func `chunks fly away from the ring`() {
+        let away = self.shape.outward(at: self.point(0.25, 90))
+        #expect(abs(away.dx - 1) < 0.001)
+        #expect(abs(away.dy) < 0.001)
+    }
+
+    @Test
     func `every bite is a little different, and the same each time`() {
         let again = BiteShape(
             bite: RingBite(item: .derivedData, start: 0, end: 0.25, eaten: 1),
