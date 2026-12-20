@@ -181,8 +181,7 @@ struct ProcessRunnerTests {
     func `cancelling a run that stops when cancelled ends the tool and everything it started`() async throws {
         let home = FakeHome()
         let pids = home.path("pids")
-        // A child that ignores SIGTERM and holds the output open, as git can under brew.
-        let script = "(trap '' TERM; exec /bin/sleep 30) & echo $$ $! > '\(pids)'; wait"
+        let script = self.childIgnoringTermScript(writingTo: pids, in: home)
         let runner = LiveProcessRunner(environment: [:])
         let run = Task {
             await runner.run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
@@ -199,7 +198,7 @@ struct ProcessRunnerTests {
     func `the tools a runner stops have ended when its wait does, forced once the grace has passed`() async throws {
         let home = FakeHome()
         let pids = home.path("pids")
-        let script = "(trap '' TERM; exec /bin/sleep 30) & echo $$ $! > '\(pids)'; wait"
+        let script = self.childIgnoringTermScript(writingTo: pids, in: home)
         let runner = LiveProcessRunner(environment: [:])
         let run = Task {
             await runner.run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
@@ -278,6 +277,15 @@ struct ProcessRunnerTests {
         #expect(!LiveSimctlClient(runner: runner).isAvailable)
         #expect(!LiveBrewClient(runner: runner).isAvailable)
         #expect(await LiveSimctlClient(runner: runner).deleteUnavailable() == false)
+    }
+
+    /// A script whose child ignores SIGTERM and holds the output open, as git
+    /// can under brew. It writes its two process ids to `pids` only once the
+    /// child ignores SIGTERM, so a test can't stop it before then.
+    private func childIgnoringTermScript(writingTo pids: String, in home: FakeHome) -> String {
+        let ready = home.path("ready")
+        return "(trap '' TERM; : > '\(ready)'; exec /bin/sleep 30) & "
+            + "until [ -e '\(ready)' ]; do /bin/sleep 0.01; done; echo $$ $! > '\(pids)'; wait"
     }
 
     /// The two process ids the script writes to `path`, once it has.
