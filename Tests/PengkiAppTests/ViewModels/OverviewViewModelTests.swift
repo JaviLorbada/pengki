@@ -107,4 +107,22 @@ struct OverviewViewModelTests {
         #expect(overview.statusLine.hasSuffix("\(SizeText.of(kilobytes: 1024)) moved to Trash this session."))
         #expect(overview.subtitle.hasPrefix(overview.statusLine))
     }
+
+    @Test
+    func `a row and a part say when they were last used, by the scan's clock and what is open`() {
+        let now = Date(timeIntervalSince1970: 1_793_000_000)
+        let lastWeek = now.addingTimeInterval(-7 * 24 * 3600)
+        self.scan.statusFacts = StatusText.Facts(now: now)
+        let result = ItemResult(item: .derivedData, paths: ["/dd"], kilobytes: 64, location: "", lastModified: lastWeek)
+        var row = ScanRow(item: .derivedData)
+        row.state = .measured
+        row.result = result
+        let overview = self.overview
+        let used = "used \(StatusText.relative(lastWeek, to: now))"
+        #expect(overview.lastUse(of: row).text == used)
+        #expect(overview.lastUse(of: .moduleCache, in: result).text == nil)
+        self.apps.running = [.xcode]
+        #expect(overview.lastUse(of: row).text == "in use now")
+        #expect(overview.lastUse(of: .moduleCache, in: result).text == "in use now")
+    }
 }

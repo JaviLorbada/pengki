@@ -12,6 +12,8 @@ struct SpokenRowTests {
         #expect(SpokenRow(row, marked: false, warning: nil).label == "npm cache, npm")
         #expect(SpokenRow(row, marked: false, warning: nil).value == "\(self.size), not marked")
         #expect(SpokenRow(row, marked: true, warning: nil).value == "\(self.size), marked")
+        #expect(SpokenRow(row, marked: true, warning: nil, lastUse: "changed yesterday").value ==
+            "\(self.size), changed yesterday, marked")
     }
 
     @Test

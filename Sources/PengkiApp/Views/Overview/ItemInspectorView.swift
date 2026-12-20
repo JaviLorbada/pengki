@@ -32,6 +32,7 @@ struct ItemInspectorView: View {
 
 /// Everything the inspector says about one item.
 struct ItemDetailsView: View {
+    @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     @Environment(CleaningModel.self) private var cleaning
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -91,6 +92,11 @@ struct ItemDetailsView: View {
             }
             // Read together: "204.8 GB, reclaimable".
             .accessibilityElement(children: .combine)
+            if let lastUse = self.overview.lastUse(of: row).capitalized {
+                Text(lastUse)
+                    .font(.callout)
+                    .foregroundStyle(.muted)
+            }
         }
     }
 
