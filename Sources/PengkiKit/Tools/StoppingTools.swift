@@ -8,7 +8,9 @@ public final class StoppingTools: Sendable {
     private struct State {
         /// How many tools are ending.
         var ending = 0
-        var waiting: [CheckedContinuation<Void, Never>] = []
+        /// The waits not over yet, by the number each was given.
+        var waiting: [Int: CheckedContinuation<Void, Never>] = [:]
+        var nextWait = 0
     }
 
     private let state = Mutex(State())
@@ -16,18 +18,32 @@ public final class StoppingTools: Sendable {
     public init() {}
 
     /// Returns once every tool being stopped has ended, at once when none
-    /// is: a second at most, when the last is forced.
+    /// is: a second at most, when the last is forced. Cancelling the task
+    /// ends the wait at once too, so a caller can put a limit on it.
     public func ended() async {
-        await withCheckedContinuation { continuation in
-            let none = self.state.withLock { state in
-                if state.ending > 0 {
-                    state.waiting.append(continuation)
+        let wait = self.state.withLock { state in
+            defer {
+                state.nextWait += 1
+            }
+            return state.nextWait
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                let over = self.state.withLock { state in
+                    guard state.ending > 0, !Task.isCancelled else {
+                        return true
+                    }
+
+                    state.waiting[wait] = continuation
+                    return false
                 }
-                return state.ending == 0
+                if over {
+                    continuation.resume()
+                }
             }
-            if none {
-                continuation.resume()
-            }
+        } onCancel: {
+            let continuation = self.state.withLock { $0.waiting.removeValue(forKey: wait) }
+            continuation?.resume()
         }
     }
 
@@ -45,9 +61,9 @@ public final class StoppingTools: Sendable {
             }
 
             defer {
-                state.waiting = []
+                state.waiting = [:]
             }
-            return state.waiting
+            return Array(state.waiting.values)
         }
         for continuation in waiting {
             continuation.resume()
