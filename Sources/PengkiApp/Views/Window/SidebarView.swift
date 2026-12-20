@@ -8,6 +8,7 @@ struct SidebarView: View {
     @State private var showsXcode = true // swiftlint:disable:this unused_declaration - used as $showsXcode
     @State private var showsAndroid = true // swiftlint:disable:this unused_declaration - used as $showsAndroid
     @State private var showsGit = true // swiftlint:disable:this unused_declaration - used as $showsGit
+    @State private var showsAgents = true // swiftlint:disable:this unused_declaration - used as $showsAgents
 
     private func row(
         _ title: String,
@@ -83,6 +84,16 @@ struct SidebarView: View {
                     .help(self.scan.extras.map { WorktreeWords.summary($0.worktrees) } ?? "Listing worktrees…")
                 } label: {
                     Label("Git", systemImage: "arrow.triangle.branch")
+                }
+                // A row per tool found; none found, no group.
+                if let tools = self.scan.agents, !tools.isEmpty {
+                    DisclosureGroup(isExpanded: self.$showsAgents) {
+                        ForEach(tools) { tool in
+                            self.row(tool.name, kilobytes: tool.kilobytes, screen: .agentTool(tool.name))
+                        }
+                    } label: {
+                        Label("Coding agents", systemImage: "sparkles")
+                    }
                 }
             }
         }

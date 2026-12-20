@@ -138,6 +138,9 @@ private struct SnapshotLayout: View {
                 case .worktrees:
                     WorktreesContentView()
                     Spacer(minLength: 0)
+                case .agentTool:
+                    AgentToolView()
+                    Spacer(minLength: 0)
                 case .androidStudios,
                      .androidSDK,
                      .gradleCaches:
@@ -187,6 +190,8 @@ private struct SnapshotLayout: View {
                 AndroidInspectorView()
             case .worktrees:
                 WorktreeInspectorView()
+            case .agentTool:
+                AgentInspectorView()
             }
         }
         .frame(width: 300)
