@@ -10,7 +10,7 @@ struct SimulatorDetailsView: View {
         let flagged = self.simulator.badge(staleDays: self.staleDays) != nil
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: flagged ? .orange : .secondary.opacity(0.6))
+                DotView(color: StatusColor(flagged: flagged).color)
                 EyebrowView(text: self.simulator.deviceSet.kind)
             }
             Text(self.simulator.name).font(.title3.weight(.semibold))
@@ -20,7 +20,7 @@ struct SimulatorDetailsView: View {
                     .monospacedDigit()
                 Text(self.simulator.status(staleDays: self.staleDays))
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(flagged ? AnyShapeStyle(.orange) : AnyShapeStyle(.muted))
+                    .foregroundStyle(flagged ? AnyShapeStyle(StatusColor.flagged.color) : AnyShapeStyle(.muted))
             }
             InspectorSectionView("Runtime") { Text(self.simulator.runtime) }
             if !self.simulator.isAvailable {

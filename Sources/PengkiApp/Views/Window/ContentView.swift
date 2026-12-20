@@ -414,7 +414,8 @@ struct DotView: View {
     }
 }
 
-/// A small tinted label such as "project gone" or "selected".
+/// A small label, such as "selected" or "used 3 weeks ago", tinted in the
+/// color of what its status says.
 ///
 /// The text is a darker shade of the color in light mode and a lighter one
 /// in dark mode: the color itself on its tint is about 2:1 for orange and
@@ -424,12 +425,13 @@ struct BadgeView: View {
     @Environment(\.backgroundProminence) private var prominence
     @Environment(\.colorScheme) private var colorScheme
     let text: String
-    let color: Color
+    let status: StatusColor
 
     var body: some View {
         let onSelection = self.prominence == .increased
         let dark = self.colorScheme == .dark
-        let textColor = Palette.text(self.color, dark: dark)
+        let color = self.status.color
+        let textColor = Palette.text(color, dark: dark)
         Text(self.text)
             .font(.caption2.weight(.semibold))
             .lineLimit(1)
@@ -437,7 +439,7 @@ struct BadgeView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .background(
-                onSelection ? Color.black.opacity(0.2) : self.color.opacity(0.14),
+                onSelection ? Color.black.opacity(0.2) : color.opacity(0.14),
                 in: RoundedRectangle(cornerRadius: 4),
             )
     }

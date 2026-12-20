@@ -142,14 +142,14 @@ private struct AndroidRowView: View {
     var body: some View {
         let flagged = self.entry.flagReason(staleDays: self.android.staleDays) != nil
         let selected = self.android.current?.path == self.entry.path
-        let tint: Color = flagged ? .orange : .secondary.opacity(0.6)
+        let tint = StatusColor(flagged: flagged).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // The detail or badge gives way first, then the title truncates.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(self.entry.title).fontWeight(.medium).lineLimit(1).layoutPriority(2)
                 if flagged, let days = entry.daysUnused() {
-                    BadgeView(text: "\(days) days unused", color: .orange)
+                    BadgeView(text: "\(days) days unused", status: .flagged)
                 } else if !self.entry.detail.isEmpty {
                     Text(self.entry.detail)
                         .font(.caption)
@@ -247,7 +247,7 @@ struct AndroidDetailsView: View {
         let reason = self.entry.flagReason(staleDays: self.android.staleDays)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: reason == nil ? .secondary.opacity(0.6) : .orange)
+                DotView(color: StatusColor(flagged: reason != nil).color)
                 EyebrowView(text: AndroidWords.kind(self.entry.kind))
             }
             Text(self.entry.title).font(.title3.weight(.semibold))
@@ -257,7 +257,7 @@ struct AndroidDetailsView: View {
                     .monospacedDigit()
                 Text(reason == nil ? AndroidWords.state(self.entry) : "looks unused")
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(reason == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(.orange))
+                    .foregroundStyle(reason == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
             }
             InspectorSectionView("Where") {
                 Text(self.scan.tilde(self.entry.path))

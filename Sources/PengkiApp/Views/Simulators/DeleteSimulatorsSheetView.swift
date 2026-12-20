@@ -20,9 +20,9 @@ struct DeleteSimulatorsSheetView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let blocked = self.simulatorsViewModel.pendingDeletionBlock {
-                Text(blocked).foregroundStyle(.orange)
+                Text(blocked).foregroundStyle(StatusColor.flagged.color)
             } else if let error = self.simulatorsViewModel.deletion.error {
-                Text(error).foregroundStyle(.orange)
+                Text(error).foregroundStyle(StatusColor.flagged.color)
             }
             HStack {
                 if self.simulatorsViewModel.isConfirmingRemoval {

@@ -10,7 +10,8 @@ first from darker to lighter. Items added to a family later took the darker
 steps, so the ones already there kept their colors, and every family still
 clears 2:1 at its faintest step on the card, in both appearances. Beyond about seven colors, neighbouring
 classes stop being told apart. Colors are for marks only: dots, rings, bars
-and cells. Everything else uses system materials and semantic colors. Every
+and cells, never a status. Everything else uses system materials, semantic
+colors and the status colors below. Every
 segment also has a labeled legend row and a table row, which is what makes
 the three light hues below 3:1 on white acceptable. Muted text has its own
 color, 4.6:1 or more on every surface.
@@ -30,6 +31,28 @@ even for the light hues. Muted text darkens to 7:1 or more.
 | Other tools | `#D55181` | `#E87BA4` | Cargo `target` folders, Pods folders, Tool caches, Gradle build folders |
 
 The per-item steps are in `Sources/PengkiApp/Views/Style/Palette.swift`.
+
+## Status colors
+
+A status has one color, the same on every screen, so a badge, a dot or a
+line of text says it before its words are read. Ask of any color what it
+says at a glance; if two screens would answer differently, one of them is
+wrong. Views take a status's color from `StatusColor`, by what it means,
+and `make lint` stops a view that names a hue outright. A color that should
+mean something new, or a better one, changes in `StatusColor` and so on
+every screen at once. The words always say it too, for anyone the colors
+don't reach.
+
+| Meaning | Color | Where |
+|---|---|---|
+| Active | The accent | A booted simulator, the selected Xcode, an item in use now |
+| Nothing to flag | Gray | The dots of runtimes, simulators, worktrees and Xcodes with nothing flagged, an item used recently |
+| Flagged | Orange | Unused past Settings' "Flag as unused after", a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
+| Done | Green | "In Trash" and "Deleted" after a clean |
+| Caution | Yellow | A folder that holds a git repository, the scan's notes |
+
+Red is no status: nothing the app shows is that urgent, and orange already
+asks for a look. The family hues above are for chart marks only.
 
 ## The scan
 

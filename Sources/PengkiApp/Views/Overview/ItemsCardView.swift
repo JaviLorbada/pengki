@@ -219,7 +219,7 @@ struct ItemRowView: View {
         HStack(spacing: 6) {
             // A dark mark on the yellow, as a caution sign, in either appearance.
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.black, .yellow)
+                .foregroundStyle(.black, StatusColor.caution.color)
                 .accessibilityHidden(true)
             Text(warning)
                 .foregroundStyle(emphasized ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
@@ -318,7 +318,7 @@ struct RowActionView: View {
         case .cleaned:
             Text(self.row.canPutBack ? "In Trash" : "Deleted")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.green)
+                .foregroundStyle(StatusColor.done.color)
         case .measured:
             if self.row.isLive {
                 Button("Clean", action: self.clean)
