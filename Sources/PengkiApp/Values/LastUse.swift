@@ -91,11 +91,6 @@ struct LastUse {
         return age < TimeInterval(self.unusedAfter) * 24 * 3600 ? .lately : .unused
     }
 
-    /// The words on a line of their own: "Used 3 weeks ago".
-    var capitalized: String? {
-        self.text.map { $0.prefix(1).uppercased() + $0.dropFirst() }
-    }
-
     /// Whether Xcode works in the item as it runs: it indexes and builds
     /// into DerivedData and the compilation cache, and resolves packages
     /// into the shared checkouts.

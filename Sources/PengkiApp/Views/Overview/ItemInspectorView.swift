@@ -92,10 +92,9 @@ struct ItemDetailsView: View {
             }
             // Read together: "204.8 GB, reclaimable".
             .accessibilityElement(children: .combine)
-            if let lastUse = self.overview.lastUse(of: row).capitalized {
-                Text(lastUse)
-                    .font(.callout)
-                    .foregroundStyle(.muted)
+            let lastUse = self.overview.lastUse(of: row)
+            if let text = lastUse.text, let recency = lastUse.recency {
+                LastUseBadgeView(text: text, recency: recency)
             }
         }
     }
