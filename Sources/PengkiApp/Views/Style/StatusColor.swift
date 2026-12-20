@@ -25,6 +25,26 @@ enum StatusColor: CaseIterable {
         self = flagged ? .flagged : .neutral
     }
 
+    /// What a last use says: active while in use now, flagged once unused,
+    /// and nothing to flag when used recently or without a date.
+    init(lastUse recency: Recency?) {
+        switch recency {
+        case .inUse:
+            self = .active
+        case .unused:
+            self = .flagged
+        case .recent,
+             nil:
+            self = .neutral
+        }
+    }
+
+    /// Whether its words sit on a tinted badge. Nothing to flag never does:
+    /// it reads as plain muted words, so a badge always says something.
+    var hasBadge: Bool {
+        self != .neutral
+    }
+
     var color: Color {
         switch self {
         case .active:

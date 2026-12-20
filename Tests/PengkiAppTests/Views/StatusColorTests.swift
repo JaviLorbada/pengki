@@ -23,4 +23,17 @@ struct StatusColorTests {
         #expect(StatusColor(flagged: true) == .flagged)
         #expect(StatusColor(flagged: false) == .neutral)
     }
+
+    @Test
+    func `a last use is active in use now, flagged once unused, and nothing to flag otherwise`() {
+        #expect(StatusColor(lastUse: .inUse) == .active)
+        #expect(StatusColor(lastUse: .unused) == .flagged)
+        #expect(StatusColor(lastUse: .recent) == .neutral)
+        #expect(StatusColor(lastUse: nil) == .neutral)
+    }
+
+    @Test
+    func `nothing to flag gets no badge, so a badge always means something`() {
+        #expect(StatusColor.allCases.filter(\.hasBadge) == [.active, .flagged, .done, .caution])
+    }
 }

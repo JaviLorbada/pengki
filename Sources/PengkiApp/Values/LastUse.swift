@@ -7,8 +7,8 @@ import PengkiKit
 /// works, as a build writes its output, a change is a use, "used 3 weeks
 /// ago"; where it writes only as it installs or downloads, a change is all
 /// the date says, "changed 3 weeks ago". A DerivedData project whose
-/// project is gone says so. Its label's color says how recently, up to
-/// unused after Settings' "Flag as unused after".
+/// project is gone says so. How it shows says how recently, up to unused
+/// after Settings' "Flag as unused after".
 struct LastUse {
     private let item: Item
     private let date: Date?
@@ -71,7 +71,7 @@ struct LastUse {
         return "\(self.isUse ? "used" : "changed") \(StatusText.relative(min(date, self.now), to: self.now))"
     }
 
-    /// How recently, for its label's color; nil when there is no date to go by.
+    /// How recently, for how its words show; nil when there is no date to go by.
     var recency: Recency? {
         if self.gone {
             return .unused
