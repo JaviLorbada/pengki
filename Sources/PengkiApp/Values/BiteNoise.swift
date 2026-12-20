@@ -1,8 +1,8 @@
 import PengkiKit
 
-/// The small differences between one bite and the next: numbers that look
-/// random but come out the same for the same item's same bite every time,
-/// so a bite doesn't change as it is drawn.
+/// The small differences between one bite and the next, and between its
+/// crumbs: numbers that look random but come out the same for the same
+/// item's same bite every time, so a bite doesn't change as it is drawn.
 struct BiteNoise {
     private let seed: UInt64
 
