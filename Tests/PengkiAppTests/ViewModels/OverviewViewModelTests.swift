@@ -18,6 +18,7 @@ struct OverviewViewModelTests {
     private let cleaning = FakeCleaning()
     private let totals = FakeCleaningTotals()
     private let apps = FakeRunningApps()
+    private let preferences = Preferences(storage: InMemoryPreferencesStore())
 
     private var overview: OverviewViewModel {
         OverviewViewModel(
@@ -26,6 +27,7 @@ struct OverviewViewModelTests {
             cleaning: self.cleaning,
             totals: self.totals,
             apps: self.apps,
+            preferences: self.preferences,
         )
     }
 
@@ -124,5 +126,25 @@ struct OverviewViewModelTests {
         self.apps.running = [.xcode]
         #expect(overview.lastUse(of: row).text == "in use now")
         #expect(overview.lastUse(of: .moduleCache, in: result).text == "in use now")
+    }
+
+    @Test
+    func `a row turns unused after Settings' days`() {
+        let now = Date(timeIntervalSince1970: 1_793_000_000)
+        self.scan.statusFacts = StatusText.Facts(now: now)
+        var row = ScanRow(item: .swiftpmBuilds)
+        row.state = .measured
+        row.result = ItemResult(
+            item: .swiftpmBuilds,
+            paths: ["/w/Atlas/.build"],
+            kilobytes: 64,
+            location: "",
+            lastModified: now.addingTimeInterval(-60 * 24 * 3600),
+        )
+        let overview = self.overview
+        self.preferences.staleDays = 90
+        #expect(overview.lastUse(of: row).recency == .lately)
+        self.preferences.staleDays = 60
+        #expect(overview.lastUse(of: row).recency == .unused)
     }
 }
