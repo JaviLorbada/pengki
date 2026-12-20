@@ -33,10 +33,12 @@ struct StatusTextTests {
     }
 
     @Test
-    func `the items list's note counts while scanning, then says how many items there are`() {
-        #expect(StatusText.items(StatusText.Facts(isScanning: true, measured: 3, items: 11))
+    func `the items list's note counts while scanning, then says how many items there are and in what order`() {
+        #expect(StatusText.items(StatusText.Facts(isScanning: true, measured: 3, items: 11), order: .lastUse)
             == "3 of 11 measured")
-        #expect(StatusText.items(StatusText.Facts(measured: 11, items: 11)) == "11, largest first")
+        #expect(StatusText.items(StatusText.Facts(measured: 11, items: 11), order: .size) == "11, largest first")
+        #expect(StatusText.items(StatusText.Facts(measured: 11, items: 11), order: .lastUse)
+            == "11, longest unused first")
     }
 
     @Test

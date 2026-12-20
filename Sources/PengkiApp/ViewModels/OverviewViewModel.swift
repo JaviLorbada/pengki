@@ -2,12 +2,15 @@ import Observation
 import PengkiKit
 
 /// The overview's own state: the item selected in the chart, the list and
-/// the inspector, the status line under its title, and its clean buttons.
+/// the inspector, the list's order, the status line under its title, and its
+/// clean buttons.
 @MainActor
 @Observable
 final class OverviewViewModel {
     /// The item the inspector shows; the chart and the list select it.
     private(set) var selection: Item?
+    /// The list's order; its header's picker sets it.
+    var order = ItemsOrder.size
     private let window: any Navigation
     private let scan: any ScanResults
     private let cleaning: any Cleaning
@@ -77,10 +80,10 @@ final class OverviewViewModel {
 
     /// The list's rows: while a scan runs, the ones being measured first,
     /// where their counts show without scrolling, by the last scan's size so
-    /// they keep their places as they count; then the tally's order, which
-    /// is the whole list once the scan is done.
+    /// they keep their places as they count; then the rest in the chosen
+    /// order, which is the whole list once the scan is done.
     var rows: [ScanRow] {
-        let ordered = self.scan.tally.ordered
+        let ordered = self.order.sorted(self.scan.tally.ordered) { self.lastUse(of: $0).lastTouched }
         return ordered.filter { $0.state == .measuring } + ordered.filter { $0.state != .measuring }
     }
 
@@ -105,9 +108,10 @@ final class OverviewViewModel {
         )
     }
 
-    /// Beside the list's title: how far the scan has got, or how many items.
+    /// Beside the list's title: how far the scan has got, or how many items
+    /// and in what order.
     var itemsNote: String {
-        StatusText.items(self.scan.statusFacts)
+        StatusText.items(self.scan.statusFacts, order: self.order)
     }
 
     /// What the scan found, whether Xcode and Simulator are open, and what

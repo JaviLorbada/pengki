@@ -37,6 +37,8 @@ shows and the update window leaves out.
 - During a scan, Xcode versions, simulator runtimes and simulators show
   within a second or two instead of after every item, and worktrees as
   soon as the project folders are searched.
+- The Overview's items can be sorted by when they were last used, the
+  longest unused first, from Sort by in the list's header.
 
 ## 0.11.0
 
