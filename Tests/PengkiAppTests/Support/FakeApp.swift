@@ -105,8 +105,8 @@ struct FakeApp {
 
     /// The whole app, never scanned; its last scan is kept in the home's own
     /// file.
-    func scanningApp() -> AppCoordinator {
-        self.coordinator(store: nil)
+    func scanningApp(dependencies: Dependencies = Dependencies(tools: .unavailable)) -> AppCoordinator {
+        self.coordinator(store: nil, dependencies: dependencies)
     }
 
     private func coordinator(

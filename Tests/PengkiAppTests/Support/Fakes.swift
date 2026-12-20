@@ -339,13 +339,16 @@ final class FakeDockIcon: DockIconShowing {
 }
 
 /// The app itself as a test sees it: how often it was brought to the front,
-/// and whether it was asked to quit. The test runner does neither.
+/// whether it was asked to quit, and how often a held quit went ahead. The
+/// test runner does none of it.
 @MainActor
 final class FakeActivator: AppActivating {
     private(set) var activations = 0
     private(set) var terminated = false
+    private(set) var resumedQuits = 0
     func activate() { self.activations += 1 }
     func terminate() { self.terminated = true }
+    func resumeQuit() { self.resumedQuits += 1 }
 }
 
 /// The active Space as a test changes it. The Mac's own never changes.

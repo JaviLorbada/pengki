@@ -157,14 +157,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// update, logging out. During a scan, the app stays until the scan's
     /// tools have ended, at most two seconds, as `AppCoordinator` says.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let app, app.quitWaits else {
+        guard let app else {
             return .terminateNow
         }
 
-        Task {
-            await app.prepareToQuit()
-            sender.reply(toApplicationShouldTerminate: true)
-        }
-        return .terminateLater
+        return app.quitRequested() ? .terminateNow : .terminateLater
     }
 }

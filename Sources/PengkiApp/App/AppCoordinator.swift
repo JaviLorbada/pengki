@@ -13,7 +13,8 @@ import SwiftUI
 ///   macOS opened it, or the copy it stands in for, at login.
 /// - A change of the active Space closes the menu bar panel, as it does a
 ///   menu.
-/// - Quitting during a scan stops it, and waits for its tools to end.
+/// - Quitting during a scan stops it, and goes ahead once its tools have
+///   ended, two seconds at most.
 /// - Every half minute: the clock, the free space, and the daily scan.
 ///
 /// It is the one place that names the models' classes: they take each other
@@ -46,6 +47,9 @@ final class AppCoordinator {
     private let rename: AppRenameModel
     private let launch = LaunchObserver()
     private let spaces: any ActiveSpaceObserving
+    /// The quit a scan holds back: the scan stopping, then the quit going
+    /// ahead. There is only ever one.
+    private(set) var quitting: Task<Void, Never>?
 
     /// Whether the window opens as the app launches, for its scene: not in
     /// a renamed copy opened in place of a launch at login, where SwiftUI
@@ -65,7 +69,8 @@ final class AppCoordinator {
     ///   - dockIcon: puts the app in the Dock or takes it out; the
     ///     activation policy when nil.
     ///   - activator: brings the app to the front and quits it, for the
-    ///     menu bar panel; `NSApplication` when nil.
+    ///     menu bar panel, and lets a quit it held back go ahead;
+    ///     `NSApplication` when nil.
     ///   - loginItem: opens the app at login, for Settings; Service
     ///     Management when nil.
     ///   - bundle: the app's own file, which launching renames from its
@@ -231,15 +236,28 @@ final class AppCoordinator {
         self.rename.launchingFinished()
     }
 
-    /// Whether quitting waits: a scan runs, and its tools stop first.
-    var quitWaits: Bool {
-        self.scan.isScanTaskRunning
+    /// Every way to quit asks here: whether the app can go at once. During a
+    /// scan it can't: the scan stops, and once its tools have ended, two
+    /// seconds at most, the quit goes ahead. Asked again meanwhile, it
+    /// still waits, once.
+    func quitRequested() -> Bool {
+        if self.quitting == nil {
+            guard self.scan.isScanTaskRunning else {
+                return true
+            }
+
+            self.quitting = Task {
+                await self.stopScanForQuit()
+                self.activator.resumeQuit()
+            }
+        }
+        return false
     }
 
-    /// Before quitting: the scan stops, and the app waits for its tools to
-    /// end or for two seconds, whichever comes first. The other is
-    /// cancelled, so quitting never hangs.
-    func prepareToQuit() async {
+    /// The scan stops, and the wait for its tools ends with them or after
+    /// two seconds, whichever comes first. The other is cancelled, so
+    /// quitting never hangs.
+    private func stopScanForQuit() async {
         await withTaskGroup { group in
             group.addTask {
                 await self.scan.stopForQuit()
