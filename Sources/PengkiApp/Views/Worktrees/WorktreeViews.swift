@@ -101,13 +101,14 @@ private struct WorktreeRowView: View {
                         self.askToRemove()
                     }
                     .labelStyle(.iconOnly)
-                    .help("Remove Worktree")
                 } else {
                     Button("Remove Worktree") {
                         self.askToRemove()
                     }
                 }
             }
+            .disabled(self.worktrees.removalBlock != nil)
+            .help(Text(self.worktrees.removalBlock ?? "Remove Worktree"))
             .controlSize(.small)
             .rowControl()
             .frame(width: self.columns == .compact ? 28 : 128)
@@ -138,16 +139,14 @@ struct WorktreeInspectorView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
+                let blocked = self.worktrees.removalBlock(for: worktree)
                 Button("Remove Worktree") {
-                    self.worktrees.removal.ask(worktree)
+                    self.worktrees.askToRemove(worktree)
                 }
                 .buttonStyle(.prominentAction)
                 .controlSize(.large)
-                .disabled(worktree.keptBecause != nil)
-                .help(
-                    worktree.keptBecause
-                        .map { "\($0), so it stays." } ?? "Removes it with git; the branch stays.",
-                )
+                .disabled(blocked != nil)
+                .help(Text(blocked ?? "Removes it with git; the branch stays."))
                 .frame(maxWidth: .infinity)
                 .padding(18)
             }
@@ -266,7 +265,7 @@ struct RemoveWorktreeSheetView: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(self.worktrees.removal.isRemoving)
+                .disabled(self.worktrees.removal.isRemoving || self.worktrees.removalBlock != nil)
             }
         }
         .padding(20)

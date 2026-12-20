@@ -1,3 +1,4 @@
+import Foundation // swiftlint:disable:this unused_import - #expect's string literals need it
 import PengkiKit
 import Testing
 @testable import PengkiApp
@@ -67,5 +68,30 @@ struct WorktreesViewModelTests {
         listings.policy = policy
         #expect(worktrees.removalCommand(for: worktree) == worktree.removalCommand(policy: policy))
         #expect(worktrees.removalCommand(for: worktree).contains(worktree.name))
+    }
+
+    @Test
+    func `Remove says why a worktree can't go: it keeps work, or a scan is running`() async throws {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = WorktreesViewModel(scan: listings)
+        let worktree = sampleWorktrees[2]
+        let kept = sampleWorktrees[0]
+        let reason = try #require(kept.keptBecause)
+        #expect(worktrees.removalBlock(for: kept) == "\(reason), so it stays.")
+        #expect(worktrees.removalBlock(for: worktree) == nil)
+        listings.isScanTaskRunning = true
+        #expect(worktrees.removalBlock == "Wait for the scan to finish.")
+        #expect(worktrees.removalBlock(for: worktree) == "Wait for the scan to finish.")
+        worktrees.askToRemove(worktree)
+        #expect(worktrees.removal.pending == nil)
+
+        listings.isScanTaskRunning = false
+        #expect(worktrees.removalBlock == nil)
+        worktrees.askToRemove(worktree)
+        listings.isScanTaskRunning = true
+        await worktrees.remove(worktree)
+        #expect(listings.askedToRemove.isEmpty)
+        #expect(worktrees.removal.pending == worktree)
+        #expect(worktrees.removal.error == nil)
     }
 }

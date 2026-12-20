@@ -204,11 +204,14 @@ final class SimulatorsViewModel {
         self.removal.pending != nil || self.deletion.pending != nil || self.isConfirmingRemoval
     }
 
-    /// Why nothing can be deleted or erased right now: Simulator is open, or
-    /// the listing is still loading.
+    /// Why nothing can be deleted or erased right now: Simulator is open, a
+    /// scan is running, or the listing is still loading.
     private var listingBlock: LocalizedStringResource? {
         if self.apps.running.contains(.simulator) {
             return "Quit Simulator first."
+        }
+        if let block = self.scan.removalBlock {
+            return block
         }
         if self.scan.isLoadingExtras {
             return "Wait for the simulator listing to finish."

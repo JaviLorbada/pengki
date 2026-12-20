@@ -66,6 +66,22 @@ struct SimulatorsViewModelTests {
         #expect(model.canConfirmRemoval)
     }
 
+    @Test
+    func `nothing can be deleted or erased until a scan finishes, and the screen says so`() {
+        let listings = FakeListings(extras: sampleExtras)
+        let model = self.model(listings)
+        let simulator = sampleSimulators[2]
+        listings.isScanTaskRunning = true
+        #expect(model.removalBlock(for: simulator) == "Wait for the scan to finish.")
+        #expect(model.deleteAllBlock == "Wait for the scan to finish.")
+        model.ask(.delete, about: simulator)
+        #expect(model.removal.pending == nil)
+
+        listings.isScanTaskRunning = false
+        model.ask(.delete, about: simulator)
+        #expect(model.canConfirmRemoval)
+    }
+
     @Test(arguments: ["Booted", "Shutting Down"])
     func `an open sheet follows the latest simulator listing`(state: String) async {
         let listings = FakeListings(extras: sampleExtras)

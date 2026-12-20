@@ -1,3 +1,4 @@
+import Foundation // swiftlint:disable:this unused_import - #expect's string literals need it
 import PengkiKit
 import Testing
 @testable import PengkiApp
@@ -57,5 +58,25 @@ struct RuntimesViewModelTests {
         await model.remove(runtime)
         #expect(model.removal.pending == nil)
         #expect(model.current == sampleExtras.runtimes[1], "the flagged one again")
+    }
+
+    @Test
+    func `Remove waits for a scan to finish, and says so`() async {
+        let listings = FakeListings(extras: sampleExtras)
+        let model = RuntimesViewModel(scan: listings, preferences: self.preferences)
+        let runtime = sampleExtras.runtimes[1]
+        listings.isScanTaskRunning = true
+        #expect(model.removalBlock == "Wait for the scan to finish.")
+        model.askToRemove(runtime)
+        #expect(model.removal.pending == nil)
+
+        listings.isScanTaskRunning = false
+        #expect(model.removalBlock == nil)
+        model.askToRemove(runtime)
+        listings.isScanTaskRunning = true
+        await model.remove(runtime)
+        #expect(listings.askedToRemove.isEmpty)
+        #expect(model.removal.pending == runtime)
+        #expect(model.removal.error == nil)
     }
 }

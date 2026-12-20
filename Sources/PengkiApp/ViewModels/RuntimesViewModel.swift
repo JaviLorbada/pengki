@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import PengkiKit
 
@@ -37,14 +38,27 @@ final class RuntimesViewModel {
         self.selectedID = runtime.id
     }
 
+    /// Why no runtime can be removed right now, or nil when one can.
+    var removalBlock: LocalizedStringResource? {
+        self.scan.removalBlock
+    }
+
     /// Selects `runtime` and opens the removal sheet for it.
     func askToRemove(_ runtime: SimulatorRuntime) {
+        guard self.removalBlock == nil else {
+            return
+        }
+
         self.select(runtime)
         self.removal.ask(runtime)
     }
 
     /// Removes the runtime on the sheet through simctl, then lists runtimes again.
     func remove(_ runtime: SimulatorRuntime) async {
+        guard self.removalBlock == nil else {
+            return
+        }
+
         let removed = await self.removal.run(
             runtime,
             failure: "simctl couldn't remove it. Run the command in Terminal to see why; a simulator using it may "

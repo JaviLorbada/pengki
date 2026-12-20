@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import PengkiKit
 
@@ -30,14 +31,32 @@ final class WorktreesViewModel {
         self.selectedPath = worktree.path
     }
 
+    /// Why no worktree can be removed right now, or nil when one can.
+    var removalBlock: LocalizedStringResource? {
+        self.scan.removalBlock
+    }
+
+    /// Why `worktree` can't be removed, or nil when it can.
+    func removalBlock(for worktree: GitWorktree) -> LocalizedStringResource? {
+        worktree.keptBecause.map { "\($0), so it stays." } ?? self.removalBlock
+    }
+
     /// Selects `worktree` and opens the removal sheet for it.
     func askToRemove(_ worktree: GitWorktree) {
+        guard self.removalBlock == nil else {
+            return
+        }
+
         self.select(worktree)
         self.removal.ask(worktree)
     }
 
     /// Removes the worktree on the sheet with git, then lists worktrees again.
     func remove(_ worktree: GitWorktree) async {
+        guard self.removalBlock == nil else {
+            return
+        }
+
         let removed = await self.removal.run(
             worktree,
             failure: "Git didn't remove it. It may have changed since it was listed, or hold a submodule; run the "
