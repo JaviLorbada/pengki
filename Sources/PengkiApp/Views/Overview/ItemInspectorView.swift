@@ -86,9 +86,10 @@ struct ItemDetailsView: View {
                     .font(.largeTitle.weight(.bold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
+                let done = row.state == .cleaned
                 Text(self.stateWord(row))
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(row.state == .cleaned ? AnyShapeStyle(.green) : AnyShapeStyle(.muted))
+                    .foregroundStyle(done ? AnyShapeStyle(StatusColor.done.color) : AnyShapeStyle(.muted))
             }
             // Read together: "204.8 GB, reclaimable".
             .accessibilityElement(children: .combine)

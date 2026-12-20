@@ -14,7 +14,7 @@ struct SimulatorRowView: View {
 
     var body: some View {
         let badge = self.simulator.badge(staleDays: self.staleDays)
-        let tint: Color = badge == nil ? .secondary.opacity(0.6) : .orange
+        let tint = StatusColor(flagged: badge != nil).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // The runtime and the badge give way first, then the name truncates.
@@ -25,9 +25,9 @@ struct SimulatorRowView: View {
                     .foregroundStyle(.muted)
                     .lineLimit(1)
                 if let badge {
-                    BadgeView(text: badge, color: .orange)
+                    BadgeView(text: badge, status: .flagged)
                 } else if self.simulator.isBooted {
-                    BadgeView(text: "booted", color: .accentColor)
+                    BadgeView(text: "booted", status: .active)
                 }
                 Spacer(minLength: 0)
             }

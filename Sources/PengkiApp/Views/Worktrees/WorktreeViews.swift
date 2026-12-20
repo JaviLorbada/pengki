@@ -64,7 +64,7 @@ private struct WorktreeRowView: View {
     var body: some View {
         let kept = self.worktree.keptBecause
         let selected = self.window.screen == .worktrees && self.worktrees.current?.id == self.worktree.id
-        let tint: Color = kept == nil ? .orange : .secondary.opacity(0.6)
+        let tint = StatusColor(flagged: kept == nil).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // The reason or the branch gives way first, then the name truncates.
@@ -169,7 +169,7 @@ struct WorktreeDetailsView: View {
         let kept = self.worktree.keptBecause
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: kept == nil ? .orange : .secondary.opacity(0.6))
+                DotView(color: StatusColor(flagged: kept == nil).color)
                 EyebrowView(text: "Git worktree")
             }
             Text(self.worktree.name).font(.title3.weight(.semibold))
@@ -179,7 +179,7 @@ struct WorktreeDetailsView: View {
                     .monospacedDigit()
                 Text(kept == nil ? "nothing to lose" : "keeps work")
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(kept == nil ? AnyShapeStyle(.orange) : AnyShapeStyle(.muted))
+                    .foregroundStyle(kept == nil ? AnyShapeStyle(StatusColor.flagged.color) : AnyShapeStyle(.muted))
             }
             InspectorSectionView("Repository") {
                 Text("\(self.worktree.repositoryName), " + (self.worktree.branch.map { "branch \($0)" } ?? "detached"))
@@ -245,7 +245,7 @@ struct RemoveWorktreeSheetView: View {
             }
             if let error = worktrees.removal.error {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(StatusColor.flagged.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {

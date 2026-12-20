@@ -84,14 +84,14 @@ struct WarningsNoteView: View {
                 Text(self.warnings.count == 1 ? "1 note from the scan" : "\(self.warnings.count) notes from the scan")
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.black, .yellow)
+                    .foregroundStyle(.black, StatusColor.caution.color)
             }
             .font(.callout)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(.yellow.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.yellow.opacity(0.5)))
+        .background(StatusColor.caution.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(StatusColor.caution.color.opacity(0.5)))
     }
 }
 

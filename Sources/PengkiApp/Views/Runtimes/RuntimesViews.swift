@@ -52,7 +52,7 @@ private struct RuntimeRowView: View {
     var body: some View {
         let reason = self.runtime.flagReason(staleDays: self.runtimes.staleDays)
         let selected = self.window.screen == .simulatorRuntimes && self.runtimes.current?.id == self.runtime.id
-        let tint: Color = reason == nil ? .secondary.opacity(0.6) : .orange
+        let tint = StatusColor(flagged: reason != nil).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // Everything here can shrink: the badge or count gives way first,
@@ -62,7 +62,7 @@ private struct RuntimeRowView: View {
                 if let reason {
                     BadgeView(
                         text: RuntimeWords.badge(self.runtime, staleDays: self.runtimes.staleDays),
-                        color: .orange,
+                        status: .flagged,
                     )
                     .help(reason)
                 } else {
@@ -167,7 +167,7 @@ struct RuntimeDetailsView: View {
         let reason = self.runtime.flagReason(staleDays: self.runtimes.staleDays)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: reason == nil ? .secondary.opacity(0.6) : .orange)
+                DotView(color: StatusColor(flagged: reason != nil).color)
                 EyebrowView(text: "Simulator runtime")
             }
             Text(self.runtime.title).font(.title3.weight(.semibold))
@@ -177,7 +177,7 @@ struct RuntimeDetailsView: View {
                     .monospacedDigit()
                 Text(reason == nil ? "in use" : "looks unused")
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(reason == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(.orange))
+                    .foregroundStyle(reason == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
             }
             InspectorSectionView(reason == nil ? "Usage" : "Why it is flagged") {
                 Text(RuntimeWords.usage(self.runtime, staleDays: self.runtimes.staleDays))
@@ -230,7 +230,7 @@ struct RemoveRuntimeSheetView: View {
             }
             if let error = runtimes.removal.error {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(StatusColor.flagged.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {

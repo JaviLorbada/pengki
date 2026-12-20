@@ -1,0 +1,42 @@
+import SwiftUI
+
+/// What a status says, in the one color the app gives it on every screen,
+/// so a badge, a dot or a line reads before its words do. Views take a
+/// status's color from here, never a hue of their own, and a color that
+/// should mean something new changes here and everywhere at once.
+/// docs/design.md has the table.
+enum StatusColor: CaseIterable {
+    /// Active right now: a booted simulator, the selected Xcode, an item in
+    /// use now.
+    case active
+    /// Nothing to flag.
+    case neutral
+    /// Needs a look: unused or stale, or an action that was blocked or failed.
+    case flagged
+    /// Done: cleaned, in the Trash.
+    case done
+    /// Careful before acting: a folder holds a git repository, the scan left
+    /// notes.
+    case caution
+
+    /// Flagged, or nothing to flag: what a row's dot and tint say about a
+    /// runtime, a simulator or a worktree.
+    init(flagged: Bool) {
+        self = flagged ? .flagged : .neutral
+    }
+
+    var color: Color {
+        switch self {
+        case .active:
+            .accentColor
+        case .neutral:
+            .secondary.opacity(0.6)
+        case .flagged:
+            .orange
+        case .done:
+            .green
+        case .caution:
+            .yellow
+        }
+    }
+}

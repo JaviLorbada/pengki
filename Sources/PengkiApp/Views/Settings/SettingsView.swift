@@ -87,7 +87,7 @@ private struct GeneralSettingsView: View {
                     if let error = settings.loginItemError {
                         Label(error, systemImage: "exclamationmark.triangle")
                             .font(.callout)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(StatusColor.flagged.color)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if settings.needsApproval {
