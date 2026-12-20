@@ -68,6 +68,17 @@ struct TallyTests {
     }
 
     @Test
+    func `a clean keeps what it took in the ring until it ends, then the ring closes up`() {
+        let taken = ScanRow(.npmCache, .cleaned, kilobytes: 40, takenWhole: true)
+        let earlier = ScanRow(.homebrew, .cleaned, kilobytes: 30)
+        let rows = [ScanRow(.derivedData, .measured, kilobytes: 10), taken, earlier]
+        let cleaning = Tally(ordered: rows, isCleaning: true)
+        #expect(cleaning.chartWeight(taken) == 40)
+        #expect(cleaning.chartWeight(earlier) == 0, "closed up after an earlier clean")
+        #expect(Tally(ordered: rows).chartWeight(taken) == 0)
+    }
+
+    @Test
     func `the sidebar's sizes are the listings' sums, worktrees only those with nothing to lose`() {
         #expect(sampleExtras.xcodesKilobytes == 12_582_912 + 11_534_336)
         #expect(sampleExtras.runtimesKilobytes == 7_689_179 + 8_295_197 + 4_089_446)

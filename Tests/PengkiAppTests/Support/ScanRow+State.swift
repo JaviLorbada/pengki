@@ -3,10 +3,12 @@ import PengkiKit
 
 extension ScanRow {
     /// A row for `item` in `state`: measured at `kilobytes`, or with that much
-    /// from the last scan when it hasn't been measured.
-    init(_ item: Item, _ state: State, kilobytes: Int64, previous: Int64? = nil) {
+    /// from the last scan when it hasn't been measured; `takenWhole` when a
+    /// clean took it whole.
+    init(_ item: Item, _ state: State, kilobytes: Int64, previous: Int64? = nil, takenWhole: Bool = false) {
         self.init(item: item)
         self.state = state
+        self.takenWhole = takenWhole
         let result = { (kilobytes: Int64) in
             ItemResult(
                 item: item,

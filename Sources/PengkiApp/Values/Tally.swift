@@ -7,10 +7,12 @@ struct Tally {
     /// The rows in the order the scan measures them.
     let rows: [ScanRow]
     private let byItem: [Item: ScanRow]
+    private let isCleaning: Bool
 
-    init(order: [Item], rows: [Item: ScanRow]) {
+    init(order: [Item], rows: [Item: ScanRow], isCleaning: Bool = false) {
         self.rows = order.compactMap { rows[$0] }
         self.byItem = rows
+        self.isCleaning = isCleaning
     }
 
     /// Measured items largest first, then the ones being measured, then the
@@ -106,8 +108,12 @@ struct Tally {
 
     /// The weight a ring segment gets: its size once measured, otherwise what
     /// it took last time or the average so far, so the ring is whole from the start.
+    /// What a clean took keeps its place until that clean ends, and then
+    /// the ring closes up.
     func chartWeight(_ row: ScanRow) -> Double {
         switch row.state {
+        case .cleaned where !(row.takenWhole && self.isCleaning):
+            return 0
         case .measured,
              .cleaning,
              .cleaned:
