@@ -337,6 +337,24 @@ final class FakeDeveloperApps: RunningAppsChecking, AppQuitting, @unchecked Send
     }
 }
 
+/// Finder's figure for the free space, as the tools read it: what the test
+/// last set.
+final class FakeFreeSpace: FreeSpaceReading {
+    private let bytes: Mutex<Int64>
+
+    init(bytes: Int64) {
+        self.bytes = Mutex(bytes)
+    }
+
+    func set(_ bytes: Int64) {
+        self.bytes.withLock { $0 = bytes }
+    }
+
+    func availableBytes(on path: String) async -> Int64? {
+        self.bytes.withLock { $0 }
+    }
+}
+
 /// The Dock as a test sees it: each time the app was put in it, true, or
 /// taken out of it, false. The test runner's own icon never changes.
 @MainActor

@@ -422,6 +422,7 @@ sequenceDiagram
     Cleaning->>Marks: cleaned(item), no longer ticked
   end
   Cleaning->>Scan: endCleaning(warnings:), kept for the next launch
+  Scan->>Engine: measureDiskSpace(), off the main actor
   opt something was skipped or couldn't be removed
     Cleaning-->>Window: cleanNotice, what was left alone, a line an item when it's a lot
   end

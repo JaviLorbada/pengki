@@ -25,6 +25,15 @@ struct FreeSpaceTests {
         #expect(report.output.contains(/(?m)^  Free space now +[0-9.]+ (GB|MB|KB)$/))
     }
 
+    @Test(arguments: [Int64?(123_456_789_012), nil])
+    func `the app's free space takes Finder's figure from the tools, when they have one`(bytes: Int64?) async throws {
+        let mac = FakeMac()
+        mac.tools.freeBytes = bytes
+        let space = try #require(await mac.engine().measureDiskSpace())
+        #expect(space.availableIncludingPurgeableKilobytes == bytes.map { $0 / 1024 })
+        #expect(space.availableKilobytes > 0)
+    }
+
     @Test(arguments: [Int64(0), -1024])
     func `non-positive macOS capacity is unavailable`(capacity: Int64) async {
         let home = FakeHome()
