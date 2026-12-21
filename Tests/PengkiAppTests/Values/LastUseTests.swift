@@ -152,6 +152,17 @@ struct LastUseTests {
     }
 
     @Test
+    func `once unused, it counts the days, as the other screens' flags do`() {
+        let text = { (item: Item, daysAgo: Double) in
+            self.use(self.row(item, lastModified: self.now.addingTimeInterval(-daysAgo * 24 * 3600))).text
+        }
+        #expect(text(.derivedData, 144.5) == "144 days unused")
+        #expect(text(.derivedData, 30) == "30 days unused")
+        #expect(text(.derivedData, 29.9)?.hasPrefix("used ") == true, "nothing to flag yet")
+        #expect(text(.swiftpmCache, 210) == "210 days unchanged", "a change is all its date says")
+    }
+
+    @Test
     func `a date after now, from a clock set wrong, reads as just now`() {
         let ahead = self.row(.swiftpmBuilds, lastModified: self.now.addingTimeInterval(3600))
         #expect(self.use(ahead).text == "used just now")
