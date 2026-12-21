@@ -1,5 +1,6 @@
 import AppKit
 import PengkiKit
+import SwiftUI
 import Testing
 @testable import PengkiApp
 
@@ -81,6 +82,115 @@ extension PaletteTests {
                 for surface in self.surfaces(dark: dark, increasedContrast: true) {
                     let ratio = self.contrast(edge, surface)
                     #expect(ratio >= 3, "\(item.rawValue), dark \(dark): \(ratio):1")
+                }
+            }
+        }
+    }
+}
+
+/// On the main actor: resolving AppKit's colors off it, from several tests at
+/// once, can wait on the main thread for good.
+@MainActor
+extension PaletteTests {
+    /// A status's or an accent's badge in one appearance, on one surface.
+    private struct Badge {
+        let environment: EnvironmentValues
+        let colors: BadgeColors
+
+        init(_ color: Color, dark: Bool, increasedContrast: Bool, onSelection: Bool = false) {
+            var environment = EnvironmentValues()
+            environment.colorScheme = dark ? .dark : .light
+            // The contrast itself only reads: this is what sets it.
+            environment._colorSchemeContrast = increasedContrast ? .increased : .standard
+            self.environment = environment
+            self.colors = BadgeColors(
+                color,
+                scheme: environment.colorScheme,
+                contrast: environment.colorSchemeContrast,
+                onSelection: onSelection,
+            )
+        }
+
+        var text: NSColor {
+            NSColor(cgColor: self.colors.text.resolve(in: self.environment).cgColor) ?? .clear
+        }
+
+        var edge: NSColor? {
+            self.colors.edge.flatMap { NSColor(cgColor: $0.resolve(in: self.environment).cgColor) }
+        }
+
+        /// Its tint over the surface it sits on, laid in sRGB, as it is drawn;
+        /// `blended` mixes in calibrated RGB, some 0.3:1 off.
+        func fill(on surface: NSColor) -> NSColor {
+            let surface = surface.usingColorSpace(.sRGB) ?? surface
+            let fill = self.colors.fill.resolve(in: self.environment)
+            let tint = CGFloat(fill.opacity)
+            return NSColor(
+                srgbRed: surface.redComponent * (1 - tint) + CGFloat(fill.red) * tint,
+                green: surface.greenComponent * (1 - tint) + CGFloat(fill.green) * tint,
+                blue: surface.blueComponent * (1 - tint) + CGFloat(fill.blue) * tint,
+                alpha: 1,
+            )
+        }
+    }
+
+    /// Every color a badge can take: the statuses that have one, and the
+    /// accents to choose from in System Settings, which `active` follows. In
+    /// the app the blue one is AppKit's, darker than SwiftUI's blue.
+    private var badgeColors: [Color] {
+        StatusColor.allCases.filter(\.hasBadge).map(\.color)
+            + [.blue, .purple, .pink, .red, .orange, .yellow, .green, .gray]
+            + [Color(light: 0x007AFF, dark: 0x007AFF)]
+    }
+
+    @Test
+    func `a badge's words read at 4.5 to 1 or more on the panels and cards, and 7 to 1 with Increase Contrast`() {
+        for color in self.badgeColors {
+            for dark in [false, true] {
+                for increased in [false, true] {
+                    let badge = Badge(color, dark: dark, increasedContrast: increased)
+                    for surface in self.surfaces(dark: dark, increasedContrast: increased) {
+                        let ratio = self.contrast(badge.text, badge.fill(on: surface))
+                        #expect(
+                            ratio >= (increased ? 7 : 4.5),
+                            "\(color), dark \(dark), increased \(increased): \(ratio):1",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    func `a badge's words read at 4.5 to 1 or more on a selected row, in the window in front or behind`() {
+        for dark in [false, true] {
+            // The system's selection, blue in front and gray behind, where
+            // the badge keeps its color.
+            let front = NSColor(rgb: dark ? 0x0059D1 : 0x0064E1)
+            let behind = NSColor(rgb: dark ? 0x464646 : 0xDCDCDC)
+            for increased in [false, true] {
+                for status in [StatusColor.active, .flagged] {
+                    let blue = Badge(status.color, dark: dark, increasedContrast: increased, onSelection: true)
+                    let gray = Badge(status.color, dark: dark, increasedContrast: increased)
+                    let inFront = self.contrast(blue.text, blue.fill(on: front))
+                    let isBehind = self.contrast(gray.text, gray.fill(on: behind))
+                    let badge = "\(status), dark \(dark), increased \(increased)"
+                    #expect(inFront >= (increased ? 7 : 4.5), "\(badge), in front: \(inFront):1")
+                    #expect(isBehind >= 4.5, "\(badge), behind: \(isBehind):1")
+                }
+            }
+        }
+    }
+
+    @Test
+    func `with Increase Contrast a badge takes an edge that stands 3 to 1 from the card, and none without`() throws {
+        for color in self.badgeColors {
+            for dark in [false, true] {
+                #expect(Badge(color, dark: dark, increasedContrast: false).edge == nil)
+                let edge = try #require(Badge(color, dark: dark, increasedContrast: true).edge)
+                for surface in self.surfaces(dark: dark, increasedContrast: true) {
+                    let ratio = self.contrast(edge, surface)
+                    #expect(ratio >= 3, "\(color), dark \(dark): \(ratio):1")
                 }
             }
         }

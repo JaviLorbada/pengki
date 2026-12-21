@@ -427,13 +427,11 @@ struct DotView: View {
 /// color of what its status says. With nothing to flag it has no badge, only
 /// plain muted words, "used 3 days ago", so a badge always says something.
 ///
-/// The text is a darker shade of the color in light mode and a lighter one
-/// in dark mode: the color itself on its tint is about 2:1 for orange and
-/// 3:1 for blue. On a selected row it turns white on a darker patch of the
-/// selection color: a light patch, or the tint, would drop it below 4.5:1.
+/// With Increase Contrast it takes an edge (`BadgeColors`).
 struct BadgeView: View {
     @Environment(\.backgroundProminence) private var prominence
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     let text: String
     let status: StatusColor
 
@@ -449,19 +447,24 @@ struct BadgeView: View {
     }
 
     private var badge: some View {
-        let onSelection = self.prominence == .increased
-        let dark = self.colorScheme == .dark
-        let color = self.status.color
-        let textColor = Palette.text(color, dark: dark)
+        let colors = BadgeColors(
+            self.status.color,
+            scheme: self.colorScheme,
+            contrast: self.colorSchemeContrast,
+            onSelection: self.prominence == .increased,
+        )
+        let shape = RoundedRectangle(cornerRadius: 4)
         return Text(self.text)
             .font(.caption2.weight(.semibold))
             .lineLimit(1)
-            .foregroundStyle(onSelection ? .white : textColor)
+            .foregroundStyle(colors.text)
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
-            .background(
-                onSelection ? Color.black.opacity(0.2) : color.opacity(0.14),
-                in: RoundedRectangle(cornerRadius: 4),
-            )
+            .background(colors.fill, in: shape)
+            .overlay {
+                if let edge = colors.edge {
+                    shape.strokeBorder(edge)
+                }
+            }
     }
 }
