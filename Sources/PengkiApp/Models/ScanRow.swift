@@ -107,12 +107,6 @@ struct ScanRow: Identifiable {
         return parts.isEmpty ? self.keptCount > 0 : parts.contains(where: result.keeps)
     }
 
-    /// Whether it starts ticked once a scan is done: never while it holds a
-    /// kept folder, whose clone a clean would take too.
-    var canStartTicked: Bool {
-        self.item.canStartTicked && self.keptCount == 0
-    }
-
     /// Measured at some point, whatever happened since.
     var wasMeasured: Bool {
         [.measured, .cleaning, .cleaned].contains(self.state)

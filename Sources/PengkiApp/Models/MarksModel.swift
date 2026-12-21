@@ -2,17 +2,13 @@ import Observation
 import PengkiKit
 
 /// What is ticked to clean: whole items in the list, and parts of an item
-/// in its inspector. The three biggest that can start ticked do, once a
-/// scan is done.
+/// in its inspector. Only you tick them: a scan never does.
 @MainActor
 @Observable
 final class MarksModel: Marking {
     private(set) var marked: Set<Item> = []
     /// Parts of items ticked in the inspector, cleaned on their own.
     private(set) var partMarks: [Item: Set<ItemPart>] = [:]
-    /// Whether the marks were changed since the scan started, so the
-    /// defaults leave them alone.
-    private var touched = false
     private let scan: any ScanResults
 
     init(scan: any ScanResults) {
@@ -29,7 +25,6 @@ final class MarksModel: Marking {
     }
 
     func setMarked(_ item: Item, _ isMarked: Bool) {
-        self.touched = true
         if isMarked {
             self.marked.insert(item)
         } else {
@@ -49,30 +44,17 @@ final class MarksModel: Marking {
 
     /// Ticks everything with something to clean.
     func markAll() {
-        self.touched = true
         self.marked = Set(self.scan.tally.live.map(\.item))
     }
 
     func markNone() {
-        self.touched = true
         self.marked = []
     }
 
-    /// A new scan: nothing ticked, and the defaults apply when it is done.
+    /// A new scan: nothing ticked.
     func reset() {
-        self.touched = false
         self.marked = []
         self.partMarks = [:]
-    }
-
-    /// The three biggest items that can start ticked do, unless the marks
-    /// were changed during the scan.
-    func applyDefaults() {
-        guard !self.touched else {
-            return
-        }
-
-        self.marked = Set(self.scan.tally.live.filter(\.canStartTicked).prefix(3).map(\.item))
     }
 
     /// `item` was cleaned, so it can't be ticked any more.

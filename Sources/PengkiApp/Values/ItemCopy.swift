@@ -112,20 +112,6 @@ extension Item {
         }
     }
 
-    /// Whether a scan's defaults may tick it. Other languages' build folders
-    /// never start ticked: each project needs its install or build again
-    /// before it runs, so cleaning them is a choice to make.
-    var canStartTicked: Bool {
-        switch self {
-        case .cocoapodsPods,
-             .cargoBuilds,
-             .nodeModules:
-            false
-        default:
-            true
-        }
-    }
-
     /// Whether Xcode builds into it, so cleaning part of it while Xcode is
     /// open asks first: Xcode may have that project open.
     var xcodeBuildsInto: Bool {

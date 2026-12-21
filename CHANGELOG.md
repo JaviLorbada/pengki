@@ -8,6 +8,9 @@ shows and the update window leaves out.
 
 ## Unreleased
 
+- A scan no longer ticks anything. The app ticked the three biggest items
+  once a scan was done, so a clean could take more than you meant it to.
+  Now nothing is marked until you mark it, and Clean waits until you do.
 - A worktree holding files git ignores, such as a `.env`, now stays,
   since removing it would delete them. Its row says which, and the
   inspector lists them. Build output, such as `dist` or `.astro`,

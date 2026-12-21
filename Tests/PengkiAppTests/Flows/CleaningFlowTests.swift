@@ -277,7 +277,7 @@ struct FolderCleaningFlowTests {
         }
         let app = await fake.scannedApp(projectFolders: projects)
         let before = try #require(app.scan.rows[.nodeModules]?.result)
-        #expect(!app.marks.marked.contains(.nodeModules), "never ticked by default")
+        #expect(app.marks.marked.isEmpty, "a scan ticks nothing")
         #expect(PartsListView.listsFolders(before))
         let folder = { (name: String) in try #require(before.paths.first { $0.hasSuffix("/\(name)/node_modules") }) }
         let web = try folder("web")
