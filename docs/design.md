@@ -57,11 +57,17 @@ a badge always says something, in use or worth a look.
 Red is no status: nothing the app shows is that urgent, and orange already
 asks for a look. The family hues above are for chart marks only.
 
+## Motion
+
+What starts moves for 0.25 seconds, and what lands for 0.4. Nothing moves
+with SwiftUI's default spring: it looks done after half a second, but
+draws the window again every frame for 0.8, which drops frames. With
+Reduce Motion on, all of it stands still.
+
 ## The scan
 
 Items fill in as they are measured. Unmeasured segments are drawn in a
 faint tone so the ring is whole from the start; the total, the sidebar and
 the disk meter count up live; the blocks slide into place over 0.4 seconds;
 the rows being measured lead the list, so their counts show without
-scrolling, pulse, and slide to their place by size once measured. With
-Reduce Motion on, all of it stands still.
+scrolling, pulse, and slide to their place by size once measured.

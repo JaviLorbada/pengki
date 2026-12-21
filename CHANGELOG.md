@@ -46,6 +46,9 @@ shows and the update window leaves out.
 - The sidebar lists the coding agents and AI tools it finds, with what
   each keeps, part by part: history, caches and sandbox images. Pengki
   only lists them, and never touches their settings, sign-ins or memory.
+- Cleaning drops fewer frames: as an item starts, a scan ends or a
+  listing comes in, the window moves for under half a second and stops,
+  where it went on drawing every frame for most of a second.
 
 ## 0.11.0
 

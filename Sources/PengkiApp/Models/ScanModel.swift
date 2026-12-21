@@ -386,7 +386,7 @@ extension ScanModel {
     /// `item`'s row starts cleaning; `kilobytes` is what it will take, when
     /// only parts of it go.
     func startCleaning(_ item: Item, kilobytes: Int64? = nil) {
-        withAnimation(Motion.animation()) {
+        withAnimation(Motion.animation(.easeInOut(duration: 0.25))) {
             self.rows[item]?.state = .cleaning
             self.rows[item]?.cleaningKilobytes = kilobytes
         }
