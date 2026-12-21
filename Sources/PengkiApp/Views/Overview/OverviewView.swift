@@ -129,6 +129,7 @@ struct OverviewFooterView: View {
             .monospacedDigit()
             .foregroundStyle(.muted)
             .lineLimit(1)
+            .inPlaceAtOnce(as: self.marks.markedKilobytes)
             Button(
                 self.marks.markedRows.isEmpty
                     ? "Clean marked"

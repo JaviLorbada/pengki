@@ -82,6 +82,8 @@ struct ItemsCardView: View {
                         }
                     },
                 )
+                // A row that moves in the list slides whole, its size too.
+                .geometryGroup()
             }
         }
     }
@@ -216,6 +218,7 @@ struct ItemRowView: View {
                 .foregroundStyle(self.row.isLive ? AnyShapeStyle(.primary) : AnyShapeStyle(.muted))
                 .help(self.row.showsPrevious ? "From the last scan" : "")
                 .lineLimit(1)
+                .inPlaceAtOnce(as: self.sizeText(removed: removed))
                 .frame(width: 64, alignment: .trailing)
 
             RowActionView(row: self.row, removedBytes: removed, canClean: self.canClean, clean: self.clean)
