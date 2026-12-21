@@ -58,6 +58,12 @@ and "144 days unchanged" where a change is all the date says.
 Nothing to flag never sits on a badge: its words stay plain and muted, so
 a badge always says something, in use or worth a look.
 
+`BadgeColors` draws a badge's words halfway from its color to black, or to
+white in the dark, on a light tint: 4.5:1 or more on the panels and cards
+for every accent, and on a selected row in the system blue. With Increase
+Contrast they read at 7:1 or more there, on a deeper tint, and the badge
+takes an edge, since a tint alone is easy to lose.
+
 Red is no status: nothing the app shows is that urgent, and orange already
 asks for a look. The family hues above are for chart marks only.
 
