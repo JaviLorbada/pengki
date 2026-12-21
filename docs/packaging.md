@@ -55,6 +55,9 @@ captures never replace the bundle you open.
   left out, as only a sandboxed app uses them, and so are its headers and
   module map. Its license is in `THIRD_PARTY_NOTICES.txt`, which goes in
   `Contents/Resources` beside Pengki's `LICENSE`.
+- **The skill** a coding agent loads to ask `pengki` what takes up space,
+  `skills/pengki/SKILL.md`, goes in `Contents/Resources/skills`. A test
+  keeps its commands and fields to the ones the tool has.
 - **Updates**: only the app people download gets the feed in `version.env`,
   so a development build never offers to replace itself with a release.
   `FEED_URL=<url>` and `PUBLIC_KEY=<key>` give a development build a feed and
