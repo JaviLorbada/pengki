@@ -27,6 +27,9 @@ struct PengkiCommand: AsyncParsableCommand {
     )
     var projects: String?
 
+    @Flag(name: .customLong("json"), help: "Print the report as JSON, for scripts; never deletes")
+    var json = false
+
     /// The bash script's argument rules run first, so its exact errors, help
     /// text and exit codes survive; the parser then reads what they let through.
     static func main() async { // swiftlint:disable:this unused_declaration - @main calls it
@@ -60,7 +63,13 @@ struct PengkiCommand: AsyncParsableCommand {
     mutating func run() async throws {
         let environment = ProcessInfo.processInfo.environment
         let status = await CommandLineSession.run(
-            CommandLineOptions(run: self.run, yes: self.yes, skip: self.skip, projects: self.projects),
+            CommandLineOptions(
+                run: self.run,
+                yes: self.yes,
+                skip: self.skip,
+                projects: self.projects,
+                json: self.json,
+            ),
             environment: environment,
             dependencies: .live(environment: environment, passthroughOutput: true, command: Self.commandName),
             terminal: StandardTerminal(command: Self.commandName),

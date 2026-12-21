@@ -17,8 +17,8 @@ Three layers, all in CI. [development.md](development.md) has the commands.
    acceptance test.
 3. **Side by side**: the bash script and the binary run against the same
    fake home with the same stubs on `PATH`, for the report, `--help`,
-   `--version` and `--run`, and their output, exit status, tool calls and
-   the folders left after `--run` are compared. They are identical.
+   `--version`, `--json` and `--run`, and their output, exit status, tool
+   calls and the folders left after `--run` are compared. They are identical.
 
 ## How the tool matches the script
 
@@ -28,9 +28,9 @@ Arguments are read with the script's own rules first (left to
 right, the first unknown option fails, `--help` wins only if nothing before
 it failed, `--skip` and `--projects` take the next argument whatever it is),
 then handed to swift-argument-parser, which keeps the script's exact errors.
-As `pengki` the tool also takes `--version`, and its help lists it; the
-script has none, so under its name `--version` is an unknown option and the
-help is the script's.
+As `pengki` the tool also takes `--version` and `--json`, and its help lists
+them; the script has neither, so under its name each is an unknown option
+and the help is the script's.
 
 The same goes for the items the script doesn't have: `compile-cache`,
 `source-packages`, `cocoapods-pods`, `cargo-builds` and `node-modules`. As

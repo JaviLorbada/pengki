@@ -52,13 +52,24 @@ public enum CommandLineSession {
                 environment,
                 projects: options.projects,
                 skipped: skipped,
-                includeExtras: !options.run,
+                includeExtras: !options.run && !options.json,
                 command: command,
             )
             engine = try Engine(config: config, dependencies: dependencies, effectiveUserID: effectiveUserID)
         } catch {
             terminal.warn(error.description(for: command))
             return 1
+        }
+
+        // Before anything that cleans, so that JSON only ever reports.
+        if options.json {
+            do {
+                try await terminal.write(JSONReport(scanning: engine).text())
+                return 0
+            } catch {
+                terminal.warn("Couldn't write the report as JSON: \(error)")
+                return 1
+            }
         }
 
         if options.run, !engine.config.skipsEverythingXcodeUses {

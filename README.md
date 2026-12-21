@@ -74,6 +74,7 @@ own updates, from GitHub, and it looks for them by itself only if you say yes.
 ```bash
 pengki          # lists what you could clean, and deletes nothing
 pengki --run    # asks, then deletes those caches for good
+pengki --json   # the same list as JSON, for scripts and coding agents
 ```
 
 [More about the command line](docs/guide.md#command-line).

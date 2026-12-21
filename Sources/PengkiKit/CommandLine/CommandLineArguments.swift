@@ -4,12 +4,21 @@ public struct CommandLineOptions: Sendable, Equatable {
     public var yes = false
     public var skip: String?
     public var projects: String?
+    /// Whether to print the report as JSON; it never cleans.
+    public var json = false
 
-    public init(run: Bool = false, yes: Bool = false, skip: String? = nil, projects: String? = nil) {
+    public init(
+        run: Bool = false,
+        yes: Bool = false,
+        skip: String? = nil,
+        projects: String? = nil,
+        json: Bool = false,
+    ) {
         self.run = run
         self.yes = yes
         self.skip = skip
         self.projects = projects
+        self.json = json
     }
 
     public enum Outcome: Sendable, Equatable {
@@ -22,8 +31,9 @@ public struct CommandLineOptions: Sendable, Equatable {
     /// Reads arguments left to right, as the script did: the first unknown
     /// option fails, `--help` wins only if nothing before it failed, and
     /// `--skip` and `--projects` take the next argument whatever it is.
-    /// `--version` is pengki's alone, and wins as `--help` does; the script
-    /// has none, so under its name it is an unknown option, as there.
+    /// `--version` and `--json` are pengki's alone: the script has neither,
+    /// so under its name each is an unknown option, as there. `--version`
+    /// wins as `--help` does, and `--json` with a cleaning flag fails.
     public static func check(_ arguments: [String], command: CommandName = .product) -> Outcome {
         var options = CommandLineOptions()
         var index = 0
@@ -52,10 +62,15 @@ public struct CommandLineOptions: Sendable, Equatable {
                 return .help
             case "--version" where command == .product:
                 return .version
+            case "--json" where command == .product:
+                options.json = true
             default:
                 return .failure("Unknown option: \(argument) (see \(command.name) --help)")
             }
             index += 1
+        }
+        if options.json, options.run || options.yes {
+            return .failure("--json only reports, so it can't go with --run or --yes")
         }
         return .options(options)
     }
@@ -76,6 +91,9 @@ public struct CommandLineOptions: Sendable, Equatable {
         if let projects {
             arguments += ["--projects", projects]
         }
+        if self.json {
+            arguments.append("--json")
+        }
         return arguments
     }
 
@@ -86,9 +104,12 @@ public struct CommandLineOptions: Sendable, Equatable {
     }
 
     /// The help text, naming the command as it was run. Only pengki lists
-    /// `--version` and the items the script doesn't have; the script's help is
-    /// the script's.
+    /// `--version`, `--json` and the items the script doesn't have; the
+    /// script's help is the script's.
     public static func usage(_ command: CommandName = .product) -> String {
+        let json = command == .product
+            ? "\n  --json           Print the report as JSON, for scripts; never deletes"
+            : ""
         let version = command == .product ? "\n  --version        Show the version" : ""
         let compilationCache = command == .product
             ? "\n  compile-cache    Shared Xcode compilation caches in ~/Library/Caches"
@@ -110,7 +131,7 @@ public struct CommandLineOptions: Sendable, Equatable {
 
         Options:
           --run            Delete the items in the report (asks first)
-          -y, --yes        Don't ask for confirmation (with --run)
+          -y, --yes        Don't ask for confirmation (with --run)\(json)
           --skip ITEMS     Comma-separated items to leave alone,
                            e.g. --skip swiftpm-cache,homebrew
           --projects DIRS  Colon-separated folders to search for build folders.
