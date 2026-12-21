@@ -223,6 +223,21 @@ When it can't scan, as with an item `--skip` doesn't know, nothing goes to
 standard output, the reason goes to standard error, and the exit status is 1.
 Otherwise it is 0, whatever the scan couldn't measure.
 
+### Let a coding agent ask
+
+Claude Code and Codex can ask Pengki what takes up space. The app carries a
+skill that has them run `pengki --json`, tell you what could go, and leave the
+cleaning to you: it never runs `--run` or passes `--yes`. Link it into each
+agent's skills folder, so it updates with the app:
+
+```bash
+skill=/Applications/Pengki.app/Contents/Resources/skills/pengki
+mkdir -p ~/.claude/skills && ln -s "$skill" ~/.claude/skills/pengki   # Claude Code
+mkdir -p ~/.agents/skills && ln -s "$skill" ~/.agents/skills/pengki   # Codex
+```
+
+The skill runs `pengki`, so install that first, in Settings > Command Line.
+
 ## Install and update
 
 Pengki needs macOS 26 on a Mac with Apple silicon. On the
@@ -287,3 +302,5 @@ way `du` does.
 3. Remove the `pengki` tool: `~/.local/bin/pengki` if Settings installed it,
    or run `Scripts/install-cli.sh --uninstall` if you linked it from a
    checkout.
+4. Remove the skill's links, `~/.claude/skills/pengki` and
+   `~/.agents/skills/pengki`, if you made them.
