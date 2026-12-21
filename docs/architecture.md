@@ -89,8 +89,10 @@ was found, goes on to the next root, and warns which folder the walk was
 reading and where to allow access. Should the read ever return, the walk
 stops at its next entry; it holds nothing a later scan uses. A folder
 macOS refused, its errno `EPERM`, gets a warning too
-(`ScanConfig.explainsGuardedFolders`). The walk itself is a `FolderWalking`, `FileTree` on the disk, so the tests fake a
-folder that never answers.
+(`ScanConfig.explainsGuardedFolders`). Either way every item the walk
+searches for says its size isn't known (`ItemResult.sizeKnown`), since there
+may be more than it found. The walk itself is a `FolderWalking`, `FileTree`
+on the disk, so the tests fake a folder that never answers.
 
 Homebrew measures its own leftovers: `HomebrewScanner` reads what
 `brew cleanup --prune=all --dry-run` says it would free. brew can wait

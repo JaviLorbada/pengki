@@ -39,14 +39,21 @@ public struct ProjectBuildScanner: Scanner {
                 KeptFolder(path: folder, repository: $0, kilobytes: measurement.kilobytes)
             }
         }
+        let missed = context.projects.hasMissedFolders
         if context.config.listsKeptFolders {
-            return await self.result(folders, measured: sizes, kept: kept, in: context)
+            return await self.result(folders, measured: sizes, mayMissFolders: missed, kept: kept, in: context)
         }
         for folder in kept {
             context.warn(self.warning(folder, policy: context.policy))
         }
         let listed = measured.filter { $0.1.repository == nil }
-        return await self.result(listed.map(\.0), measured: listed.map(\.1), kept: kept, in: context)
+        return await self.result(
+            listed.map(\.0),
+            measured: listed.map(\.1),
+            mayMissFolders: missed,
+            kept: kept,
+            in: context,
+        )
     }
 
     /// Hands over each folder the search finds that the item lists, once git

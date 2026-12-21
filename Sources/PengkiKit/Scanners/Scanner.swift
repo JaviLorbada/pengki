@@ -170,15 +170,17 @@ extension Scanner {
         return await self.result(paths, measured: context.measure(paths, progress: progress), in: context)
     }
 
-    /// The item's result for `paths`, measured in the same order.
+    /// The item's result for `paths`, measured in the same order. Its size
+    /// isn't known when `mayMissFolders`: there may be more than `paths`.
     func result(
         _ paths: [String],
         measured: [Measurement],
+        mayMissFolders: Bool = false,
         kept: [KeptFolder]? = nil,
         in context: ScanContext,
     ) async -> ItemResult {
         let kilobytes = measured.reduce(0) { $0 + $1.kilobytes }
-        let known = measured.allSatisfy(\.readable)
+        let known = !mayMissFolders && measured.allSatisfy(\.readable)
         let changes = zip(paths, measured).compactMap { path, measurement in
             measurement.lastModified.map { (path, $0) }
         }

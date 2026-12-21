@@ -21,7 +21,8 @@ shows and the update window leaves out.
   where only Homebrew's check stopped before.
 - A note names a project folder macOS didn't allow a scan to read, and
   where in Privacy & Security to allow it, instead of leaving it out
-  without a word.
+  without a word. Build folders, `node_modules` and the other items it
+  searches for there then say their size is unknown, not none.
 - When a clean can't take an item, Clean is ready for it again straight
   away, instead of staying dimmed.
 - Quitting Pengki in the middle of a scan stops the tools the scan started,
