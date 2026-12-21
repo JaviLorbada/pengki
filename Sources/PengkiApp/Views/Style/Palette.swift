@@ -122,7 +122,9 @@ enum Palette {
     }
 
     /// The dot that marks a waiting update, on the menu bar item's ring and
-    /// on its row in the panel.
+    /// on its row in the panel: the flagged status's orange, which a test
+    /// holds it to. It is AppKit's, since the panel's material makes
+    /// SwiftUI's own vibrant, a shade off the ring's.
     static let updateDotColor = NSColor.systemOrange
 
     /// The accent a step darker, for `action`.

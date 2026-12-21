@@ -117,7 +117,7 @@ struct MenuBarTests {
     }
 
     @Test
-    func `while an update waits, its row leads with the menu bar item's orange dot, light and dark`() throws {
+    func `while an update waits, its row leads with a dot in the flagged status's orange, light and dark`() throws {
         let updater = FakeUpdater()
         let app = FakeApp().app(updater: updater)
         for scheme in [ColorScheme.light, .dark] {
@@ -139,10 +139,13 @@ struct MenuBarTests {
     }
 
     /// How many of the panel's pixels, drawn at twice its size, are the
-    /// update dot's color. No family's color is that close to it.
+    /// flagged status's color. No family's color is that close to it.
     private func updateDotPixels(_ app: AppCoordinator, scheme: ColorScheme) throws -> Int {
+        // On a material, as the menu bar shows it, which draws SwiftUI's own
+        // orange a shade off.
         let renderer = ImageRenderer(
             content: MenuBarPanelView()
+                .background(.regularMaterial)
                 .environment(models: app)
                 .environment(\.colorScheme, scheme),
         )
@@ -150,7 +153,7 @@ struct MenuBarTests {
         let image = try NSBitmapImageRep(cgImage: #require(renderer.cgImage))
         var dotColor: NSColor?
         NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
-            dotColor = Palette.updateDotColor.usingColorSpace(.sRGB)
+            dotColor = NSColor(StatusColor.flagged.color).usingColorSpace(.sRGB)
         }
         let dot = try #require(dotColor)
         var count = 0

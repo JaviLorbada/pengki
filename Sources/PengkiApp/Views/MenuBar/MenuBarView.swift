@@ -27,9 +27,9 @@ struct MenuBarLabelView: View {
     }
 }
 
-/// The menu bar item's glyph: the icon's ring in one color, and an orange
-/// dot in its middle while an update waits. At this size the icon's gaps
-/// would be half a point, so they are wider here.
+/// The menu bar item's glyph: the icon's ring in one color, and a dot in the
+/// flagged status's orange in its middle while an update waits. At this size
+/// the icon's gaps would be half a point, so they are wider here.
 @MainActor
 struct MenuBarGlyph {
     static let side: CGFloat = 16
