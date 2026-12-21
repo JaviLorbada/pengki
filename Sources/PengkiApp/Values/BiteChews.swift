@@ -36,6 +36,13 @@ struct BiteChews {
         return chews
     }
 
+    /// The time to draw at: the timeline's `now` while something moves, and
+    /// when everything has settled once it stopped. A stopped timeline keeps
+    /// its last frame's time, when the last chunk may still have been flying.
+    func drawing(at now: TimeInterval, isMoving: Bool) -> TimeInterval {
+        isMoving ? now : max(now, self.settled)
+    }
+
     /// The bites that have gone in by `now`.
     func done(at now: TimeInterval) -> Int {
         self.times.count { $0 <= now }

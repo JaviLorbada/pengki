@@ -59,6 +59,16 @@ struct BiteChewsTests {
     }
 
     @Test
+    func `once still, no chunk is left where the last frame caught it`() {
+        let chews = BiteChews().taking(2, at: 0)
+        #expect(chews.moving(at: chews.drawing(at: 0.3, isMoving: true)) == [1, 2])
+        let still = chews.drawing(at: 0.3, isMoving: false)
+        #expect(chews.moving(at: still) == [])
+        #expect(chews.done(at: still) == 2)
+        #expect(BiteChews().drawing(at: 0.3, isMoving: false) == 0.3, "nothing taken yet")
+    }
+
+    @Test
     func `its chunk flies away, shrinking and fading, then is gone`() {
         let chews = BiteChews().taking(1, at: 0)
         let origin = CGPoint(x: 50, y: 50)

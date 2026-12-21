@@ -50,7 +50,7 @@ struct RingBiteView: View {
 
     private var biting: some View {
         TimelineView(.animation(paused: !self.isMoving)) { timeline in
-            let now = timeline.date.timeIntervalSinceReferenceDate
+            let now = self.chews.drawing(at: timeline.date.timeIntervalSinceReferenceDate, isMoving: self.isMoving)
             Canvas { context, size in
                 self.draw(at: now, in: &context, size: size)
             }
