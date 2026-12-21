@@ -32,6 +32,7 @@ final class AppCoordinator {
     let dock: DockModel
     let window: WindowViewModel
     let overview: OverviewViewModel
+    let ringBites: RingBitesViewModel
     let keptFolders: KeptFoldersViewModel
     let xcodes: XcodesViewModel
     let runtimes: RuntimesViewModel
@@ -85,6 +86,8 @@ final class AppCoordinator {
     ///     name before the rename; this copy's bundle when nil.
     ///   - spaces: says when the active Space changes, for the menu bar
     ///     panel; the workspace when nil.
+    ///   - trackpad: ticks as the ring's bites go in; the Force Touch
+    ///     trackpad when nil.
     ///   - arguments: the ones the app was opened with.
     init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -103,6 +106,7 @@ final class AppCoordinator {
         toolLink: (any ToolLinking)? = nil,
         bundle: (any AppBundleMoving)? = nil,
         spaces: (any ActiveSpaceObserving)? = nil,
+        trackpad: (any TrackpadTicking)? = nil,
         arguments: [String] = ProcessInfo.processInfo.arguments,
     ) {
         let preferences = preferences ?? Preferences()
@@ -153,6 +157,7 @@ final class AppCoordinator {
             finder: finder,
             pasteboard: pasteboard ?? GeneralPasteboard(),
         )
+        self.ringBites = RingBitesViewModel(trackpad: trackpad ?? HapticTrackpad())
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
         self.xcodes = XcodesViewModel(scan: scan, finder: finder)
         self.runtimes = RuntimesViewModel(scan: scan, preferences: preferences)
@@ -364,6 +369,7 @@ extension View {
             .environment(app.updates)
             .environment(app.window)
             .environment(app.overview)
+            .environment(app.ringBites)
             .environment(app.keptFolders)
             .environment(app.xcodes)
             .environment(app.runtimes)

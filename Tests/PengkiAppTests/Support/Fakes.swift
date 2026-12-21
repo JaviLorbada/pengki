@@ -13,6 +13,7 @@ import Synchronization
 /// What a scan found, as a test sets it: rows, all measured, and the facts
 /// the status lines are written from.
 @MainActor
+@Observable
 final class FakeScanResults: ScanResults {
     var tally: Tally
     var statusFacts = StatusText.Facts()
@@ -375,6 +376,15 @@ final class FakeActivator: AppActivating {
     func activate() { self.activations += 1 }
     func terminate() { self.terminated = true }
     func resumeQuit() { self.resumedQuits += 1 }
+}
+
+/// The trackpad as a test feels it: how often it ticked. The Mac's own never
+/// does.
+@MainActor
+@Observable
+final class FakeTrackpad: TrackpadTicking {
+    private(set) var ticks = 0
+    func tick() { self.ticks += 1 }
 }
 
 /// The active Space as a test changes it. The Mac's own never changes.
