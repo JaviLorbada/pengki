@@ -59,10 +59,13 @@ asks for a look. The family hues above are for chart marks only.
 
 ## Motion
 
-What starts moves for 0.25 seconds, and what lands for 0.4. Nothing moves
-with SwiftUI's default spring: it looks done after half a second, but
-draws the window again every frame for 0.8, which drops frames. With
-Reduce Motion on, all of it stands still.
+What starts moves for 0.25 seconds, and so do the progress line and what a
+click selects or opens; what lands moves for 0.4, and so does a change of
+chart. Nothing moves with SwiftUI's default spring: it looks done after half
+a second, but draws the window again every frame for 0.8, which drops
+frames. Two things differ on purpose: the chart picker's thumb, which can be
+dragged, settles with a short spring of about half a second, and a row being
+measured pulses, 0.6 seconds each way. With Reduce Motion on, nothing moves.
 
 ## The scan
 

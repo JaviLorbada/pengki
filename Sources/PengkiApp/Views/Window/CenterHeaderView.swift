@@ -161,7 +161,7 @@ struct ScanCapsuleView: View {
             ProgressView(value: self.scan.tally.progress)
                 .progressViewStyle(.linear)
                 .frame(width: 64)
-                .animation(Motion.animation(.easeInOut(duration: 0.3)), value: self.scan.tally.progress)
+                .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.scan.tally.progress)
         }
         .padding(.horizontal, 14)
         .frame(height: ChartStylePickerView.height)
