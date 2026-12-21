@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The colors a badge draws in: its words, the tint under them and,
-/// with Increase Contrast, an edge around it.
+/// The colors a badge draws in: its words and symbol, the tint under them
+/// and, with Increase Contrast, an edge around it.
 ///
 /// The words are its color mixed toward black, or white in the dark: the
 /// color itself on its tint is about 2:1 for orange and 3:1 for blue. On a

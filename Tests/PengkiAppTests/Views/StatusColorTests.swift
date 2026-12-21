@@ -36,4 +36,11 @@ struct StatusColorTests {
     func `nothing to flag gets no badge, so a badge always means something`() {
         #expect(StatusColor.allCases.filter(\.hasBadge) == [.active, .flagged, .done, .caution])
     }
+
+    @Test
+    func `a flagged badge leads with a flag, so its color is never the only sign, and no other does`() throws {
+        #expect(StatusColor.allCases.filter { $0.symbol != nil } == [.flagged])
+        let symbol = try #require(StatusColor.flagged.symbol)
+        #expect(NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil)
+    }
 }

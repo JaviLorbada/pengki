@@ -57,8 +57,9 @@ shows and the update window leaves out.
   inspector redraw, where the whole window used to, ten times a second.
 - The window no longer skips frames as a clean or a scan ends, or every
   half minute, while macOS works out the free space.
-- With Increase Contrast, labels have an edge and a deeper tint, and their
-  words read at 7:1 or more.
+- An orange label leads with a small flag, so it stands out without its
+  color too. With Increase Contrast, labels have an edge and a deeper tint,
+  and their words read at 7:1 or more.
 
 ## 0.11.0
 
