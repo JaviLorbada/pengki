@@ -16,7 +16,6 @@ struct BlocksChartView: View {
                     Text(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))
                         .font(.largeTitle.weight(.bold))
                         .monospacedDigit()
-                        .contentTransition(.numericText())
                     Text(
                         self.scan.isScanning
                             ? (self.scan.tally.showsPrevious ? "updating" : "found so far")

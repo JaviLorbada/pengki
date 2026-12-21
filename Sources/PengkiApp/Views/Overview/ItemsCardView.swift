@@ -217,7 +217,6 @@ struct ItemRowView: View {
                 .help(self.row.showsPrevious ? "From the last scan" : "")
                 .lineLimit(1)
                 .frame(width: 64, alignment: .trailing)
-                .contentTransition(.numericText())
 
             RowActionView(row: self.row, removedBytes: removed, canClean: self.canClean, clean: self.clean)
                 .frame(width: 84)

@@ -63,6 +63,8 @@ shows and the update window leaves out.
   and their words read at 7:1 or more.
 - While Pengki cleans, the total in the ring counts down as each item
   goes.
+- Only the ring's total rolls its digits. Every other number changes at
+  once, which leaves a clean less to draw.
 
 ## 0.11.0
 

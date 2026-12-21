@@ -129,7 +129,6 @@ struct OverviewFooterView: View {
             .monospacedDigit()
             .foregroundStyle(.muted)
             .lineLimit(1)
-            .contentTransition(.numericText())
             Button(
                 self.marks.markedRows.isEmpty
                     ? "Clean marked"

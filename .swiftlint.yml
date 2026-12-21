@@ -214,6 +214,15 @@ custom_rules:
     match_kinds: [identifier]
     message: "Color a status by what it means, with StatusColor, not a hue (docs/design.md, Status colors)."
     severity: warning
+  one_rolling_number:
+    name: "One rolling number"
+    included: ".*/Sources/PengkiApp/.*\\.swift"
+    excluded: ".*/Sources/PengkiApp/Views/Overview/Ring(?:Chart|Total)View\\.swift"
+    # Rolling digits are drawn on the CPU, every frame they move.
+    regex: '\bnumericText\b'
+    match_kinds: [identifier]
+    message: "Only the ring's total rolls; every other number changes at once (docs/design.md, Motion)."
+    severity: warning
   backticked_test_name:
     name: "Backticked test name"
     included: ".*/Tests/.*\\.swift"
