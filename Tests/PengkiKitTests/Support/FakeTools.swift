@@ -278,8 +278,11 @@ final class BufferTerminal: Terminal, @unchecked Sendable {
     private let state = Mutex<(out: String, err: String, merged: String, input: [String])>(("", "", "", []))
     let inputIsInteractive: Bool
     let outputIsInteractive: Bool
+    private let command: CommandName
 
-    init(input: [String]? = nil, outputIsInteractive: Bool = false) {
+    /// - Parameter command: whose name its warnings start with.
+    init(command: CommandName = .original, input: [String]? = nil, outputIsInteractive: Bool = false) {
+        self.command = command
         self.inputIsInteractive = input != nil
         self.outputIsInteractive = outputIsInteractive
         self.state.withLock { $0.input = input ?? [] }
@@ -290,7 +293,8 @@ final class BufferTerminal: Terminal, @unchecked Sendable {
     }
 
     func warn(_ message: String) {
-        self.state.withLock { $0.err += "devclean: \(message)\n"; $0.merged += "devclean: \(message)\n" }
+        let line = "\(self.command.name): \(message)\n"
+        self.state.withLock { $0.err += line; $0.merged += line }
     }
 
     func readLine() -> String? {

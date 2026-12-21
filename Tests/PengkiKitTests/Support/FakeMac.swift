@@ -66,7 +66,7 @@ struct FakeMac {
         for (key, value) in overrides {
             environment[key] = value
         }
-        let terminal = BufferTerminal(input: input)
+        let terminal = BufferTerminal(command: command, input: input)
         switch CommandLineOptions.check(arguments, command: command) {
         case .help:
             terminal.write(CommandLineOptions.usage(command))
