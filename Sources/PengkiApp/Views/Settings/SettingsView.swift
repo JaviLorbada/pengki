@@ -33,10 +33,12 @@ private struct GeneralSettingsView: View {
     @Environment(CleaningModel.self) private var cleaning
     @Environment(UpdatesModel.self) private var updates
     @Environment(SettingsViewModel.self) private var settings
+    @Environment(RingBitesViewModel.self) private var ringBites
     @Environment(\.appearsActive) private var appearsActive
 
     var body: some View {
         @Bindable var preferences = self.preferences
+        @Bindable var ringBites = self.ringBites
         let settings = self.settings
         Form {
             Section {
@@ -45,12 +47,11 @@ private struct GeneralSettingsView: View {
                     Text("Moves to the Trash").tag(true)
                     Text("Deletes for good, after asking").tag(false)
                 }
+                Toggle("Play a crunch with each bite while cleaning", isOn: $ringBites.crunches)
+                    .help("At the Mac's alert volume. With Reduce Motion on, the ring has no bites to hear.")
             } footer: {
-                Text(
-                    "Where cleaning starts out each time \(ProductInfo.name) opens; the window's checkbox changes it "
-                        + "for one session.",
-                )
-                .settingsFooter()
+                Text("The window's checkbox changes Cleaning for one session.")
+                    .settingsFooter()
             }
             Section {
                 Stepper(value: $preferences.staleDays, in: Preferences.staleDaysRange, step: 1) {
@@ -105,11 +106,8 @@ private struct GeneralSettingsView: View {
                     )
                 }
             } footer: {
-                Text(
-                    "While \(ProductInfo.name) runs it scans again once a day, and says so when DerivedData grew by "
-                        + "more than this since the scan before.",
-                )
-                .settingsFooter()
+                Text("While \(ProductInfo.name) runs, it scans once a day and compares with the scan before.")
+                    .settingsFooter()
             }
             if self.updates.isAvailable {
                 UpdateSettingsView(updates: self.updates)

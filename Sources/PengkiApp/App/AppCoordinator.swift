@@ -88,6 +88,8 @@ final class AppCoordinator {
     ///     panel; the workspace when nil.
     ///   - trackpad: ticks as the ring's bites go in; the Force Touch
     ///     trackpad when nil.
+    ///   - crunch: plays as they do, once Settings turns it on; macOS's
+    ///     sound effects when nil.
     ///   - arguments: the ones the app was opened with.
     init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -107,6 +109,7 @@ final class AppCoordinator {
         bundle: (any AppBundleMoving)? = nil,
         spaces: (any ActiveSpaceObserving)? = nil,
         trackpad: (any TrackpadTicking)? = nil,
+        crunch: (any CrunchPlaying)? = nil,
         arguments: [String] = ProcessInfo.processInfo.arguments,
     ) {
         let preferences = preferences ?? Preferences()
@@ -157,7 +160,11 @@ final class AppCoordinator {
             finder: finder,
             pasteboard: pasteboard ?? GeneralPasteboard(),
         )
-        self.ringBites = RingBitesViewModel(trackpad: trackpad ?? HapticTrackpad())
+        self.ringBites = RingBitesViewModel(
+            trackpad: trackpad ?? HapticTrackpad(),
+            crunch: crunch ?? SystemCrunch(),
+            preferences: preferences,
+        )
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
         self.xcodes = XcodesViewModel(scan: scan, finder: finder)
         self.runtimes = RuntimesViewModel(scan: scan, preferences: preferences)

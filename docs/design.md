@@ -107,3 +107,10 @@ is off screen, and none while another app or window is in front, where it
 would come from nowhere. It has no setting of its own, as it follows Force
 Click and haptic feedback in System Settings, and is felt only by a finger
 resting on the trackpad.
+
+A crunch can go with each tick, by the same rules. It is off until Settings
+turns it on, since a sound reaches everyone in the room. `Crunch` works it
+out, in five takes so a run of bites doesn't repeat itself, as loud as
+macOS's quieter alert sounds, and macOS plays it as a sound effect: at the
+alert volume, over whatever else plays, and silent with "Play user
+interface sound effects" off in System Settings.

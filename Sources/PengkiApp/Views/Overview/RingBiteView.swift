@@ -4,7 +4,7 @@ import SwiftUI
 /// it, drawn over the chart, which leaves the segment out meanwhile: bite
 /// by bite, each tearing off a chunk and knocking off crumbs, in one Canvas
 /// that only redraws while something moves. With Reduce Motion, it fades
-/// instead, and nothing is felt.
+/// instead, and nothing is felt or heard.
 struct RingBiteView: View {
     let bite: RingBite
     let color: Color

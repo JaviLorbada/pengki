@@ -19,6 +19,7 @@ struct PreferencesTests {
         #expect(preferences.skippedItems.isEmpty)
         #expect(preferences.staleDays == 30)
         #expect(preferences.moveToTrash)
+        #expect(!preferences.bitesCrunch)
         #expect(preferences.scanOnLaunch)
         #expect(preferences.showInMenuBar)
         #expect(preferences.showInDock)
@@ -38,6 +39,7 @@ struct PreferencesTests {
         preferences.skippedItems = [.homebrew, .npmCache]
         preferences.staleDays = 90
         preferences.moveToTrash = false
+        preferences.bitesCrunch = true
         preferences.scanOnLaunch = false
         preferences.showInMenuBar = false
         preferences.showInDock = false
@@ -48,6 +50,7 @@ struct PreferencesTests {
         #expect(again.skippedItems == [.homebrew, .npmCache])
         #expect(again.staleDays == 90)
         #expect(!again.moveToTrash)
+        #expect(again.bitesCrunch)
         #expect(!again.scanOnLaunch)
         #expect(!again.showInMenuBar)
         #expect(!again.showInDock)
