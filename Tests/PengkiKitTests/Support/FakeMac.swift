@@ -50,8 +50,8 @@ struct FakeMac {
     }
 
     /// Runs the command line session as pengki against the fake home.
-    func pengki(_ arguments: String...) async -> SessionResult {
-        await self.run(arguments, as: .product)
+    func pengki(_ arguments: [String], effectiveUserID: uid_t = geteuid()) async -> SessionResult {
+        await self.run(arguments, as: .product, effectiveUserID: effectiveUserID)
     }
 
     private func run(
