@@ -170,6 +170,7 @@ The app adds its own:
 | The Dock icon | `DockIconShowing` | `ActivationPolicyDockIcon`, the app's activation policy | `FakeDockIcon`, which keeps what was asked |
 | Bringing the app to the front, quitting it | `AppActivating` | `ApplicationActivator`, through `NSApplication` | `FakeActivator`, which keeps what was asked |
 | Changes of Space | `ActiveSpaceObserving` | `WorkspaceActiveSpace`, the workspace's message after each change | `FakeActiveSpace`, which a test changes |
+| The trackpad's ticks | `TrackpadTicking` | `HapticTrackpad`, through `NSHapticFeedbackManager` | `FakeTrackpad`, which counts them |
 | Opening at login | `LoginItemRegistering` | `MainAppLoginItem`, `SMAppService.mainApp` | `FakeLoginItem`, which keeps what was asked |
 | Renaming the app's own file, and opening the renamed copy | `AppBundleMoving` | `InstalledAppBundle`: `FileManager`, and a shell that opens the renamed copy once this one quits, in the background (`open -g`) at login | `FakeAppBundle`, which moves folders in a temp folder and keeps the relaunches |
 | Linking the command line tool into `~/.local/bin` | `ToolLinking` | `LocalBinToolLink`, a link to the tool inside this copy of the app, replacing nothing that isn't its own | `FakeToolLink`, which keeps what was asked; `LocalBinToolLink`'s own tests link inside a temp home |
@@ -198,6 +199,7 @@ flowchart TB
     direction LR
     WindowVM[WindowViewModel]
     OverviewVM[OverviewViewModel]
+    BitesVM[RingBitesViewModel]
     KeptVM[KeptFoldersViewModel]
     XcodesVM[XcodesViewModel]
     RuntimesVM[RuntimesViewModel]
@@ -229,7 +231,7 @@ flowchart TB
 
   Coordinator["AppCoordinator<br/>builds the models, hands each<br/>the others, wires their events"]
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
-  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space"]
+  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space · the trackpad's ticks"]
   CLI["pengki<br/>command line"]
   Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]
@@ -265,6 +267,7 @@ bringing the app forward, and opening at login.
 |---|---|---|
 | `WindowViewModel` | The screen on show, Ring or Blocks, whether the inspector shows and where: docked, or floating once the window is too narrow; the sheet that lists a notice in full; and the window asked to open from outside it, which the window's scene opens. | Sidebar, header, the View menu, the window's scene |
 | `OverviewViewModel` | The selected item, picking a family, the list's order (kept in `Preferences` for the next launch), the status line, the Clean buttons, Put Back, Reveal in Finder, one folder at a time, and Copy Path. | Ring, Blocks, items list, inspector, Overview footer |
+| `RingBitesViewModel` | What the ring's bites are felt as: a tick of the trackpad each, spaced out when a fast clean takes many at once, and only in the window in front. | The ring's bites, as each goes in |
 | `KeptFoldersViewModel` | The build folders a scan kept for their git repositories: the warning under their row, the inspector's list of them, and ticking one to clean it. | Items list, the inspector's Kept list |
 | `XcodesViewModel` | The selected Xcode, the screen's subtitle, and Reveal in Finder. | Xcode versions |
 | `RuntimesViewModel` | The selected runtime, its removal sheet, the subtitle. | Simulator runtimes |
@@ -331,7 +334,8 @@ Below the models, the kit's own protocols fake the world: the disk,
 processes, simctl, brew, git, the Trash and the clock, in `Dependencies`;
 the app adds quitting apps, notifications, updates, the Dock icon,
 bringing the app forward and quitting it, opening it at login, the
-command line tool's link, the preferences store and the last scan's file.
+command line tool's link, the trackpad's ticks, the preferences store
+and the last scan's file.
 
 ### Folders
 
@@ -346,7 +350,7 @@ The app's folders follow those kinds, and its tests use the same ones.
 | `ViewModels` | A view model per screen, and `Removal`. |
 | `Values` | `Tally`, `StatusText`, `CleanPrompt`, `RingBite` (an item's segment while a clean eats it, and how many bites it has got to), `BiteShape` (those bites in points: what is left after each, the chunk each tears off and the edge it leaves), `BiteProfile` (a bite's edge across the ring, an arch with three uneven tooth marks), `BiteNoise` (the small differences between bites and their crumbs, the same every time), `BiteChews` (when each bite goes in, how its chunk flies off and what is left jolts), `BiteCrumbs` (the crumbs a bite knocks off, as they fall), `ReclaimableSpace` (what Get Reclaimable Space answers), `CleanNotice` (what the window says after a clean, a few lines however much was left alone), `LeftAlone` (what a clean left alone of one item), `AlertLines` (an alert's lines, a blank line apart, the first few when there are many), `PendingClean` (the question a clean waits on), `PartsClean` (what a parts clean took, and putting it back), `FeedbackLink` (the issue forms, filled in), the items', a kept folder's, a worktree's, the simulators' and a coding agent's parts' words, a runtime's and an Android entry's flags, `DaysUnused` (how long something has gone unused, in the one wording every flag uses), `LastUse` (when an item or a part was last used, and whether its date says a use or only a change), `Recency` (how recently: in use now and unused on badges, recently in plain words), `ItemsOrder` (the Overview's order, largest first or the longest unused first), `RevealMenu` (the folders Reveal in Finder offers when an item is in several, to reveal one at a time), `RowMove` (the row an arrow key moves a list's selection to), what VoiceOver says for an Overview row and an inspector line (`SpokenRow`, `SpokenLine`), the Simulators screen's subtitle (`SimulatorsSubtitle`), `SimulatorRequest`, the delete or erase a simulator's sheet waits on, `SimulatorsDeletion`, what Delete All deletes and the booted ones it leaves, free space and a disk's capacity as Finder writes them (sizes are the kit's `SizeText`), the window's and Settings' sizes (`WindowLayout`, `SettingsLayout`), `ScanStopwatch`, which times a scan, `EngineSetup`, the engine a scan runs with, built from the preferences, or why there is none, `DockIcon`, when the app shows in the Dock, `WaitingUpdate`, an update found or downloaded, with its row's words, `LaunchEnvironment`, the `PATH` the tools run with, Homebrew's places added when Finder opens the app, `LaunchEvent`, whether macOS opened the app at login, and `ToolLinkStatus`, what has the command line tool's name in `~/.local/bin`, with Settings' words for it. |
 | `Views` | A folder per screen (`Overview`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`, `Agents`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`, among them `ListKeys`, a list's keyboard: one Tab stop, the arrows inside it), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
-| `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward and quitting it, the login item, the command line tool's link, and when launching finishes. |
+| `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward and quitting it, the login item, the command line tool's link, the trackpad's ticks, and when launching finishes. |
 | `Debug` | Development builds only: the debug launch and the screenshots. |
 
 ### A scan

@@ -5,6 +5,7 @@ import SwiftUI
 /// they redraw, not the chart under them.
 struct RingBitesView: View {
     @Environment(OverviewViewModel.self) private var overview
+    @Environment(RingBitesViewModel.self) private var bites
     let contrast: ChartContrast
     let innerRatio: Double
     /// Once the ring has shown, so the bites that come after move, and the
@@ -22,6 +23,7 @@ struct RingBitesView: View {
                     innerRatio: self.innerRatio,
                     gap: self.contrast.ringGap,
                     ringWasThere: self.isOnScreen,
+                    bites: self.bites,
                 )
                 .transition(.identity)
                 .animation(Motion.bite, value: bite.eaten)

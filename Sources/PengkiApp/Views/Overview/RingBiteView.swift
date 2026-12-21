@@ -4,7 +4,7 @@ import SwiftUI
 /// it, drawn over the chart, which leaves the segment out meanwhile: bite
 /// by bite, each tearing off a chunk and knocking off crumbs, in one Canvas
 /// that only redraws while something moves. With Reduce Motion, it fades
-/// instead.
+/// instead, and nothing is felt.
 struct RingBiteView: View {
     let bite: RingBite
     let color: Color
@@ -12,6 +12,9 @@ struct RingBiteView: View {
     let alpha: Double
     let innerRatio: Double
     let gap: CGFloat
+    /// Told of each bite as it goes in.
+    private let bites: RingBitesViewModel
+    @Environment(\.appearsActive) private var isInFront
     @State private var chews: BiteChews
     @State private var isMoving = false
     /// Room around the ring for the chunks to fly and the crumbs to fall in.
@@ -21,12 +24,21 @@ struct RingBiteView: View {
 
     /// - Parameter ringWasThere: whether the ring was on screen before the
     ///   bite; the bites already taken only move if it was.
-    init(bite: RingBite, color: Color, alpha: Double, innerRatio: Double, gap: CGFloat, ringWasThere: Bool) {
+    init(
+        bite: RingBite,
+        color: Color,
+        alpha: Double,
+        innerRatio: Double,
+        gap: CGFloat,
+        ringWasThere: Bool,
+        bites: RingBitesViewModel,
+    ) {
         self.bite = bite
         self.color = color
         self.alpha = alpha
         self.innerRatio = innerRatio
         self.gap = gap
+        self.bites = bites
         self._chews = State(initialValue: BiteChews(bite, innerRatio: innerRatio, ringWasThere: ringWasThere))
     }
 
@@ -54,6 +66,12 @@ struct RingBiteView: View {
             let now = self.chews.drawing(at: timeline.date.timeIntervalSinceReferenceDate, isMoving: self.isMoving)
             Canvas { context, size in
                 self.draw(at: now, in: &context, size: size)
+            }
+            // As the frame that shows the bite is drawn, so what is felt can't drift from what is seen.
+            .onChange(of: self.chews.done(at: now)) { before, done in
+                if done > before {
+                    self.bites.wentIn(at: now, isInFront: self.isInFront)
+                }
             }
         }
         .padding(-self.margin)

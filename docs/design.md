@@ -94,3 +94,16 @@ faint tone so the ring is whole from the start; the total, the sidebar and
 the disk meter count up live; the blocks slide into place over 0.4 seconds;
 the rows being measured lead the list, so their counts show without
 scrolling, pulse, and slide to their place by size once measured.
+
+## A clean's bites
+
+Each bite is felt as a light tick on a Force Touch trackpad, as the frame
+that shows it is drawn: the generic pattern, since the others mean an
+alignment or a level of pressure. Bites that catch up with a fast clean go
+in faster than a hand can tell apart, so they are felt as a few ticks
+rather than a buzz. A tick always has a bite to explain it: there is none
+with Reduce Motion on, which fades the segment instead, none while the ring
+is off screen, and none while another app or window is in front, where it
+would come from nowhere. It has no setting of its own, as it follows Force
+Click and haptic feedback in System Settings, and is felt only by a finger
+resting on the trackpad.

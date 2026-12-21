@@ -4,14 +4,16 @@ import Testing
 @testable import PengkiApp
 
 /// What the bites draw as the ring comes on screen, after a clean or in the
-/// middle of one: back from another screen, or from the blocks.
+/// middle of one: back from another screen, or from the blocks; and which of
+/// them are felt.
 @MainActor
 @Suite("Ring bites view")
 struct RingBitesViewTests {
     private let scan = FakeScanResults()
+    private let trackpad = FakeTrackpad()
 
-    /// How much of the ring's square the bites cover as it first shows, from 0 to 1.
-    private func covered() throws -> Double {
+    /// The bites over a ring 100 points across, in the window in front.
+    private var bites: some View {
         let overview = OverviewViewModel(
             window: FakeNavigation(.overview),
             scan: self.scan,
@@ -22,12 +24,16 @@ struct RingBitesViewTests {
             finder: RecordingFileRevealer(),
             pasteboard: RecordingPasteboard(),
         )
-        let renderer = ImageRenderer(
-            content: RingBitesView(contrast: ChartContrast(.standard), innerRatio: 0.75)
-                .environment(overview)
-                .frame(width: 100, height: 100),
-        )
-        let image = try #require(renderer.cgImage)
+        return RingBitesView(contrast: ChartContrast(.standard), innerRatio: 0.75)
+            .environment(overview)
+            .environment(RingBitesViewModel(trackpad: self.trackpad))
+            .environment(\.appearsActive, true)
+            .frame(width: 100, height: 100)
+    }
+
+    /// How much of the ring's square the bites cover as it first shows, from 0 to 1.
+    private func covered() throws -> Double {
+        let image = try #require(ImageRenderer(content: self.bites).cgImage)
         let bitmap = NSBitmapImageRep(cgImage: image)
         let points = (0..<image.width).flatMap { x in (0..<image.height).map { (x, $0) } }
         let drawn = points.count { (bitmap.colorAt(x: $0.0, y: $0.1)?.alphaComponent ?? 0) > 0.1 }
@@ -51,5 +57,25 @@ struct RingBitesViewTests {
         let left = try self.covered()
         #expect(left > 0)
         #expect(left < whole / 2)
+    }
+
+    @Test(.enabled("Reduce Motion is off: with it on, the segment fades and has no bites") {
+        await MainActor.run { !Motion.reduced }
+    })
+    func `a ring that comes back in the middle of a clean is felt from its next bite`() async {
+        let going = ScanRow(.derivedData, .cleaning, kilobytes: 100, takenWhole: true)
+        self.scan.tally = Tally(ordered: [going], isCleaning: true)
+        self.scan.removed = [.derivedData: 50 * 1024]
+        let window = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let host = NSHostingView(rootView: self.bites)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        // A bite moves for less than this, so one that went in again would be felt by now.
+        try? await Task.sleep(for: .seconds(1))
+        #expect(self.trackpad.ticks == 0, "the bites it came back to")
+
+        self.scan.removed = [.derivedData: 60 * 1024]
+        await Condition { self.trackpad.ticks > 0 }.met()
     }
 }
