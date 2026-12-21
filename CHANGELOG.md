@@ -68,6 +68,9 @@ shows and the update window leaves out.
   goes.
 - Only the ring's total rolls its digits. Every other number changes at
   once, which leaves a clean less to draw.
+- The app flags what has gone unused for 30 days, not 90: Settings' "Flag
+  as unused after" starts there. A number you set yourself stays, and the
+  command line still flags after 90.
 
 ## 0.11.0
 

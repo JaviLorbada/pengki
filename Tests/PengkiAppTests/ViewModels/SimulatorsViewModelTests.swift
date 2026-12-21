@@ -33,7 +33,7 @@ struct SimulatorsViewModelTests {
         #expect(model.removal.error == (succeeds ? nil : action.failure))
         #expect(!model.removal.isRemoving)
         // A deleted device leaves the selection; an erased one keeps it.
-        #expect(model.current == (succeeds && action == .delete ? sampleSimulators[2] : simulator))
+        #expect(model.current == (succeeds && action == .delete ? sampleSimulators[1] : simulator))
     }
 
     @Test
@@ -124,13 +124,13 @@ struct SimulatorsViewModelTests {
     func `the inspector shows the selected simulator, else the first flagged one, else the first`() {
         let listings = FakeListings(extras: sampleExtras)
         let model = self.model(listings)
-        // iPhone Air hasn't been used in 98 days, past the 90 the setting starts at.
-        #expect(model.current == sampleSimulators[2])
+        // iPhone 16 Pro hasn't been used in 54 days, past the 30 the setting starts at.
+        #expect(model.current == sampleSimulators[1])
         model.select(sampleSimulators[4])
         #expect(model.current == sampleSimulators[4])
         // Once the selected one is gone, the flagged one again.
         listings.extras = Extras(simulators: Array(sampleSimulators.prefix(4)))
-        #expect(model.current == sampleSimulators[2])
+        #expect(model.current == sampleSimulators[1])
 
         // With none flagged, the first; with none at all, none.
         let fresh = FakeListings(extras: Extras(simulators: [sampleSimulators[0], sampleSimulators[5]]))
@@ -141,10 +141,10 @@ struct SimulatorsViewModelTests {
     @Test
     func `how long unused flags a simulator is the setting runtimes use`() {
         let model = self.model(FakeListings(extras: sampleExtras))
-        self.preferences.staleDays = 30
-        #expect(model.staleDays == 30)
-        // iPhone 16 Pro, 54 days unused, is now the first flagged.
-        #expect(model.current == sampleSimulators[1])
+        self.preferences.staleDays = 90
+        #expect(model.staleDays == 90)
+        // iPhone Air, 98 days unused, is now the first flagged.
+        #expect(model.current == sampleSimulators[2])
     }
 
     @Test(arguments: [true, false])
@@ -205,7 +205,7 @@ struct SimulatorsViewModelTests {
         let model = self.model(listings)
         #expect(model.subtitle == "Listing simulators")
         listings.extras = sampleExtras
-        #expect(model.subtitle == SimulatorsSubtitle(simulators: sampleSimulators, staleDays: 90, isLoading: true).text)
+        #expect(model.subtitle == SimulatorsSubtitle(simulators: sampleSimulators, staleDays: 30, isLoading: true).text)
     }
 
     @Test
@@ -218,8 +218,8 @@ struct SimulatorsViewModelTests {
         listings.isLoadingExtras = false
         #expect(model.noSimulators == "No simulators found.")
         #expect(model.noPreviewsOrTests == "Xcode made none for previews or tests.")
-        #expect(model.note == "flagged after 90 days unused")
-        self.preferences.staleDays = 30
         #expect(model.note == "flagged after 30 days unused")
+        self.preferences.staleDays = 90
+        #expect(model.note == "flagged after 90 days unused")
     }
 }

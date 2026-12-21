@@ -37,7 +37,7 @@ final class Preferences {
 
     /// Today's defaults, the folders the script searches.
     static let defaultProjectFolders = ["~/Developer", "~/Development", "~/dev", "~/Documents/Workspace", "~/Projects"]
-    static let defaultStaleDays = 90
+    static let defaultStaleDays = 30
     static let staleDaysRange = 7...730
     static let defaultGrowthGigabytes = 20
     static let growthRange = 1...500

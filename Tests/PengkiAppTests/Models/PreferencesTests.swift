@@ -17,7 +17,7 @@ struct PreferencesTests {
         ])
         #expect(preferences.usesDefaultProjectFolders)
         #expect(preferences.skippedItems.isEmpty)
-        #expect(preferences.staleDays == 90)
+        #expect(preferences.staleDays == 30)
         #expect(preferences.moveToTrash)
         #expect(preferences.scanOnLaunch)
         #expect(preferences.showInMenuBar)
@@ -36,7 +36,7 @@ struct PreferencesTests {
         let preferences = Preferences(storage: storage)
         preferences.projectFolders = ["~/Code"]
         preferences.skippedItems = [.homebrew, .npmCache]
-        preferences.staleDays = 30
+        preferences.staleDays = 90
         preferences.moveToTrash = false
         preferences.scanOnLaunch = false
         preferences.showInMenuBar = false
@@ -46,7 +46,7 @@ struct PreferencesTests {
         let again = Preferences(storage: storage)
         #expect(again.projectFolders == ["~/Code"])
         #expect(again.skippedItems == [.homebrew, .npmCache])
-        #expect(again.staleDays == 30)
+        #expect(again.staleDays == 90)
         #expect(!again.moveToTrash)
         #expect(!again.scanOnLaunch)
         #expect(!again.showInMenuBar)
