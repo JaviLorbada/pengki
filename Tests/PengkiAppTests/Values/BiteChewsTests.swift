@@ -1,3 +1,4 @@
+import PengkiKit
 import SwiftUI
 import Testing
 @testable import PengkiApp
@@ -25,6 +26,26 @@ struct BiteChewsTests {
     @Test
     func `fewer bites than it has changes nothing`() {
         #expect(BiteChews().taking(3, at: 0).taking(2, at: 5).times.count == 3)
+    }
+
+    @Test
+    func `a ring that comes back keeps the bites already taken still, and moves for the next`() {
+        let bite = RingBite(item: .derivedData, start: 0, end: 0.25, eaten: 0.5)
+        let taken = bite.taken(innerRatio: 0.75)
+        let chews = BiteChews(bite, innerRatio: 0.75, ringWasThere: false).taking(taken, at: 10)
+        #expect(taken > 1)
+        #expect(chews.done(at: 10) == taken)
+        #expect(chews.moving(at: 10) == [])
+        #expect(chews.settled < 10)
+        #expect(chews.taking(taken + 1, at: 10).moving(at: 10) == [taken + 1])
+    }
+
+    @Test
+    func `a ring that was there takes every bite, even of an item gone at once`() {
+        let bite = RingBite(item: .derivedData, start: 0, end: 0.25, eaten: 2)
+        let chews = BiteChews(bite, innerRatio: 0.75, ringWasThere: true)
+        #expect(chews.done(at: 10) == 0)
+        #expect(chews.taking(bite.taken(innerRatio: 0.75), at: 10).moving(at: 10) == [1])
     }
 
     @Test
