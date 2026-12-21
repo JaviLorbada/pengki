@@ -2,7 +2,9 @@ import Foundation
 
 /// The report as `pengki --json` prints it, for scripts and coding agents.
 /// Its fields are a promise to whoever reads them, and `docs/guide.md`
-/// explains each one: a new field keeps `version`, any other change counts it up.
+/// explains each one: a new field keeps `version`, and one that goes or
+/// means something else counts it up. The words for people, `name`,
+/// `lookedIn` and `warnings`, can change at any time.
 struct JSONReport: Encodable {
     /// The project folders searched and those left out, as full paths.
     struct Projects: Encodable {

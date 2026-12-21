@@ -92,7 +92,7 @@ struct JSONSessionTests {
         home.touch("\(home.projects)/App/package.json")
         home.fill("\(home.projects)/App/node_modules/dependency/.git")
         mac.tools.freeBytes = 5_000_000
-        let run = await mac.pengki("--json", "--skip", "homebrew", "--projects", "~/Workspace:~/Missing")
+        let run = await mac.pengki(["--json", "--skip", "homebrew", "--projects", "~/Workspace:~/Missing"])
         let report = try ReadReport(run.standardOutput)
 
         #expect(run.status == 0)
@@ -129,6 +129,21 @@ struct JSONSessionTests {
 
         #expect(status == 0)
         #expect(mac.home.isDirectory(cache))
+    }
+
+    @Test(arguments: [
+        (["--json", "--skip", "nope"], getuid(), "Unknown item 'nope'"),
+        (["--json"], 0, "with sudo"),
+    ])
+    func `when it can't scan, only standard error says why, and the status is 1`(
+        arguments: [String],
+        user: uid_t,
+        reason: String,
+    ) async {
+        let run = await FakeMac().pengki(arguments, effectiveUserID: user)
+        #expect(run.status == 1)
+        #expect(run.standardOutput.isEmpty)
+        #expect(run.standardError.contains(reason))
     }
 
     @Test

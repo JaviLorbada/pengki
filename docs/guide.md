@@ -199,9 +199,11 @@ it stops with an error. `--skip` and `--projects` work as they do without it.
 ```
 
 Every size is in bytes, and `null` when Pengki couldn't measure it, never 0.
+Rely on `id`, the sizes, whether they are known, and the paths. `name`,
+`lookedIn` and `warnings` are words for people, and can change at any time.
 
 - `version`: the shape described here. New fields can come without a new
-  version; anything else that changes brings one.
+  version; a field that goes or means something else brings one.
 - `projectFolders`: the folders searched for build folders, and those left
   out because they don't exist or lead outside your home folder.
 - `items`: every item it looked at, in the order of the table above, with
@@ -213,6 +215,10 @@ Every size is in bytes, and `null` when Pengki couldn't measure it, never 0.
   false, it is at least that.
 - `freeBytes`: the free space, as Finder shows it.
 - `warnings`: what the scan left out or couldn't read, and why, in words.
+
+When it can't scan, as with an item `--skip` doesn't know, nothing goes to
+standard output, the reason goes to standard error, and the exit status is 1.
+Otherwise it is 0, whatever the scan couldn't measure.
 
 ## Install and update
 
