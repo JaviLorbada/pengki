@@ -33,7 +33,8 @@ app updates from. Nothing is published from a laptop.
 
    It builds, signs when it can, writes the appcast, and keeps the zips, the
    appcast and the notes as workflow artifacts. Download them, open the app,
-   run the tool, read the notes and the appcast.
+   run the tool and the copy inside the app,
+   `Pengki.app/Contents/Helpers/pengki`, read the notes and the appcast.
 5. **Tag.** The workflow refuses a tag that doesn't match `version.env`:
 
    ```bash
@@ -162,8 +163,9 @@ Locally, the same happens with `make release` when
 `security find-identity -v -p codesigning` prints it), `ASC_KEY_ID`,
 `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY_P8` (the `.p8`'s path) are set. App
 Sandbox stays off, and no entitlements are needed: the app reads other
-tools' caches and runs simctl and brew. Sparkle's helpers and framework,
-inside the app, are signed with the same identity before it.
+tools' caches and runs simctl and brew. The command line tool and Sparkle's
+helpers and framework, inside the app, are signed with the same identity
+before it, and the app's notarization covers them.
 
 ## Updates
 
