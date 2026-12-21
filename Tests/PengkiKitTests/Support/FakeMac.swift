@@ -39,14 +39,37 @@ struct FakeMac {
         files: (any FileSystemAccess)? = nil,
         effectiveUserID: uid_t = geteuid(),
     ) async -> SessionResult {
+        await self.run(
+            arguments,
+            as: .original,
+            environment: overrides,
+            input: input,
+            files: files,
+            effectiveUserID: effectiveUserID,
+        )
+    }
+
+    /// Runs the command line session as pengki against the fake home.
+    func pengki(_ arguments: String...) async -> SessionResult {
+        await self.run(arguments, as: .product)
+    }
+
+    private func run(
+        _ arguments: [String],
+        as command: CommandName,
+        environment overrides: [String: String?] = [:],
+        input: [String]? = nil,
+        files: (any FileSystemAccess)? = nil,
+        effectiveUserID: uid_t = geteuid(),
+    ) async -> SessionResult {
         var environment = self.home.environment
         for (key, value) in overrides {
             environment[key] = value
         }
         let terminal = BufferTerminal(input: input)
-        switch CommandLineOptions.check(arguments, command: .original) {
+        switch CommandLineOptions.check(arguments, command: command) {
         case .help:
-            terminal.write(CommandLineOptions.usage(.original))
+            terminal.write(CommandLineOptions.usage(command))
             return SessionResult(status: 0, terminal: terminal)
         case .version:
             terminal.write(CommandLineOptions.versionText)
@@ -60,7 +83,7 @@ struct FakeMac {
                 environment: environment,
                 dependencies: Dependencies(tools: self.tools.tools, files: files ?? LiveFileSystem()),
                 terminal: terminal,
-                command: .original,
+                command: command,
                 effectiveUserID: effectiveUserID,
             )
             return SessionResult(status: status, terminal: terminal)
