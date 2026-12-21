@@ -117,6 +117,7 @@ private struct SidebarSizeView: View {
             .font(.callout)
             .monospacedDigit()
             .foregroundStyle(.muted)
+            .inPlaceAtOnce(as: text)
     }
 }
 
@@ -142,6 +143,7 @@ struct DiskMeterView: View {
                         .foregroundStyle(.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .inPlaceAtOnce(as: space.freeOfTotal)
                 }
             }
             GeometryReader { proxy in

@@ -259,18 +259,19 @@ struct FamilyLegendView: View {
                             Text(family.name).fontWeight(.medium).lineLimit(1)
                             Spacer(minLength: 4)
                             if self.showsShare {
-                                Text(
-                                    self.scan.tally.reclaimableKilobytes > 0 && measured
-                                        ? "\(Int((Double(kilobytes) / total * 100).rounded()))%"
-                                        : "",
-                                )
-                                .font(.callout)
-                                .foregroundStyle(.muted)
-                                .frame(width: 44, alignment: .trailing)
+                                let share = self.scan.tally.reclaimableKilobytes > 0 && measured
+                                    ? "\(Int((Double(kilobytes) / total * 100).rounded()))%"
+                                    : ""
+                                Text(share)
+                                    .font(.callout)
+                                    .foregroundStyle(.muted)
+                                    .inPlaceAtOnce(as: share)
+                                    .frame(width: 44, alignment: .trailing)
                             }
                             Text(measured ? SizeText.of(kilobytes: kilobytes) : "–")
                                 .fontWeight(.semibold)
                                 .lineLimit(1)
+                                .inPlaceAtOnce(as: measured ? kilobytes : nil)
                                 .frame(width: 64, alignment: .trailing)
                         }
                         .monospacedDigit()
