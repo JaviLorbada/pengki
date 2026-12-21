@@ -211,14 +211,16 @@ extension ShapeStyle where Self == MutedStyle {
     }
 }
 
-/// Animations that respect Reduce Motion: none when it is on.
+/// Animations that respect Reduce Motion: none when it is on. Without
+/// another, one that ends in 0.4 seconds: the default spring looks done
+/// after half a second, and draws the window again every frame for 0.8.
 @MainActor
 enum Motion {
     static var reduced: Bool {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
-    static func animation(_ animation: Animation = .default) -> Animation? {
+    static func animation(_ animation: Animation = .easeInOut(duration: 0.4)) -> Animation? {
         self.reduced ? nil : animation
     }
 }
