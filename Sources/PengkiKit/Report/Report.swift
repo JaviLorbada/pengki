@@ -172,6 +172,18 @@ public struct Report: Sendable {
             : "Nothing to clean.\n"
     }
 
+    /// Why `--run` deletes nothing without a terminal to ask in. It doesn't
+    /// name `--yes`, as the bash script does: a coding agent runs without a
+    /// terminal, and would take that as the next step.
+    public var noOneToAsk: String {
+        guard self.command == .product else {
+            return "Not deleting without confirmation. Add --yes to confirm."
+        }
+
+        return "Not deleting: there is no one here to ask. Run \(self.command.name) --run in a terminal, "
+            + "where it asks first."
+    }
+
     public func confirmation(totalKilobytes: Int64) -> String {
         "Delete \(SizeText.of(kilobytes: totalKilobytes))? [y/N] "
     }

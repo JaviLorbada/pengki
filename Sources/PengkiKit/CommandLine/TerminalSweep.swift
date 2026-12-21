@@ -57,7 +57,7 @@ struct TerminalSweep {
     /// the status to exit with.
     func exitStatusIfDeclined(_ found: [ItemResult]) -> Int32? {
         guard self.terminal.inputIsInteractive else {
-            self.terminal.warn("Not deleting without confirmation. Add --yes to confirm.")
+            self.terminal.warn(self.report.noOneToAsk)
             return 1
         }
 

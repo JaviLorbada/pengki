@@ -16,11 +16,12 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   worktrees and Homebrew's files skip the Trash, so the app asks first.
   Deleting everything for good is a setting, and asks too.
 - **The command line tool doesn't.** `pengki --run` deletes for good, after
-  asking. `--yes` skips the question, and is required where there is no
-  terminal to ask in. It cleans every cache in its first list, your projects'
-  `node_modules`, Pods and Cargo `target` folders too, and those need an
-  `npm install`, a `pod install` or a full build before a project runs again.
-  To keep them, add `--skip node-modules,cocoapods-pods,cargo-builds`.
+  asking. Where there is no terminal to ask in, it deletes nothing and says
+  to run it in one; `--yes` skips the question. It cleans every cache in its
+  first list, your projects' `node_modules`, Pods and Cargo `target` folders
+  too, and those need an `npm install`, a `pod install` or a full build
+  before a project runs again. To keep them, add
+  `--skip node-modules,cocoapods-pods,cargo-builds`.
 - **It waits for Xcode.** DerivedData, the shared compilation caches and
   package checkouts, Device Support, the device install cache and simulators
   without a runtime wait until Xcode and Simulator have quit. The app offers

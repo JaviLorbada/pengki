@@ -73,6 +73,11 @@ measure everything, where the script's says none: when Homebrew's dry run
 took too long, a folder couldn't be read, or a search was refused a folder
 or gave up on one.
 
+As `pengki`, `--run` without a terminal to ask in says to run it in one.
+The script's message says to add `--yes`, which a coding agent, having no
+terminal, would take as the next step. `--yes` works the same under both
+names.
+
 Every tool is found through `PATH` when it runs, and runs with `LC_ALL=C`.
 
 Sizes count allocated blocks the way `du -sk` does: every entry's

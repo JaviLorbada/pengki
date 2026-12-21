@@ -180,6 +180,17 @@ struct SessionTests {
     }
 
     @Test
+    func `pengki --run with no one to ask points to a terminal, not to a way past the question`() async {
+        let mac = FakeMac()
+        mac.home.fill(mac.home.path(FakeHome.derivedData))
+        let run = await mac.pengki(["--run"])
+        #expect(run.status == 1)
+        #expect(run.standardError == "pengki: Not deleting: there is no one here to ask. "
+            + "Run pengki --run in a terminal, where it asks first.\n")
+        #expect(mac.home.isDirectory(mac.home.path(FakeHome.derivedData)))
+    }
+
+    @Test
     func `--run with nothing found says so without asking`() async {
         let mac = FakeMac()
         let run = await mac.devclean("--run", input: nil)
