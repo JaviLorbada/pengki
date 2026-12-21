@@ -117,7 +117,6 @@ private struct SidebarSizeView: View {
             .font(.callout)
             .monospacedDigit()
             .foregroundStyle(.muted)
-            .contentTransition(.numericText())
     }
 }
 
@@ -143,7 +142,6 @@ struct DiskMeterView: View {
                         .foregroundStyle(.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .contentTransition(.numericText())
                 }
             }
             GeometryReader { proxy in
@@ -163,7 +161,6 @@ struct DiskMeterView: View {
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.muted)
-                    .contentTransition(.numericText())
             }
         }
         .accessibilityElement(children: .combine)

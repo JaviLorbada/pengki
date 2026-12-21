@@ -81,6 +81,11 @@ frames. Two things differ on purpose: the chart picker's thumb, which can be
 dragged, settles with a short spring of about half a second, and a row being
 measured pulses, 0.6 seconds each way. With Reduce Motion on, nothing moves.
 
+Only the ring's total rolls its digits. Every other number changes at once,
+even while the bar or the row beside it moves: rolling digits are drawn on
+the CPU, every frame, and with one in each row and panel they were the
+largest part of what a clean drew.
+
 ## The scan
 
 Items fill in as they are measured. Unmeasured segments are drawn in a

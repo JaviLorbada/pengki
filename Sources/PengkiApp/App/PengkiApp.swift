@@ -65,6 +65,9 @@ struct PengkiApp: App {
         Window(ProductInfo.name, id: "main") {
             ContentView()
                 .environment(models: self.app)
+                // Numbers change at once, even in an animation: only the
+                // ring's total rolls, and says so itself.
+                .contentTransition(.identity)
                 .task { await self.app.windowAppeared() }
                 .onAppear { self.app.dock.opened(.main) }
                 .onDisappear { self.app.dock.closed(.main) }
@@ -122,6 +125,7 @@ struct PengkiApp: App {
         )) {
             MenuBarPanelView()
                 .environment(models: self.app)
+                .contentTransition(.identity)
         } label: {
             MenuBarLabelView()
                 .environment(models: self.app)

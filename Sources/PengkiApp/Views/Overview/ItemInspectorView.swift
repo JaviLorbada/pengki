@@ -85,7 +85,6 @@ struct ItemDetailsView: View {
                 Text(self.heroSize(row))
                     .font(.largeTitle.weight(.bold))
                     .monospacedDigit()
-                    .contentTransition(.numericText())
                 let done = row.state == .cleaned
                 Text(self.stateWord(row))
                     .font(.callout.weight(.medium))
