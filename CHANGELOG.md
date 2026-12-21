@@ -35,6 +35,9 @@ shows and the update window leaves out.
   while in use and an orange one once untouched as long as Settings' "Flag
   as unused after", as flagged runtimes and simulators do, and is plain
   words in between.
+- The inspector says why a runtime, a simulator or an emulator is flagged
+  in the words of its row, "144 days unused", instead of "looks unused",
+  and VoiceOver reads the same.
 - During a scan, Xcode versions, simulator runtimes and simulators show
   within a second or two instead of after every item, and worktrees as
   soon as the project folders are searched.
