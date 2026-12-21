@@ -45,6 +45,13 @@ enum StatusColor: CaseIterable {
         self != .neutral
     }
 
+    /// The SF Symbol its badge leads with, so its color is never the only
+    /// sign that something needs a look: a flag, as Settings' "Flag as
+    /// unused after" calls it. The other badges have none.
+    var symbol: String? {
+        self == .flagged ? "flag.fill" : nil
+    }
+
     var color: Color {
         switch self {
         case .active:

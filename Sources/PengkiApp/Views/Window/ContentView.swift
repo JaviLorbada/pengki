@@ -427,7 +427,8 @@ struct DotView: View {
 /// color of what its status says. With nothing to flag it has no badge, only
 /// plain muted words, "used 3 days ago", so a badge always says something.
 ///
-/// With Increase Contrast it takes an edge (`BadgeColors`).
+/// A flagged one leads with a flag, so its color is never the only sign, and
+/// with Increase Contrast every badge takes an edge (`BadgeColors`).
 struct BadgeView: View {
     @Environment(\.backgroundProminence) private var prominence
     @Environment(\.colorScheme) private var colorScheme
@@ -454,17 +455,25 @@ struct BadgeView: View {
             onSelection: self.prominence == .increased,
         )
         let shape = RoundedRectangle(cornerRadius: 4)
-        return Text(self.text)
-            .font(.caption2.weight(.semibold))
-            .lineLimit(1)
-            .foregroundStyle(colors.text)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(colors.fill, in: shape)
-            .overlay {
-                if let edge = colors.edge {
-                    shape.strokeBorder(edge)
-                }
+        return HStack(alignment: .firstTextBaseline, spacing: 3) {
+            if let symbol = self.status.symbol {
+                // The words say it to VoiceOver.
+                Image(systemName: symbol)
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
             }
+            Text(self.text)
+        }
+        .font(.caption2.weight(.semibold))
+        .lineLimit(1)
+        .foregroundStyle(colors.text)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 1)
+        .background(colors.fill, in: shape)
+        .overlay {
+            if let edge = colors.edge {
+                shape.strokeBorder(edge)
+            }
+        }
     }
 }

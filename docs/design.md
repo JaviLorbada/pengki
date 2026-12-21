@@ -54,6 +54,10 @@ don't reach.
 Nothing to flag never sits on a badge: its words stay plain and muted, so
 a badge always says something, in use or worth a look.
 
+A flagged badge leads with a small flag, so its color is never the only
+sign, whether or not Differentiate Without Color is on. No other badge has
+a symbol, so the flag alone tells it from a blue one.
+
 `BadgeColors` draws a badge's words halfway from its color to black, or to
 white in the dark, on a light tint: 4.5:1 or more on the panels and cards
 for every accent, and on a selected row in the system blue. With Increase
