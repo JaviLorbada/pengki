@@ -128,6 +128,7 @@ on its own.
 pengki                            # report only
 pengki --run                      # clean the caches in the first list, after asking
 pengki --skip homebrew,npm-cache --projects ~/Code:~/Work
+pengki --json                     # the report as JSON, for scripts
 pengki --help
 pengki --version                  # the version and build, for a bug report
 ```
@@ -142,6 +143,76 @@ or a worktree that passes [the git checks](safety.md#your-code-stays).
 applications folders, and `NO_COLOR` turns colors off. The names from before
 the rename, `DEVSWEEP_PROJECT_DIRS` and `DEVSWEEP_APPLICATIONS_DIRS`, still
 work.
+
+### For scripts and coding agents
+
+`pengki --json` prints the report as JSON once the scan is done, and
+nothing else on standard output. It only reports: with `--run` or `--yes`
+it stops with an error. `--skip` and `--projects` work as they do without it.
+
+```json
+{
+  "freeBytes" : 48318382080,
+  "items" : [
+    {
+      "bytes" : 3221225472,
+      "folders" : [
+        {
+          "bytes" : 3221225472,
+          "path" : "/Users/you/Projects/Atlas/.build"
+        }
+      ],
+      "id" : "swiftpm-builds",
+      "lookedIn" : ".build next to a Package.swift, in project folders",
+      "name" : "SwiftPM .build folders",
+      "sizeKnown" : true
+    },
+    {
+      "bytes" : null,
+      "folders" : [
+
+      ],
+      "id" : "homebrew",
+      "lookedIn" : "brew cleanup --prune=all took too long to answer",
+      "name" : "Homebrew old versions and downloads",
+      "sizeKnown" : false
+    }
+  ],
+  "projectFolders" : {
+    "missing" : [
+
+    ],
+    "outsideHome" : [
+
+    ],
+    "searched" : [
+      "/Users/you/Projects"
+    ]
+  },
+  "totalBytes" : 3221225472,
+  "totalKnown" : false,
+  "version" : 1,
+  "warnings" : [
+    "Skipped ~/Projects/Mill/.build: it holds a git repository, checkout."
+  ]
+}
+```
+
+Every size is in bytes, and `null` when Pengki couldn't measure it, never 0.
+
+- `version`: the shape described here. New fields can come without a new
+  version; anything else that changes brings one.
+- `projectFolders`: the folders searched for build folders, and those left
+  out because they don't exist or lead outside your home folder.
+- `items`: every item it looked at, in the order of the table above, with
+  the `id` that `--skip` takes, its `name`, where it `lookedIn`, in words,
+  the `bytes` cleaning it would free, and the `folders` that would go. When
+  `sizeKnown` is false, some of it couldn't be measured and it holds at
+  least `bytes`.
+- `totalBytes`: what all the items hold together. When `totalKnown` is
+  false, it is at least that.
+- `freeBytes`: the free space, as Finder shows it.
+- `warnings`: what the scan left out or couldn't read, and why, in words.
 
 ## Install and update
 

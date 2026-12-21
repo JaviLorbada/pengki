@@ -198,9 +198,9 @@ echo "free space seen: bash '$(grep '^  Free space now' "$work/bash-report.out" 
 sed -i '' -E 's/^(  Free space now +).*/\1(varies)/' "$work/bash-report.out" "$work/swift-report.out"
 compare report || failed=1
 
-# Under the script's name, --help is the script's and --version, which only
-# pengki has, the script's "Unknown option".
-for option in help version; do
+# Under the script's name, --help is the script's, and --version and --json,
+# which only pengki has, the script's "Unknown option".
+for option in help version json; do
   run_one "bash-$option" "$script" "$work/home" "--$option"
   run_one "swift-$option" "$binary" "$work/home" "--$option"
   compare "$option" || failed=1

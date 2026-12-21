@@ -26,6 +26,11 @@ count up as they go, then Homebrew and the project folder searches
 start, so the Xcode versions, runtimes and simulators come within a second or
 two, and the worktrees once the walk through the project folders ends.
 
+`pengki` writes those events as they come, in `Report`'s words. With `--json`
+it writes one `JSONReport`, a value whose fields
+[the guide](guide.md#for-scripts-and-coding-agents) explains, once the scan
+is done.
+
 Each item has a `Scanner`: it lists the folders the item would delete, each
 through the path policy, and measures them the way `du -sk` does. The same
 walk keeps when each folder last changed, the newest modification time of

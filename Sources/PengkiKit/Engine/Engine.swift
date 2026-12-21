@@ -117,12 +117,17 @@ public struct Engine: Sendable {
     }
 
     /// Bytes free on the home folder's volume as Finder shows them, or as
-    /// `df` does when that figure can't be read: what the report says.
-    public func freeBytes() async -> Int64 {
+    /// `df` does when that figure can't be read; nil when neither can.
+    func availableBytes() async -> Int64? {
         if let bytes = await self.tools.freeSpace.availableBytes(on: self.config.home) {
             return bytes
         }
-        return (DiskSpace.of(self.config.home)?.availableKilobytes ?? 0) * 1024
+        return DiskSpace.of(self.config.home).map { $0.availableKilobytes * 1024 }
+    }
+
+    /// `availableBytes()` as the text report prints it: 0 when nothing says.
+    public func freeBytes() async -> Int64 {
+        await self.availableBytes() ?? 0
     }
 
     /// Lists installed Xcodes, simulator runtimes and, when the config asks,
