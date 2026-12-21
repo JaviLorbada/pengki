@@ -167,6 +167,7 @@ The app adds its own:
 | Changes of Space | `ActiveSpaceObserving` | `WorkspaceActiveSpace`, the workspace's message after each change | `FakeActiveSpace`, which a test changes |
 | Opening at login | `LoginItemRegistering` | `MainAppLoginItem`, `SMAppService.mainApp` | `FakeLoginItem`, which keeps what was asked |
 | Renaming the app's own file, and opening the renamed copy | `AppBundleMoving` | `InstalledAppBundle`: `FileManager`, and a shell that opens the renamed copy once this one quits, in the background (`open -g`) at login | `FakeAppBundle`, which moves folders in a temp folder and keeps the relaunches |
+| Linking the command line tool into `~/.local/bin` | `ToolLinking` | `LocalBinToolLink`, a link to the tool inside this copy of the app, replacing nothing that isn't its own | `FakeToolLink`, which keeps what was asked; `LocalBinToolLink`'s own tests link inside a temp home |
 
 ## The app
 
@@ -201,6 +202,7 @@ flowchart TB
     AgentsVM[AgentsViewModel]
     MenuBarVM[MenuBarViewModel]
     SettingsVM[SettingsViewModel]
+    ToolVM[CommandLineToolViewModel]
   end
 
   subgraph Models["Shared models · one source of truth"]
@@ -222,7 +224,7 @@ flowchart TB
 
   Coordinator["AppCoordinator<br/>builds the models, hands each<br/>the others, wires their events"]
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
-  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>changes of Space"]
+  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space"]
   CLI["pengki<br/>command line"]
   Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]
@@ -267,6 +269,7 @@ bringing the app forward, and opening at login.
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `MenuBarViewModel` | An update that waits, Scan Now's title and whether it can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
+| `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, read again whenever Settings shows; installing and removing it, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
 | `ScanModel` | The rows, one per item, and the scan that fills them; the listings, the free space, the last scan kept for the next launch. Only it changes the rows. Scanning, cleaning and removing a listing each require the others to be idle. | Every screen, the menu bar, `CleaningModel` |
 | `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts |
@@ -323,7 +326,7 @@ Below the models, the kit's own protocols fake the world: the disk,
 processes, simctl, brew, git, the Trash and the clock, in `Dependencies`;
 the app adds quitting apps, notifications, updates, the Dock icon,
 bringing the app forward and quitting it, opening it at login, the
-preferences store and the last scan's file.
+command line tool's link, the preferences store and the last scan's file.
 
 ### Folders
 
@@ -336,9 +339,9 @@ The app's folders follow those kinds, and its tests use the same ones.
 | `Intents` | The App Intents, Scan and Get Reclaimable Space. |
 | `Models` | The shared models and `Preferences`. |
 | `ViewModels` | A view model per screen, and `Removal`. |
-| `Values` | `Tally`, `StatusText`, `CleanPrompt`, `ReclaimableSpace` (what Get Reclaimable Space answers), `CleanNotice` (what the window says after a clean, a few lines however much was left alone), `LeftAlone` (what a clean left alone of one item), `AlertLines` (an alert's lines, a blank line apart, the first few when there are many), `PendingClean` (the question a clean waits on), `PartsClean` (what a parts clean took, and putting it back), `FeedbackLink` (the issue forms, filled in), the items', a kept folder's, a worktree's, the simulators' and a coding agent's parts' words, a runtime's and an Android entry's flags, `DaysUnused` (how long something has gone unused, in the one wording every flag uses), `LastUse` (when an item or a part was last used, and whether its date says a use or only a change), `Recency` (how recently: in use now and unused on badges, recently in plain words), `ItemsOrder` (the Overview's order, largest first or the longest unused first), `RevealMenu` (the folders Reveal in Finder offers when an item is in several, to reveal one at a time), `RowMove` (the row an arrow key moves a list's selection to), what VoiceOver says for an Overview row and an inspector line (`SpokenRow`, `SpokenLine`), the Simulators screen's subtitle (`SimulatorsSubtitle`), `SimulatorRequest`, the delete or erase a simulator's sheet waits on, `SimulatorsDeletion`, what Delete All deletes and the booted ones it leaves, free space and a disk's capacity as Finder writes them (sizes are the kit's `SizeText`), the window's and Settings' sizes (`WindowLayout`, `SettingsLayout`), `ScanStopwatch`, which times a scan, `EngineSetup`, the engine a scan runs with, built from the preferences, or why there is none, `DockIcon`, when the app shows in the Dock, `WaitingUpdate`, an update found or downloaded, with its row's words, `LaunchEnvironment`, the `PATH` the tools run with, Homebrew's places added when Finder opens the app, and `LaunchEvent`, whether macOS opened the app at login. |
+| `Values` | `Tally`, `StatusText`, `CleanPrompt`, `ReclaimableSpace` (what Get Reclaimable Space answers), `CleanNotice` (what the window says after a clean, a few lines however much was left alone), `LeftAlone` (what a clean left alone of one item), `AlertLines` (an alert's lines, a blank line apart, the first few when there are many), `PendingClean` (the question a clean waits on), `PartsClean` (what a parts clean took, and putting it back), `FeedbackLink` (the issue forms, filled in), the items', a kept folder's, a worktree's, the simulators' and a coding agent's parts' words, a runtime's and an Android entry's flags, `DaysUnused` (how long something has gone unused, in the one wording every flag uses), `LastUse` (when an item or a part was last used, and whether its date says a use or only a change), `Recency` (how recently: in use now and unused on badges, recently in plain words), `ItemsOrder` (the Overview's order, largest first or the longest unused first), `RevealMenu` (the folders Reveal in Finder offers when an item is in several, to reveal one at a time), `RowMove` (the row an arrow key moves a list's selection to), what VoiceOver says for an Overview row and an inspector line (`SpokenRow`, `SpokenLine`), the Simulators screen's subtitle (`SimulatorsSubtitle`), `SimulatorRequest`, the delete or erase a simulator's sheet waits on, `SimulatorsDeletion`, what Delete All deletes and the booted ones it leaves, free space and a disk's capacity as Finder writes them (sizes are the kit's `SizeText`), the window's and Settings' sizes (`WindowLayout`, `SettingsLayout`), `ScanStopwatch`, which times a scan, `EngineSetup`, the engine a scan runs with, built from the preferences, or why there is none, `DockIcon`, when the app shows in the Dock, `WaitingUpdate`, an update found or downloaded, with its row's words, `LaunchEnvironment`, the `PATH` the tools run with, Homebrew's places added when Finder opens the app, `LaunchEvent`, whether macOS opened the app at login, and `ToolLinkStatus`, what has the command line tool's name in `~/.local/bin`, with Settings' words for it. |
 | `Views` | A folder per screen (`Overview`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`, `Agents`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`, among them `ListKeys`, a list's keyboard: one Tab stop, the arrows inside it), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
-| `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward and quitting it, the login item, and when launching finishes. |
+| `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward and quitting it, the login item, the command line tool's link, and when launching finishes. |
 | `Debug` | Development builds only: the debug launch and the screenshots. |
 
 ### A scan

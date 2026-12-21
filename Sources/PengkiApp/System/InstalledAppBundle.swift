@@ -55,7 +55,7 @@ struct InstalledAppBundle: AppBundleMoving {
         let folder = url.deletingLastPathComponent()
         // A translocated copy runs from a read-only mount, which the checks
         // below refuse as well; its path says so before any of them.
-        guard !url.path(percentEncoded: false).contains("/AppTranslocation/") else {
+        guard !url.isTranslocated else {
             return false
         }
 

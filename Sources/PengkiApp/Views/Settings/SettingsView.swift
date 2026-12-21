@@ -3,14 +3,15 @@ import PengkiKit
 import SwiftUI
 
 /// The Settings window: what to scan, how cleaning starts out, when
-/// something counts as unused, and updates. The command line keeps its own
-/// flags and environment variables.
+/// something counts as unused, updates, and installing the command line tool,
+/// which keeps its own flags and environment variables.
 struct SettingsView: View {
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") { GeneralSettingsView() }
             Tab("Folders", systemImage: "folder") { FolderSettingsView() }
             Tab("Items", systemImage: "checklist") { ItemSettingsView() }
+            Tab("Command Line", systemImage: "terminal") { CommandLineSettingsView() }
         }
         // A fixed ideal size, as the main window has, so no change in a tab
         // makes SwiftUI animate the window to a new one.
@@ -85,10 +86,7 @@ private struct GeneralSettingsView: View {
                     )
                     .settingsFooter()
                     if let error = settings.loginItemError {
-                        Label(error, systemImage: "exclamationmark.triangle")
-                            .font(.callout)
-                            .foregroundStyle(StatusColor.flagged.color)
-                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsErrorView(text: error)
                     }
                     if settings.needsApproval {
                         Text("macOS opens \(ProductInfo.name) at login once you allow it in Login Items.")
