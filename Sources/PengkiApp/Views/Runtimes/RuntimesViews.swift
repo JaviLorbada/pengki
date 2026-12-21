@@ -50,21 +50,17 @@ private struct RuntimeRowView: View {
     let largest: Double
 
     var body: some View {
-        let reason = self.runtime.flagReason(staleDays: self.runtimes.staleDays)
+        let badge = self.runtime.badge(staleDays: self.runtimes.staleDays)
         let selected = self.window.screen == .simulatorRuntimes && self.runtimes.current?.id == self.runtime.id
-        let tint = StatusColor(flagged: reason != nil).color
+        let tint = StatusColor(flagged: badge != nil).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // Everything here can shrink: the badge or count gives way first,
             // then the title truncates.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(self.runtime.title).fontWeight(.medium).lineLimit(1).layoutPriority(2)
-                if let reason {
-                    BadgeView(
-                        text: RuntimeWords.badge(self.runtime, staleDays: self.runtimes.staleDays),
-                        status: .flagged,
-                    )
-                    .help(reason)
+                if let badge {
+                    BadgeView(text: badge, status: .flagged).help(badge)
                 } else {
                     Text(self.runtime.simulatorCount == 1 ? "1 simulator" : "\(self.runtime.simulatorCount) simulators")
                         .font(.caption)
@@ -92,7 +88,7 @@ private struct RuntimeRowView: View {
                 .frame(width: 64, alignment: .trailing)
                 .help(RuntimeWords.parts(self.runtime) ?? "")
             Group {
-                if reason == nil {
+                if badge == nil {
                     Color.clear
                 } else if self.columns == .compact {
                     Button("Remove Runtime", systemImage: "trash") {
@@ -114,7 +110,7 @@ private struct RuntimeRowView: View {
         .selectableRow(
             selected: selected,
             label: "\(self.runtime.title), \(SizeText.of(kilobytes: self.runtime.kilobytes))"
-                + (reason.map { ", \($0)" } ?? ""),
+                + (badge.map { ", \($0)" } ?? ""),
         ) {
             self.runtimes.select(self.runtime)
         }
@@ -164,10 +160,10 @@ struct RuntimeDetailsView: View {
     let runtime: SimulatorRuntime
 
     var body: some View {
-        let reason = self.runtime.flagReason(staleDays: self.runtimes.staleDays)
+        let badge = self.runtime.badge(staleDays: self.runtimes.staleDays)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: StatusColor(flagged: reason != nil).color)
+                DotView(color: StatusColor(flagged: badge != nil).color)
                 EyebrowView(text: "Simulator runtime")
             }
             Text(self.runtime.title).font(.title3.weight(.semibold))
@@ -175,11 +171,11 @@ struct RuntimeDetailsView: View {
                 Text(SizeText.of(kilobytes: self.runtime.kilobytes))
                     .font(.largeTitle.weight(.bold))
                     .monospacedDigit()
-                Text(reason == nil ? "in use" : "looks unused")
+                Text(badge ?? "in use")
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(reason == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
+                    .foregroundStyle(badge == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
             }
-            InspectorSectionView(reason == nil ? "Usage" : "Why it is flagged") {
+            InspectorSectionView(badge == nil ? "Usage" : "Why it is flagged") {
                 Text(RuntimeWords.usage(self.runtime, staleDays: self.runtimes.staleDays))
             }
             if let size = RuntimeWords.size(self.runtime) {
@@ -260,18 +256,6 @@ struct RemoveRuntimeSheetView: View {
 }
 
 enum RuntimeWords {
-    /// "144 days unused, no simulators": the flag, short enough for a badge.
-    static func badge(_ runtime: SimulatorRuntime, staleDays: Int) -> String {
-        var parts: [String] = []
-        if let days = runtime.daysSinceUsed, days >= staleDays {
-            parts.append("\(days) days unused")
-        }
-        if runtime.simulatorCount == 0 {
-            parts.append("no simulators")
-        }
-        return parts.joined(separator: ", ")
-    }
-
     /// Why it is flagged, or how it is used.
     static func usage(_ runtime: SimulatorRuntime, staleDays: Int) -> String {
         var sentence: String

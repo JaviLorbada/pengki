@@ -73,8 +73,8 @@ struct SimulatorCopyTests {
     }
 
     @Test
-    func `its status is how it looks, then simctl's state in words`() {
-        #expect(sampleSimulators[2].status(staleDays: 90) == "looks unused")
+    func `its status is its badge's words, or simctl's state`() {
+        #expect(sampleSimulators[2].status(staleDays: 90) == "98 days unused")
         #expect(sampleSimulators[1].status(staleDays: 90) == "shut down")
         #expect(sampleSimulators[0].status(staleDays: 90) == "booted")
         #expect(sampleSimulators[5].status(staleDays: 90) == "shut down")

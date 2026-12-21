@@ -140,16 +140,16 @@ private struct AndroidRowView: View {
     let largest: Double
 
     var body: some View {
-        let flagged = self.entry.flagReason(staleDays: self.android.staleDays) != nil
+        let badge = self.entry.badge(staleDays: self.android.staleDays)
         let selected = self.android.current?.path == self.entry.path
-        let tint = StatusColor(flagged: flagged).color
+        let tint = StatusColor(flagged: badge != nil).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // The detail or badge gives way first, then the title truncates.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(self.entry.title).fontWeight(.medium).lineLimit(1).layoutPriority(2)
-                if flagged, let days = entry.daysUnused() {
-                    BadgeView(text: "\(days) days unused", status: .flagged)
+                if let badge {
+                    BadgeView(text: badge, status: .flagged)
                 } else if !self.entry.detail.isEmpty {
                     Text(self.entry.detail)
                         .font(.caption)
@@ -196,7 +196,7 @@ private struct AndroidRowView: View {
         .selectableRow(
             selected: selected,
             label: "\(self.entry.title), \(SizeText.of(kilobytes: self.entry.kilobytes))"
-                + (flagged ? ", looks unused" : ""),
+                + (badge.map { ", \($0)" } ?? ""),
         ) {
             self.android.select(self.entry)
         }
@@ -244,10 +244,10 @@ struct AndroidDetailsView: View {
     let entry: AndroidEntry
 
     var body: some View {
-        let reason = self.entry.flagReason(staleDays: self.android.staleDays)
+        let badge = self.entry.badge(staleDays: self.android.staleDays)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: StatusColor(flagged: reason != nil).color)
+                DotView(color: StatusColor(flagged: badge != nil).color)
                 EyebrowView(text: AndroidWords.kind(self.entry.kind))
             }
             Text(self.entry.title).font(.title3.weight(.semibold))
@@ -255,9 +255,9 @@ struct AndroidDetailsView: View {
                 Text(SizeText.of(kilobytes: self.entry.kilobytes))
                     .font(.largeTitle.weight(.bold))
                     .monospacedDigit()
-                Text(reason == nil ? AndroidWords.state(self.entry) : "looks unused")
+                Text(badge ?? AndroidWords.state(self.entry))
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(reason == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
+                    .foregroundStyle(badge == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
             }
             InspectorSectionView("Where") {
                 Text(self.scan.tilde(self.entry.path))
@@ -268,7 +268,7 @@ struct AndroidDetailsView: View {
                 }
             }
             if let usage = AndroidWords.usage(entry, staleDays: android.staleDays) {
-                InspectorSectionView(reason == nil ? "Usage" : "Why it is flagged") { Text(usage) }
+                InspectorSectionView(badge == nil ? "Usage" : "Why it is flagged") { Text(usage) }
             }
             InspectorSectionView("To remove it") { Text(AndroidWords.removal(self.entry.kind)) }
         }

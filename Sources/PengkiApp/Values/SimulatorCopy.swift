@@ -12,7 +12,7 @@ extension Simulator {
             return nil
         }
 
-        return days == 1 ? "1 day unused" : "\(days) days unused"
+        return DaysUnused(days).text
     }
 
     /// "iOS 27.1", and "iOS 27.1, for previews" for one Xcode made on its own.
@@ -59,16 +59,10 @@ extension Simulator {
         self.flagReason(staleDays: staleDays) == nil ? "Usage" : "Why it is flagged"
     }
 
-    /// "runtime gone" for one that can't run, "looks unused" for a flagged
-    /// one, otherwise simctl's state in words: "booted", "shut down".
+    /// Its badge's words when it has one, otherwise simctl's state in words:
+    /// "booted", "shut down".
     func status(staleDays: Int) -> String {
-        if !self.isAvailable {
-            return "runtime gone"
-        }
-        if self.flagReason(staleDays: staleDays) != nil {
-            return "looks unused"
-        }
-        return self.isShutdown ? "shut down" : self.state.lowercased()
+        self.badge(staleDays: staleDays) ?? (self.isShutdown ? "shut down" : self.state.lowercased())
     }
 
     /// What its size is.
