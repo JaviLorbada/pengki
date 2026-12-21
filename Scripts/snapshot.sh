@@ -53,9 +53,10 @@
 #   The debug build is build/debug/Pengki Dev.app, apart from the one you open.
 #   While you work in another app, macOS won't let the app activate itself,
 #   and its window would draw inactive; so once the scan is done the script
-#   activates it through Launch Services, as a Dock click would, and only
-#   once it is listed running, so it never starts a second copy. ACTIVE=1 is
-#   for when nothing can activate it, as while the screen is locked.
+#   brings it forward by its process id, as a Dock click would. Never with
+#   `open`, which goes by the bundle id and can start another copy, even on
+#   the real home. ACTIVE=1 is for when nothing can activate it, as while
+#   the screen is locked.
 
 set -euo pipefail
 
@@ -67,7 +68,6 @@ mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 
 app="$("$root/Scripts/package_app.sh" debug)"
-bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")"
 # Resolved, /private/var rather than /var, so the fake home matches the
 # paths the scan finds under it and the window shows them with a ~.
 work="$(cd "$(mktemp -d)" && pwd -P)"
@@ -86,6 +86,13 @@ if [[ -n "${RELEASE_LOOK:-}" ]]; then
   "$root/Scripts/compile_icon.sh" "$root/docs/icon/AppIcon.icon" "$app/Contents/Resources"
   codesign --force --sign - "$app" 2>/dev/null
 fi
+
+# activate <pid>: brings that process's app forward, and says whether it did.
+activate() {
+  [[ "$(osascript -l JavaScript -e "ObjC.import('AppKit');
+    const app = \$.NSRunningApplication.runningApplicationWithProcessIdentifier($1);
+    app.isNil() ? false : app.activateWithOptions(\$.NSApplicationActivateAllWindows)" 2>/dev/null)" == true ]]
+}
 
 blob() { mkdir -p "$(dirname "$1")"; dd if=/dev/zero of="$1" bs=1048576 count="$2" 2>/dev/null; }
 plist() { mkdir -p "$(dirname "$1")"; printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>%s</dict></plist>\n' "$2" > "$1"; }
@@ -362,10 +369,7 @@ for screen in "${screens[@]}"; do
   for _ in $(seq 1 120); do
     kill -0 "$pid" 2>/dev/null || break
     if [[ -z "$activated" && "$log" != /dev/null ]] && grep -q "scan done" "$log" 2>/dev/null \
-      && [[ -n "$(lsappinfo info -only pid "$bundle_id")" ]]; then
-      # By path: the bundle id would open the build Launch Services knows,
-      # which with RELEASE_LOOK is not the copy running.
-      open -a "$app"
+      && activate "$pid"; then
       activated=1
     fi
     sleep 0.5
