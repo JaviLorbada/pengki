@@ -44,6 +44,9 @@ captures never replace the bundle you open.
   `swift Scripts/render_icon.swift <icon> <png> [side] [light|dark]`.
   The social preview uses the 1024-pixel `AppIcon.png` and the README uses
   `readme-light.png` and `readme-dark.png` at 256 pixels.
+- **The command line tool** goes in `Contents/Helpers`, one of Apple's places
+  for a helper tool. The other, `Contents/MacOS`, holds the app's executable,
+  `Pengki`, which most Macs' disks can't tell from `pengki`.
 - **Sparkle**, which updates the app, goes in `Contents/Frameworks`, copied
   with `ditto` so its symlinks stay, and the executable gets the rpath
   `@executable_path/../Frameworks` to find it there. Its XPC services are
@@ -68,12 +71,13 @@ captures never replace the bundle you open.
   on this Mac. When `DEVELOPER_ID_APPLICATION` names a Developer ID Application
   identity in the keychain, the script signs with it and a secure timestamp
   instead; `Scripts/sign-and-notarize.sh` then notarizes and staples. Either
-  way it signs inside out: Sparkle's `Autoupdate` and `Updater.app`, then its
-  framework, then the app. The hardened runtime loads only frameworks signed
-  by the app's own team, which an ad hoc signature has none of, so an ad hoc
-  build is signed with `com.apple.security.cs.disable-library-validation`; a
-  Developer ID build needs no entitlements. App Sandbox stays off: the app
-  has to read and clean other tools' caches.
+  way it signs inside out: the command line tool, Sparkle's `Autoupdate` and
+  `Updater.app`, then its framework, then the app. The hardened runtime loads
+  only frameworks signed by the app's own team, which an ad hoc signature has
+  none of, so an ad hoc build is signed with
+  `com.apple.security.cs.disable-library-validation`; a Developer ID build
+  needs no entitlements. App Sandbox stays off: the app has to read and clean
+  other tools' caches.
 
 The bundle replaces the one in `build/` only once it is signed, so a failed
 build or signature leaves the previous one as it was.

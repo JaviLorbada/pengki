@@ -2,8 +2,8 @@
 #
 # Packages the app from the PengkiApp executable: an Info.plist with the
 # bundle id and version from version.env, the icon compiled from its Icon
-# Composer file in docs/icon, the App Intents' metadata, Sparkle's
-# framework, and a signature. Prints the bundle's path.
+# Composer file in docs/icon, the App Intents' metadata, the command line
+# tool, Sparkle's framework, and a signature. Prints the bundle's path.
 #
 # Usage: Scripts/package_app.sh [release|debug]   default release
 #
@@ -25,8 +25,9 @@
 #
 # Signing: ad hoc, unless DEVELOPER_ID_APPLICATION names a Developer ID
 # Application identity in the keychain; then hardened runtime and a secure
-# timestamp, ready for Scripts/sign-and-notarize.sh. Sparkle's helpers and
-# framework are signed first, then the app around them. App Sandbox stays off.
+# timestamp, ready for Scripts/sign-and-notarize.sh. The tool, Sparkle's
+# helpers and its framework are signed first, then the app around them. App
+# Sandbox stays off.
 
 set -euo pipefail
 
@@ -59,6 +60,7 @@ fi
 minimum_system=26.0
 
 swift build --package-path "$root" -c "$config" --product PengkiApp >&2
+swift build --package-path "$root" -c "$config" --product "$CLI_NAME" >&2
 bin="$(swift build --package-path "$root" -c "$config" --product PengkiApp --show-bin-path)"
 
 # The bundle is put together in a temp folder and replaces the one in build/
@@ -66,9 +68,12 @@ bin="$(swift build --package-path "$root" -c "$config" --product PengkiApp --sho
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 app="$work/$name.app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources" "$app/Contents/Frameworks"
 executable="$app/Contents/MacOS/$PRODUCT_NAME"
 cp "$bin/PengkiApp" "$executable"
+# The command line tool. Not beside the executable: pengki and Pengki are one name on most Macs' disks.
+tool="$app/Contents/Helpers/$CLI_NAME"
+cp "$bin/$CLI_NAME" "$tool"
 
 # Sparkle, which updates the app, goes in Contents/Frameworks, where the
 # executable looks for it once it has that rpath; SwiftPM gives it only
@@ -178,8 +183,8 @@ if [[ ! -f "$metadata/extract.actionsdata" ]]; then
   exit 1
 fi
 
-# Inside out, as nested code has to be: Sparkle's helpers, its framework,
-# then the app. Each gets the hardened runtime, and none keeps the
+# Inside out, as nested code has to be: the tool, Sparkle's helpers, its
+# framework, then the app. Each gets the hardened runtime, and none keeps the
 # entitlements Sparkle's own ad hoc signature gave them.
 sign() {
   if [[ -n "$identity" ]]; then
@@ -188,6 +193,7 @@ sign() {
     codesign --force --sign - --options runtime "$@" >&2
   fi
 }
+sign "$tool"
 sign "$sparkle/Versions/B/Autoupdate"
 sign "$sparkle/Versions/B/Updater.app"
 sign "$sparkle"
