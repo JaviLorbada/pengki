@@ -11,8 +11,9 @@
 #            about, menubar (the menu bar item over its panel),
 #            any with -light (default: overview); with WIDTH also
 #            simulators android-studios android-sdk gradle worktrees
-#   cleaned and putback clean what starts marked, in the fake home only, with
-#   the Trash pointed at a folder inside it, and list what that folder holds.
+#   cleaned and putback clean DerivedData, the compilation cache and the
+#   SwiftPM cache, in the fake home only, with the Trash pointed at a folder
+#   inside it, and list what that folder holds.
 #   SELECT picks an item, and SNAPSHOT_WIDTH=900 lays the drawing out that wide.
 #   UPDATE=available or ready, with or without WIDTH, shows an update waiting,
 #   as after the automatic check found or downloaded one: the menu bar item's dot

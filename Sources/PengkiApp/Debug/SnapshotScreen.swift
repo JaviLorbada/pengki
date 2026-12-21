@@ -31,9 +31,10 @@ enum SnapshotScreen: String {
         case .cleaned,
              .putback:
             // The confirmed step directly: never the quit prompt, which would
-            // ask the real Xcode to quit.
+            // ask the real Xcode to quit. A scan ticks nothing, so it names
+            // what it cleans.
             await app.cleaning.confirmClean(PendingClean(
-                items: app.marks.markedRows.map(\.item),
+                items: [.derivedData, .compilationCache, .swiftpmCache],
                 stage: .confirm,
             ))
             app.cleaning.dismissCleanNotice()

@@ -8,8 +8,8 @@ import SwiftUI
 /// `PENGKI_SNAPSHOT_SCREEN` picks `overview`, `scanning`, `blocks`, `runtimes`,
 /// `xcodes`, `about` (the About window's content), `menubar` (the menu bar
 /// item over its panel), `remove-runtime` (shows the removal sheet, never confirms it),
-/// `cleaned` (cleans what is marked first) or `putback` (then puts
-/// the SwiftPM cache back). Cleaning must only ever run against a fake home,
+/// `cleaned` (cleans DerivedData, the compilation cache and the SwiftPM
+/// cache first) or `putback` (then puts the SwiftPM cache back). Cleaning must only ever run against a fake home,
 /// with `PENGKI_TRASH_FOLDER` set;
 /// `PENGKI_SNAPSHOT_APPEARANCE` picks `dark` or `light`;
 /// `PENGKI_SNAPSHOT_SELECT` picks an item id or runtime id to select;

@@ -82,11 +82,12 @@ built to err on the side of keeping things.
   your packages don't count, wherever a build puts them: each sits in a
   `checkouts` folder next to the `repositories` it came from, and resolving
   the packages clones it again.
-- **Your projects' installs are yours to tick.** `node_modules`, Pods and
-  Cargo `target` folders never start ticked in the app: a project needs
-  `npm install`, `pod install` or a full build before it runs again. On the
-  command line, `--run` deletes them with the rest of the report; add
-  `--skip node-modules,cocoapods-pods,cargo-builds` to keep them.
+- **Only what you tick.** A scan ticks nothing in the app, so a clean
+  takes only what you chose. Your projects' `node_modules`, Pods and Cargo
+  `target` folders need `npm install`, `pod install` or a full build before
+  a project runs again. On the command line, `--run` deletes them with the
+  rest of the report; add `--skip node-modules,cocoapods-pods,cargo-builds`
+  to keep them.
 - **Not while Xcode runs.** Cleaning the Xcode items or shared package
   checkouts waits until Xcode and Simulator have quit. Pengki asks to quit
   them for you.
@@ -171,8 +172,8 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
 
 ## Using the app
 
-- **Scan and clean.** Pengki scans when it opens. Mark items and press
-  Clean, or click Clean on a single row.
+- **Scan and clean.** Pengki scans when it opens, and marks nothing
+  itself. Mark items and press Clean, or click Clean on a single row.
 - **Keep part of an item.** Select DerivedData and tick single projects, or
   a shared cache, in the inspector, then clean just those. Build folders
   work the same way. A project can go while Xcode is open, after a question.
@@ -184,8 +185,8 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
 - **See what holds a repository.** A build folder that holds a git
   repository counts with its item, with a yellow warning under the row, and
   its inspector lists it under Kept, with its size and where the repository
-  sits, to tick and clean on its own. An item holding one never starts
-  ticked, and cleaning it asks first.
+  sits, to tick and clean on its own. Cleaning an item that holds one asks
+  first.
 - **Look at what it won't clean.** The sidebar's Also worth a look lists
   installed Xcodes, simulator runtimes, simulators, Android Studio's files,
   git worktrees and coding agents, with their sizes, flagging what looks unused. A runtime

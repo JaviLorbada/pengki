@@ -14,72 +14,30 @@ struct MarksModelTests {
     ])
 
     @Test
-    func `the three biggest start ticked`() {
+    func `nothing starts ticked, however big`() {
         let marks = MarksModel(scan: self.scan)
         #expect(marks.marked.isEmpty)
-        marks.applyDefaults()
-        #expect(marks.marked == [.derivedData, .swiftpmCache, .toolCaches])
+        #expect(marks.markedRows.isEmpty)
+        #expect(marks.markedKilobytes == 0)
     }
 
     @Test
-    func `an item holding a kept folder never starts ticked, however big`() {
-        let ledger = "/Users/someone/Developer/Ledger/.build"
-        let scan = FakeScanResults([
-            ItemResult(
-                item: .swiftpmBuilds,
-                paths: [ledger],
-                kilobytes: 4096,
-                location: "",
-                kept: [KeptFolder(path: ledger, repository: ledger, kilobytes: 4096)],
-            ),
-            ItemResult(.derivedData, kilobytes: 256),
-        ])
-        let marks = MarksModel(scan: scan)
-        marks.applyDefaults()
-        #expect(marks.marked == [.derivedData])
-    }
-
-    @Test
-    func `other languages' build folders never start ticked, however big`() {
-        let scan = FakeScanResults([
-            ItemResult(.nodeModules, kilobytes: 4096),
-            ItemResult(.cargoBuilds, kilobytes: 2048),
-            ItemResult(.cocoapodsPods, kilobytes: 1024),
-            ItemResult(.derivedData, kilobytes: 256),
-            ItemResult(.swiftpmCache, kilobytes: 192),
-            ItemResult(.toolCaches, kilobytes: 128),
-            ItemResult(.npmCache, kilobytes: 16),
-        ])
-        let marks = MarksModel(scan: scan)
-        marks.applyDefaults()
-        #expect(marks.marked == [.derivedData, .swiftpmCache, .toolCaches])
-
-        marks.markAll()
-        #expect(marks.marked.isSuperset(of: [.nodeModules, .cargoBuilds, .cocoapodsPods]))
-    }
-
-    @Test
-    func `marks changed before the defaults apply are kept, until a new scan`() {
+    func `a new scan unticks everything, items and parts`() {
         let marks = MarksModel(scan: self.scan)
-        marks.setMarked(.npmCache, true)
-        marks.applyDefaults()
-        #expect(marks.marked == [.npmCache])
-
+        marks.markAll()
+        marks.setMarked(.compilationCache, of: .derivedData, true)
         marks.reset()
         #expect(marks.marked.isEmpty)
-        marks.applyDefaults()
-        #expect(marks.marked == [.derivedData, .swiftpmCache, .toolCaches])
+        #expect(marks.markedParts(of: .derivedData).isEmpty)
     }
 
     @Test
-    func `toggling an item ticks it, toggling it again unticks it, and counts as a change`() {
+    func `toggling an item ticks it, toggling it again unticks it`() {
         let marks = MarksModel(scan: self.scan)
         marks.toggle(.npmCache)
         #expect(marks.marked == [.npmCache])
         marks.toggle(.npmCache)
         #expect(marks.marked.isEmpty)
-        marks.applyDefaults()
-        #expect(marks.marked.isEmpty, "the defaults don't undo a change")
     }
 
     @Test

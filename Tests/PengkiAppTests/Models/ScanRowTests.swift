@@ -32,17 +32,9 @@ struct ScanRowTests {
     }
 
     @Test
-    func `a row holding a kept folder counts it, but never starts ticked`() {
+    func `a row holding a kept folder counts it`() {
         let row = ScanRow(item: .swiftpmBuilds, state: .measured, result: self.found)
         #expect(row.isLive)
         #expect(row.kilobytes == 1024)
-        #expect(!row.canStartTicked)
-        #expect(ScanRow(item: .swiftpmBuilds, state: .measured, result: ItemResult(.swiftpmBuilds, kilobytes: 4))
-            .canStartTicked)
-        #expect(
-            !ScanRow(item: .nodeModules, state: .measured, result: ItemResult(.nodeModules, kilobytes: 4))
-                .canStartTicked,
-            "node_modules never does",
-        )
     }
 }

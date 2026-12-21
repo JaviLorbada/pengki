@@ -11,12 +11,12 @@ import Testing
 @Suite("Coordinator")
 struct AppCoordinatorTests {
     @Test
-    func `a finished scan ticks the three biggest and selects the biggest`() async {
+    func `a finished scan ticks nothing and selects the biggest`() async {
         let fake = FakeApp()
         fake.writeFourItems()
         let app = await fake.scannedApp()
         #expect(app.scan.tally.live.count == 4)
-        #expect(app.marks.marked == [.derivedData, .swiftpmCache, .toolCaches])
+        #expect(app.marks.marked.isEmpty)
         #expect(app.overview.selection == .derivedData)
     }
 
