@@ -122,7 +122,7 @@ struct ItemDetailsView: View {
                     }
                     if paths.count > Self.pathsShown {
                         Button(self.showsAllPaths ? "Show fewer" : "and \(paths.count - Self.pathsShown) more") {
-                            withAnimation(self.reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                            withAnimation(self.reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                                 self.showsAllPaths.toggle()
                             }
                         }
