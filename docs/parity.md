@@ -66,7 +66,8 @@ search likewise stops waiting on a project folder after a minute, and
 warns which folder it gave up on, where the script's `find` waits
 (`ScanConfig.projectSearchTimeLimit`). It also warns about a folder macOS
 refused, where the script's `find` says nothing
-(`ScanConfig.explainsGuardedFolders`).
+(`ScanConfig.explainsGuardedFolders`). In both cases the rows of the items
+it was searching for say unknown when it found none.
 
 The whole run, from preflight to "Done.", is `CommandLineSession` in the
 kit, writing to a `Terminal`; the binary gives it standard input and output

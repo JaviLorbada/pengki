@@ -176,7 +176,7 @@ struct ItemDetailsView: View {
         case .cleaned:
             row.canPutBack ? "in Trash" : "deleted"
         case .measured:
-            if !row.sizeKnown {
+            if !row.sizeKnown, row.kilobytes == 0 {
                 "size unknown"
             } else if row.result?.isEmpty ?? true {
                 "nothing to clean"

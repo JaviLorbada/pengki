@@ -158,6 +158,7 @@ struct ScanTests {
         let events = try await Engine(config: config, dependencies: dependencies).scan().collected()
 
         #expect(events.result(.swiftpmBuilds)?.paths == ["\(homeReal)/Fine/App/.build"])
+        #expect(events.result(.swiftpmBuilds)?.sizeKnown == false, "there may be more in Stuck")
         #expect(events.warnings.contains(
             "The search didn't finish: \(homeReal)/Stuck took too long to read. If macOS asked for access to it, "
                 + "allow it in System Settings > Privacy & Security > Files & Folders.",
@@ -186,6 +187,22 @@ struct ScanTests {
             let events = try await Engine(config: config, dependencies: dependencies).scan().collected()
             #expect(events.warnings.contains(warning) == (command == .product), "\(command)")
         }
+    }
+
+    @Test
+    func `project items don't claim a size when macOS kept the search from a folder, and the other items do`(
+    ) async throws {
+        let home = FakeHome()
+        var config = ScanConfig.fromEnvironment(home.environment)
+        config.environment = home.environment
+        let dependencies = Dependencies(tools: FakeTools(home: home).tools, walker: RefusingWalk())
+        let events = try await Engine(config: config, dependencies: dependencies).scan().collected()
+
+        let unknown = Set(events.results.filter { !$0.sizeKnown }.map(\.item))
+        #expect(unknown == [.swiftpmBuilds, .xcodeBuilds, .gradleBuilds, .cocoapodsPods, .cargoBuilds, .nodeModules])
+        let builds = try #require(events.result(.swiftpmBuilds))
+        #expect(Report(style: .plain, command: .product).row(builds).contains(" unknown\n"))
+        #expect(Report(style: .plain, command: .original).row(builds).contains(" none\n"), "as the script's row")
     }
 
     @Test

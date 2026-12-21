@@ -13,7 +13,8 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     public var location: String
     /// The DerivedData breakdown, only for `.derivedData`.
     public var derivedData: DerivedDataBreakdown?
-    /// False when a folder could not be read, so the size is a lower bound.
+    /// False when a folder, or a project folder searched for them, could not
+    /// be read, so the size is a lower bound.
     public var sizeKnown: Bool
     /// Each folder's size, by path, when the item measured them one by one.
     public var folderKilobytes: [String: Int64]?

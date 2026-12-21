@@ -1,3 +1,4 @@
+import Synchronization
 import System
 
 /// Finds folders by name in the project folders, handing each over as soon
@@ -26,6 +27,7 @@ actor ProjectSearch {
     private let walker: any FolderWalking
     /// Hears of each folder macOS kept the walk from; nil, nothing is said.
     private let guarded: (@Sendable (GuardedFolder) -> Void)?
+    private let missedFolders = Mutex(false)
     /// What makes a folder a repository, a linked worktree or a submodule.
     private let gitName = ".git"
     /// The walk each name's callers listen to, while it can still be joined.
@@ -103,7 +105,7 @@ actor ProjectSearch {
                 self.visit(entry, names: names, found: found)
             }
             if let folder = await walk.wait(within: self.timeLimit) {
-                self.guarded?(.waited(folder))
+                self.miss(.waited(folder))
             }
         }
     }
@@ -127,8 +129,19 @@ actor ProjectSearch {
             return .skipChildren
         }
         if entry.kind == .unreadable, entry.error == .notPermitted {
-            self.guarded?(.refused(entry.path))
+            self.miss(.refused(entry.path))
         }
         return self.pruned.contains(entry.name) ? .skipChildren : .proceed
+    }
+
+    private nonisolated func miss(_ folder: GuardedFolder) {
+        self.missedFolders.withLock { $0 = true }
+        self.guarded?(folder)
+    }
+
+    /// Whether macOS kept the walk from a folder, so there may be more than
+    /// it found. Settled once `folders(named:)` has handed over the last one.
+    nonisolated var hasMissedFolders: Bool {
+        self.missedFolders.withLock { $0 }
     }
 }
