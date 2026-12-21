@@ -14,19 +14,20 @@ struct RingBitesViewTests {
 
     /// The bites over a ring 100 points across, in the window in front.
     private var bites: some View {
+        let preferences = Preferences(storage: InMemoryPreferencesStore())
         let overview = OverviewViewModel(
             window: FakeNavigation(.overview),
             scan: self.scan,
             cleaning: FakeCleaning(),
             totals: FakeCleaningTotals(),
             apps: FakeRunningApps(),
-            preferences: Preferences(storage: InMemoryPreferencesStore()),
+            preferences: preferences,
             finder: RecordingFileRevealer(),
             pasteboard: RecordingPasteboard(),
         )
         return RingBitesView(contrast: ChartContrast(.standard), innerRatio: 0.75)
             .environment(overview)
-            .environment(RingBitesViewModel(trackpad: self.trackpad))
+            .environment(RingBitesViewModel(trackpad: self.trackpad, crunch: FakeCrunch(), preferences: preferences))
             .environment(\.appearsActive, true)
             .frame(width: 100, height: 100)
     }

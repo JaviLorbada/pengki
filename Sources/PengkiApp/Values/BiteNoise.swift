@@ -11,7 +11,11 @@ struct BiteNoise {
         let name = item.rawValue
             .utf8
             .reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
-        self.seed = name ^ (UInt64(bite) &* 0x9E37_79B9_7F4A_7C15)
+        self.init(seed: name ^ (UInt64(bite) &* 0x9E37_79B9_7F4A_7C15))
+    }
+
+    init(seed: UInt64) {
+        self.seed = seed
     }
 
     /// A number from 0 up to 1, the same for the same `index`.

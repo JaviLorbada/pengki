@@ -33,6 +33,7 @@ final class Preferences {
         static let showInMenuBar = "showInMenuBar"
         static let showInDock = "showInDock"
         static let itemsOrder = "itemsOrder"
+        static let bitesCrunch = "bitesCrunch"
     }
 
     /// Today's defaults, the folders the script searches.
@@ -91,6 +92,11 @@ final class Preferences {
         didSet { self.storage.set(self.itemsOrder.rawValue, forKey: Key.itemsOrder) }
     }
 
+    /// Whether each bite of the ring plays a crunch as a clean takes it.
+    var bitesCrunch: Bool {
+        didSet { self.storage.set(self.bitesCrunch, forKey: Key.bitesCrunch) }
+    }
+
     /// Show in Dock as its switch in Settings reads it: off without the menu
     /// bar item, since closing the window then quits the app and leaves the
     /// setting nothing to do. The saved choice stays, and shows again once
@@ -118,6 +124,7 @@ final class Preferences {
         self.showInDock = storage.object(forKey: Key.showInDock) as? Bool ?? true
         self.itemsOrder = (storage.object(forKey: Key.itemsOrder) as? String)
             .flatMap(ItemsOrder.init(rawValue:)) ?? .size
+        self.bitesCrunch = storage.object(forKey: Key.bitesCrunch) as? Bool ?? false
     }
 
     var usesDefaultProjectFolders: Bool {
