@@ -71,7 +71,8 @@ app="$work/$name.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources" "$app/Contents/Frameworks"
 executable="$app/Contents/MacOS/$PRODUCT_NAME"
 cp "$bin/PengkiApp" "$executable"
-# The command line tool. Not beside the executable: pengki and Pengki are one name on most Macs' disks.
+# The command line tool, which Settings links into ~/.local/bin. Not beside
+# the executable: pengki and Pengki are one name on most Macs' disks.
 tool="$app/Contents/Helpers/$CLI_NAME"
 cp "$bin/$CLI_NAME" "$tool"
 

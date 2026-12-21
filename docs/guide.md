@@ -73,7 +73,8 @@ downloaded. No update window opens on its own.
   without its window, and the daily scans carry on.
 
 Settings also has your project folders, items to skip, when something counts
-as unused, whether to clean to the Trash, and scanning on opening.
+as unused, whether to clean to the Trash, scanning on opening, and installing
+the command line tool.
 
 ## Shortcuts
 
@@ -226,13 +227,19 @@ Pengki needs macOS 26 on a Mac with Apple silicon. On the
 [releases page](https://github.com/JaviLorbada/pengki/releases),
 `Pengki-<version>.zip` holds the app and `pengki-<version>-macos.zip` the
 command line tool. Both are signed with Developer ID and notarized by Apple.
-Move Pengki to Applications, and `pengki` to a folder on your `PATH`, like
-`~/.local/bin`.
+Move Pengki to Applications.
+
+The app carries the command line tool too: Install in Settings > Command Line
+links it into `~/.local/bin`, with no password, and says what to add to your
+shell if Terminal doesn't find it there. A `pengki` already there that isn't
+the app's stays as it is. Without the app, move the `pengki` in the tool's zip
+to a folder on your `PATH`.
 
 The app updates itself. On its second launch it asks whether it may look for
 updates, every six hours; Check for Updates… in the Pengki menu looks right
-away. Settings can also have it download and install them on its own. The
-command line tool doesn't update itself: download its new zip.
+away. Settings can also have it download and install them on its own. A tool
+installed from Settings updates with the app. One from the zip doesn't update
+itself: download its new zip.
 
 **From DevSweep**, the name before 0.10.0: the app's file becomes Pengki.app
 the first time the new version opens, and your settings and Open at login
@@ -275,5 +282,6 @@ way `du` does.
    If you used it as DevSweep, also remove
    `~/Library/Application Support/DevSweep/last-scan.json`. Only that file:
    other apps are called DevSweep too, and may keep theirs in that folder.
-3. Remove the `pengki` tool, or run `Scripts/install-cli.sh --uninstall` if you
-   linked it from a checkout.
+3. Remove the `pengki` tool: `~/.local/bin/pengki` if Settings installed it,
+   or run `Scripts/install-cli.sh --uninstall` if you linked it from a
+   checkout.

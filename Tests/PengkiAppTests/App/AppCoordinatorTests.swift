@@ -103,6 +103,15 @@ struct AppCoordinatorTests {
     }
 
     @Test
+    func `Settings links the command line tool through the link it is handed`() {
+        let fake = FakeApp()
+        let app = fake.app()
+        app.tool.install()
+        #expect(fake.toolLink.asked == [true])
+        #expect(app.tool.status == .linked)
+    }
+
+    @Test
     func `a launch the person started brings the app to the front, in the Dock`() {
         let fake = FakeApp()
         fake.app().launched(atLogin: false)

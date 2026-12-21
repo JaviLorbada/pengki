@@ -41,6 +41,7 @@ final class AppCoordinator {
     let agents: AgentsViewModel
     let menuBar: MenuBarViewModel
     let settings: SettingsViewModel
+    let tool: CommandLineToolViewModel
     /// Opens the Help menu's pages in the browser.
     let links: any LinkOpening
     private let notifier: any NotificationPoster
@@ -78,6 +79,8 @@ final class AppCoordinator {
     ///     `NSApplication` when nil.
     ///   - loginItem: opens the app at login, for Settings; Service
     ///     Management when nil.
+    ///   - toolLink: links the command line tool into `~/.local/bin`, for
+    ///     Settings; the home's own folder when nil.
     ///   - bundle: the app's own file, which launching renames from its
     ///     name before the rename; this copy's bundle when nil.
     ///   - spaces: says when the active Space changes, for the menu bar
@@ -97,6 +100,7 @@ final class AppCoordinator {
         dockIcon: (any DockIconShowing)? = nil,
         activator: (any AppActivating)? = nil,
         loginItem: (any LoginItemRegistering)? = nil,
+        toolLink: (any ToolLinking)? = nil,
         bundle: (any AppBundleMoving)? = nil,
         spaces: (any ActiveSpaceObserving)? = nil,
         arguments: [String] = ProcessInfo.processInfo.arguments,
@@ -161,6 +165,9 @@ final class AppCoordinator {
         self.menuBar = MenuBarViewModel(scan: scan, updates: updates, app: activator)
         let loginItem = loginItem ?? MainAppLoginItem()
         self.settings = SettingsViewModel(loginItem: loginItem)
+        self.tool = CommandLineToolViewModel(
+            toolLink: toolLink ?? LocalBinToolLink(home: environment["HOME"] ?? NSHomeDirectory()),
+        )
         self.rename = AppRenameModel(
             bundle: bundle ?? InstalledAppBundle(),
             loginItem: loginItem,
@@ -366,5 +373,6 @@ extension View {
             .environment(app.agents)
             .environment(app.menuBar)
             .environment(app.settings)
+            .environment(app.tool)
     }
 }

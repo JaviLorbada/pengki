@@ -68,7 +68,8 @@ own updates, from GitHub, and it looks for them by itself only if you say yes.
 
 ## Prefer the terminal?
 
-`pengki`, the command line tool, is on the same
+`pengki`, the command line tool, comes with the app: Install in Settings >
+Command Line. It is also on the same
 [download page](https://github.com/JaviLorbada/pengki/releases/latest).
 
 ```bash
@@ -131,6 +132,7 @@ flowchart TB
     AgentsVM[AgentsViewModel]
     MenuBarVM[MenuBarViewModel]
     SettingsVM[SettingsViewModel]
+    ToolVM[CommandLineToolViewModel]
   end
 
   subgraph Models["Shared models · one source of truth"]
@@ -152,7 +154,7 @@ flowchart TB
 
   Coordinator["AppCoordinator<br/>builds the models, hands each<br/>the others, wires their events"]
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
-  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>changes of Space"]
+  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space"]
   CLI["pengki<br/>command line"]
   Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]

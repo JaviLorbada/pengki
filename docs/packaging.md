@@ -46,7 +46,9 @@ captures never replace the bundle you open.
   `readme-light.png` and `readme-dark.png` at 256 pixels.
 - **The command line tool** goes in `Contents/Helpers`, one of Apple's places
   for a helper tool. The other, `Contents/MacOS`, holds the app's executable,
-  `Pengki`, which most Macs' disks can't tell from `pengki`.
+  `Pengki`, which most Macs' disks can't tell from `pengki`. Settings >
+  Command Line links `~/.local/bin/pengki` to it. Pengki Dev carries its own,
+  and neither app touches a link to the other's.
 - **Sparkle**, which updates the app, goes in `Contents/Frameworks`, copied
   with `ditto` so its symlinks stay, and the executable gets the rpath
   `@executable_path/../Frameworks` to find it there. Its XPC services are
