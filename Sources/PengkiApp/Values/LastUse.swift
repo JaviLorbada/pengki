@@ -6,9 +6,10 @@ import PengkiKit
 /// newest change in its folders says when: where the tool writes as it
 /// works, as a build writes its output, a change is a use, "used 3 weeks
 /// ago"; where it writes only as it installs or downloads, a change is all
-/// the date says, "changed 3 weeks ago". A DerivedData project whose
-/// project is gone says so. How it shows says how recently, up to unused
-/// after Settings' "Flag as unused after".
+/// the date says, "changed 3 weeks ago". Once it is unused after Settings'
+/// "Flag as unused after", it counts the days, "144 days unused", as the
+/// other screens' flags do. A DerivedData project whose project is gone
+/// says so.
 struct LastUse {
     private let item: Item
     private let date: Date?
@@ -55,8 +56,8 @@ struct LastUse {
         self.unusedAfter = unusedAfter
     }
 
-    /// "in use now", "used 3 weeks ago", "changed yesterday", "project
-    /// gone"; nil when there is no date to go by.
+    /// "in use now", "used 3 weeks ago", "changed yesterday", "144 days
+    /// unused", "project gone"; nil when there is no date to go by.
     var text: String? {
         if self.gone {
             return "project gone"
@@ -68,7 +69,10 @@ struct LastUse {
             return nil
         }
 
-        return "\(self.isUse ? "used" : "changed") \(StatusText.relative(min(date, self.now), to: self.now))"
+        let days = self.days(since: date)
+        return days < self.unusedAfter
+            ? "\(self.isUse ? "used" : "changed") \(StatusText.relative(min(date, self.now), to: self.now))"
+            : DaysUnused(days, isUse: self.isUse).text
     }
 
     /// How recently, for how its words show; nil when there is no date to go by.
@@ -79,11 +83,7 @@ struct LastUse {
         if self.xcodeOpen, self.xcodeWorksIn {
             return .inUse
         }
-        guard let date else {
-            return nil
-        }
-
-        return self.now.timeIntervalSince(date) < TimeInterval(self.unusedAfter) * 24 * 3600 ? .recent : .unused
+        return self.date.map { self.days(since: $0) < self.unusedAfter ? .recent : .unused }
     }
 
     /// When it was last used or changed, to sort by: now while it is in
@@ -93,6 +93,11 @@ struct LastUse {
             return self.now
         }
         return self.date.map { min($0, self.now) }
+    }
+
+    /// Whole days, as the kit counts a simulator's.
+    private func days(since date: Date) -> Int {
+        Int((self.now.timeIntervalSince(date) / (24 * 3600)).rounded(.down))
     }
 
     /// Whether Xcode works in the item as it runs: it indexes and builds

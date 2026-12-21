@@ -423,7 +423,7 @@ struct DotView: View {
     }
 }
 
-/// A small label, such as "selected" or "used 5 months ago", tinted in the
+/// A small label, such as "selected" or "144 days unused", tinted in the
 /// color of what its status says. With nothing to flag it has no badge, only
 /// plain muted words, "used 3 days ago", so a badge always says something.
 ///

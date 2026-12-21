@@ -32,9 +32,10 @@ shows and the update window leaves out.
   DerivedData project: "used 3 weeks ago" where a tool writes as it works,
   "changed 3 weeks ago" where a change is all a date can say, and "in use
   now" while Xcode is open, for what it works in. It sits on a blue label
-  while in use and an orange one once untouched as long as Settings' "Flag
-  as unused after", as flagged runtimes and simulators do, and is plain
-  words in between.
+  while in use, and is plain words after that. Once untouched as long as
+  Settings' "Flag as unused after", it turns to an orange label that counts
+  the days, "144 days unused", as flagged runtimes and simulators do, or
+  "144 days unchanged" where a change is all the date can say.
 - The inspector says why a runtime, a simulator or an emulator is flagged
   in the words of its row, "144 days unused", instead of "looks unused",
   and VoiceOver reads the same.

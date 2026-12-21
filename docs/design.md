@@ -51,6 +51,10 @@ don't reach.
 | Done | Green | "In Trash" and "Deleted" after a clean |
 | Caution | Yellow | A folder that holds a git repository, the scan's notes |
 
+A flag has one wording too. What went unused counts its days, "144 days
+unused", in rows, inspectors and VoiceOver on every screen (`DaysUnused`),
+and "144 days unchanged" where a change is all the date says.
+
 Nothing to flag never sits on a badge: its words stay plain and muted, so
 a badge always says something, in use or worth a look.
 
