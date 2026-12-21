@@ -42,7 +42,7 @@ struct CommandLineSettingsView: View {
                     Text("If Terminal doesn't find \(ProductInfo.cliName)")
                 } footer: {
                     Text(
-                        "~/.local/bin isn't on your PATH yet. Add this line at the end of ~/.zshrc, or of your own "
+                        "Then ~/.local/bin isn't on your PATH. Add this line at the end of ~/.zshrc, or of your own "
                             + "shell's startup file, and open a new Terminal window.",
                     )
                     .settingsFooter()
