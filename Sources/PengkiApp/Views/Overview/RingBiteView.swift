@@ -11,12 +11,23 @@ struct RingBiteView: View {
     let alpha: Double
     let innerRatio: Double
     let gap: CGFloat
-    @State private var chews = BiteChews()
+    @State private var chews: BiteChews
     @State private var isMoving = false
     /// Room around the ring for the chunks to fly in.
     private let margin = 24.0
     /// Rounded as the chart rounds its segments' corners.
     private let corner = 2.0
+
+    /// - Parameter ringWasThere: whether the ring was on screen before the
+    ///   bite; the bites already taken only move if it was.
+    init(bite: RingBite, color: Color, alpha: Double, innerRatio: Double, gap: CGFloat, ringWasThere: Bool) {
+        self.bite = bite
+        self.color = color
+        self.alpha = alpha
+        self.innerRatio = innerRatio
+        self.gap = gap
+        self._chews = State(initialValue: BiteChews(bite, innerRatio: innerRatio, ringWasThere: ringWasThere))
+    }
 
     var body: some View {
         Group {

@@ -7,19 +7,29 @@ struct RingBitesView: View {
     @Environment(OverviewViewModel.self) private var overview
     let contrast: ChartContrast
     let innerRatio: Double
+    /// Once the ring has shown, so the bites that come after move, and the
+    /// ones it came back to don't go in again.
+    @State private var isOnScreen = false
 
     var body: some View {
-        ForEach(self.overview.ringBites) { bite in
-            RingBiteView(
-                bite: bite,
-                color: Palette.color(bite.item),
-                alpha: self.overview.isShown(bite.item) ? 1 : self.contrast.dimmed,
-                innerRatio: self.innerRatio,
-                gap: self.contrast.ringGap,
-            )
-            .transition(.identity)
-            .animation(Motion.bite, value: bite.eaten)
+        // The stack is there with no bites in it, so it appears with the ring.
+        ZStack {
+            ForEach(self.overview.ringBites) { bite in
+                RingBiteView(
+                    bite: bite,
+                    color: Palette.color(bite.item),
+                    alpha: self.overview.isShown(bite.item) ? 1 : self.contrast.dimmed,
+                    innerRatio: self.innerRatio,
+                    gap: self.contrast.ringGap,
+                    ringWasThere: self.isOnScreen,
+                )
+                .transition(.identity)
+                .animation(Motion.bite, value: bite.eaten)
+            }
         }
         .allowsHitTesting(false)
+        .onAppear {
+            self.isOnScreen = true
+        }
     }
 }

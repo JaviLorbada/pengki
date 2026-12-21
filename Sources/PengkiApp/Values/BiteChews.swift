@@ -82,3 +82,15 @@ struct BiteChews {
         return (transform: transform, opacity: 1 - progress * progress)
     }
 }
+
+extension BiteChews {
+    /// As `bite` comes on screen. A ring that was there already takes its
+    /// bites from the first, even when the clean has finished with the item
+    /// at once. A ring that comes on screen with it, back from another screen
+    /// or from the blocks, has the bites already taken long gone in, and only
+    /// the ones after them move.
+    init(_ bite: RingBite, innerRatio: Double, ringWasThere: Bool) {
+        let taken = ringWasThere ? 0 : bite.taken(innerRatio: innerRatio)
+        self.init(times: Array(repeating: -.infinity, count: taken))
+    }
+}
