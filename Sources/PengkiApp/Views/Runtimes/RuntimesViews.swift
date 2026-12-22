@@ -14,6 +14,7 @@ struct SimulatorRuntimesView: View {
 struct RuntimesContentView: View {
     @Environment(RuntimesViewModel.self) private var runtimes
     @Environment(ScanModel.self) private var scan
+    @AccessibilityFocusState private var spoken: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -24,10 +25,14 @@ struct RuntimesContentView: View {
             ) {
                 if let runtimes = scan.extras?.runtimes, !runtimes.isEmpty {
                     let largest = Double(runtimes.map(\.kilobytes).max() ?? 1)
-                    ForEach(runtimes) { runtime in
-                        Divider().opacity(0.6)
-                        RuntimeRowView(runtime: runtime, largest: largest)
+                    VStack(spacing: 0) {
+                        ForEach(runtimes) { runtime in
+                            Divider().opacity(0.6)
+                            RuntimeRowView(runtime: runtime, largest: largest)
+                                .accessibilityFocused(self.$spoken, equals: runtime.id)
+                        }
                     }
+                    .listKeys("Runtimes", spoken: self.$spoken, move: self.runtimes.select)
                 } else {
                     EmptyExtrasRowView(
                         text: self.scan.isLoadingExtras ? "Listing runtimes…" : "No simulator runtimes found.",
@@ -111,6 +116,7 @@ private struct RuntimeRowView: View {
             selected: selected,
             label: "\(self.runtime.title), \(SizeText.of(kilobytes: self.runtime.kilobytes))"
                 + (badge.map { ", \($0)" } ?? ""),
+            isStop: false,
         ) {
             self.runtimes.select(self.runtime)
         }

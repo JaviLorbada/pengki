@@ -11,6 +11,8 @@ struct SimulatorsCardView<Accessory: View>: View {
     /// The UDID of the one shown selected.
     let selectedID: String?
     let staleDays: Int
+    /// VoiceOver's place in the screen's list.
+    let spoken: AccessibilityFocusState<String?>.Binding
     let select: @MainActor (Simulator) -> Void
     /// What the title line holds at its end, such as a button.
     @ViewBuilder var accessory: Accessory
@@ -31,6 +33,7 @@ struct SimulatorsCardView<Accessory: View>: View {
                     ) {
                         self.select(simulator)
                     }
+                    .accessibilityFocused(self.spoken, equals: simulator.id)
                 }
             }
         } accessory: {
@@ -47,6 +50,7 @@ extension SimulatorsCardView where Accessory == EmptyView {
         empty: String,
         selectedID: String?,
         staleDays: Int,
+        spoken: AccessibilityFocusState<String?>.Binding,
         select: @escaping @MainActor (Simulator) -> Void,
     ) {
         self.init(
@@ -56,6 +60,7 @@ extension SimulatorsCardView where Accessory == EmptyView {
             empty: empty,
             selectedID: selectedID,
             staleDays: staleDays,
+            spoken: spoken,
             select: select,
         ) {
             EmptyView()

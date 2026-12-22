@@ -36,6 +36,17 @@ final class XcodesViewModel {
         self.finder.reveal(xcode.path)
     }
 
+    /// Selects the Xcode above or below the one shown, as an arrow key does,
+    /// and gives its path, for the list to scroll to.
+    func select(_ move: RowMove) -> String? {
+        guard let xcode = move.row(in: self.xcodes, from: self.current?.id) else {
+            return nil
+        }
+
+        self.select(xcode)
+        return xcode.id
+    }
+
     var subtitle: String {
         StatusText.xcodes(self.scan.extras?.xcodes, isLoading: self.scan.isLoadingExtras)
     }

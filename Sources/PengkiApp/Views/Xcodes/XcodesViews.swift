@@ -31,6 +31,9 @@ struct ArchivesNoteView: View {
 
 struct XcodesCardView: View {
     @Environment(ScanModel.self) private var scan
+    @Environment(WindowViewModel.self) private var window
+    @Environment(XcodesViewModel.self) private var model
+    @AccessibilityFocusState private var spoken: String?
 
     var body: some View {
         let xcodes = self.scan.extras?.xcodes ?? []
@@ -47,10 +50,20 @@ struct XcodesCardView: View {
                 )
             } else {
                 let largest = Double(xcodes.map(\.kilobytes).max() ?? 1)
-                ForEach(xcodes) { xcode in
-                    Divider().opacity(0.6)
-                    XcodeRowView(xcode: xcode, largest: largest)
+                VStack(spacing: 0) {
+                    ForEach(xcodes) { xcode in
+                        Divider().opacity(0.6)
+                        XcodeRowView(xcode: xcode, largest: largest)
+                            .accessibilityFocused(self.$spoken, equals: xcode.id)
+                    }
                 }
+                // The runtimes screen shows them too, never selected.
+                .listKeys(
+                    "Xcode versions",
+                    isFocusable: self.window.screen == .xcodeVersions,
+                    spoken: self.$spoken,
+                    move: self.model.select,
+                )
             }
         }
     }
@@ -125,6 +138,7 @@ private struct XcodeRowView: View {
         .selectableRow(
             selected: selected,
             label: "\(self.xcode.title), \(SizeText.of(kilobytes: self.xcode.kilobytes))",
+            isStop: false,
         ) {
             self.xcodes.select(self.xcode)
         }
