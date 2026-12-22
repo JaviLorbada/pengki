@@ -26,6 +26,9 @@ screenshots, which the release page shows and the update window leaves out.
 - A simulator never used wears the orange flag too, "never used", once it
   was made longer ago than Settings' "Flag as unused after", and its row
   and inspector say when that was. One whose age can't be told stays plain.
+- In Worktrees, the up and down arrow keys move through the list, and the
+  inspector follows, where they used to beep. The list is one Tab stop, as
+  a table is, so Tab moves on from it and the arrows move inside it.
 
 ## 0.12.0
 

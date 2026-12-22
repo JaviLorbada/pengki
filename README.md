@@ -239,6 +239,7 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
 | ⌘1, ⌘2 | Show the ring, or the blocks |
 | ⌥⌘I | Show or hide the inspector |
 | Tab, Space | Move through the items, selecting each, and the inspector's lines; mark the one focused |
+| ↑, ↓ | Move through the worktrees, the inspector following |
 
 ## Using the command line
 

@@ -38,6 +38,17 @@ final class WorktreesViewModel {
         self.selectedPath = worktree.path
     }
 
+    /// Selects the worktree above or below the one shown, as an arrow key
+    /// does, and gives its path, for the list to scroll to.
+    func select(_ move: RowMove) -> String? {
+        guard let worktree = move.row(in: self.worktrees, from: self.current?.id) else {
+            return nil
+        }
+
+        self.select(worktree)
+        return worktree.id
+    }
+
     /// Why no worktree can be removed right now, or nil when one can.
     var removalBlock: LocalizedStringResource? {
         self.scan.removalBlock

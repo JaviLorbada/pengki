@@ -8,6 +8,8 @@ struct AccessibilityElement {
     let label: String
     let value: String
     let isSelected: Bool
+    /// Whether it has the keyboard focus.
+    let isFocused: Bool
     /// False while it is dimmed and can't be used.
     let isEnabled: Bool
     /// The names of its custom actions, such as "Clean".
@@ -22,6 +24,7 @@ struct AccessibilityElement {
         self.label = Self.text(of: object, "accessibilityLabel")
         self.value = Self.text(of: object, "accessibilityValue")
         self.isSelected = any.isAccessibilitySelected?() ?? false
+        self.isFocused = any.isAccessibilityFocused?() ?? false
         self.isEnabled = any.isAccessibilityEnabled?() ?? true
         self.actions = any.accessibilityCustomActions?()?.map(\.name) ?? []
         self.children = (any.accessibilityChildren?() ?? [])
