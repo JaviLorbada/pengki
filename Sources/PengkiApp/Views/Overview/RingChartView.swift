@@ -70,8 +70,8 @@ struct RingChartView: View {
         Color.clear
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Reclaimable space")
-            .accessibilityValue(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))
+            // A group has no value on macOS, so its name says the size.
+            .accessibilityLabel("Reclaimable space, \(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))")
             .accessibilityChildren { self.segmentElements }
     }
 
