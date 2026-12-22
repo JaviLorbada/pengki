@@ -49,7 +49,7 @@ struct SimulatorListingTests {
     }
 
     @Test
-    func `a simulator is flagged once unused for the days given, and one never used is not`() {
+    func `a simulator is flagged once unused for the days given, and one never used of unknown age is not`() {
         let simulators = self.sets.simulators(now: self.now)
         let flagged = { (days: Int) in simulators.filter { $0.flagReason(staleDays: days) != nil }.map(\.name) }
         // The preview device was last used exactly 30 days ago, the iPhone Air 98.
@@ -77,6 +77,29 @@ struct SimulatorListingTests {
         #expect(simulators.map(\.createdDay) == [nil, "2026-09-10", nil])
         #expect(simulators.map(\.daysSinceCreated) == [nil, 65, nil])
         #expect(self.sets.simulators(now: self.now).allSatisfy { $0.createdDay == nil }, "without the disk")
+    }
+
+    @Test
+    func `a simulator never used is flagged once it was made the days given ago`() {
+        let simulator = { (used: Int?, made: Int?) in
+            Simulator(
+                id: "A",
+                name: "iPad",
+                runtime: "iOS 27.1",
+                state: "Shutdown",
+                kilobytes: 1,
+                lastUsedDay: used.map { _ in "2026-11-01" },
+                daysSinceUsed: used,
+                deviceSet: .default,
+                isAvailable: true,
+                createdDay: made.map { _ in "2026-09-10" },
+                daysSinceCreated: made,
+            )
+        }
+        #expect(simulator(nil, 65).flagReason(staleDays: 30) == "Never used, made 65 days ago")
+        #expect(simulator(nil, 65).flagReason(staleDays: 90) == nil)
+        #expect(simulator(nil, nil).flagReason(staleDays: 0) == nil)
+        #expect(simulator(13, 65).flagReason(staleDays: 30) == nil, "one used goes by its last use")
     }
 
     @Test

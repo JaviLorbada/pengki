@@ -47,13 +47,14 @@ don't reach.
 |---|---|---|
 | Active | The accent | A booted simulator, the selected Xcode, an item in use now |
 | Nothing to flag | Gray, or muted words | The dots of runtimes, simulators, worktrees and Xcodes with nothing flagged; an item used recently, in plain words |
-| Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
+| Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a simulator never used and made that long ago, a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
 | Done | Green | "In Trash" and "Deleted" after a clean |
 | Caution | Yellow | A folder that holds a git repository, the scan's notes |
 
 A flag has one wording too. What went unused counts its days, "144 days
 unused", in rows, inspectors and VoiceOver on every screen (`DaysUnused`),
-and "144 days unchanged" where a change is all the date says.
+and "144 days unchanged" where a change is all the date says. A simulator
+never used says "never used", and its date says when it was made.
 
 Nothing to flag never sits on a badge: its words stay plain and muted, so
 a badge always says something, in use or worth a look.
