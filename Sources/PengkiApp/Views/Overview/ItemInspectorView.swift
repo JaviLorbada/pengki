@@ -115,9 +115,7 @@ struct ItemDetailsView: View {
                         Text(self.scan.tilde(path))
                             .font(.caption2.monospaced())
                             .foregroundStyle(.muted)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .help(self.scan.tilde(path))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if paths.count > Self.pathsShown {
                         Button(self.showsAllPaths ? "Show fewer" : "and \(paths.count - Self.pathsShown) more") {

@@ -53,13 +53,12 @@ struct KeptListView: View {
                         .lineLimit(1)
                 }
                 .font(.callout)
+                // Whole, on as many lines as it takes.
                 Text(line.path)
                     .font(.caption2.monospaced())
                     .foregroundStyle(.muted)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
-                    .help(line.path)
                 Text(line.reason)
                     .font(.caption)
                     .foregroundStyle(.muted)

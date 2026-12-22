@@ -234,7 +234,8 @@ struct PartsListView: View {
             }
             .font(.callout)
             // Under the name, as on the Overview's rows: when it was last
-            // used, then a folder's path, beside it when the whole path fits.
+            // used, then a folder's path, beside it when the whole path fits
+            // on one line, under it otherwise.
             if !line.status.isEmpty || line.detail != nil {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
@@ -261,7 +262,8 @@ struct PartsListView: View {
         }
     }
 
-    /// When a part was last used, and a folder's path, cut in its middle.
+    /// When a part was last used, and a folder's whole path, on as many
+    /// lines as it takes.
     @ViewBuilder
     private func caption(_ line: Line) -> some View {
         if !line.status.isEmpty {
@@ -271,8 +273,7 @@ struct PartsListView: View {
             Text(detail)
                 .font(.caption2.monospaced())
                 .foregroundStyle(.muted)
-                .lineLimit(1)
-                .truncationMode(.middle)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
