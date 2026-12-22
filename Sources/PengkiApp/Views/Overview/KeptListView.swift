@@ -53,12 +53,11 @@ struct KeptListView: View {
                         .lineLimit(1)
                 }
                 .font(.callout)
-                // Whole, on as many lines as it takes.
+                // Whole, on as many lines as it takes; Copy Path copies it.
                 Text(line.path)
                     .font(.caption2.monospaced())
                     .foregroundStyle(.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
                 Text(line.reason)
                     .font(.caption)
                     .foregroundStyle(.muted)
@@ -68,6 +67,11 @@ struct KeptListView: View {
         .padding(.vertical, 4)
         .inspectorLine(self.spoken(line), isStop: self.kept.showsTicks(for: self.item)) {
             self.kept.toggle(line, of: self.item)
+        }
+        .contextMenu {
+            if case let .folder(path) = line.part {
+                FolderMenuView(path: path)
+            }
         }
     }
 

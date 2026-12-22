@@ -69,6 +69,8 @@ final class AppCoordinator {
     ///   - links: opens the Help menu's pages; the default browser when nil.
     ///   - finder: reveals a folder in Finder, for the inspector; the
     ///     workspace when nil.
+    ///   - pasteboard: takes a folder's path, for the inspector's Copy Path;
+    ///     the general pasteboard when nil.
     ///   - dockIcon: puts the app in the Dock or takes it out; the
     ///     activation policy when nil.
     ///   - activator: brings the app to the front and quits it, for the
@@ -91,6 +93,7 @@ final class AppCoordinator {
         quitter: (any AppQuitting)? = nil,
         links: (any LinkOpening)? = nil,
         finder: (any FileRevealing)? = nil,
+        pasteboard: (any TextCopying)? = nil,
         dockIcon: (any DockIconShowing)? = nil,
         activator: (any AppActivating)? = nil,
         loginItem: (any LoginItemRegistering)? = nil,
@@ -143,6 +146,7 @@ final class AppCoordinator {
             apps: runningApps,
             preferences: preferences,
             finder: finder ?? WorkspaceFileRevealer(),
+            pasteboard: pasteboard ?? GeneralPasteboard(),
         )
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
         self.xcodes = XcodesViewModel(scan: scan)

@@ -116,6 +116,9 @@ struct ItemDetailsView: View {
                             .font(.caption2.monospaced())
                             .foregroundStyle(.muted)
                             .fixedSize(horizontal: false, vertical: true)
+                            .contextMenu {
+                                FolderMenuView(path: path)
+                            }
                     }
                     if paths.count > Self.pathsShown {
                         Button(self.showsAllPaths ? "Show fewer" : "and \(paths.count - Self.pathsShown) more") {
