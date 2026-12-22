@@ -17,6 +17,8 @@ screenshots, which the release page shows and the update window leaves out.
   after" says, 30 days unless you changed it, wears an orange flag, "99
   days unchanged", as runtimes and simulators do. One with changes not
   committed doesn't, since they may be newer.
+- Right-click a folder in the inspector, a build folder, a kept one or a
+  DerivedData project, to reveal it in Finder or copy its path.
 - The inspector shows each folder's whole path, on more lines where it
   needs them, instead of cutting it in its middle.
 

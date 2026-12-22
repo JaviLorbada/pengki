@@ -3,7 +3,7 @@ import PengkiKit
 
 /// The overview's own state: the item selected in the chart, the list and
 /// the inspector, the list's order, the status line under its title, its
-/// clean buttons, and the inspector's Reveal in Finder.
+/// clean buttons, and the inspector's Reveal in Finder and Copy Path.
 @MainActor
 @Observable
 final class OverviewViewModel {
@@ -23,6 +23,7 @@ final class OverviewViewModel {
     private let apps: any RunningApps
     private let preferences: Preferences
     private let finder: any FileRevealing
+    private let pasteboard: any TextCopying
 
     init(
         window: any Navigation,
@@ -32,6 +33,7 @@ final class OverviewViewModel {
         apps: any RunningApps,
         preferences: Preferences,
         finder: any FileRevealing,
+        pasteboard: any TextCopying,
     ) {
         self.window = window
         self.scan = scan
@@ -40,6 +42,7 @@ final class OverviewViewModel {
         self.apps = apps
         self.preferences = preferences
         self.finder = finder
+        self.pasteboard = pasteboard
     }
 
     func select(_ item: Item?) {
@@ -82,6 +85,11 @@ final class OverviewViewModel {
     /// The inspector's Reveal in Finder, for one of the item's folders.
     func reveal(_ path: String) {
         self.finder.reveal(path)
+    }
+
+    /// A folder's Copy Path: its whole path, without a `~`, as Finder copies it.
+    func copyPath(_ path: String) {
+        self.pasteboard.copy(path)
     }
 
     /// The folders Reveal in Finder offers when an item is in several.

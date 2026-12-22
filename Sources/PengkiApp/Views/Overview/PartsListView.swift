@@ -260,20 +260,11 @@ struct PartsListView: View {
                 self.toggleAll()
             }
         }
-    }
-
-    /// When a part was last used, and a folder's whole path, on as many
-    /// lines as it takes.
-    @ViewBuilder
-    private func caption(_ line: Line) -> some View {
-        if !line.status.isEmpty {
-            BadgeView(text: line.status, status: StatusColor(lastUse: line.recency))
-        }
-        if let detail = line.detail {
-            Text(detail)
-                .font(.caption2.monospaced())
-                .foregroundStyle(.muted)
-                .fixedSize(horizontal: false, vertical: true)
+        // A project or a build folder: one folder, to reveal or copy.
+        .contextMenu {
+            if case let .folder(path) = line.part {
+                FolderMenuView(path: path)
+            }
         }
     }
 
@@ -368,6 +359,21 @@ extension PartsListView {
 }
 
 extension PartsListView {
+    /// When a part was last used, and a folder's whole path, on as many
+    /// lines as it takes.
+    @ViewBuilder
+    private func caption(_ line: Line) -> some View {
+        if !line.status.isEmpty {
+            BadgeView(text: line.status, status: StatusColor(lastUse: line.recency))
+        }
+        if let detail = line.detail {
+            Text(detail)
+                .font(.caption2.monospaced())
+                .foregroundStyle(.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// "kite-1", "26 MB, built 2026-10-19, ~/w/kite-1/.build, not marked";
     /// marks only on a line that can be ticked.
     private func spoken(_ line: Line) -> SpokenLine {

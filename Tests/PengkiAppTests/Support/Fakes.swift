@@ -486,6 +486,13 @@ final class RecordingFileRevealer: FileRevealing {
     func reveal(_ path: String) { self.revealed.append(path) }
 }
 
+/// Keeps the text it was asked to copy, and leaves the Mac's pasteboard alone.
+@MainActor
+final class RecordingPasteboard: TextCopying {
+    private(set) var copied: [String] = []
+    func copy(_ text: String) { self.copied.append(text) }
+}
+
 /// Sparkle as a test sets it: what it can do and how it is set, the checks
 /// asked of it, the updates its scheduled checks find, and Sparkle's own
 /// windows changing its settings. It never asks the network.

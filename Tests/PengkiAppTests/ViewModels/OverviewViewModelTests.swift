@@ -20,6 +20,7 @@ struct OverviewViewModelTests {
     private let apps = FakeRunningApps()
     private let preferences = Preferences(storage: InMemoryPreferencesStore())
     private let finder = RecordingFileRevealer()
+    private let pasteboard = RecordingPasteboard()
 
     private var overview: OverviewViewModel {
         OverviewViewModel(
@@ -30,6 +31,7 @@ struct OverviewViewModelTests {
             apps: self.apps,
             preferences: self.preferences,
             finder: self.finder,
+            pasteboard: self.pasteboard,
         )
     }
 
@@ -161,6 +163,13 @@ struct OverviewViewModelTests {
         #expect(overview.revealMenu(of: result).choices.map(\.place) == ["~/w/Atlas/.build", "~/w/kite-1/.build"])
         overview.reveal(kite)
         #expect(self.finder.revealed == [kite])
+    }
+
+    @Test
+    func `Copy Path copies the folder's whole path, without a ~`() {
+        self.overview.copyPath("/Users/someone/w/kite-1/.build")
+        #expect(self.pasteboard.copied == ["/Users/someone/w/kite-1/.build"])
+        #expect(self.finder.revealed.isEmpty)
     }
 
     @Test
