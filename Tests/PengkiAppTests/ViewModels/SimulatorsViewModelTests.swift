@@ -139,6 +139,24 @@ struct SimulatorsViewModelTests {
     }
 
     @Test
+    func `the arrows move through both cards in the order they list, stopping at either end`() {
+        let model = self.model(FakeListings(extras: sampleExtras))
+        let listed = model.simulators + model.previewsAndTests
+        // From the flagged one, shown before any is chosen, down past the
+        // last simulator to the previews and tests ones.
+        for simulator in listed.dropFirst(2) {
+            #expect(model.select(.down) == simulator.id)
+        }
+        #expect(model.current == listed.last)
+        #expect(model.select(.down) == listed.last?.id)
+        for _ in listed {
+            _ = model.select(.up)
+        }
+        #expect(model.current == listed.first)
+        #expect(self.model(FakeListings()).select(.down) == nil)
+    }
+
+    @Test
     func `how long unused flags a simulator is the setting runtimes use`() {
         let model = self.model(FakeListings(extras: sampleExtras))
         self.preferences.staleDays = 90

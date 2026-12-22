@@ -28,6 +28,20 @@ struct RuntimesViewModelTests {
     }
 
     @Test
+    func `the arrows move from the runtime shown to the one below or above, stopping at either end`() {
+        let model = RuntimesViewModel(scan: FakeListings(extras: sampleExtras), preferences: self.preferences)
+        let runtimes = sampleExtras.runtimes
+        // From the flagged one, shown before any is chosen.
+        #expect(model.select(.down) == runtimes[2].id)
+        #expect(model.current == runtimes[2])
+        #expect(model.select(.down) == runtimes[2].id)
+        #expect(model.select(.up) == runtimes[1].id)
+        #expect(model.select(.up) == runtimes[0].id)
+        #expect(model.select(.up) == runtimes[0].id)
+        #expect(RuntimesViewModel(scan: FakeListings(), preferences: self.preferences).select(.down) == nil)
+    }
+
+    @Test
     func `how long unused flags a runtime is a preference`() {
         let model = RuntimesViewModel(scan: FakeListings(extras: sampleExtras), preferences: self.preferences)
         self.preferences.staleDays = 30

@@ -25,6 +25,19 @@ struct XcodesViewModelTests {
     }
 
     @Test
+    func `the arrows move from the Xcode shown to the one below or above, stopping at either end`() {
+        let xcodes = XcodesViewModel(scan: FakeListings(extras: sampleExtras), finder: RecordingFileRevealer())
+        let listed = sampleExtras.xcodes
+        // From the one in use, shown before any is chosen.
+        #expect(xcodes.select(.down) == listed[1].path)
+        #expect(xcodes.current == listed[1])
+        #expect(xcodes.select(.down) == listed[1].path)
+        #expect(xcodes.select(.up) == listed[0].path)
+        #expect(xcodes.select(.up) == listed[0].path)
+        #expect(XcodesViewModel(scan: FakeListings(), finder: RecordingFileRevealer()).select(.down) == nil)
+    }
+
+    @Test
     func `the subtitle says when the list is still coming`() {
         let listings = FakeListings()
         listings.isLoadingExtras = true

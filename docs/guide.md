@@ -82,7 +82,7 @@ as unused, whether to clean to the Trash, and scanning on opening.
 | ⌘R | Scan again, or stop the scan |
 | ⌘1, ⌘2 | Show the ring, or the blocks |
 | ⌥⌘I | Show or hide the inspector |
-| ↑, ↓ | Move through the items or the worktrees, the inspector following |
+| ↑, ↓ | Move through the items, worktrees, Xcodes, runtimes or simulators, the inspector following |
 | Tab | Move from the items to the inspector's lines |
 | Space | Mark the item selected, or the line focused |
 

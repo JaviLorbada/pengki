@@ -4,13 +4,16 @@ import SwiftUI
 /// a click too, where Up and Down move the selection, and the inspector
 /// follows. They stop on the first and last rows, and repeat while held.
 /// The selected row scrolls into view. The selection's highlight shows the
-/// focus, so there is no ring.
+/// focus, so there is no ring. A list shown on another screen for reference,
+/// where its rows are never drawn selected, isn't a stop at all.
 ///
 /// For VoiceOver the list is a group named `label`, the element focused,
 /// and each row stays an element of its own inside it. VoiceOver moves to
 /// the row the arrows select, so it reads it.
 struct ListKeys<ID: Hashable>: ViewModifier {
     let label: String
+    /// Whether the list takes the focus, as it does on its own screen.
+    let isFocusable: Bool
     /// VoiceOver's place in the list: each row is bound to its id.
     let spoken: AccessibilityFocusState<ID?>.Binding
     /// Selects the row above or below, and gives its id.
@@ -23,7 +26,7 @@ struct ListKeys<ID: Hashable>: ViewModifier {
             content
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(self.label)
-                .focusable()
+                .focusable(self.isFocusable)
                 .focusEffectDisabled()
                 // Key presses, not move commands, which the scroll view
                 // around the list takes first. With a modifier, an arrow is
@@ -68,10 +71,11 @@ struct ListKeys<ID: Hashable>: ViewModifier {
 extension View {
     func listKeys<ID: Hashable>(
         _ label: String,
+        isFocusable: Bool = true,
         spoken: AccessibilityFocusState<ID?>.Binding,
         move: @escaping @MainActor (RowMove) -> ID?,
         space: (@MainActor () -> Void)? = nil,
     ) -> some View {
-        modifier(ListKeys(label: label, spoken: spoken, move: move, space: space))
+        modifier(ListKeys(label: label, isFocusable: isFocusable, spoken: spoken, move: move, space: space))
     }
 }

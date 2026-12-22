@@ -1,9 +1,12 @@
 import PengkiKit
 import SwiftUI
 
-/// The simulators Xcode and Simulator show, then the ones Xcode made on its own.
+/// The simulators Xcode and Simulator show, then the ones Xcode made on its
+/// own: one list for the keyboard, the arrows going from one card into the
+/// other.
 struct SimulatorsContentView: View {
     @Environment(SimulatorsViewModel.self) private var simulators
+    @AccessibilityFocusState private var spoken: String?
 
     var body: some View {
         let selectedID = self.simulators.current?.id
@@ -15,6 +18,7 @@ struct SimulatorsContentView: View {
                 empty: self.simulators.noSimulators,
                 selectedID: selectedID,
                 staleDays: self.simulators.staleDays,
+                spoken: self.$spoken,
                 select: self.simulators.select,
             )
             SimulatorsCardView(
@@ -24,6 +28,7 @@ struct SimulatorsContentView: View {
                 empty: self.simulators.noPreviewsOrTests,
                 selectedID: selectedID,
                 staleDays: self.simulators.staleDays,
+                spoken: self.$spoken,
                 select: self.simulators.select,
             ) {
                 if !self.simulators.previewsAndTests.isEmpty {
@@ -38,6 +43,7 @@ struct SimulatorsContentView: View {
                 }
             }
         }
+        .listKeys("Simulators", spoken: self.$spoken, move: self.simulators.select)
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
     }

@@ -38,6 +38,17 @@ final class RuntimesViewModel {
         self.selectedID = runtime.id
     }
 
+    /// Selects the runtime above or below the one shown, as an arrow key
+    /// does, and gives its id, for the list to scroll to.
+    func select(_ move: RowMove) -> String? {
+        guard let runtime = move.row(in: self.runtimes, from: self.current?.id) else {
+            return nil
+        }
+
+        self.select(runtime)
+        return runtime.id
+    }
+
     /// Why no runtime can be removed right now, or nil when one can.
     var removalBlock: LocalizedStringResource? {
         self.scan.removalBlock

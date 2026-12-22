@@ -61,14 +61,30 @@ final class SimulatorsViewModel {
     /// The selected simulator, or the first flagged one, or the first, in
     /// the order the screen lists them.
     var current: Simulator? {
-        let listed = self.simulators + self.previewsAndTests
-        return listed.first { $0.id == self.selectedID }
-            ?? listed.first { $0.flagReason(staleDays: self.staleDays) != nil }
-            ?? listed.first
+        self.listed.first { $0.id == self.selectedID }
+            ?? self.listed.first { $0.flagReason(staleDays: self.staleDays) != nil }
+            ?? self.listed.first
     }
 
     func select(_ simulator: Simulator) {
         self.selectedID = simulator.id
+    }
+
+    /// Selects the simulator above or below the one shown, as an arrow key
+    /// does, from one card into the other, and gives its UDID, for the list
+    /// to scroll to.
+    func select(_ move: RowMove) -> String? {
+        guard let simulator = move.row(in: self.listed, from: self.current?.id) else {
+            return nil
+        }
+
+        self.select(simulator)
+        return simulator.id
+    }
+
+    /// Both cards' simulators, in the order the screen lists them.
+    private var listed: [Simulator] {
+        self.simulators + self.previewsAndTests
     }
 
     /// Why deleting or erasing is blocked for the selected device.
