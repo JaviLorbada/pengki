@@ -1,32 +1,31 @@
 # Releasing
 
 Releases are tag driven: pushing a `v*` tag runs `.github/workflows/release.yml`,
-which builds the command line tool and the app, signs and notarizes them when
-the signing secrets are set, and publishes a GitHub release with notes from
-`CHANGELOG.md` and the appcast the app updates from. Nothing is published
-from a laptop.
+which builds the command line tool and the app, signs and notarizes them, and
+publishes a GitHub release with notes from `CHANGELOG.md` and the appcast the
+app updates from. Nothing is published from a laptop.
 
 ## Steps
 
 1. **Changelog.** Move the lines of every file in `changes` into a new section
-   at the top of `CHANGELOG.md`, `## 0.5.0`, and delete the files. Rewrite them
-   as [Release notes](#release-notes) says: Highlights, then Also in this
-   release. End the section with a
+   at the top of `CHANGELOG.md`, `## <version>`, delete the files, and rewrite
+   the lines as [Release notes](#release-notes) says. A file left in `changes`
+   stops the release, and its rehearsal. End the section with a
    `### Before and after` table: a row for each change a person can see,
    with the screenshots from its pull request's own table, by their
    `user-attachments` URLs, so the repository gains no images. Something
-   new has no Before. The release page shows the table under the changes;
-   the update window leaves it out. A file left in `changes` stops the
-   release, and its rehearsal.
+   new has no Before.
 2. **Version.** Set `MARKETING_VERSION` in `version.env`, and `BUILD_NUMBER` to
-   the date and time in UTC, `date -u +%Y%m%d%H%M`: `202611131041` says when
-   a build was cut, where a count wouldn't. Set the same two in
-   `Sources/PengkiKit/Support/ProductInfo.swift`, `version` and `build`,
-   which `pengki --version` prints; a test fails until they match.
-3. **Checks.** `make lint test` and `make acceptance DOTFILES=<dotfiles checkout>`.
-   Then try an update, as [Updates](#updates) says: `Scripts/try_update.sh`.
-   Commit.
-4. **Rehearse.** Run the Release workflow by hand; it is a dry run by default:
+   the date and time in UTC, `date -u +%Y%m%d%H%M`. Set the same two in
+   `Sources/PengkiKit/Support/ProductInfo.swift`, `version` and `build`; a
+   test fails until they match. In `packaging/`, set the cask's `version` and
+   the tag in the formula's `url`, which no test checks.
+3. **Checks.** `make lint test`, `make acceptance DOTFILES=<dotfiles checkout>`
+   and `Scripts/try_update.sh`, which tries an update ([Updates](#updates)).
+   Commit, and merge it to main through a pull request.
+4. **Rehearse.** Run the Release workflow by hand; it builds main, and is a
+   dry run by default. If it writes no appcast, a secret is missing and the
+   tag would fail:
 
    ```bash
    gh workflow run release.yml
@@ -38,17 +37,17 @@ from a laptop.
 5. **Tag.** The workflow refuses a tag that doesn't match `version.env`:
 
    ```bash
-   git tag -a v0.5.0 -m "Pengki 0.5.0"
-   git push origin v0.5.0
+   git fetch origin
+   git tag -a v<version> -m "Pengki <version>" <the commit you rehearsed>
+   git push origin v<version>
    ```
 
-6. **Homebrew.** In the tap, set the formula's `url` and `sha256` to the
-   release's source tarball and the cask's `version` and `sha256` to the app
-   zip; templates are in `packaging/`.
+6. **Homebrew**, once there is a tap; there isn't one yet. Copy the formula and
+   the cask from `packaging/`, and set their `sha256`. The cask's is the app
+   zip's, which the release page shows; the formula's is the source tarball's:
 
    ```bash
-   curl -sL https://github.com/JaviLorbada/pengki/archive/refs/tags/v0.5.0.tar.gz | shasum -a 256
-   shasum -a 256 Pengki-0.5.0.zip
+   curl -sL https://github.com/JaviLorbada/pengki/archive/refs/tags/v<version>.tar.gz | shasum -a 256
    ```
 
 ## Release notes
@@ -122,24 +121,15 @@ Part of 0.12.0's:
 
 ## Locally
 
-`make release` builds the same zips into `dist/`. With `DEVELOPER_ID_APPLICATION`
-in the environment, and either `NOTARY_KEYCHAIN_PROFILE` (a profile saved with
-`xcrun notarytool store-credentials`) or `ASC_KEY_ID`, `ASC_ISSUER_ID` and
-`ASC_PRIVATE_KEY_P8`, it signs and notarizes them too; see
-[Notarizing](#notarizing).
-
-## Signing
-
-Without the five signing secrets a rehearsal builds the ad hoc build: a
-notice on the run says so, and so do the release notes, with how to open an
-app that isn't notarized. A tag stops instead, before publishing: an update
-has to be notarized, as [Updates](#updates) says. [Notarizing](#notarizing)
-lists the secrets and where each value comes from.
+`make release` empties `dist/` and builds the same zips there, signed ad hoc
+unless `DEVELOPER_ID_APPLICATION` is set. It notarizes them too with the
+credentials at the end of [Notarizing](#notarizing).
+`NOTARY_KEYCHAIN_PROFILE`, a profile saved with
+`xcrun notarytool store-credentials`, can stand in for the three `ASC_` ones.
 
 ## Notarizing
 
-Releases are signed with Developer ID and notarized from 0.5.0 on. This is
-what that takes:
+Signing with Developer ID and notarizing take:
 
 1. **Apple Developer Program** membership, for a Developer ID.
 2. **A Developer ID Application certificate**: create it in Xcode (Settings >
@@ -148,7 +138,7 @@ what that takes:
 3. **An App Store Connect API key** for notarization: App Store Connect >
    Users and Access > Integrations > App Store Connect API, a key with the
    Developer role. Note its **Key ID** and the **Issuer ID** above the list,
-   and download the `AuthKey_<KeyID>.p8` file (it can be downloaded once).
+   and download the `AuthKey_<KeyID>.p8` file, which Apple offers only once.
 4. **GitHub secrets**, in the repository's `release` environment (Settings >
    Environments), so only the release job can read them:
 
@@ -160,11 +150,12 @@ what that takes:
    | `ASC_ISSUER_ID` | the Issuer ID |
    | `ASC_PRIVATE_KEY_P8` | the text of the `.p8` file |
 
-With all five set, the release workflow signs both the app and the tool with
-the hardened runtime and a secure timestamp, notarizes them, staples the
-ticket to the app and checks it with `spctl`. Both zips go to the notary
-service before either is waited for. A new team's first submissions can
-wait for hours (Pengki's first took almost six); later ones take minutes.
+With all five set, the release workflow signs the app and the tool with the
+hardened runtime and a secure timestamp, notarizes both, staples the ticket
+to the app and checks it with `spctl`. A new team's first submissions can
+take hours, and the job waits up to 350 minutes; later ones take minutes.
+Without the secrets a rehearsal signs ad hoc, and says so on the run and in
+the notes, and a tag stops before publishing.
 
 Locally, the same happens with `make release` when
 `DEVELOPER_ID_APPLICATION` (the identity's full name, as
@@ -176,8 +167,8 @@ inside the app, are signed with the same identity before it.
 
 ## Updates
 
-The app updates itself with [Sparkle](https://sparkle-project.org). Every
-copy reads the appcast attached to the latest release,
+The app updates itself with [Sparkle](https://sparkle-project.org), since
+0.7.0. Every copy reads the appcast attached to the latest release,
 `https://github.com/JaviLorbada/pengki/releases/latest/download/appcast.xml`,
 which offers the newest app zip and the EdDSA signature that proves it came
 from here. The command line tool doesn't update itself.
@@ -185,48 +176,44 @@ from here. The command line tool doesn't update itself.
 - **The feed and the public key** are `UPDATE_FEED_URL` and
   `UPDATE_PUBLIC_KEY` in `version.env`, which `Scripts/package_app.sh`
   writes into the Info.plist as `SUFeedURL` and `SUPublicEDKey`. A
-  development build has no feed. Changing the public key strands every
-  installed copy, so it never changes; see the last point.
-- **The private key** was made once with Sparkle's `generate_keys --account
-  devsweep`, which keeps it in the login keychain of the Mac that made it.
-  Keep a copy somewhere safe, such as a password manager: export it with
+  development build has no feed. Don't change the public key: every installed
+  copy trusts it. The last point is the one exception.
+- **The private key** was made with Sparkle's `generate_keys --account
+  devsweep`, in the login keychain of the Mac that ran it. Keep a copy
+  somewhere safe, such as a password manager: export it with
   `generate_keys --account devsweep -x <file>`, store it, and delete the
-  file. The tools are in `.build/artifacts/sparkle/Sparkle/bin` once SwiftPM
-  has resolved the package.
-- **The secret.** The release workflow reads the private key from
-  `SPARKLE_PRIVATE_KEY` in the repository's `release` environment, beside the
-  signing secrets, and only its Appcast step sees it:
+  file. Sparkle's tools are in `.build/artifacts/sparkle/Sparkle/bin` once
+  SwiftPM has resolved the package.
+- **The secret.** The release workflow's Appcast step reads the private key
+  from `SPARKLE_PRIVATE_KEY`, in the `release` environment beside the signing
+  secrets:
 
   ```bash
-  generate_keys --account devsweep -x sparkle.key
-  gh secret set SPARKLE_PRIVATE_KEY --env release < sparkle.key
-  rm sparkle.key
+  key="$(mktemp -d)/sparkle.key" # Outside the checkout.
+  generate_keys --account devsweep -x "$key"
+  gh secret set SPARKLE_PRIVATE_KEY --env release < "$key"
+  rm "$key"
   ```
 
 - **The appcast.** After the build, `Scripts/appcast.sh` runs Sparkle's
-  `generate_appcast` on the app zip: one update, its length, its EdDSA
-  signature, and this version's section of `CHANGELOG.md` as Markdown, which
-  Sparkle's update window shows, without its Before and after table. `Scripts/check_appcast.swift` then checks
-  the signature against `UPDATE_PUBLIC_KEY`, so a wrong secret fails the
-  release rather than every copy's update. A tag publishes `appcast.xml` with
-  the zips. A tag without the secret, or without notarizing, stops before
-  publishing: the release would be the latest, and installed copies would
-  find no appcast there.
-- **Trying it** before a release, on this Mac: `Scripts/try_update.sh`
-  builds this checkout as Pengki Dev twice, the older copy with a lower
-  build number, serves the newer one's zip and appcast on 127.0.0.1, and
-  opens the older copy to update from it. It signs the update with a
-  throwaway key pair, so the release key stays in the keychain, and with
-  `DEVELOPER_ID_APPLICATION` signs both copies as a release is. Choose Check
-  for Updates…, Install Update and Install and Relaunch, and it says whether
-  the copy became the new build; `AUTOMATIC=1` does the same with no clicks,
-  as automatic checks and installs would.
+  `generate_appcast` on the app zip: one update, its EdDSA signature, and
+  this version's section of `CHANGELOG.md` without the Before and after
+  table, for the update window. `Scripts/check_appcast.swift` then checks the
+  signature against `UPDATE_PUBLIC_KEY`, so a wrong secret fails the release
+  rather than every copy's update. A tag without the secret, or without
+  notarizing, stops before publishing: the release would be the latest, and
+  installed copies would find no appcast there.
+- **Trying it** on this Mac: `Scripts/try_update.sh` builds this checkout as
+  Pengki Dev, copies it with a lower build number, serves the newer from a
+  local appcast, and opens the older. Choose Check for Updates…, Install
+  Update and Install and Relaunch, and it says whether the copy became the
+  new build. `AUTOMATIC=1` needs no clicks. With `REMIND=1`, wait for the menu
+  bar item's dot and choose Update Available… in its panel instead of Check
+  for Updates…. The update is signed with a throwaway key pair; with
+  `DEVELOPER_ID_APPLICATION`, both copies are signed as a release is.
 - **Asking first.** The app leaves `SUEnableAutomaticChecks` out, so Sparkle
   asks on the second launch whether to check automatically; Settings >
   General changes the answer. It never sends a system profile.
-- **Versions before the updater** can't update themselves: the first release
-  that has it says in its notes to download it by hand, and from that one on
-  each release updates the one before.
 - **If the private key is lost,** a release can still change the EdDSA key,
   because the app is also signed with a Developer ID: Sparkle accepts an
   update that changes one of the two, never both at once. Make a new pair,
