@@ -21,9 +21,9 @@ enum Palette {
     static func hex(_ item: Item) -> (light: UInt32, dark: UInt32) { // swiftlint:disable:this cyclomatic_complexity
         switch item {
         case .compilationCache:
-            (0x0B3063, 0x16458B)
+            (0x0B3063, 0x1C5CAB)
         case .derivedData:
-            (0x104281, 0x1C5CAB)
+            (0x104281, 0x2A71C8)
         case .deviceSupport:
             (0x1C5CAB, 0x3987E5)
         case .simulators:
