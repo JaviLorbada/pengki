@@ -8,29 +8,15 @@ shows and the update window leaves out.
 
 ## Unreleased
 
-- A scan no longer ticks anything. The app ticked the three biggest items
-  once a scan was done, so a clean could take more than you meant it to.
-  Now nothing is marked until you mark it, and Clean waits until you do.
-- A worktree holding files git ignores, such as a `.env`, now stays,
-  since removing it would delete them. Its row says which, and the
-  inspector lists them. Build output, such as `dist` or `.astro`,
-  dependencies, a Swift package's `.swiftpm` folder and Finder's
-  `.DS_Store` files don't count.
-- A scan stops waiting on a project folder after a minute, so one in a
-  folder macOS guards, like Documents, can no longer keep it from
-  finishing while macOS asks for access. A note says which folder, and
-  where in Privacy & Security to allow it.
-- Stopping a scan stops every tool it started, such as git and simctl,
-  where only Homebrew's check stopped before.
-- A note names a project folder macOS didn't allow a scan to read, and
-  where in Privacy & Security to allow it, instead of leaving it out
-  without a word. Build folders, `node_modules` and the other items it
-  searches for there then say their size is unknown, not none.
-- When a clean can't take an item, Clean is ready for it again straight
-  away, instead of staying dimmed.
-- Quitting Pengki in the middle of a scan stops the tools the scan started,
-  such as Homebrew's check, instead of leaving them running after Pengki
-  has gone.
+## 0.12.0
+
+Each item says when it was last used, and what has gone unused for 30 days
+wears an orange flag, so the safest things to clean stand out; the Overview
+can list them first. The sidebar shows what coding agents and AI tools keep.
+A scan no longer ticks anything for you, and a worktree holding files git
+ignores, such as a `.env`, now stays. And while Pengki cleans, the ring's
+total counts down as each item goes, in a window that drops fewer frames.
+
 - Each item says when it was last used, under its row's name and in the
   inspector, and so does each build folder, node_modules folder and
   DerivedData project: "used 3 weeks ago" where a tool writes as it works,
@@ -40,20 +26,28 @@ shows and the update window leaves out.
   Settings' "Flag as unused after", it turns to an orange label that counts
   the days, "144 days unused", as flagged runtimes and simulators do, or
   "144 days unchanged" where a change is all the date can say.
+- The app flags what has gone unused for 30 days, not 90: Settings' "Flag
+  as unused after" starts there. A number you set yourself stays, and the
+  command line still flags after 90.
 - The inspector says why a runtime, a simulator or an emulator is flagged
   in the words of its row, "144 days unused", instead of "looks unused",
   and VoiceOver reads the same.
-- During a scan, Xcode versions, simulator runtimes and simulators show
-  within a second or two instead of after every item, and worktrees as
-  soon as the project folders are searched.
+- An orange label leads with a small flag, so it stands out without its
+  color too. With Increase Contrast, labels have an edge and a deeper tint,
+  and their words read at 7:1 or more.
 - The Overview's items can be sorted by when they were last used, the
   longest unused first, from Sort by in the list's header, and the list
   opens in that order the next time.
-- While a scan runs, Remove is turned off for runtimes, simulators and
-  worktrees, and says to wait for the scan, where it used to fail.
 - The sidebar lists the coding agents and AI tools it finds, with what
   each keeps, part by part: history, caches and sandbox images. Pengki
   only lists them, and never touches their settings, sign-ins or memory.
+- A scan no longer ticks anything. The app ticked the three biggest items
+  once a scan was done, so a clean could take more than you meant it to.
+  Now nothing is marked until you mark it, and Clean waits until you do.
+- While Pengki cleans, the total in the ring counts down as each item
+  goes.
+- Only the ring's total rolls its digits. Every other number changes at
+  once, which leaves a clean less to draw.
 - Cleaning drops fewer frames: as an item starts, a scan ends or a
   listing comes in, the window moves for under half a second and stops,
   where it went on drawing every frame for most of a second.
@@ -61,16 +55,60 @@ shows and the update window leaves out.
   inspector redraw, where the whole window used to, ten times a second.
 - The window no longer skips frames as a clean or a scan ends, or every
   half minute, while macOS works out the free space.
-- An orange label leads with a small flag, so it stands out without its
-  color too. With Increase Contrast, labels have an edge and a deeper tint,
-  and their words read at 7:1 or more.
-- While Pengki cleans, the total in the ring counts down as each item
-  goes.
-- Only the ring's total rolls its digits. Every other number changes at
-  once, which leaves a clean less to draw.
-- The app flags what has gone unused for 30 days, not 90: Settings' "Flag
-  as unused after" starts there. A number you set yourself stays, and the
-  command line still flags after 90.
+- When a clean can't take an item, Clean is ready for it again straight
+  away, instead of staying dimmed.
+- A worktree holding files git ignores, such as a `.env`, now stays,
+  since removing it would delete them. Its row says which, and the
+  inspector lists them. Build output, such as `dist` or `.astro`,
+  dependencies, a Swift package's `.swiftpm` folder and Finder's
+  `.DS_Store` files don't count.
+- During a scan, Xcode versions, simulator runtimes and simulators show
+  within a second or two instead of after every item, and worktrees as
+  soon as the project folders are searched.
+- While a scan runs, Remove is turned off for runtimes, simulators and
+  worktrees, and says to wait for the scan, where it used to fail.
+- A scan stops waiting on a project folder after a minute, so one in a
+  folder macOS guards, like Documents, can no longer keep it from
+  finishing while macOS asks for access. A note says which folder, and
+  where in Privacy & Security to allow it.
+- A note names a project folder macOS didn't allow a scan to read, and
+  where in Privacy & Security to allow it, instead of leaving it out
+  without a word. Build folders, `node_modules` and the other items it
+  searches for there then say their size is unknown, not none.
+- Stopping a scan stops every tool it started, such as git and simctl,
+  where only Homebrew's check stopped before.
+- Quitting Pengki in the middle of a scan stops the tools the scan started,
+  such as Homebrew's check, instead of leaving them running after Pengki
+  has gone.
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| Each item's last use | <img width="400" alt="Before: each row names only the item and its family" src="https://github.com/user-attachments/assets/0a3b97c6-59e1-4263-bc6f-3504cbeda943" /> | <img width="400" alt="After: a label under each name says when it was last used, such as in use now or changed 7 months ago" src="https://github.com/user-attachments/assets/c9a1e0b1-7673-4398-90e1-c81228066867" /> |
+| node_modules folders, in the inspector | <img width="400" alt="Before: the inspector shows the size and each folder, with no dates" src="https://github.com/user-attachments/assets/602b0e83-1901-4131-a83b-9be93060f92e" /> | <img width="400" alt="After: a last use under the size and under each folder, changed 3 months ago in orange" src="https://github.com/user-attachments/assets/71a67180-6c8e-4926-a9bd-148e14b7881f" /> |
+| A recent last use | <img width="400" alt="Before: a gray label on every recently used item, shaped like the blue and orange ones" src="https://github.com/user-attachments/assets/8fe0d700-e681-475c-976e-01685638c6eb" /> | <img width="400" alt="After: changed last week in plain gray words; in use now and the orange labels stay" src="https://github.com/user-attachments/assets/eb0e8d14-ac92-4f5a-a834-49b9ebdd848c" /> |
+| Orange labels, DerivedData selected | <img width="400" alt="Before: orange labels read changed 7 months ago in the list and used 3 months ago in the inspector" src="https://github.com/user-attachments/assets/8b42af03-8533-48d1-8199-c58b13602da3" /> | <img width="400" alt="After: they read 220 days unchanged and 110 days unused" src="https://github.com/user-attachments/assets/77be5aad-b35c-4cdd-9ced-7b88d97e221c" /> |
+| A flagged runtime | <img width="400" alt="Before: the row says 205 days unused, the inspector looks unused" src="https://github.com/user-attachments/assets/4742fb42-32ac-410d-84c5-3769817af98e" /> | <img width="400" alt="After: the inspector says 205 days unused, no simulators, beside the size" src="https://github.com/user-attachments/assets/bd5e3d0e-2053-41de-8706-089632b8f42f" /> |
+| Simulators, flagged after | <img width="400" alt="Before: flagged after 90 days unused" src="https://github.com/user-attachments/assets/e4000890-e59c-46f7-ac74-37ecffbceb44" /> | <img width="400" alt="After: flagged after 30 days unused" src="https://github.com/user-attachments/assets/598057a2-d57d-4919-a749-3175718cd08b" /> |
+| A flag on orange labels | <img width="400" alt="Before: orange labels with words only" src="https://github.com/user-attachments/assets/ea86b11a-0910-4b82-ae02-5407e315396b" /> | <img width="400" alt="After: each orange label leads with a small flag" src="https://github.com/user-attachments/assets/85aadd26-0930-4509-95a9-4842186af833" /> |
+| Without color: runtimes in gray | <img width="400" alt="Before: 111 days unused and selected look alike" src="https://github.com/user-attachments/assets/36ad97e8-9105-4952-a50b-79a0b443753d" /> | <img width="400" alt="After: the flag tells 111 days unused from selected" src="https://github.com/user-attachments/assets/7c5e2bc7-7ca5-45c6-98c2-e08cba5c0677" /> |
+| Increase Contrast | <img width="400" alt="Before: labels on a faint tint" src="https://github.com/user-attachments/assets/3cfa45bc-6cb2-44ca-a881-e13797f7f65b" /> | <img width="400" alt="After: labels have an edge and a deeper tint" src="https://github.com/user-attachments/assets/6415462e-89fa-4071-9e07-6951ddd9cced" /> |
+| Sort by | <img width="400" alt="Before: the Items header has Mark all and Mark none" src="https://github.com/user-attachments/assets/89b186bc-fb94-48ad-b15e-bb393cf9c7a8" /> | <img width="400" alt="After: Sort by, set to Size, joins them" src="https://github.com/user-attachments/assets/7e84be69-c5f7-424c-948f-e6abcdccc0c7" /> |
+| Sorted by last use | | <img width="400" alt="Items, longest unused first: Old Device Support, changed last year, leads" src="https://github.com/user-attachments/assets/62e8eb32-ec4b-4229-9423-7f8a4ccf4df2" /> |
+| Opening again, Last Used picked last time | <img width="400" alt="Before: the list opens largest first" src="https://github.com/user-attachments/assets/1bdeb62a-f5b8-4da2-954d-ed4ff389f787" /> | <img width="400" alt="After: the list opens longest unused first" src="https://github.com/user-attachments/assets/96ed16ff-161e-4bd3-999a-82f4d7e111db" /> |
+| The sidebar | <img width="400" alt="Before: the sidebar ends with Git and Worktrees" src="https://github.com/user-attachments/assets/b25937c2-e9e3-4d7f-9285-c46ffeec31bd" /> | <img width="400" alt="After: a Coding agents group lists Claude and Codex with their sizes" src="https://github.com/user-attachments/assets/20c72739-a14b-41b9-bb6b-0cda91023879" /> |
+| A coding agent's screen | | <img width="400" alt="Codex keeps 113 MB of history in 2 folders and 9 MB of caches; Pengki only lists them" src="https://github.com/user-attachments/assets/29d3d1a3-6dc1-4d4f-82bb-fa4da741d013" /> |
+| The Overview right after a scan | <img width="400" alt="Before: DerivedData, the compilation cache and the package checkouts ticked; the footer says 3 marked, 223 MB, and Clean 223 MB is ready" src="https://github.com/user-attachments/assets/e6414281-714c-4457-922f-0cae60e41a67" /> | <img width="400" alt="After: nothing ticked; the footer says Nothing marked, and Clean marked is dimmed" src="https://github.com/user-attachments/assets/aa14b6ad-f373-446e-89c6-68f5ad7fb14a" /> |
+| The ring's total during a clean | <img width="320" alt="Before: the total holds, then drops in jumps as each item finishes" src="https://github.com/user-attachments/assets/69efe473-d956-47ae-9ad8-e1148a78ce43" /> | <img width="320" alt="After: the total counts down smoothly as each item goes" src="https://github.com/user-attachments/assets/40e6cd29-84ad-486b-b027-415d3492e306" /> |
+| A clean at real speed, where only the ring's total now rolls | https://github.com/user-attachments/assets/6d003a05-9771-47d5-963d-1354f0ecfe35 | https://github.com/user-attachments/assets/93fa3644-b65b-425e-81c9-5d3d9c59516e |
+| After a clean that couldn't take its item | <img width="400" alt="Before: the footer says 1 marked, 44 MB, and Clean 44 MB is dimmed" src="https://github.com/user-attachments/assets/383afbb7-b9ba-49f4-862f-43a2d4b560ab" /> | <img width="400" alt="After: the same footer with Clean 44 MB ready" src="https://github.com/user-attachments/assets/a6aa234e-5fe4-4062-816d-ec93b79afef7" /> |
+| A worktree holding an ignored .env | <img width="400" alt="Before: add-payments has nothing to lose and offers Remove Worktree" src="https://github.com/user-attachments/assets/ea8f7666-ee66-48d0-ab09-8c4a2f722c06" /> | <img width="400" alt="After: it holds .env, which git ignores, so it stays, and the inspector lists .env" src="https://github.com/user-attachments/assets/955dec02-72c4-4b31-bb27-9cb63b9dc8eb" /> |
+| A worktree with only .swiftpm ignored | <img width="400" alt="Before: fix-login holds .swiftpm/, which git ignores, so it stays" src="https://github.com/user-attachments/assets/a428f6b2-e974-440e-a543-f93f39e44c8b" /> | <img width="400" alt="After: fix-login has nothing to lose and offers Remove Worktree" src="https://github.com/user-attachments/assets/b4c08c00-8061-4762-8931-59a9c718e683" /> |
+| Simulator runtimes while a scan runs | <img width="400" alt="Before: Remove is on, and could only fail" src="https://github.com/user-attachments/assets/6b31ff15-5e50-488c-bc67-229f2ad84dc0" /> | <img width="400" alt="After: Remove is dimmed until the scan ends" src="https://github.com/user-attachments/assets/3c7fe80f-bbcd-416c-9869-fd6de490f554" /> |
+| A project folder that never answers | <img width="400" alt="Before: 35 seconds in, 10 of 16 items measured, the project rows waiting, and no note" src="https://github.com/user-attachments/assets/d1110c11-d737-4f24-af4b-64e24f53587c" /> | <img width="278" alt="After: all 16 items, and a note that the search didn't finish on a project folder" src="https://github.com/user-attachments/assets/e444d409-4396-4359-bcce-fba1f4a3a6df" /> |
+| A folder macOS refused | <img width="400" alt="Before: all 16 items and no note; the folder is skipped without a word" src="https://github.com/user-attachments/assets/fdb6e775-2fd1-4a5c-bcfd-aa79c8ec4a0b" /> | <img width="400" alt="After: a note that macOS didn't allow access to the folder, and where to allow it" src="https://github.com/user-attachments/assets/6829cc2b-347e-4f9a-9220-95ce11e21348" /> |
+| node_modules folders, after macOS refused the search | <img width="400" alt="Before: node_modules folders, 0 KB, nothing to clean" src="https://github.com/user-attachments/assets/0758f7fc-6350-4b4c-87a7-bbee6d39080a" /> | <img width="400" alt="After: node_modules folders, size unknown" src="https://github.com/user-attachments/assets/002cad06-fb67-4428-b748-8f4ee4168da2" /> |
 
 ## 0.11.0
 
