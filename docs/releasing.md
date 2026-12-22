@@ -9,7 +9,9 @@ from a laptop.
 ## Steps
 
 1. **Changelog.** Move the lines under Unreleased in `CHANGELOG.md` into a new
-   section, `## 0.5.0`, and leave Unreleased empty. End the section with a
+   section, `## 0.5.0`, and leave Unreleased empty. Rewrite them as
+   [Release notes](#release-notes) says: Highlights, then Also in this
+   release. End the section with a
    `### Before and after` table: a row for each change a person can see,
    with the screenshots from its pull request's own table, by their
    `user-attachments` URLs, so the repository gains no images. Something
@@ -47,6 +49,74 @@ from a laptop.
    curl -sL https://github.com/JaviLorbada/pengki/archive/refs/tags/v0.5.0.tar.gz | shasum -a 256
    shasum -a 256 Pengki-0.5.0.zip
    ```
+
+## Release notes
+
+A version's section of `CHANGELOG.md` is its release page and the text of
+the update window, so it is written for the people who read them. Pull
+requests add plain, precise lines under Unreleased; the release rewrites
+them in three parts:
+
+- **`### ✨ Highlights`**: three to five, the changes worth telling a friend
+  about. Each is a bold headline of a few words, saying what the person
+  gets, then one plain sentence.
+- **`### 🧹 Also in this release`**: one short line for each other change.
+- **`### Before and after`**: last, as step 1 says. The release page shows
+  it; the update window leaves it out.
+
+The words:
+
+- Say what the person gets, not how it works: no type names, settings
+  plumbing or figures like contrast ratios.
+- Upbeat, but true: "faster" or "smoother" only when a pull request
+  measured it.
+- Every change from Unreleased gets a line, in one part or the other. Tests,
+  refactors and CI get none.
+- One emoji leads each line, from this set, always with the same meaning:
+
+  | Emoji | Means |
+  |---|---|
+  | 🍩 | the ring, and delight |
+  | ⚡ | faster or smoother, as measured |
+  | 🛟 | safety: what Pengki leaves alone, or leaves to you |
+  | 🤖 | coding agents |
+  | ⌨️ | the keyboard |
+  | ♿ | accessibility |
+  | 🐞 | a fix |
+  | 🔍 | finding more space |
+  | 🕰️ | last use |
+  | ↕️ | sorting |
+  | 🗂️ | worktrees |
+  | 🔐 | macOS permissions |
+
+  A meaning none of these has gets a new emoji here first.
+
+Part of 0.12.0's:
+
+```markdown
+## 0.12.0
+
+### ✨ Highlights
+
+- 🕰️ **Spot what you haven't touched in ages.** Every item shows when you
+  last used it, and anything idle for a month gets an orange flag.
+- 🤖 **See what your AI tools leave behind.** Claude and Codex get their own
+  place in the sidebar, with what each keeps on your Mac.
+- 🛟 **You decide every clean.** Nothing starts ticked, so Pengki cleans only
+  what you pick.
+- 🍩 **Watch the space come back.** The ring's total counts down live as each
+  item goes.
+
+### 🧹 Also in this release
+
+- ↕️ Sort by last use, and Pengki remembers your choice.
+- ♿ Flags stand out without color, and with Increase Contrast.
+- ⚡ Xcode versions, runtimes and simulators show up a second or two into a
+  scan.
+- 🗂️ Worktrees holding a `.env` or other files git ignores now stay put.
+- 🔐 Pengki tells you when macOS keeps it out of a folder, and how to let it
+  in.
+```
 
 ## Locally
 
