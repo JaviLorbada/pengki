@@ -116,7 +116,6 @@ private struct RuntimeRowView: View {
             selected: selected,
             label: "\(self.runtime.title), \(SizeText.of(kilobytes: self.runtime.kilobytes))"
                 + (badge.map { ", \($0)" } ?? ""),
-            isStop: false,
         ) {
             self.runtimes.select(self.runtime)
         }

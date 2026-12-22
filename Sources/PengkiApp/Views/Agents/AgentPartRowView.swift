@@ -36,7 +36,6 @@ struct AgentPartRowView: View {
         .selectableRow(
             selected: self.agents.current?.kind == self.part.kind,
             label: "\(self.part.kind.title), \(size)",
-            isStop: false,
         ) {
             self.agents.select(self.part)
         }

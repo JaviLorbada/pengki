@@ -127,7 +127,6 @@ private struct WorktreeRowView: View {
         .selectableRow(
             selected: selected,
             label: self.worktree.accessibilityLabel(staleDays: self.worktrees.staleDays),
-            isStop: false,
         ) {
             self.worktrees.select(self.worktree)
         }
