@@ -223,14 +223,17 @@ make_home() {
 # with three worktrees, one in each state the app shows: one with nothing to
 # lose, kept in a hidden folder outside the project folders the way a tool
 # keeps them, one with a change not committed, and one detached with a commit
-# on no branch. Git runs with the fake home as HOME, and a fixed identity.
+# on no branch. The first commit is months old, so the worktree with nothing
+# to lose is flagged for it. Git runs with the fake home as HOME, and a fixed
+# identity.
 make_worktrees() {
   local home="$1" repo="$2" wt="$1/.agents/worktrees"
   fake_git() { HOME="$home" git -c user.name=Snapshot -c user.email=snapshot@example.com -c commit.gpgsign=false "$@" >/dev/null; }
   printf 'node_modules/\n.build/\nbuild/\n' > "$repo/.gitignore"
   fake_git -C "$repo" init -q -b main
   fake_git -C "$repo" add .gitignore
-  fake_git -C "$repo" commit -q -m "Start Atlas"
+  GIT_AUTHOR_DATE=2026-09-14T10:00:00Z GIT_COMMITTER_DATE=2026-09-14T10:00:00Z \
+    fake_git -C "$repo" commit -q -m "Start Atlas"
   fake_git -C "$repo" worktree add -q -b fix-login "$wt/fix-login"
   blob "$wt/fix-login/node_modules/react-dom/blob" 41
   fake_git -C "$repo" worktree add -q -b new-onboarding "$repo/.tool/worktrees/new-onboarding"
