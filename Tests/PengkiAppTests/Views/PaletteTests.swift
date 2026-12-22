@@ -75,6 +75,19 @@ extension PaletteTests {
     }
 
     @Test
+    func `every item's color stands 2 to 1 or more from the card its palette was made for, light and dark`() {
+        let white = NSColor(rgb: 0xFFFFFF)
+        let darkCard = NSColor(rgb: 0x27272B)
+        for item in Item.allCases {
+            let hex = Palette.hex(item)
+            let light = self.contrast(NSColor(rgb: hex.light), white)
+            let dark = self.contrast(NSColor(rgb: hex.dark), darkCard)
+            #expect(light >= 2, "\(item.rawValue), light: \(light):1")
+            #expect(dark >= 2, "\(item.rawValue), dark: \(dark):1")
+        }
+    }
+
+    @Test
     func `with Increase Contrast a block's edge stands 3 to 1 from the card in its own hue, light and dark`() {
         for item in Item.allCases {
             for dark in [false, true] {
