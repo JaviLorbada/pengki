@@ -11,39 +11,34 @@ One Swift package, three products:
 ## The scan
 
 `Engine` scans one home folder. `Engine.scan(_:)` returns an `AsyncStream<ScanEvent>`:
-the project folders it searches, then each item `started`, its `progress` and
-`finished`, `done` with the total, and then the extras (installed Xcodes and
-simulator runtimes, and for the app every simulator), the git worktrees and,
-when the app asks for them, what Android Studio keeps and what coding agents
-and AI tools keep.
-The command line scans one item at a time in report order (`ScanOptions.report`);
-the app scans four at a time: the quick fixed folders first, then DerivedData
-and the compilation caches, which count up from the start, then Homebrew and
-the project folder searches (`ScanOptions.interactive`).
-`SerialScan` runs the first and `ConcurrentScan` the second, both through a
-`ScanRun`, which sends the same events for each: it measures an item, sends
-`done`, and lists each `ScanListing` the config asks for: the extras, the
-worktrees, Android Studio's and the coding agents'. The app's run lists them
-alongside the items from the start, so the Xcode versions, runtimes and
-simulators come within a second or two, and the worktrees once the walk
-through the project folders ends.
+the project folders it searches, each item `started`, its `progress` and
+`finished`, `done` with the total, and each `ScanListing` the config asks for:
+the extras (installed Xcodes and simulator runtimes, and for the app every
+simulator), the git worktrees and, for the app, what Android Studio and coding
+agents keep.
+
+Two runs send those events, both through a `ScanRun`. `SerialScan`, the
+command line's, takes one item at a time in report order, then the listings
+(`ScanOptions.report`). `ConcurrentScan`, the app's, takes four at a time: the
+quick fixed folders first, then DerivedData and the compilation caches, which
+count up as they go, then Homebrew and the project folder searches
+(`ScanOptions.interactive`). The listings run alongside the items from the
+start, so the Xcode versions, runtimes and simulators come within a second or
+two, and the worktrees once the walk through the project folders ends.
 
 Each item has a `Scanner`: it lists the folders the item would delete, each
 through the path policy, and measures them the way `du -sk` does. The same
 walk keeps when each folder last changed, the newest modification time of
 anything in it, folders included: npm dates the files it installs long ago,
-but not the folders it installs into. Groups the
-scan lists without cleaning them, like the extras and Android Studio's, have
-a `ListingScanner`: the same contract with a listing for a result, so a clean
-step can be added later without touching the command line's items.
-`AgentScanner` finds the tools `AgentCatalog` knows and measures what each
-keeps, part by part; [coding agents](coding-agents.md) lists them for
-people, and what Pengki never touches.
+but not the folders it installs into. What the scan lists without cleaning
+has a `ListingScanner`, the same contract with a listing for a result.
+`AgentScanner` measures what `AgentCatalog` lists;
+[Coding agents](coding-agents.md) says what that is, and what Pengki never
+touches.
 
-The shared compilation caches and package checkouts under
-`~/Library/Caches` each have their own scanner and item. The shared package
-checkouts appear under Swift packages. A cache inside the configured
-DerivedData folder still counts with DerivedData.
+The compilation caches and package checkouts Xcode builds share under
+`~/Library/Caches` are items of their own. A cache inside the configured
+DerivedData folder counts with DerivedData.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
@@ -56,76 +51,67 @@ project's repository ignores the folder and can't see that clone's edits or
 commits. In a `.build` or an Xcode `build` folder, the clones SwiftPM makes
 as it resolves packages, and Xcode through it, don't count: each sits in a
 `checkouts` folder next to the `repositories` it was cloned from, at any
-depth (in `.build`, SourceKit-LSP's `.build/index-build`, or the
-`SourcePackages` of any folder Xcode builds into), and resolving the
-packages clones it again. The search runs inside the measurer's walk, which
-goes on past the first `.git` to measure the kept folder, so no folder is
-walked twice. The command line leaves a kept folder out with a warning; the
-app's scan lists it with the others, flagged in the result's `kept`
-(`ScanConfig.listsKeptFolders`), and warns at its row.
+depth, and resolving the packages clones it again. The search runs inside
+the measurer's walk, so no folder is walked twice. `pengki` leaves a kept
+folder out with a warning; the app's scan lists it with the others, flagged
+in the result's `kept` (`ScanConfig.listsKeptFolders`), and warns at its row.
+Under the script's name there is no such check, as [parity.md](parity.md)
+says.
 
-`ProjectSearch` walks the project folders once for every name it looks
-for: pengki keeps out of every build folder, so each name's own walk would
-go through the same folders. Under the script's name, whose search goes
-inside `.build` and `target`, it walks once per name. It hands each folder
-over as it finds it, so git is asked and the folder measured while the
-walk goes on, and the item's count climbs from its first folder. The walk
-stops only once every item waiting on it has stopped. The result is sorted
-once all are in, so the report reads the same. As pengki the walk also
-hands over every `.git` it passes, and keeps what it found, so the
-worktree listing reads its repositories from the walk instead of walking
-the folders again; in the app's run it often starts the walk the searches
-join. It asks git about the repositories
-and linked worktrees among them, none inside another, and like the
-searches none inside a build folder, where a repository is a build's own
-checkout.
+`ProjectSearch` finds every name it looks for in one walk through the
+project folders, which keeps out of every build folder. Under the script's
+name, whose search goes inside `.build` and `target`, each name takes a walk
+of its own. It hands each folder over as it finds it, so git is asked and the
+folder measured while the walk goes on, and sorts the result once all are in.
+The walk stops only once every item waiting on it has stopped.
+
+As pengki the walk also keeps every `.git` it passes, so the worktree listing
+reads its repositories from it instead of walking the folders again. The
+listing asks git about the repositories and linked worktrees among them, none
+inside another, and none inside a build folder, where a repository is a
+build's own checkout.
 
 A read in a folder macOS guards, like ~/Documents, can wait on macOS's
 access prompt, and can't be interrupted. So each root's walk runs on a
 thread of its own (`DetachedWalk`), off the few threads Swift concurrency
 and GCD share, and the search gives it a minute
-(`ScanConfig.projectSearchTimeLimit`). Then it stops waiting, keeps what
-was found, goes on to the next root, and warns which folder the walk was
-reading and where to allow access. Should the read ever return, the walk
-stops at its next entry; it holds nothing a later scan uses. A folder
-macOS refused, its errno `EPERM`, gets a warning too
+(`ScanConfig.projectSearchTimeLimit`). Then it keeps what was found, goes on
+to the next root, and warns which folder the walk was reading and where to
+allow access. Should the read ever return, the walk stops at its next entry.
+A folder macOS refused, its errno `EPERM`, gets a warning too
 (`ScanConfig.explainsGuardedFolders`). Either way every item the walk
 searches for says its size isn't known (`ItemResult.sizeKnown`), since there
-may be more than it found. The walk itself is a `FolderWalking`, `FileTree`
-on the disk, so the tests fake a folder that never answers.
+may be more than it found. The walk is a `FolderWalking`, `FileTree` on the
+disk, so the tests fake a folder that never answers.
 
 Homebrew measures its own leftovers: `HomebrewScanner` reads what
 `brew cleanup --prune=all --dry-run` says it would free. brew can wait
 forever, as git under it does when its config links to a folder macOS asks
 permission for, so a scan gives the dry run a minute
-(`ScanConfig.homebrewTimeLimit`). Then, or when the scan is cancelled, the
-runner ends brew's process group, Foundation starting every tool in one of
-its own, so the ruby and git it started end too: SIGTERM, so git can remove
-its lock files, then SIGKILL a second later. It returns at once, without
-waiting for the output those processes hold open, and the row's size is
-unknown. The clean's `brew cleanup` has no limit: stopped halfway, it would
-leave Homebrew half cleaned. Every other tool a scan runs stops the same
-way when the scan is cancelled: simctl's listings, git's questions,
-`defaults` and `xcode-select` only read, so stopping one leaves nothing
-half done. What a clean runs is never stopped halfway. The runner keeps
-the tools it is stopping until each one's whole group has ended or been
-forced (`Tools.stopping`), each runner its own: the SIGKILL comes from
-this process, so the app waits for it as it quits. The tool exiting isn't
-enough, since what it started can outlive it.
+(`ScanConfig.homebrewTimeLimit`), and then the row's size is unknown.
+
+The runner stops brew then, and any tool a scan runs when the scan is
+cancelled: they only read, so nothing is left half done. It ends the tool's
+process group, so the ruby and git brew started end too: SIGTERM, so git can
+remove its lock files, then SIGKILL a second later. A tool counts as stopped
+only once its whole group has ended or been sent the SIGKILL: the tool exiting
+isn't enough, since what it started can outlive it. The app waits for the tools
+still being stopped (`Tools.stopping`) as it quits, since the SIGKILL comes
+from its own process. What a clean runs is never stopped halfway, and has no
+time limit.
 
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each
 directory's files go in the order of their inode numbers, which APFS
 removes fastest. Every step starts from the folder's parent, opened once,
 and refuses a symlink anywhere along the path (`O_NOFOLLOW_ANY`), so the
-walk can't be led out of the folder; directories are listed with
-`getattrlistbulk`, which gives each file's size for the progress as well.
-Whatever it can't remove, `FileManager` tries again; when it can't either,
-the walk's first errno says why. It goes in the outcome's `reasons` and the
-unified log, the path private and the errno public. A clean tries each
-folder that couldn't go once more after the item's others
-(`ScanConfig.retriesFailedRemovals`), and the warning about one that
-still couldn't says why in plain words, `Errno.explanation`
+walk can't be led out of the folder. `getattrlistbulk` lists directories with
+each file's size, for the progress. Whatever it can't remove, `FileManager`
+tries again; when it can't either, the walk's first errno says why, in the
+outcome's `reasons` and the unified log, the path private and the errno
+public. A clean tries each folder that couldn't go once more after the
+item's others (`ScanConfig.retriesFailedRemovals`), and the warning about one
+that still couldn't says why in plain words, `Errno.explanation`
 (`ScanConfig.explainsFailedRemovals`).
 
 In code, a scan and a clean read like this:
@@ -134,7 +120,7 @@ In code, a scan and a clean read like this:
 let engine = try Engine(config: ScanConfig.fromEnvironment(environment),
                         dependencies: .live(environment: environment))
 for await event in engine.scan() { ... }   // projectFolders, started, progress, warning,
-                                           // finished, done, extras, android, agents
+                                           // finished, done, extras, worktrees
 let outcome = await engine.clean(result, mode: .trash)   // or .delete, with
                                                          // { bytes in } for progress
 let restored = await engine.putBack(outcome)
@@ -149,8 +135,8 @@ The kit's public entry points, `Engine.init(config:dependencies:)` and
 
 | Seam | Protocol | Live | In tests |
 |---|---|---|---|
-| Processes: simctl, brew, defaults, xcode-select, git | `SimctlClient`, `BrewClient`, `XcodeDefaultsReading`, `XcodeSelectReading`, `GitClient`, over `ProcessRunner` | Found through `PATH` | `FakeTools` records calls and answers |
-| Spotlight's last-used dates (mdls) | `LastUsedDateReading` | `SpotlightLastUsedDates` | A dictionary |
+| Processes: simctl, brew, defaults, xcode-select, git | `SimctlClient`, `BrewClient`, `XcodeDefaultsReading`, `XcodeSelectReading`, `GitClient`, over `ProcessRunning` | Found through `PATH` | `FakeTools` records calls and answers |
+| Spotlight's last-used dates | `LastUsedDateReading` | `SpotlightLastUsedDates` | A dictionary |
 | Running apps | `RunningAppsChecking` | `PgrepRunningApps`; the app's `WorkspaceRunningApps` | A set |
 | The Trash | `TrashService` | `SystemTrash` | `FolderTrash`, a folder inside the temp home |
 | Files: list, attributes, read, remove | `FileSystemAccess` | `LiveFileSystem` | The temp folder itself, or a recording fake |
@@ -160,10 +146,9 @@ The kit's public entry points, `Engine.init(config:dependencies:)` and
 `Dependencies(app:runningApps:)` the same with `WorkspaceRunningApps` and, in
 a debug build, a `FolderTrash` when `PENGKI_TRASH_FOLDER` names one.
 `Tools.unavailable` is a machine with none of the tools, which the app's tests
-use. The path policy
-and the `du`-style measurer stay on the real disk on purpose: they are the
-safety rule and the numbers the report must match, and each test gets its
-own temp folder to run them against.
+use. The path policy and the `du`-style measurer stay on the real disk on
+purpose: they are the safety rule and the numbers the report must match, and
+each test runs them on its own temp folder.
 
 The app adds its own:
 
@@ -171,7 +156,7 @@ The app adds its own:
 |---|---|---|---|
 | Preferences | `PreferencesStore` | `UserDefaults.standard` | `InMemoryPreferencesStore` |
 | The last scan | `ScanMemoryStore` (kit) | `ScanStore`, a JSON file in Application Support | `InMemoryScanStore`, or the file in a temp home |
-| Notifications | `NotificationPoster` | `UserNotificationPoster` | `SilentNotificationPoster`, a recording poster |
+| Notifications | `NotificationPoster` | `UserNotificationPoster` | `SilentNotificationPoster`, or `RecordingPoster`, which keeps the titles |
 | Quitting Xcode and Simulator | `AppQuitting` | `WorkspaceAppQuitter`, as choosing Quit would | `FakeDeveloperApps`, which also says what runs |
 | Opening a page in the browser | `LinkOpening` | `WorkspaceLinkOpener`, the default browser | `RecordingLinkOpener`, which keeps the links |
 | Revealing a folder in Finder | `FileRevealing` | `WorkspaceFileRevealer`: Finder, one window on the folder that holds it, with it selected | `RecordingFileRevealer`, which keeps the paths |
@@ -182,9 +167,6 @@ The app adds its own:
 | Changes of Space | `ActiveSpaceObserving` | `WorkspaceActiveSpace`, the workspace's message after each change | `FakeActiveSpace`, which a test changes |
 | Opening at login | `LoginItemRegistering` | `MainAppLoginItem`, `SMAppService.mainApp` | `FakeLoginItem`, which keeps what was asked |
 | Renaming the app's own file, and opening the renamed copy | `AppBundleMoving` | `InstalledAppBundle`: `FileManager`, and a shell that opens the renamed copy once this one quits, in the background (`open -g`) at login | `FakeAppBundle`, which moves folders in a temp folder and keeps the relaunches |
-
-No Swift test puts a stub on `PATH`; stubs on `PATH` live only in the bats
-suite, which runs the built binary as a user would.
 
 ## The app
 
@@ -265,14 +247,12 @@ flowchart TB
   Coordinator -.->|creates| Models
 ```
 
-Arrows point the way calls go; state comes back up through Observation.
-Views call view models and shared models; view models call shared models;
-only shared models call the kit, and only the kit touches macOS. No view
-reads the coordinator: the scenes put its models in the environment with
-`environment(models:)`, and each view takes only those it reads. Rows,
-cells and ring segments take plain values. The App Intents, which
-Spotlight and Shortcuts run, are the other way in: they call the
-models and the window's view model through protocols, as view models do.
+Arrows point the way calls go; state comes back up through Observation. Only
+shared models call the kit. No view reads the coordinator: the scenes put its
+models in the environment with `environment(models:)`, and each view takes
+only those it reads. Rows, cells and ring segments take plain values. Some
+view models also call app seams of their own: Reveal in Finder and Copy Path,
+bringing the app forward, and opening at login.
 
 | Type | What it owns | Who uses it |
 |---|---|---|
@@ -307,18 +287,17 @@ method named for what it does: `select(_:)`, `askToRemove(_:)`,
 
 ### Protocols
 
-The models and view models take each other through protocols, each named
-for what its user reads and no more, and the App Intents take them the same
-way.
+The models and view models take each other through protocols, each named for
+what its user reads and no more, and the App Intents take them the same way.
 `ScanResults`, `Navigation` and `Scanning` are `Sendable` for the intents,
-which aren't on the main actor. `AppCoordinator` is the one place that
-names the classes: it builds each model and hands it the real ones. A test
-hands it fakes instead, so a view model's test needs no scan.
+which aren't on the main actor. Only `AppCoordinator` names the classes, and
+hands each model the real ones. A test hands the model fakes instead, so a
+view model's test needs no scan.
 
 | Protocol | What it gives | Who conforms | Who takes it |
 |---|---|---|---|
 | `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `ReclaimableSpaceIntent` |
-| `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees and Android view models |
+| `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android and agents view models |
 | `ScanRows` | The rows as a clean changes them, and the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle. | `ScanModel` | `CleaningModel` |
 | `Cleaner` | Cleaning an item or some of its parts, and Put Back. | The kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
 | `Marking` | The ticked parts, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel` |
@@ -376,14 +355,15 @@ sequenceDiagram
   Scan->>Coordinator: onStart
   Coordinator->>Coordinator: clear the marks and the last parts cleans
   Scan->>Engine: scan(.interactive)
-  loop each item, four at a time
+  par the items, four at a time
     Engine-->>Scan: started, progress, finished
     Scan-->>Header: the rows change, views redraw
+    Engine-->>Scan: done, once the last item is measured
+    Scan->>Coordinator: onItemsMeasured
+    Coordinator->>Coordinator: select the first, if nothing is selected
+  and the listings, from the start
+    Engine-->>Scan: extras, worktrees, Android, agents
   end
-  Engine-->>Scan: done
-  Scan->>Coordinator: onItemsMeasured
-  Coordinator->>Coordinator: select the first
-  Engine-->>Scan: extras, then Android
   Scan->>Scan: keep it for the next launch
   Scan->>Coordinator: onFinished
   Coordinator->>Coordinator: DerivedData grew past the threshold? Notify
@@ -403,13 +383,13 @@ sequenceDiagram
   You->>Window: Clean the marked items
   Window->>Cleaning: requestClean(items)
   Cleaning->>Apps: refresh()
-  alt Xcode is open and an item needs it closed
+  alt Xcode or Simulator is open and an item needs them closed
     Cleaning-->>Window: pendingClean, quit Xcode and Simulator?
     You->>Window: Quit and Clean
     Window->>Cleaning: quitAppsAndClean(pending)
     Cleaning->>Apps: quit(apps)
   end
-  opt deleting for good, or simctl or brew removes it
+  opt deleting for good, simctl or brew removes it, or it holds a kept folder
     Cleaning-->>Window: pendingClean, confirm?
     You->>Window: Clean
     Window->>Cleaning: confirmClean(pending)
@@ -418,13 +398,13 @@ sequenceDiagram
   Scan-->>Cleaning: the Engine, as a Cleaner, or nil while a scan runs
   loop each item
     opt the item needs Xcode closed
-      Cleaning->>Apps: refresh(), skipped if Xcode opened since
+      Cleaning->>Apps: refresh(), skipped if Xcode or Simulator opened since
     end
     Cleaning->>Engine: clean(result, mode)
     Engine-->>Cleaning: removed so far
-    Cleaning->>Scan: cleaningProgress, apart from the rows: only its row and the ring redraw, counting down
+    Cleaning->>Scan: cleaningProgress, apart from the rows: only its row, the inspector and the ring redraw, counting down
     Cleaning->>Scan: finishCleaning(item, outcome)
-    Cleaning->>Marks: cleaned(item), no longer ticked
+    Cleaning->>Marks: cleaned(item), no longer ticked, if something went
   end
   Cleaning->>Scan: endCleaning(warnings:), kept for the next launch
   Scan->>Engine: measureDiskSpace(), off the main actor
@@ -442,13 +422,11 @@ intent takes the protocols as `@Dependency` properties, which
 one can run, as the system may launch the app just to perform one. The
 coordinator doesn't, as tests build many of it at once. `perform()` only
 calls the protocols: what it decides is in `ReclaimableSpace` and
-`WindowViewModel.open(_:)`, which the tests build with fakes. The window's
-scene opens the window each time `openRequests` grows: the scene is there
-while the window is closed and the menu bar item is off, when no view is.
-macOS has no App Intents routing to scenes (`onAppIntentExecution`), so the
-scene watches the count instead. Nothing cleans from an intent yet.
-`Scripts/package_app.sh` writes the metadata the system reads them from, as
-[packaging](packaging.md) says.
+`WindowViewModel.open(_:)`. macOS has no App Intents routing to scenes
+(`onAppIntentExecution`), so the window's scene opens the window each time
+`openRequests` grows: the scene is there while the window is closed and the
+menu bar item is off, when no view is. Nothing cleans from an intent yet.
+[Packaging](packaging.md) says where the system reads them from.
 
 ### Layout
 
@@ -459,20 +437,15 @@ against, and `SettingsLayout` the sizes Settings opens at and resizes down to.
 
 ## Tests
 
-- Swift Testing for the kit and the app, run in parallel: every test makes its
-  own temp folder and fakes; nothing is shared between tests.
-- In the app, each model and view model has its own test file, named after
-  it, that builds it with fakes for the protocols it takes: an
-  `OverviewViewModel` gets a `FakeScanResults` with the rows the test needs,
-  a `CleaningModel` gets fake rows that never let a clean begin, so its
-  tests see what it asks without anything being cleaned. `Tally`,
+[development.md](development.md) has the three layers. In the app:
+
+- Each model and view model has its own test file, named after it, that
+  builds it with fakes for the protocols it takes: an `OverviewViewModel`
+  gets a `FakeScanResults` with the rows the test needs, a `CleaningModel`
+  `FakeScanRows` and a `FakeCleaner` that touches no disk. `Tally`,
   `StatusText` and `CleanPrompt` are checked without a model.
 - Some behaviour only shows with the real pieces together, so a few tests
   build the whole app on a fake home: the coordinator's wiring, the views'
   layout, and, in `Flows`, a clean from the question to the folders gone and
   back from the Trash. The accessibility tests read a view's tree as
   VoiceOver does (`AccessibilityTree`) and press its elements.
-- The bats suite from the dotfiles repository, run against the binary: the
-  acceptance test that the tool behaves as the bash script did.
-- `Scripts/compare.sh` runs the bash script and the binary side by side on
-  the same fake home and diffs output, exit status, tool calls and what is left.
