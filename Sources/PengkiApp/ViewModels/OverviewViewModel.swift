@@ -2,8 +2,8 @@ import Observation
 import PengkiKit
 
 /// The overview's own state: the item selected in the chart, the list and
-/// the inspector, the list's order, the status line under its title, and its
-/// clean buttons.
+/// the inspector, the list's order, the status line under its title, its
+/// clean buttons, and the inspector's Reveal in Finder.
 @MainActor
 @Observable
 final class OverviewViewModel {
@@ -22,6 +22,7 @@ final class OverviewViewModel {
     private let totals: any CleaningTotals
     private let apps: any RunningApps
     private let preferences: Preferences
+    private let finder: any FileRevealing
 
     init(
         window: any Navigation,
@@ -30,6 +31,7 @@ final class OverviewViewModel {
         totals: any CleaningTotals,
         apps: any RunningApps,
         preferences: Preferences,
+        finder: any FileRevealing,
     ) {
         self.window = window
         self.scan = scan
@@ -37,6 +39,7 @@ final class OverviewViewModel {
         self.totals = totals
         self.apps = apps
         self.preferences = preferences
+        self.finder = finder
     }
 
     func select(_ item: Item?) {
@@ -74,6 +77,16 @@ final class OverviewViewModel {
     /// The inspector's Put Back.
     func putBack(_ item: Item) async {
         await self.cleaning.putBack(item)
+    }
+
+    /// The inspector's Reveal in Finder, for one of the item's folders.
+    func reveal(_ path: String) {
+        self.finder.reveal(path)
+    }
+
+    /// The folders Reveal in Finder offers when an item is in several.
+    func revealMenu(of result: ItemResult) -> RevealMenu {
+        RevealMenu(result) { self.scan.tilde($0) }
     }
 
     /// Selects the biggest item when nothing is selected, as a scan ends.

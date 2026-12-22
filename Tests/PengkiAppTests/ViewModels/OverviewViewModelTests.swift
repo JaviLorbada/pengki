@@ -19,6 +19,7 @@ struct OverviewViewModelTests {
     private let totals = FakeCleaningTotals()
     private let apps = FakeRunningApps()
     private let preferences = Preferences(storage: InMemoryPreferencesStore())
+    private let finder = RecordingFileRevealer()
 
     private var overview: OverviewViewModel {
         OverviewViewModel(
@@ -28,6 +29,7 @@ struct OverviewViewModelTests {
             totals: self.totals,
             apps: self.apps,
             preferences: self.preferences,
+            finder: self.finder,
         )
     }
 
@@ -148,6 +150,17 @@ struct OverviewViewModelTests {
         #expect(self.cleaning.partsRequests == [.derivedData])
         #expect(self.cleaning.putBacks == [.swiftpmCache])
         #expect(self.cleaning.requests.isEmpty)
+    }
+
+    @Test
+    func `Reveal in Finder opens Finder on the one folder chosen, with a ~ in the menu`() {
+        let overview = self.overview
+        let atlas = "/Users/someone/w/Atlas/.build"
+        let kite = "/Users/someone/w/kite-1/.build"
+        let result = ItemResult(item: .swiftpmBuilds, paths: [atlas, kite], kilobytes: 3, location: "")
+        #expect(overview.revealMenu(of: result).choices.map(\.place) == ["~/w/Atlas/.build", "~/w/kite-1/.build"])
+        overview.reveal(kite)
+        #expect(self.finder.revealed == [kite])
     }
 
     @Test

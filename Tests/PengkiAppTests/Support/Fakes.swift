@@ -479,6 +479,13 @@ final class RecordingLinkOpener: LinkOpening {
     func open(_ url: URL) { self.opened.append(url) }
 }
 
+/// Keeps the paths it was asked to reveal, and opens no Finder window.
+@MainActor
+final class RecordingFileRevealer: FileRevealing {
+    private(set) var revealed: [String] = []
+    func reveal(_ path: String) { self.revealed.append(path) }
+}
+
 /// Sparkle as a test sets it: what it can do and how it is set, the checks
 /// asked of it, the updates its scheduled checks find, and Sparkle's own
 /// windows changing its settings. It never asks the network.
