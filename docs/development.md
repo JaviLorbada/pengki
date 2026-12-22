@@ -33,10 +33,10 @@ in the Build and test job. The Parity check says how the last two went. A
 pull request that changes only documents skips both.
 
 CI also builds with warnings as errors, in debug and in release, and
-CodeQL scans the Swift code on each push to main and weekly. When GitHub
-cancels a job of either because none of its Macs was free to run it,
-`.github/workflows/rerun.yml` re-runs it, four times at most. Every Action
-is pinned to a commit, with its release in a comment.
+CodeQL scans the Swift code weekly and on each push to main that changes it.
+When GitHub cancels a job of either because none of its Macs was free to run
+it, `.github/workflows/rerun.yml` re-runs it, four times at most. Every
+Action is pinned to a commit, with its release in a comment.
 
 ## When CI fails
 

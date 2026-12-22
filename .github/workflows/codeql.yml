@@ -1,12 +1,20 @@
 name: CodeQL
 
-# GitHub's code scanning for Swift, on every push to main and weekly, so new
-# queries reach code that hasn't changed. Not on pull requests: a scan holds a
-# Mac for about twenty minutes, and GitHub gives an account five at a time, so
-# the scans kept the tests waiting. It reports just after a merge instead.
+# GitHub's code scanning for Swift, on each push to main that changes what it
+# reads, and weekly, so new queries reach code that hasn't changed. Not on
+# pull requests: a scan holds a Mac for about twenty minutes, and GitHub gives
+# an account five at a time, so the scans kept the tests waiting. It reports
+# just after a merge instead.
 on:
   push:
     branches: [main]
+    # Main doesn't require this check, so a push that starts no scan, such as
+    # one of documents, holds nothing back.
+    paths:
+      - 'Sources/**'
+      - Package.swift
+      - Package.resolved
+      - .github/workflows/codeql.yml
   schedule:
     - cron: '17 6 * * 1'
 

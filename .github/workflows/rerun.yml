@@ -29,13 +29,13 @@ jobs:
     permissions:
       actions: write # Re-runs the job.
       checks: read # Reads why GitHub cancelled it.
-      contents: read # Reads the newest commit of main.
       pull-requests: read # Reads the pull request's head.
     env:
       GH_TOKEN: ${{ github.token }}
       # In the environment, not written into the script: a branch's name is
       # its author's to choose.
       RUN: ${{ github.event.workflow_run.id }}
+      WORKFLOW: ${{ github.event.workflow_run.workflow_id }}
       ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
       EVENT: ${{ github.event.workflow_run.event }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
@@ -67,16 +67,23 @@ jobs:
 
           # The runs of one pull request share a concurrency group, and so do
           # CI's on main, so re-running an older push would cancel the newest
-          # one's. Only the newest commit is re-run: of an open pull request
-          # from this repository, or of main. A fork's is left to a person.
+          # one's. Only the newest is re-run: the newest commit of an open pull
+          # request from this repository, or the workflow's newest run on main,
+          # which can be behind main, as CodeQL doesn't scan every push. A
+          # fork's is left to a person.
+          newest=""
           if [[ "$EVENT" == "pull_request" ]]; then
             heads=$(gh api --method GET "$api/pulls" -f state=open \
               -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" --jq '.[].head.sha')
+            [[ "$heads" == *"$HEAD_SHA"* ]] && newest=yes
           else
-            heads=$(gh api "$api/commits/main" --jq .sha)
+            # Without pull requests, as a fork's branch can be called main too.
+            latest=$(gh api "$api/actions/workflows/$WORKFLOW/runs?branch=main&per_page=50" \
+              --jq 'first(.workflow_runs[] | select(.event != "pull_request") | .id)')
+            [[ "$latest" == "$RUN" ]] && newest=yes
           fi
-          if [[ "$heads" != *"$HEAD_SHA"* ]]; then
-            echo "$HEAD_SHA isn't the newest commit of main or of an open pull request from this repository. Nothing is re-run."
+          if [[ -z "$newest" ]]; then
+            echo "There is a newer run than this one, or its pull request is closed or from a fork. Nothing is re-run."
             exit 0
           fi
 
