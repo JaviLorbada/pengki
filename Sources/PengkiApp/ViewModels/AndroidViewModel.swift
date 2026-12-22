@@ -63,6 +63,18 @@ final class AndroidViewModel {
         self.finder.reveal(entry.path)
     }
 
+    /// Selects the entry above or below the one shown, as an arrow key does,
+    /// from one card into the next, and gives its path, for the list to
+    /// scroll to.
+    func select(_ move: RowMove) -> String? {
+        guard let entry = move.row(in: self.entries, from: self.current?.id) else {
+            return nil
+        }
+
+        self.select(entry)
+        return entry.id
+    }
+
     /// What the screen showing says under its title.
     var subtitle: String {
         let android = self.scan.android

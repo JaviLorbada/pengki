@@ -55,6 +55,28 @@ struct AndroidViewModelTests {
     }
 
     @Test
+    func `the arrows move through the screen's cards in the order they list, stopping at either end`() {
+        let model = self.android
+        self.window.show(.androidSDK)
+        let entries = model.entries
+        for _ in entries {
+            _ = model.select(.up)
+        }
+        #expect(model.current == entries.first)
+        for entry in entries.dropFirst() {
+            #expect(model.select(.down) == entry.path)
+        }
+        #expect(model.select(.down) == entries.last?.path)
+        // Another screen's selection stays where it was.
+        self.window.show(.gradleCaches)
+        #expect(model.select(.down) == sampleAndroid.gradleCaches[0].path)
+        self.window.show(.androidSDK)
+        #expect(model.current == entries.last)
+        self.listings.android = nil
+        #expect(model.select(.down) == nil)
+    }
+
+    @Test
     func `each Android screen keeps its own selection`() {
         let model = self.android
         self.window.show(.androidSDK)

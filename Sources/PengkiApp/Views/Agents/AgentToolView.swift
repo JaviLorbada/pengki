@@ -5,6 +5,7 @@ import SwiftUI
 /// Pengki removes none of it.
 struct AgentToolView: View {
     @Environment(AgentsViewModel.self) private var agents
+    @AccessibilityFocusState private var spoken: AgentPart.Kind?
 
     var body: some View {
         let parts = self.agents.tool?.parts ?? []
@@ -14,10 +15,14 @@ struct AgentToolView: View {
                     EmptyExtrasRowView(text: self.agents.subtitle)
                 } else {
                     let largest = Double(parts.map(\.kilobytes).max() ?? 1)
-                    ForEach(parts) { part in
-                        Divider().opacity(0.6)
-                        AgentPartRowView(part: part, largest: largest)
+                    VStack(spacing: 0) {
+                        ForEach(parts) { part in
+                            Divider().opacity(0.6)
+                            AgentPartRowView(part: part, largest: largest)
+                                .accessibilityFocused(self.$spoken, equals: part.kind)
+                        }
                     }
+                    .listKeys("What it keeps", spoken: self.$spoken, move: self.agents.select)
                 }
             }
             Text("\(ProductInfo.name) only lists these, and never touches a tool's settings, sign-ins or memory.")
