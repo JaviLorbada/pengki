@@ -34,8 +34,43 @@ jobs:
       - name: ShellCheck
         run: docker run --rm -v "$PWD:/work" -w /work koalaman/shellcheck:v0.12.0 Scripts/*.sh
 
+  changes:
+    name: What the pull request changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      # The merge commit a pull request is checked as, and its parents.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # Against the first parent, main as the pull request found it. These
+      # documents are all that no build or test reads: tests read README.md
+      # and the issue forms, so those count as code, as anything new does.
+      - name: Does it change more than documents?
+        id: diff
+        run: |
+          if git diff --quiet --no-renames HEAD^1 HEAD -- . \
+            ':(exclude,glob)docs/**/*.md' ':(exclude,glob)docs/*.png' \
+            ':(exclude)AGENTS.md' ':(exclude)CHANGELOG.md' \
+            ':(exclude)CONTRIBUTING.md' ':(exclude)SECURITY.md' \
+            ':(exclude).github/pull_request_template.md'; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
     name: Build and test
+    needs: changes
+    # Skipped for a pull request that only changes documents, so it doesn't
+    # wait for a Mac. The job skips, not the workflow, so its check still
+    # reports, as passed. Only a clear "no" skips: a push to main and a pull
+    # request whose changes couldn't be read are tested.
+    if: ${{ !cancelled() && !(needs.changes.result == 'success' && needs.changes.outputs.code == 'false') }}
     # GitHub's Xcode 27 image, with Xcode 27.2 picked by path, so a new
     # default on the image can't change what builds Pengki.
     # One Mac runs the tests and the parity checks: GitHub is short of Macs,
@@ -108,7 +143,8 @@ jobs:
     needs: test
     # Even when that job failed, because GitHub counts a skipped check as
     # passed. When no Mac took it, its results are empty, and this fails.
-    if: ${{ !cancelled() }}
+    # Only when there was nothing to test is this skipped too.
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
