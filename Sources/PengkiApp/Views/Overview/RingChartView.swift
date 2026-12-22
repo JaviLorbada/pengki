@@ -52,17 +52,27 @@ struct RingChartView: View {
                 .allowsHitTesting(false)
             }
             .frame(width: diameter, height: diameter)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Reclaimable space")
-            .accessibilityValue(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))
-            .accessibilityChildren { self.segmentElements }
+            .accessibilityHidden(true)
             // Moves as the segments do, not as the total counts down during a clean.
             .animation(Motion.animation(.easeInOut(duration: 0.4)), value: shares)
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.overview.selection)
+            .overlay { self.spokenRing }
 
             FamilyLegendView(contrast: self.contrast, showsShare: width - diameter > 260)
                 .frame(maxWidth: .infinity)
         }
+    }
+
+    /// The ring as VoiceOver reads it, on a clear view of its size:
+    /// `accessibilityChildren` builds the view it modifies a second time,
+    /// which on the ring itself was both charts and the total.
+    private var spokenRing: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Reclaimable space")
+            .accessibilityValue(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))
+            .accessibilityChildren { self.segmentElements }
     }
 
     /// Each family, then its items, with their sizes, as VoiceOver reads the ring.
