@@ -108,9 +108,10 @@ leave Homebrew half cleaned. Every other tool a scan runs stops the same
 way when the scan is cancelled: simctl's listings, git's questions,
 `defaults` and `xcode-select` only read, so stopping one leaves nothing
 half done. What a clean runs is never stopped halfway. The runner keeps
-the tools it is stopping until each has ended or been forced
-(`Tools.stopping`), each runner its own: the SIGKILL comes from this
-process, so the app waits for it as it quits.
+the tools it is stopping until each one's whole group has ended or been
+forced (`Tools.stopping`), each runner its own: the SIGKILL comes from
+this process, so the app waits for it as it quits. The tool exiting isn't
+enough, since what it started can outlive it.
 
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each
