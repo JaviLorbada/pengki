@@ -63,13 +63,18 @@ private struct WorktreeRowView: View {
 
     var body: some View {
         let kept = self.worktree.keptBecause
+        let badge = self.worktree.badge(staleDays: self.worktrees.staleDays)
         let selected = self.window.screen == .worktrees && self.worktrees.current?.id == self.worktree.id
         let tint = StatusColor(flagged: kept == nil).color
         HStack(spacing: 12) {
             DotView(color: tint)
-            // The reason or the branch gives way first, then the name truncates.
+            // The reason or the branch gives way first, then the flag, then
+            // the name truncates.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(self.worktree.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(2)
+                if let badge {
+                    BadgeView(text: badge, status: .flagged).help(badge).layoutPriority(1)
+                }
                 Text(self.worktree.caption)
                     .font(.caption)
                     .foregroundStyle(.muted)
@@ -115,8 +120,7 @@ private struct WorktreeRowView: View {
         }
         .selectableRow(
             selected: selected,
-            label: "\(self.worktree.name), \(SizeText.of(kilobytes: self.worktree.kilobytes))"
-                + (kept.map { ", \($0)" } ?? ""),
+            label: self.worktree.accessibilityLabel(staleDays: self.worktrees.staleDays),
         ) {
             self.worktrees.select(self.worktree)
         }

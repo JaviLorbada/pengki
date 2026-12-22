@@ -47,7 +47,7 @@ don't reach.
 |---|---|---|
 | Active | The accent | A booted simulator, the selected Xcode, an item in use now |
 | Nothing to flag | Gray, or muted words | The dots of runtimes, simulators, worktrees and Xcodes with nothing flagged; an item used recently, in plain words |
-| Flagged | Orange | Unused past Settings' "Flag as unused after", a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
+| Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
 | Done | Green | "In Trash" and "Deleted" after a clean |
 | Caution | Yellow | A folder that holds a git repository, the scan's notes |
 

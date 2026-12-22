@@ -1,3 +1,4 @@
+import Foundation
 import PengkiKit
 
 /// The words the Worktrees screen and the removal sheet use for a worktree.
@@ -35,6 +36,31 @@ extension GitWorktree {
             ?? "A branch already holds its commits"
         return "Git removes the folder, with the dependencies and build output in it. \(kept), so nothing "
             + "committed is lost."
+    }
+
+    /// "45 days unchanged" once it has gone `staleDays` or more without a
+    /// commit, counted as the other screens' flags count; a commit is all its
+    /// date says, so it claims no more. Nil for a recent one, one without a
+    /// commit, and one with changes not committed, which may be newer.
+    func badge(staleDays: Int, now: Date = Date()) -> String? {
+        guard self.changes == 0, let lastCommit else {
+            return nil
+        }
+
+        let days = Int((now.timeIntervalSince(lastCommit) / (24 * 3600)).rounded(.down))
+        return days >= staleDays ? DaysUnused(days, isUse: false).text : nil
+    }
+
+    /// What VoiceOver says for its row: its name, size, flag and why it stays.
+    func accessibilityLabel(staleDays: Int, now: Date = Date()) -> String {
+        [
+            self.name,
+            SizeText.of(kilobytes: self.kilobytes),
+            self.badge(staleDays: staleDays, now: now),
+            self.keptBecause,
+        ]
+        .compactMap(\.self)
+        .joined(separator: ", ")
     }
 
     /// The files git ignores that keep it, a line each; nil when none do.

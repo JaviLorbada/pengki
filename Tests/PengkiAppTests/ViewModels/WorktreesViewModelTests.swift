@@ -6,9 +6,15 @@ import Testing
 @MainActor
 @Suite("Worktrees screen")
 struct WorktreesViewModelTests {
+    private let preferences = Preferences(storage: InMemoryPreferencesStore())
+
+    private func model(_ listings: FakeListings) -> WorktreesViewModel {
+        WorktreesViewModel(scan: listings, preferences: self.preferences)
+    }
+
     @Test
     func `the inspector shows the first worktree with nothing to lose until one is chosen`() {
-        let worktrees = WorktreesViewModel(scan: FakeListings(extras: sampleExtras))
+        let worktrees = self.model(FakeListings(extras: sampleExtras))
         #expect(worktrees.current?.name == "readme-credits-readability-9b0801")
         worktrees.select(sampleWorktrees[0])
         #expect(worktrees.current?.name == "portfolio-copy-typography-ec440f")
@@ -16,7 +22,7 @@ struct WorktreesViewModelTests {
 
     @Test
     func `the sidebar counts only what can go, and the subtitle says what stays`() {
-        let worktrees = WorktreesViewModel(scan: FakeListings(extras: sampleExtras))
+        let worktrees = self.model(FakeListings(extras: sampleExtras))
         // Two of the five have nothing to lose.
         let twoKilobytes: Int64 = 2 * 623_000
         #expect(sampleExtras.removableWorktreesKilobytes == twoKilobytes)
@@ -44,10 +50,18 @@ struct WorktreesViewModelTests {
     }
 
     @Test
+    func `how long without a commit flags a worktree is the setting the other screens use`() {
+        let worktrees = self.model(FakeListings(extras: sampleExtras))
+        #expect(worktrees.staleDays == 30)
+        self.preferences.staleDays = 90
+        #expect(worktrees.staleDays == 90)
+    }
+
+    @Test
     func `a removal git refuses says why and keeps the sheet open`() async {
         let listings = FakeListings(extras: sampleExtras)
         listings.removes = false
-        let worktrees = WorktreesViewModel(scan: listings)
+        let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
         worktrees.askToRemove(worktree)
         await worktrees.remove(worktree)
@@ -60,7 +74,7 @@ struct WorktreesViewModelTests {
     @Test
     func `the command to run in Terminal names the worktree by its path`() throws {
         let listings = FakeListings(extras: sampleExtras)
-        let worktrees = WorktreesViewModel(scan: listings)
+        let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
         #expect(worktrees.removalCommand(for: worktree).isEmpty, "no home, no command")
         let fake = FakeApp()
@@ -73,7 +87,7 @@ struct WorktreesViewModelTests {
     @Test
     func `Remove says why a worktree can't go: it keeps work, or a scan is running`() async throws {
         let listings = FakeListings(extras: sampleExtras)
-        let worktrees = WorktreesViewModel(scan: listings)
+        let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
         let kept = sampleWorktrees[0]
         let reason = try #require(kept.keptBecause)
