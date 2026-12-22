@@ -8,9 +8,9 @@ from a laptop.
 
 ## Steps
 
-1. **Changelog.** Move the lines under Unreleased in `CHANGELOG.md` into a new
-   section, `## 0.5.0`, and leave Unreleased empty. Rewrite them as
-   [Release notes](#release-notes) says: Highlights, then Also in this
+1. **Changelog.** Move the lines of every file in `changes` into a new section
+   at the top of `CHANGELOG.md`, `## 0.5.0`, and delete the files. Rewrite them
+   as [Release notes](#release-notes) says: Highlights, then Also in this
    release. End the section with a
    `### Before and after` table: a row for each change a person can see,
    with the screenshots from its pull request's own table, by their
@@ -54,8 +54,8 @@ from a laptop.
 
 A version's section of `CHANGELOG.md` is its release page and the text of
 the update window, so it is written for the people who read them. Pull
-requests add plain, precise lines under Unreleased; the release rewrites
-them in three parts:
+requests add plain, precise lines, a file each in `changes`; the release
+rewrites them in three parts:
 
 - **`### ✨ Highlights`**: three to five, the changes worth telling a friend
   about. Each is a bold headline of a few words, saying what the person
@@ -70,7 +70,7 @@ The words:
   plumbing or figures like contrast ratios.
 - Upbeat, but true: "faster" or "smoother" only when a pull request
   measured it.
-- Every change from Unreleased gets a line, in one part or the other. Tests,
+- Every file in `changes` gets a line, in one part or the other. Tests,
   refactors and CI get none.
 - One emoji leads each line, from this set, always with the same meaning:
 
