@@ -1,17 +1,17 @@
 # Contributing
 
-Thanks for taking a look. Pengki is a small project with one maintainer,
-so a few notes first save us both time.
+Thanks for taking a look. Pengki has one maintainer, so a few notes first
+save us both time.
 
 ## Issues
 
-- **A bug:** what you did, what you expected and what happened, with your
-  macOS version and Pengki's, from its About window. In the app, Help >
-  Report a Problem… fills those in. The output of `pengki` on its own,
-  which only reports, shows what Pengki found.
-- **Pengki deleted, or would delete, something it shouldn't:** please
-  don't open a public issue. [SECURITY.md](SECURITY.md) says how to report
-  it privately.
+- **A bug:** say what you did, what you expected and what happened, with
+  your macOS version and Pengki's, from its About window or
+  `pengki --version`. In the app, Help > Report a Problem… fills both in. If
+  you can, add the output of `pengki` on its own, which only reports.
+- **Pengki deleted something it shouldn't, or could lose someone's data:**
+  please don't open a public issue. Report it privately, as
+  [SECURITY.md](SECURITY.md) says.
 - **An idea:** open an issue, or choose Help > Suggest an Idea… in the app,
   and describe the problem it solves.
 
@@ -19,25 +19,25 @@ so a few notes first save us both time.
 
 - For anything bigger than a small fix, open an issue first, so we agree on
   the change before you build it.
-- [AGENTS.md](AGENTS.md) has the project's rules: the layout, the app's
-  architecture, the safety rule, commits and tests. They apply to everyone,
-  people and coding agents alike. [docs/development.md](docs/development.md)
-  has the setup and the three test layers.
+- [AGENTS.md](AGENTS.md) has the project's rules, for people and coding agents
+  alike. [docs/development.md](docs/development.md) has the setup and the
+  three test layers.
 - Before you open it, run `make lint test`, and
   `make acceptance DOTFILES=<dotfiles checkout>` if the command line tool
   changed.
-- Say what changed and why, and which commands you ran. For a change to the
-  window, add screenshots from `WIDTH=1280 Scripts/snapshot.sh`.
+- Say what changed and why, and which commands you ran. For a change people
+  can see, add screenshots from before and after:
+  `WIDTH=1280 Scripts/snapshot.sh` takes the window's, and
+  `Scripts/snapshot.sh <folder> menubar-light` the menu bar's.
 - For anything a user would notice, add a file named after it, such as
   `changes/reveal-in-finder-menu.md`, with a line that starts with `- `. The
   next release moves it into [CHANGELOG.md](CHANGELOG.md).
 
 ## Safety while you work
 
-Never run `pengki --run` or `--yes`, or clean from a development build of
-the app, against your real home folder while you try a change. The tests
-run on a fake home in a temp folder, and `Scripts/snapshot.sh` shows the
-window on one too.
+Never run `pengki --run`, or clean from a development build of the app,
+against your real home folder, and never pass `--yes` outside the tests. The
+tests and `Scripts/snapshot.sh` use a fake home in a temp folder.
 
 ## License
 
