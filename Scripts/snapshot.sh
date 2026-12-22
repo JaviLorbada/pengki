@@ -245,9 +245,11 @@ make_worktrees() {
 }
 
 # Today's default preferences, as launch arguments: they win over whatever
-# the Settings window saved, and nothing is written.
-defaults_args=(-scanOnLaunch YES -skippedItems "()" -staleDays 90 -moveToTrash YES -itemsOrder size
-  -projectFolders "${PROJECT_FOLDERS:-(\"~/Developer\")}")
+# the Settings window saved, and nothing is written. Numbers and switches go
+# as plist values, since a bare 30 or YES arrives as a string, which the app
+# doesn't read as a number or a switch.
+defaults_args=(-scanOnLaunch "<true/>" -skippedItems "()" -staleDays "<integer>30</integer>" -moveToTrash "<true/>"
+  -itemsOrder size -projectFolders "${PROJECT_FOLDERS:-(\"~/Developer\")}")
 
 stubs="$work/stubs"
 mkdir -p "$stubs"
