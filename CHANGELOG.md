@@ -8,6 +8,11 @@ shows and the update window leaves out.
 
 ## Unreleased
 
+- The inspector's Reveal in Finder no longer opens a Finder window for
+  each of an item's folders at once, which for 42 build folders could stop
+  the Mac responding. For an item in several, it is a menu of them, each
+  by its project and where it is, to reveal one at a time.
+
 ## 0.12.0
 
 Each item says when it was last used, and what has gone unused for 30 days

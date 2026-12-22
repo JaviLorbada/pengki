@@ -135,13 +135,35 @@ struct ItemDetailsView: View {
                     }
                 }
             }
-            if !paths.isEmpty {
-                Button("Reveal in Finder") {
-                    Finder.reveal(paths)
+            self.reveal(row)
+        }
+    }
+
+    /// Reveal in Finder: the item's folder, or, when it is in several, a
+    /// menu of them to reveal one at a time, as Finder opens a window for each.
+    @ViewBuilder
+    private func reveal(_ row: ScanRow) -> some View {
+        if let result = row.shownResult, result.paths.count > 1 {
+            Menu("Reveal in Finder") {
+                ForEach(self.overview.revealMenu(of: result).choices) { choice in
+                    Button {
+                        self.overview.reveal(choice.path)
+                    } label: {
+                        Text(choice.name)
+                        Text(choice.place)
+                    }
                 }
-                .buttonStyle(.link)
-                .font(.callout)
             }
+            .menuStyle(.button)
+            .buttonStyle(.link)
+            .font(.callout)
+            .fixedSize()
+        } else if let path = row.shownResult?.paths.first {
+            Button("Reveal in Finder") {
+                self.overview.reveal(path)
+            }
+            .buttonStyle(.link)
+            .font(.callout)
         }
     }
 

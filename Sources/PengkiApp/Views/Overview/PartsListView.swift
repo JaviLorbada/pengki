@@ -353,7 +353,7 @@ extension PartsListView {
 
     /// Each folder by the folder it sits in, "kite-1" for
     /// `.../kite-1/.build`, and by the two above it where that name repeats.
-    static func folderNames(_ paths: [String]) -> [String: String] {
+    nonisolated static func folderNames(_ paths: [String]) -> [String: String] {
         func parents(_ path: String, _ count: Int) -> String {
             path.split(separator: "/").dropLast().suffix(count).joined(separator: "/")
         }

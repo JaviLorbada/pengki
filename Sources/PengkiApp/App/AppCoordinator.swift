@@ -67,6 +67,8 @@ final class AppCoordinator {
     ///   - dependencies: the kit's side effects; `Dependencies.live` when nil.
     ///   - quitter: quits Xcode and Simulator; as choosing Quit would when nil.
     ///   - links: opens the Help menu's pages; the default browser when nil.
+    ///   - finder: reveals a folder in Finder, for the inspector; the
+    ///     workspace when nil.
     ///   - dockIcon: puts the app in the Dock or takes it out; the
     ///     activation policy when nil.
     ///   - activator: brings the app to the front and quits it, for the
@@ -88,6 +90,7 @@ final class AppCoordinator {
         dependencies: Dependencies? = nil,
         quitter: (any AppQuitting)? = nil,
         links: (any LinkOpening)? = nil,
+        finder: (any FileRevealing)? = nil,
         dockIcon: (any DockIconShowing)? = nil,
         activator: (any AppActivating)? = nil,
         loginItem: (any LoginItemRegistering)? = nil,
@@ -139,6 +142,7 @@ final class AppCoordinator {
             totals: cleaning,
             apps: runningApps,
             preferences: preferences,
+            finder: finder ?? WorkspaceFileRevealer(),
         )
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
         self.xcodes = XcodesViewModel(scan: scan)
