@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
 # Prints a release's notes for GitHub: the README's screenshot, its section
-# of CHANGELOG.md (or Unreleased when it has none yet), what to download,
-# how the build is signed (from dist/signing.txt), and the zips' SHA-256 when
-# they are in dist/. GitHub shows every newline in release notes, so the
-# lines a paragraph or a list item wraps onto are joined. With --changes,
-# only its section of CHANGELOG.md, as Markdown for the appcast, which
-# Sparkle's update window shows, without the section's Before and after
+# of CHANGELOG.md (or the files in changes/ when it has none yet), what to
+# download, how the build is signed (from dist/signing.txt), and the zips'
+# SHA-256 when they are in dist/. GitHub shows every newline in release
+# notes, so the lines a paragraph or a list item wraps onto are joined. With
+# --changes, only its section of CHANGELOG.md, as Markdown for the appcast,
+# which Sparkle's update window shows, without the section's Before and after
 # table: that window draws Markdown as styled text, with no pictures.
 #
 # Usage: Scripts/release_notes.sh <version> [--changes]
@@ -31,6 +31,15 @@ section() {
   ' "$root/CHANGELOG.md"
 }
 
+# What pull requests have added since the last release, a file per change.
+unreleased() {
+  local file
+  for file in "$root"/changes/*.md; do
+    [[ -f "$file" ]] || continue
+    cat "$file"
+  done
+}
+
 unwrap() {
   awk '
     function flush() { if (line != "") print line; line = "" }
@@ -44,7 +53,7 @@ unwrap() {
 }
 
 notes="$(section "$version")"
-[[ -n "${notes//[[:space:]]/}" ]] || notes="$(section Unreleased)"
+[[ -n "${notes//[[:space:]]/}" ]] || notes="$(unreleased)"
 
 # Links relative to the repository, like docs/architecture.md, point at the
 # tagged version's files; on a release page they would point nowhere.

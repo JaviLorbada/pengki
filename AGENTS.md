@@ -59,5 +59,5 @@
 - One at a time, and small: under about 300 lines with its tests, and one change a person can notice.
 - What changed and why, a "How to try it" of a few steps, and the commands run: `make lint test acceptance`.
 - Screenshots for window changes, from `WIDTH=1280 Scripts/snapshot.sh`, and for menu bar changes, from `Scripts/snapshot.sh <folder> menubar-light`, before and after.
-- A line under Unreleased in `CHANGELOG.md` for anything a user would notice, and README.md kept current.
+- For anything a user would notice, a line in a file of its own, `changes/<what-changed>.md`, never in `CHANGELOG.md`; and README.md kept current.
 - Before asking for review, check the diff against the App architecture list, item by item.

@@ -28,8 +28,9 @@ so a few notes first save us both time.
   changed.
 - Say what changed and why, and which commands you ran. For a change to the
   window, add screenshots from `WIDTH=1280 Scripts/snapshot.sh`.
-- Add a line under Unreleased in [CHANGELOG.md](CHANGELOG.md) for anything a
-  user would notice.
+- For anything a user would notice, add a file named after it, such as
+  `changes/reveal-in-finder-menu.md`, with a line that starts with `- `. The
+  next release moves it into [CHANGELOG.md](CHANGELOG.md).
 
 ## Safety while you work
 

@@ -1,37 +1,12 @@
 # Changelog
 
-What changed in each release, newest first. The release workflow takes a
-version's notes from its section here, so every change a user would notice
-gets a plain line under Unreleased as it lands. A release rewrites them as
-its highlights and the rest, as docs/releasing.md's Release notes says. A
-section can end with a Before and after table of its pull requests'
-screenshots, which the release page shows and the update window leaves out.
-
-## Unreleased
-
-- The inspector's Reveal in Finder no longer opens a Finder window for
-  each of an item's folders at once, which for 42 build folders could stop
-  the Mac responding. For an item in several, it is a menu of them, each
-  by its project and where it is, to reveal one at a time.
-- A worktree without a commit for as long as Settings' "Flag as unused
-  after" says, 30 days unless you changed it, wears an orange flag, "99
-  days unchanged", as runtimes and simulators do. One with changes not
-  committed doesn't, since they may be newer.
-- Right-click a folder in the inspector, a build folder, a kept one or a
-  DerivedData project, to reveal it in Finder or copy its path.
-- The inspector shows each folder's whole path, on more lines where it
-  needs them, instead of cutting it in its middle.
-- VoiceOver says the ring's size: "Reclaimable space, 692.4 GB", not
-  only "Reclaimable space".
-- A simulator never used wears the orange flag too, "never used", once it
-  was made longer ago than Settings' "Flag as unused after", and its row
-  and inspector say when that was. One whose age can't be told stays plain.
-- In Worktrees, the up and down arrow keys move through the list, and the
-  inspector follows, where they used to beep. The list is one Tab stop, as
-  a table is, so Tab moves on from it and the arrows move inside it.
-- On the Overview, the up and down arrow keys move through the items too,
-  and Space marks the one selected. Tab stops once at the list, instead of
-  at every item, then goes on to the inspector's lines.
+What changed in each release, newest first. What changed since is in
+`changes`, a file per change, so two pull requests never edit the same lines.
+A release collects them here, as its highlights and the rest, as
+docs/releasing.md's Release notes says, and the release workflow takes the
+version's notes from its section. A section can end with a Before and after
+table of its pull requests' screenshots, which the release page shows and the
+update window leaves out.
 
 ## 0.12.0
 
