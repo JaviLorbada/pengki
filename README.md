@@ -194,7 +194,8 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
   it would be lost.
 - **See where simulators take space.** Simulators lists each simulator with
   its runtime, state, size and last use, and flags the ones unused for as
-  long as Settings says, as it flags runtimes. The ones Xcode makes on its
+  long as Settings says, as it flags runtimes, and the ones never used and
+  made that long ago. The ones Xcode makes on its
   own, for SwiftUI previews and for running tests in parallel, are listed
   apart. You can delete a shut-down simulator from its inspector after
   confirming. Its apps and data go with it for good. Or erase all its

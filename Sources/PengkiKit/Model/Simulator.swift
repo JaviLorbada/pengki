@@ -77,13 +77,17 @@ public struct Simulator: Sendable, Identifiable, Equatable, Codable {
     }
 
     /// Why it looks unused, or nil when it doesn't: not used for `staleDays`
-    /// or more. One never used isn't flagged, since it holds little.
+    /// or more, or never used and made that long ago. One never used whose
+    /// age can't be told isn't flagged.
     public func flagReason(staleDays: Int) -> String? {
-        guard let days = self.daysSinceUsed, days >= staleDays else {
+        if let days = self.daysSinceUsed {
+            return days >= staleDays ? "Not used in \(days) days" : nil
+        }
+        guard self.lastUsedDay == nil, let days = self.daysSinceCreated, days >= staleDays else {
             return nil
         }
 
-        return "Not used in \(days) days"
+        return "Never used, made \(days) days ago"
     }
 
     public var isBooted: Bool {

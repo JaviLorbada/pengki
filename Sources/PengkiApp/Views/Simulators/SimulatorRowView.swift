@@ -2,7 +2,7 @@ import PengkiKit
 import SwiftUI
 
 /// A simulator: its name, runtime, last use and size, flagged when its
-/// runtime is gone or it is unused for `staleDays`.
+/// runtime is gone or it is unused for `staleDays`, never used included.
 struct SimulatorRowView: View {
     @Environment(\.extrasColumns) private var columns
     let simulator: Simulator
@@ -33,7 +33,7 @@ struct SimulatorRowView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
-                Text(self.simulator.lastUse)
+                Text(self.simulator.lastUse(staleDays: self.staleDays))
                     .font(.callout)
                     .foregroundStyle(.muted)
                     .lineLimit(1)

@@ -3,16 +3,17 @@ import PengkiKit
 /// The words the Simulators screen uses for each simulator.
 extension Simulator {
     /// "runtime gone" for a simulator that can't run, "98 days unused" for
-    /// one flagged after `staleDays`, nil for the others.
+    /// one flagged after `staleDays`, "never used" for one never used and
+    /// made that long ago, nil for the others.
     func badge(staleDays: Int) -> String? {
         guard self.isAvailable else {
             return "runtime gone"
         }
-        guard self.flagReason(staleDays: staleDays) != nil, let days = self.daysSinceUsed else {
+        guard self.flagReason(staleDays: staleDays) != nil else {
             return nil
         }
 
-        return DaysUnused(days).text
+        return self.daysSinceUsed.map { DaysUnused($0).text } ?? "never used"
     }
 
     /// "iOS 27.1", and "iOS 27.1, for previews" for one Xcode made on its own.
@@ -27,25 +28,38 @@ extension Simulator {
         }
     }
 
-    /// When it was last used.
+    /// When it was last used, or when it was made when it never was.
     var usage: String {
-        guard let day = self.lastUsedDay else {
-            return "Never used."
+        if let day = self.lastUsedDay {
+            return "Last used on \(day)\(self.ago(self.daysSinceUsed))."
         }
 
-        switch self.daysSinceUsed {
-        case let days? where days == 1:
-            return "Last used on \(day), 1 day ago."
-        case let days? where days > 1:
-            return "Last used on \(day), \(days) days ago."
-        default:
-            return "Last used on \(day)."
-        }
+        return self.createdDay.map { "Never used. Made on \($0)\(self.ago(self.daysSinceCreated))." } ?? "Never used."
     }
 
-    /// "used 2026-07-08", or "never used".
-    var lastUse: String {
-        self.lastUsedDay.map { "used \($0)" } ?? "never used"
+    /// "used 2026-07-08", or "never used"; "made 2026-08-30" when its badge
+    /// already says it was never used.
+    func lastUse(staleDays: Int) -> String {
+        if let day = self.lastUsedDay {
+            return "used \(day)"
+        }
+        guard let made = self.createdDay, self.isAvailable, self.flagReason(staleDays: staleDays) != nil else {
+            return "never used"
+        }
+
+        return "made \(made)"
+    }
+
+    /// ", 98 days ago", or nothing for today or when the days aren't known.
+    private func ago(_ days: Int?) -> String {
+        switch days {
+        case 1:
+            ", 1 day ago"
+        case let days? where days > 1:
+            ", \(days) days ago"
+        default:
+            ""
+        }
     }
 
     /// What VoiceOver reads for its row: its name, its size and its badge.

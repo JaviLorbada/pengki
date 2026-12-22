@@ -23,6 +23,9 @@ screenshots, which the release page shows and the update window leaves out.
   needs them, instead of cutting it in its middle.
 - VoiceOver says the ring's size: "Reclaimable space, 692.4 GB", not
   only "Reclaimable space".
+- A simulator never used wears the orange flag too, "never used", once it
+  was made longer ago than Settings' "Flag as unused after", and its row
+  and inspector say when that was. One whose age can't be told stays plain.
 
 ## 0.12.0
 
