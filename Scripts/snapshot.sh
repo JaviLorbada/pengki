@@ -128,6 +128,10 @@ make_home() {
   blob "$ds/iPhone15,2 25.0 (22A100)/Symbols/blob" 3
   blob "$home/Library/Developer/CoreSimulator/Devices/F3062B90-F7DB-4DBF-A21D-9AF6BC6EC06D/data/blob" 8
   blob "$home/Library/Developer/CoreSimulator/Devices/0CD98AA9-475F-4336-BCD7-383B43BC4DBA/data/blob" 5
+  # The iPad never used, made in September: its device folder says when.
+  folder="$home/Library/Developer/CoreSimulator/Devices/5B0C5E2A-0D7E-4F7B-8C9A-3E1F2A4B6C8D"
+  mkdir -p "$folder/data"
+  touch -t 202609140900 "$folder"
   for pkg in Core Networking Design Storage; do
     touch "$ws/Atlas/Packages/$pkg/Package.swift" 2>/dev/null || { mkdir -p "$ws/Atlas/Packages/$pkg"; touch "$ws/Atlas/Packages/$pkg/Package.swift"; }
     blob "$ws/Atlas/Packages/$pkg/.build/debug/blob" 3
@@ -282,10 +286,13 @@ EOF
 # Simulators item deletes; the previews and testing sets hold what Xcode
 # made there on its own.
 recent="$(date -u -v-3d +%Y-%m-%dT%H:%M:%SZ)"
-# simulator <udid> <name> <state> <bytes> [<last used>] [<available>]
+# simulator <udid> <name> <state> <bytes> [<last used>] [<available>], its
+# data in its set's folder under @HOME@, which the xcrun stub makes the
+# screen's own fake home.
+set_folder="Library/Developer/CoreSimulator/Devices"
 simulator() {
-  printf '{ "udid": "%s", "name": "%s", "state": "%s", "dataPathSize": %s, "isAvailable": %s%s }' "$1" "$2" "$3" \
-    "$4" "${6:-true}" "${5:+, \"lastUsedAt\": \"$5\"}"
+  printf '{ "udid": "%s", "name": "%s", "state": "%s", "dataPath": "@HOME@/%s/%s/data", "dataPathSize": %s, "isAvailable": %s%s }' \
+    "$1" "$2" "$3" "$set_folder" "$1" "$4" "${6:-true}" "${5:+, \"lastUsedAt\": \"$5\"}"
 }
 cat > "$work/devices.json" <<EOF
 { "devices": {
@@ -301,11 +308,13 @@ cat > "$work/devices.json" <<EOF
     $(simulator 9A1B3C5D-7E9F-4A1B-8C3D-5E7F9A1B3C5D "Apple Watch Series 11 (46mm)" Shutdown 2147483648 \
       2026-09-01T09:00:00Z) ] } }
 EOF
+set_folder="Library/Developer/Xcode/UserData/Previews/Simulator Devices"
 cat > "$work/devices-previews.json" <<EOF
 { "devices": { "com.apple.CoreSimulator.SimRuntime.iOS-27-1": [
   $(simulator 8E6A4C2B-7D5F-4E3A-B1C9-2F4D6E8A0B1C "iPhone 17 Pro" Shutdown 3460000000 2026-07-20T09:00:00Z),
   $(simulator 3C5E7A9B-1D3F-4B5D-8F1A-3C5E7A9B1D3F "iPhone 18 Pro" Shutdown 1200000000 "$recent") ] } }
 EOF
+set_folder="Library/Developer/XCTestDevices"
 cat > "$work/devices-testing.json" <<EOF
 { "devices": { "com.apple.CoreSimulator.SimRuntime.iOS-27-1": [
   $(simulator 4A6C8E0B-2D4F-4A6C-8E0B-2D4F6A8C0E2B "Clone 1 of iPhone 17" Shutdown 1073741824 "$recent") ] } }
@@ -319,9 +328,9 @@ case "\$*" in
     echo "    iPhone 17 (0CD98AA9-475F-4336-BCD7-383B43BC4DBA) (Shutdown) (unavailable, runtime profile not found)"
     ;;
   "simctl runtime list -j") cat "$work/runtimes.json" ;;
-  "simctl list devices -j") cat "$work/devices.json" ;;
-  "simctl --set previews list devices -j") cat "$work/devices-previews.json" ;;
-  "simctl --set testing list devices -j") cat "$work/devices-testing.json" ;;
+  "simctl list devices -j") sed "s|@HOME@|\$HOME|g" "$work/devices.json" ;;
+  "simctl --set previews list devices -j") sed "s|@HOME@|\$HOME|g" "$work/devices-previews.json" ;;
+  "simctl --set testing list devices -j") sed "s|@HOME@|\$HOME|g" "$work/devices-testing.json" ;;
   *) exit 1 ;;
 esac
 EOF
