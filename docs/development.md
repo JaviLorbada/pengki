@@ -28,7 +28,8 @@ brew install bats-core swiftformat swiftlint shellcheck actionlint
    folders left after `--run`.
 
 `make acceptance DOTFILES=<dotfiles>` runs layers 2 and 3. CI runs all three
-against the dotfiles commit pinned in `.github/workflows/ci.yml`.
+against the dotfiles commit pinned in `.github/workflows/ci.yml`, on one Mac,
+in the Build and test job. The Parity check says how the last two went.
 
 CI also builds with warnings as errors, in debug and in release, and
 CodeQL scans the Swift code on each push to main, on pull requests that
