@@ -96,8 +96,10 @@ server=$!
 # Report mode, and no menu bar item but for REMIND. Automatic: both of
 # Sparkle's settings on, and a last check long ago, so it looks as soon as
 # it starts; REMIND the same, with downloads left to you; by hand, no
-# question about automatic checks in the way.
-args=(-scanOnLaunch NO -showInMenuBar "$([[ -n "${REMIND:-}" ]] && echo YES || echo NO)")
+# question about automatic checks in the way. Pengki's switches go as plist
+# values, since a bare YES or NO arrives as a string, which it doesn't read
+# as a switch; Sparkle reads either.
+args=(-scanOnLaunch "<false/>" -showInMenuBar "$([[ -n "${REMIND:-}" ]] && echo "<true/>" || echo "<false/>")")
 if [[ -n "${AUTOMATIC:-}" ]]; then
   args+=(-SUEnableAutomaticChecks YES -SUAutomaticallyUpdate YES
     -SULastCheckTime "<date>2000-01-01T00:00:00Z</date>")
