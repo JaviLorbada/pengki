@@ -1,7 +1,7 @@
 # Security
 
-Pengki deletes files, so a bug that makes it delete the wrong thing is
-treated as a security issue here, not just a bug.
+Pengki deletes files, so a bug that makes it delete the wrong thing is a
+security issue here.
 
 ## What to report privately
 
@@ -10,11 +10,11 @@ treated as a security issue here, not just a bug.
   the README's [Safety first](README.md#safety-first) says is never touched.
 - It ran a tool (`simctl`, `brew`, `git`) on something it shouldn't, or in a
   way it shouldn't.
-- Put Back put something back somewhere other than where it was.
+- Put Back returned something to the wrong place.
 - Anything else that could lose someone's data.
 
-Plain bugs, like a wrong size, a screen that looks off, or a crash with
-nothing lost, are welcome as public [issues](https://github.com/JaviLorbada/pengki/issues).
+Other bugs, like a wrong size or a crash with nothing lost, are welcome as
+public [issues](https://github.com/JaviLorbada/pengki/issues).
 
 ## How
 
@@ -22,11 +22,10 @@ Use **Report a vulnerability** on the repository's
 [Security tab](https://github.com/JaviLorbada/pengki/security), so the
 report stays private until it's fixed. Please include:
 
-- Pengki's version, from its About window or the release you downloaded,
-  and your macOS version;
+- Pengki's version, from its About window or `pengki --version`, and your
+  macOS version;
 - what you did, and what was, or would have been, deleted;
-- if you can, the output of `pengki` on its own, which only reports and
-  shows what it found.
+- if you can, the output of `pengki` on its own, which only reports.
 
 ## What happens next
 
