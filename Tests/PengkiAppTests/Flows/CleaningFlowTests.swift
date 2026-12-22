@@ -20,6 +20,7 @@ final class HeldDelete: FileSystemAccess {
     func isSymlink(_ path: String) -> Bool { self.disk.isSymlink(path) }
     func exists(_ path: String) -> Bool { self.disk.exists(path) }
     func modificationTime(_ path: String) -> Int { self.disk.modificationTime(path) }
+    func birthTime(_ path: String) -> Int { self.disk.birthTime(path) }
     func contents(of path: String) -> Data? { self.disk.contents(of: path) }
 
     func remove(_ path: String, progress: @escaping @Sendable (Int64) -> Void) throws {

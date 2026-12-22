@@ -17,7 +17,7 @@ struct ExtrasScanner: ListingScanner {
         return await Extras(
             xcodes: self.xcodes(in: context),
             runtimes: self.runtimes(in: context, now: now, devices: deviceSets.lists[.default]),
-            simulators: deviceSets.simulators(now: now),
+            simulators: deviceSets.simulators(now: now, files: context.files),
         )
     }
 

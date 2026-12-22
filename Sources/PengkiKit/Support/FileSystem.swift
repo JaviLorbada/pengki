@@ -44,6 +44,16 @@ enum FileSystem {
         return Int(info.st_mtimespec.tv_sec)
     }
 
+    /// Birth time in seconds, of the path itself (`stat -f %B`).
+    static func birthTime(_ path: String) -> Int {
+        var info = stat()
+        guard unsafe lstat(path, &info) == 0 else {
+            return 0
+        }
+
+        return Int(info.st_birthtimespec.tv_sec)
+    }
+
     /// `cd -P -- path && pwd -P`: the directory with every symlink and `..`
     /// resolved, or nil when it isn't a directory you can enter.
     static func physicalDirectory(_ path: String) -> String? {

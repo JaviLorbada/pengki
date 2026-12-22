@@ -37,6 +37,10 @@ final class FlakyFileSystem: FileSystemAccess {
         self.disk.modificationTime(path)
     }
 
+    func birthTime(_ path: String) -> Int {
+        self.disk.birthTime(path)
+    }
+
     func contents(of path: String) -> Data? {
         self.disk.contents(of: path)
     }

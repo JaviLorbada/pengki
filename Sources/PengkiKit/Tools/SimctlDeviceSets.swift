@@ -24,14 +24,16 @@ struct SimctlDeviceSets: Sendable {
         self.init(lists)
     }
 
-    /// Every simulator with a UDID, the largest first.
-    func simulators(now: Date) -> [Simulator] {
+    /// Every simulator with a UDID, the largest first, with when its device
+    /// folder was made when `files` can read it.
+    func simulators(now: Date, files: (any FileSystemAccess)? = nil) -> [Simulator] {
         let simulators = Simulator.DeviceSet.allCases.flatMap { set in
             (self.lists[set]?.devices ?? []).compactMap { identifier, device -> Simulator? in
                 guard let udid = device.udid else {
                     return nil
                 }
 
+                let created = files.flatMap { device.created(in: $0) }
                 return Simulator(
                     id: udid,
                     name: device.name ?? "?",
@@ -42,6 +44,8 @@ struct SimctlDeviceSets: Sendable {
                     daysSinceUsed: device.daysSinceUsed(now: now),
                     deviceSet: set,
                     isAvailable: device.isAvailable ?? true,
+                    createdDay: created.map(DayFormat.utc),
+                    daysSinceCreated: created.map { max(0, Int((now.timeIntervalSince($0) / 86400).rounded(.down))) },
                 )
             }
         }

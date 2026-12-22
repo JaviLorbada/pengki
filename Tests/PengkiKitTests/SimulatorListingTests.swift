@@ -60,6 +60,26 @@ struct SimulatorListingTests {
     }
 
     @Test
+    func `a simulator was made when its device folder was, and its age is unknown when that can't be read`() throws {
+        let home = FakeHome()
+        let folder = home.path("Library/Developer/CoreSimulator/Devices/NEW")
+        FileManager.default.makeFolder("\(folder)/data")
+        try FileManager.default.setAttributes(
+            [.creationDate: Date(timeIntervalSince1970: 1_789_000_000)],
+            ofItemAtPath: folder,
+        )
+        let list = SimctlDeviceList(Data("""
+        { "devices": { "R": [ { "udid": "NEW", "dataPath": "\(folder)/data" },
+                              { "udid": "GONE", "dataPath": "\(home.path("nowhere"))/data" }, { "udid": "NONE" } ] } }
+        """.utf8))
+        let simulators = SimctlDeviceSets([.default: list]).simulators(now: self.now, files: LiveFileSystem())
+        #expect(simulators.map(\.id) == ["GONE", "NEW", "NONE"])
+        #expect(simulators.map(\.createdDay) == [nil, "2026-09-10", nil])
+        #expect(simulators.map(\.daysSinceCreated) == [nil, 65, nil])
+        #expect(self.sets.simulators(now: self.now).allSatisfy { $0.createdDay == nil }, "without the disk")
+    }
+
+    @Test
     func `a simulator whose runtime is gone says so, and one simctl says nothing about is available`() {
         let simulators = self.sets.simulators(now: self.now)
         #expect(simulators.filter { !$0.isAvailable }.map(\.id) == ["0CD98AA9-475F-4336-BCD7-383B43BC4DBA"])
@@ -139,6 +159,25 @@ struct SimulatorListingTests {
             "xcrun simctl --set previews list devices -j",
             "xcrun simctl --set testing list devices -j",
         ])
+    }
+
+    @Test
+    func `the app's scan tells when each simulator was made`() async throws {
+        let mac = FakeMac()
+        mac.tools.stubRuntimes()
+        let folder = mac.home.path("Library/Developer/CoreSimulator/Devices/NEW")
+        FileManager.default.makeFolder("\(folder)/data")
+        try FileManager.default.setAttributes(
+            [.creationDate: Date(timeIntervalSinceNow: -40 * 86400)],
+            ofItemAtPath: folder,
+        )
+        mac.tools.simctl.devices[.default] = Data("""
+        { "devices": { "R": [ { "udid": "NEW", "dataPath": "\(folder)/data" } ] } }
+        """.utf8)
+        var config = try mac.engine().config
+        config.includeSimulators = true
+        let extras = try await Engine(config: config, tools: mac.tools.tools).extras()
+        #expect(extras.simulators.map(\.daysSinceCreated) == [40])
     }
 
     @Test

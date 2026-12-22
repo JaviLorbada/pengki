@@ -41,6 +41,14 @@ public struct Simulator: Sendable, Identifiable, Equatable, Codable {
     /// removes those, through `simctl delete unavailable`. True when simctl
     /// doesn't say.
     public let isAvailable: Bool
+    /// `YYYY-MM-DD` in UTC, the day its device folder was made; nil when that
+    /// can't be read. simctl doesn't say when it made a simulator, so this is
+    /// the folder's birth time. A Time Machine restore or Migration Assistant
+    /// makes the folder again, so a simulator brought over looks as new as the
+    /// copy: younger than it is, never older.
+    public let createdDay: String?
+    /// Whole days since its device folder was made, nil when that can't be read.
+    public let daysSinceCreated: Int?
 
     public init(
         id: String,
@@ -52,6 +60,8 @@ public struct Simulator: Sendable, Identifiable, Equatable, Codable {
         daysSinceUsed: Int?,
         deviceSet: DeviceSet,
         isAvailable: Bool,
+        createdDay: String? = nil,
+        daysSinceCreated: Int? = nil,
     ) {
         self.id = id
         self.name = name
@@ -62,6 +72,8 @@ public struct Simulator: Sendable, Identifiable, Equatable, Codable {
         self.daysSinceUsed = daysSinceUsed
         self.deviceSet = deviceSet
         self.isAvailable = isAvailable
+        self.createdDay = createdDay
+        self.daysSinceCreated = daysSinceCreated
     }
 
     /// Why it looks unused, or nil when it doesn't: not used for `staleDays`

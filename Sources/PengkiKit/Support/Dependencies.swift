@@ -47,6 +47,8 @@ public protocol FileSystemAccess: Sendable {
     func exists(_ path: String) -> Bool
     /// Modification time in seconds of the path itself, 0 when it can't be read.
     func modificationTime(_ path: String) -> Int
+    /// When the path itself was made, in seconds, 0 when it can't be read.
+    func birthTime(_ path: String) -> Int
     func contents(of path: String) -> Data?
     /// Removes a file, or a folder and everything in it. `progress` receives
     /// the bytes removed so far, from any thread.
@@ -70,6 +72,7 @@ public struct LiveFileSystem: FileSystemAccess {
     public func isSymlink(_ path: String) -> Bool { FileSystem.isSymlink(path) }
     public func exists(_ path: String) -> Bool { FileSystem.exists(path) }
     public func modificationTime(_ path: String) -> Int { FileSystem.modificationTime(path) }
+    public func birthTime(_ path: String) -> Int { FileSystem.birthTime(path) }
     public func contents(of path: String) -> Data? { FileManager.default.contents(atPath: path) }
     /// Throws the fast walk's `Errno` when FileManager can't finish either:
     /// the walk's is the step that failed, where FileManager's can name another.

@@ -63,6 +63,8 @@ struct SimctlDeviceList: Sendable {
         let udid: String?
         let name: String?
         let state: String?
+        /// `<device set>/<UDID>/data`
+        let dataPath: String?
         let dataPathSize: Double?
         let lastUsedAt: String?
         let isAvailable: Bool?
@@ -71,6 +73,7 @@ struct SimctlDeviceList: Sendable {
             case udid
             case name
             case state
+            case dataPath
             case dataPathSize
             case lastUsedAt
             case isAvailable
@@ -81,6 +84,7 @@ struct SimctlDeviceList: Sendable {
             self.udid = fields.value(String.self, .udid)
             self.name = fields.value(String.self, .name)
             self.state = fields.value(String.self, .state)
+            self.dataPath = fields.value(String.self, .dataPath)
             self.dataPathSize = fields.value(Double.self, .dataPathSize)
             self.lastUsedAt = fields.value(String.self, .lastUsedAt)
             self.isAvailable = fields.value(Bool.self, .isAvailable)
@@ -88,6 +92,17 @@ struct SimctlDeviceList: Sendable {
 
         var sizeBytes: Double? {
             self.dataPathSize
+        }
+
+        /// When its device folder, the one holding `data`, was made; nil when
+        /// simctl gives no data path or the folder's birth time can't be read.
+        func created(in files: any FileSystemAccess) -> Date? {
+            guard let dataPath, dataPath.hasSuffix("/data") else {
+                return nil
+            }
+
+            let seconds = files.birthTime(String(dataPath.dropLast("/data".count)))
+            return seconds > 0 ? Date(timeIntervalSince1970: TimeInterval(seconds)) : nil
         }
     }
 
