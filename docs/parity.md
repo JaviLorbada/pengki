@@ -1,20 +1,19 @@
 # Parity with the bash script
 
 `pengki` started as a Swift port of `devclean`, a bash script in
-[a dotfiles repository](https://github.com/JaviLorbada/dotfiles). That is
-the only thing the name devclean means here: the original script, its bats
-suite and the parity checks. Run under the script's name, the tool prints
-exactly what the script prints, byte for byte, which is how those checks
-run it.
+[a dotfiles repository](https://github.com/JaviLorbada/dotfiles). Run under
+the script's name, the tool prints exactly what the script prints, byte for
+byte, which is how the parity checks run it.
 
 ## How it's tested
 
 Three layers, all in CI. [development.md](development.md) has the commands.
 
-1. **Swift Testing**: the kit and the app, each test on a fake home folder
-   in its own temp folder, with fake tools, Trash and clock.
+1. **Swift Testing**: the kit and the app, on fake homes with fake tools. The
+   tool's tests run `CommandLineSession`, the code the binary runs, with a
+   buffer for a terminal.
 2. **The script's own bats suite**, copied unchanged from the dotfiles
-   repository and run against the Swift binary: 57 of 57 pass. This is the
+   repository, against the Swift binary: 57 of 57 pass. This is the
    acceptance test.
 3. **Side by side**: the bash script and the binary run against the same
    fake home with the same stubs on `PATH`, for the report, `--help`,
@@ -24,7 +23,8 @@ Three layers, all in CI. [development.md](development.md) has the commands.
 ## How the tool matches the script
 
 The flags, environment variables, messages, exit codes and output are the
-script's. Arguments are read with the script's own rules first (left to
+script's; as `pengki` the variables start with `PENGKI_`, not `DEVCLEAN_`.
+Arguments are read with the script's own rules first (left to
 right, the first unknown option fails, `--help` wins only if nothing before
 it failed, `--skip` and `--projects` take the next argument whatever it is),
 then handed to swift-argument-parser, which keeps the script's exact errors.
@@ -35,57 +35,51 @@ help is the script's.
 The same goes for the items the script doesn't have: `compile-cache`,
 `source-packages`, `cocoapods-pods`, `cargo-builds` and `node-modules`. As
 `pengki` the tool lists them, and its help and `--skip` name them. Under
-the script's name it skips them (`Item.known(by:)`), `--skip` rejects them
-with the script's error and its list of items, and the help leaves them
-out, so no search for them runs and the report is the script's.
+the script's name it never looks for them (`Item.known(by:)`), `--skip`
+rejects them with the script's error and its list of items, and the help
+leaves them out.
 
-As `pengki`, every search for build folders also keeps out of every other
-build folder (`.build`, `build`, `target`, `.venv`, `node_modules`, `Pods`),
-so a folder inside another counts once, as part of the outer one: a
-`node_modules` in Gradle's `build` folder, or a `.build` in Cargo's
-`target`. Under the script's name the searches are the script's `find`,
-which looks inside them (`ScanConfig.outermostBuildFolders`).
+As `pengki` the tool also does each of these, which `ScanConfig` switches;
+under the script's name it does what the script does:
 
-As `pengki`, a build folder that holds a git repository is kept with a
-warning, found while the folder is measured. Under the script's name the
-folders are the script's, which lists them
-(`ScanConfig.keepsFoldersWithRepositories`).
+- **Lists git worktrees** after the runtimes. The script doesn't look for
+  them (`includeWorktrees`).
+- **Counts a build folder once.** A search keeps out of every other build
+  folder (`.build`, `build`, `target`, `.venv`, `node_modules`, `Pods`), so
+  a `.build` in Cargo's `target` is part of the outer one. Of those, the
+  script's `find` keeps out only of `node_modules` and `Pods`, and lists that
+  `.build` too (`outermostBuildFolders`).
+- **Keeps a build folder that holds a git repository**, with a warning; the
+  clones SwiftPM makes in `checkouts` don't count. The script lists the
+  folder (`keepsFoldersWithRepositories`).
+- **Tries a failed removal once more**, after the item's others, and warns
+  only about a folder that failed twice. The script gives each folder one
+  `rm -rf` (`retriesFailedRemovals`).
+- **Says why a folder couldn't go**, such as "something was still writing to
+  it". The script's warning names only the folder (`explainsFailedRemovals`).
+- **Waits a minute at most** for Homebrew's dry run (`homebrewTimeLimit`), and
+  for each project folder it searches (`projectSearchTimeLimit`). The script
+  waits as long as they take.
+- **Warns about a project folder macOS refused**, or one it gave up on. The
+  script's `find` says nothing (`explainsGuardedFolders`).
 
-As `pengki`, a clean tries each folder it couldn't remove once more, after
-the item's others, and warns only about those that failed twice. Under the
-script's name each folder gets the script's one `rm -rf`
-(`ScanConfig.retriesFailedRemovals`). Its warning about one that couldn't
-go says why, such as "something was still writing to it", where the
-script's names only the folder (`ScanConfig.explainsFailedRemovals`).
+As `pengki`, a row with nothing to show says unknown when it couldn't
+measure everything, where the script's says none: when Homebrew's dry run
+took too long, a folder couldn't be read, or a search was refused a folder
+or gave up on one.
 
-As `pengki`, a row it couldn't measure says unknown, where the script's
-says none. A scan stops waiting for Homebrew's dry run after a minute, and
-its row says unknown; under the script's name it waits as long as brew
-takes, as the script does (`ScanConfig.homebrewTimeLimit`). The project
-search likewise stops waiting on a project folder after a minute, and
-warns which folder it gave up on, where the script's `find` waits
-(`ScanConfig.projectSearchTimeLimit`). It also warns about a folder macOS
-refused, where the script's `find` says nothing
-(`ScanConfig.explainsGuardedFolders`). In both cases the rows of the items
-it was searching for say unknown when it found none.
-
-The whole run, from preflight to "Done.", is `CommandLineSession` in the
-kit, writing to a `Terminal`; the binary gives it standard input and output
-and the tests a buffer, so the tests exercise the code the binary runs.
 Every tool is found through `PATH` when it runs, and runs with `LC_ALL=C`.
 
 Sizes count allocated blocks the way `du -sk` does: every entry's
-`st_blocks`, hard-linked files once, symlinks never followed. That is why
-an installed Xcode shows about 4.0 GB, not the 9 GB Finder reports: its
-files are stored compressed, and 4.0 GB is what removing it frees.
+`st_blocks`, hard-linked files once, symlinks never followed. They print as
+Finder writes them, in thousands and rounded, and Homebrew's sizes are read
+in thousands, as Homebrew counts them.
 
-Sizes print as Finder writes them, in thousands and rounded (`SizeText`, the
-app's too), and Homebrew's sizes are read in thousands, as Homebrew counts
-them. Free space is Finder's figure, with what macOS frees on its own, and
-`df`'s when that can't be read. The script reads Finder's figure through
-`osascript`, so under its name the tool does the same, through `PATH`, and
-the bats suite can stub it; as `pengki` and in the app it asks macOS
-directly.
+Free space is Finder's figure, with what macOS frees on its own, and `df`'s
+when that can't be read. Under the script's name the tool reads it as the
+script does, through `osascript` on `PATH`, so the bats suite can stub it; as
+`pengki` it asks macOS directly. The side by side check leaves it out, as it
+changes between two runs.
 
 ## Where it's stricter than the script
 
@@ -93,8 +87,8 @@ directly.
   script's rows; they are kept and never listed.
 - A DerivedData project name longer than 21 bytes is cut at a whole
   character, never in the middle of one.
-- A runtime whose last-used date doesn't parse made the script abort; it is
-  now simply not flagged.
+- A runtime whose last-used date doesn't parse made the script abort; the
+  port skips its age check.
 - With `HOME` unset the script failed with "HOME: unbound variable"; the
   port says "HOME must be your home folder."
 - A folder whose contents can't be read is reported with what could be
@@ -102,5 +96,5 @@ directly.
   show zero.
 - Playwright MCP kept each logged-in browser profile in an `mcp-*` folder
   inside `~/Library/Caches/ms-playwright`, which the script removes whole.
-  When one is there, the port removes only the other folders, the browsers,
-  and the profiles stay.
+  When one is there, the port removes only the other folders, and the
+  profiles stay.
