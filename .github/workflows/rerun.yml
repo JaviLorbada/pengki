@@ -1,0 +1,85 @@
+name: Re-run
+
+# GitHub's Macs run short. A job that waits too long for one is cancelled:
+# "The job was not acquired by Runner of type hosted even after multiple
+# attempts". None of it ran, so this asks again, four times at most, and a
+# person doesn't have to.
+on:
+  # After each run of CI and CodeQL, the names their files give them, and
+  # always from main's copy of this file, whatever the run checked. Nothing
+  # of a pull request's is checked out or run here.
+  workflow_run:
+    workflows: [CI, CodeQL]
+    types: [completed]
+
+# Nothing by default; the job asks for what it needs.
+permissions: {}
+
+jobs:
+  rerun:
+    name: Re-run a job no Mac took
+    # No runner starts for a run that passed. A run with a job GitHub
+    # cancelled for lack of a runner ends as a failure; one that a newer push
+    # or a person cancelled ends as cancelled, and is left alone. A re-run is
+    # another attempt of the same run, so this stops at the fifth attempt.
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 5 }}
+    # Pinned: ubuntu-latest moves to a new Ubuntu on GitHub's schedule.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # Re-runs the job.
+      checks: read # Reads why GitHub cancelled it.
+      contents: read # Reads the newest commit of main.
+      pull-requests: read # Reads the pull request's head.
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # In the environment, not written into the script: a branch's name is
+      # its author's to choose.
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      EVENT: ${{ github.event.workflow_run.event }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Re-run the job, if GitHub cancelled it for lack of a runner
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+
+          # A job no runner took was cancelled with no runner and no steps.
+          # One that failed on a runner failed on its own, and stays so. CI
+          # and CodeQL each ask for one Mac, so the first is the only one.
+          job=$(gh api "$api/actions/runs/$RUN/attempts/$ATTEMPT/jobs" --jq '
+            first(.jobs[] | select(.conclusion == "cancelled"
+              and (.runner_id // 0) == 0
+              and (.steps | length) == 0) | .id)')
+          if [[ -z "$job" ]]; then
+            echo "A runner took every job, so the failure is the run's own. Nothing is re-run."
+            exit 0
+          fi
+
+          # The reason, in GitHub's words, on the job. If GitHub rewords it,
+          # nothing is re-run, and a person re-runs the job.
+          reason=$(gh api "$api/check-runs/$job/annotations" --jq '.[].message')
+          if [[ "$reason" != *"not acquired by Runner of type hosted"* ]]; then
+            echo "GitHub doesn't say it cancelled the job for lack of a runner. Nothing is re-run."
+            exit 0
+          fi
+
+          # The runs of one pull request share a concurrency group, and so do
+          # CI's on main, so re-running an older push would cancel the newest
+          # one's. Only the newest commit is re-run: of an open pull request
+          # from this repository, or of main. A fork's is left to a person.
+          if [[ "$EVENT" == "pull_request" ]]; then
+            heads=$(gh api --method GET "$api/pulls" -f state=open \
+              -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" --jq '.[].head.sha')
+          else
+            heads=$(gh api "$api/commits/main" --jq .sha)
+          fi
+          if [[ "$heads" != *"$HEAD_SHA"* ]]; then
+            echo "$HEAD_SHA isn't the newest commit of main or of an open pull request from this repository. Nothing is re-run."
+            exit 0
+          fi
+
+          # GitHub re-runs the jobs that need this one with it, such as Parity.
+          gh api --method POST "$api/actions/jobs/$job/rerun" --silent
+          echo "::notice title=Job re-run::No runner took it on attempt $ATTEMPT, so it runs again."
