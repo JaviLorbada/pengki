@@ -59,7 +59,7 @@ them in three parts:
 
 - **`### ✨ Highlights`**: three to five, the changes worth telling a friend
   about. Each is a bold headline of a few words, saying what the person
-  gets, then one plain sentence.
+  gets, then a plain sentence or two.
 - **`### 🧹 Also in this release`**: one short line for each other change.
 - **`### Before and after`**: last, as step 1 says. The release page shows
   it; the update window leaves it out.
@@ -101,7 +101,8 @@ Part of 0.12.0's:
 - 🕰️ **Spot what you haven't touched in ages.** Every item shows when you
   last used it, and anything idle for a month gets an orange flag.
 - 🤖 **See what your AI tools leave behind.** Claude and Codex get their own
-  place in the sidebar, with what each keeps on your Mac.
+  place in the sidebar, with what each keeps on your Mac. Pengki only looks,
+  and never touches their settings or sign-ins.
 - 🛟 **You decide every clean.** Nothing starts ticked, so Pengki cleans only
   what you pick.
 - 🍩 **Watch the space come back.** The ring's total counts down live as each
