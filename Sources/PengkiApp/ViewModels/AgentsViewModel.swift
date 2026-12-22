@@ -43,6 +43,17 @@ final class AgentsViewModel {
         self.selectedKinds[tool.name] = part.kind
     }
 
+    /// Selects the part above or below the one shown, as an arrow key does,
+    /// and gives its kind, for the list to scroll to.
+    func select(_ move: RowMove) -> AgentPart.Kind? {
+        guard let part = move.row(in: self.tool?.parts ?? [], from: self.current?.id) else {
+            return nil
+        }
+
+        self.select(part)
+        return part.id
+    }
+
     /// What the screen says under the tool's name.
     var subtitle: String {
         if let tool {

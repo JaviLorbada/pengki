@@ -31,6 +31,18 @@ struct AgentsViewModelTests {
     }
 
     @Test
+    func `the arrows move through the tool's parts, stopping at either end`() {
+        let model = self.agents
+        self.window.show(.agentTool("Atlas"))
+        #expect(model.select(.down) == .caches)
+        #expect(model.select(.down) == .caches)
+        #expect(model.select(.up) == .history)
+        #expect(model.select(.up) == .history)
+        self.window.show(.agentTool("Gone"))
+        #expect(model.select(.down) == nil)
+    }
+
+    @Test
     func `each tool keeps its own selection`() {
         let model = self.agents
         self.window.show(.agentTool("Atlas"))

@@ -26,12 +26,13 @@ struct AndroidStudiosContentView: View {
     @Environment(ScanModel.self) private var scan
 
     var body: some View {
-        AndroidScreenView {
+        AndroidScreenView("Android Studio versions") { spoken in
             AndroidCardView(
                 title: "Android Studio",
                 note: "",
                 entries: self.scan.android?.studios ?? [],
                 empty: "No Android Studio found in the applications folders.",
+                spoken: spoken,
             )
         }
     }
@@ -43,36 +44,41 @@ struct AndroidSDKContentView: View {
 
     var body: some View {
         let android = self.scan.android
-        AndroidScreenView {
+        AndroidScreenView("SDK and emulators") { spoken in
             AndroidCardView(
                 title: "Emulators",
                 note: "flagged after \(self.android.staleDays) days unchanged",
                 entries: android?.emulators ?? [],
                 empty: "No emulators in ~/.android/avd.",
+                spoken: spoken,
             )
             AndroidCardView(
                 title: "System images",
                 note: "flagged after \(self.android.staleDays) days without an emulator run",
                 entries: android?.systemImages ?? [],
                 empty: "No system images in the SDK.",
+                spoken: spoken,
             )
             AndroidCardView(
                 title: "Platforms",
                 note: "",
                 entries: android?.platforms ?? [],
                 empty: "No platforms in the SDK.",
+                spoken: spoken,
             )
             AndroidCardView(
                 title: "Build tools",
                 note: "",
                 entries: android?.buildTools ?? [],
                 empty: "No build tools in the SDK.",
+                spoken: spoken,
             )
             AndroidCardView(
                 title: "Everything else in the SDK",
                 note: "",
                 entries: android?.otherSDKParts ?? [],
                 empty: android?.sdk == nil ? "No SDK in ~/Library/Android/sdk." : "Nothing else.",
+                spoken: spoken,
             )
         }
     }
@@ -82,24 +88,42 @@ struct GradleCachesContentView: View {
     @Environment(ScanModel.self) private var scan
 
     var body: some View {
-        AndroidScreenView {
+        AndroidScreenView("Gradle caches") { spoken in
             AndroidCardView(
                 title: "~/.gradle",
                 note: "shared by every Gradle project",
                 entries: self.scan.android?.gradleCaches ?? [],
                 empty: "No Gradle caches in ~/.gradle.",
+                spoken: spoken,
             )
         }
     }
 }
 
-/// The cards of an Android screen, and the promise under them.
+/// The cards of an Android screen, one list for the keyboard, the arrows
+/// going from one card into the next, and the promise under them.
 private struct AndroidScreenView<Cards: View>: View {
-    @ViewBuilder let cards: Cards
+    @Environment(AndroidViewModel.self) private var android
+    @AccessibilityFocusState private var spoken: String?
+    /// What VoiceOver calls the list.
+    let label: String
+    /// The cards, each row bound to VoiceOver's place in the list.
+    @ViewBuilder let cards: (AccessibilityFocusState<String?>.Binding) -> Cards
+
+    init(
+        _ label: String,
+        @ViewBuilder cards: @escaping (AccessibilityFocusState<String?>.Binding) -> Cards,
+    ) {
+        self.label = label
+        self.cards = cards
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            self.cards
+            VStack(alignment: .leading, spacing: 14) {
+                self.cards(self.$spoken)
+            }
+            .listKeys(self.label, spoken: self.$spoken, move: self.android.select)
             Text("\(ProductInfo.name) only lists these. Remove them from Android Studio, or in Finder.")
                 .font(.callout)
                 .foregroundStyle(.muted)
@@ -115,6 +139,8 @@ private struct AndroidCardView: View {
     let note: String
     let entries: [AndroidEntry]
     let empty: String
+    /// VoiceOver's place in the screen's list.
+    let spoken: AccessibilityFocusState<String?>.Binding
 
     var body: some View {
         ExtrasCardView(title: self.title, note: self.note, rowCount: self.entries.count) {
@@ -127,6 +153,7 @@ private struct AndroidCardView: View {
                 ForEach(self.entries) { entry in
                     Divider().opacity(0.6)
                     AndroidRowView(entry: entry, largest: largest)
+                        .accessibilityFocused(self.spoken, equals: entry.path)
                 }
             }
         }
@@ -197,6 +224,7 @@ private struct AndroidRowView: View {
             selected: selected,
             label: "\(self.entry.title), \(SizeText.of(kilobytes: self.entry.kilobytes))"
                 + (badge.map { ", \($0)" } ?? ""),
+            isStop: false,
         ) {
             self.android.select(self.entry)
         }
