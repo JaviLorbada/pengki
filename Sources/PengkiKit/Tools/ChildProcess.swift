@@ -24,13 +24,15 @@ final class ChildProcess: Sendable {
     /// How long the processes get to exit on SIGTERM, which lets git remove
     /// its lock files, before SIGKILL ends whatever is left.
     private let grace = DispatchTimeInterval.seconds(1)
+    /// How often the group is checked for processes left, once asked to end.
+    private let checkInterval = DispatchTimeInterval.milliseconds(10)
     private let stopping: StoppingTools
     private let started: @Sendable () -> Void
     private let state = Mutex(State())
 
     /// - Parameters:
-    ///   - stopping: hears when the tool is asked to end, and when it has,
-    ///     or was forced to.
+    ///   - stopping: hears when the tool is asked to end, and when it and
+    ///     everything it started have, or were forced to.
     ///   - started: runs once the tool has started, before its process
     ///     group is known, where the tests hold the launch.
     init(
@@ -75,7 +77,10 @@ final class ChildProcess: Sendable {
                     return state.waiting.take()
                 }
                 waiting?.resume(returning: output)
-                self.ended()
+                // A tool that couldn't start has no group for `end` to follow.
+                if output == nil {
+                    self.ended()
+                }
             }
         }
     }
@@ -139,17 +144,34 @@ final class ChildProcess: Sendable {
         return ProcessOutput(status: process.terminationStatus, standardOutput: data)
     }
 
-    /// SIGTERM to the group, then SIGKILL once the grace has passed.
+    /// SIGTERM to the group, then SIGKILL once the grace has passed, if
+    /// anything is left of it.
     private func end(_ processGroup: pid_t) {
         killpg(processGroup, SIGTERM)
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + self.grace) {
-            killpg(processGroup, SIGKILL)
+        self.follow(processGroup, until: .now() + self.grace)
+    }
+
+    /// Checks the group until it is gone or its time is up. The tool exiting
+    /// isn't enough: a process it started can ignore SIGTERM and run on, its
+    /// output closed.
+    private func follow(_ processGroup: pid_t, until deadline: DispatchTime) {
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + self.checkInterval) {
+            // Only ESRCH says the group is gone. EPERM comes for one whose
+            // processes have exited but aren't reaped yet.
+            let remains = killpg(processGroup, 0) == 0 || errno != ESRCH
+            if remains, .now() < deadline {
+                self.follow(processGroup, until: deadline)
+                return
+            }
+            if remains {
+                killpg(processGroup, SIGKILL)
+            }
             self.ended()
         }
     }
 
-    /// The tool asked to end has: its output closed and it exited, or the
-    /// SIGKILL went out. Whichever comes first tells `stopping`.
+    /// The tool asked to end has, with everything in its group, or the
+    /// SIGKILL went out, or it never started. Tells `stopping` once.
     private func ended() {
         let wasEnding = self.state.withLock { state in
             let ending = state.ending
