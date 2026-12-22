@@ -21,6 +21,8 @@ screenshots, which the release page shows and the update window leaves out.
   DerivedData project, to reveal it in Finder or copy its path.
 - The inspector shows each folder's whole path, on more lines where it
   needs them, instead of cutting it in its middle.
+- VoiceOver says the ring's size: "Reclaimable space, 692.4 GB", not
+  only "Reclaimable space".
 
 ## 0.12.0
 
