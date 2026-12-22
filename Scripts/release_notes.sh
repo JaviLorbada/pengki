@@ -103,7 +103,7 @@ if [[ "$(cat "$root/dist/signing.txt" 2>/dev/null)" == "notarized" ]]; then
   printf '\nBoth are signed with Developer ID and notarized by Apple, so they open like any app downloaded from the internet.\n'
 else
   # shellcheck disable=SC2016 # The backticks are Markdown, not a command.
-  printf '\n**Not notarized.** This build is signed ad hoc. The first time you open %s, Control-click it in Finder and choose Open, or allow it in System Settings > Privacy & Security. The command line tool may need `xattr -d com.apple.quarantine %s` after downloading.\n' "$PRODUCT_NAME" "$CLI_NAME"
+  printf '\n**Not notarized.** This build is signed ad hoc, so macOS blocks %s the first time you open it. To allow it, choose Open Anyway in System Settings > Privacy & Security. The command line tool may need `xattr -d com.apple.quarantine %s` after downloading.\n' "$PRODUCT_NAME" "$CLI_NAME"
 fi
 
 if [[ -f "$root/dist/$app_zip" && -f "$root/dist/$cli_zip" ]]; then
