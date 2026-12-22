@@ -16,7 +16,8 @@ screenshots, which the release page shows and the update window leaves out.
 - 🕰️ **Spot what you haven't touched in ages.** Every item shows when you
   last used it, and anything idle for a month gets an orange flag.
 - 🤖 **See what your AI tools leave behind.** Claude and Codex get their own
-  place in the sidebar, with what each keeps on your Mac.
+  place in the sidebar, with what each keeps on your Mac. Pengki only looks,
+  and never touches their settings or sign-ins.
 - 🛟 **You decide every clean.** Nothing starts ticked, so Pengki cleans only
   what you pick.
 - 🍩 **Watch the space come back.** The ring's total counts down live as each
@@ -28,7 +29,7 @@ screenshots, which the release page shows and the update window leaves out.
 - 🕰️ Flags count the days the same way everywhere, VoiceOver included.
 - ♿ Flags stand out without color, and with Increase Contrast.
 - 🍩 Only the ring's total rolls its digits; every other number lands at once.
-- ⚡ Cleaning and scanning are smoother, with fewer dropped frames.
+- ⚡ Cleaning and scanning feel smoother.
 - ⚡ Xcode versions, runtimes and simulators show up a second or two into a
   scan.
 - 🗂️ Worktrees holding a `.env` or other files git ignores now stay put.
