@@ -1,55 +1,46 @@
 # Packaging
 
-The repository is SwiftPM only; there is no Xcode project. To work in Xcode,
-open `Package.swift`: Xcode keeps its workspace in
-`.swiftpm/xcode/package.xcworkspace`, which stays out of git.
+The repository is SwiftPM only, with no Xcode project. To work in Xcode,
+open `Package.swift`.
 
 ## The app
 
 ```bash
-Scripts/package_app.sh          # release build into build/Pengki Dev.app
-Scripts/package_app.sh debug    # debug build, with the debug-only harnesses
+Scripts/package_app.sh          # release build: build/Pengki Dev.app (make app)
+Scripts/package_app.sh debug    # debug build: build/debug/Pengki Dev.app
 ```
 
-Both are development builds: Pengki Dev, with its own icon
-(`docs/icon/development/AppIcon.icon`), the bundle id
-`com.javilorbada.devsweep.dev`, and its own settings and last scan
-(`~/Library/Application Support/Pengki Dev`), so one runs beside the
-Pengki you installed and neither touches the other's. Only
-`Scripts/build_release.sh` packages the app people download, with
-`FOR_RELEASE=1`: Pengki, its bundle id and icon.
+Both are Pengki Dev, a development build with its own icon and last scan
+(`~/Library/Application Support/Pengki Dev`), so it runs beside the Pengki
+you installed and neither touches the other's data. Each has its own
+settings, under its own bundle id: `com.javilorbada.devsweep.dev` for the
+release build, `com.javilorbada.devsweep.debug` for the debug one. The debug
+build has the debug-only harnesses; `Scripts/snapshot.sh` uses it, so
+captures never replace the bundle you open.
 
-The debug build goes to `build/debug/Pengki Dev.app` with the bundle id
-`com.javilorbada.devsweep.debug`. `Scripts/snapshot.sh` uses it, so
-captures never replace the bundle you open, and its settings stay apart
-from the release build's. `OUTPUT=<folder>` puts either somewhere else, as
-`Scripts/try_update.sh` does with its two copies.
+`OUTPUT=<folder>` puts the bundle somewhere else. Only
+`Scripts/build_release.sh` packages the app people download, by running
+`package_app.sh` with `FOR_RELEASE=1`.
 
-The script builds the `PengkiApp` executable and wraps it in a bundle:
+`package_app.sh` builds the `PengkiApp` executable and wraps it in a bundle:
 
-- **Info.plist** gets the bundle id, name and version from `version.env`:
-  `PRODUCT_NAME`, `BUNDLE_ID`, `MARKETING_VERSION` and `BUILD_NUMBER`. Change
-  them there, never in the plist. `ProductInfo.swift` holds the same names and
-  version for the code, and a test fails when the two disagree. The command
-  line tool has no Info.plist; `pengki --version` prints them from there.
+- **Info.plist** gets the name, bundle id, version and build number from
+  `version.env`. Change them there, never in the plist. `ProductInfo.swift`
+  holds the same ones for the code, and for the command line tool, which has
+  no Info.plist; a test fails when the two disagree.
 - **Which build it is** goes in the plist too: `PengkiCommit`, the short
   commit; `PengkiTreeDirty`, whether the tree had uncommitted changes;
   `PengkiReleaseSigned`, whether it was signed with a Developer ID; and
-  `PengkiDevelopment`, whether it is a development build. About
-  shows the commit, and so does the overview's status line unless the build
-  is signed for release. `defaults read <bundle>/Contents/Info PengkiCommit`
-  reads it from outside.
-- **The icon** in `docs/icon/AppIcon.icon` shows the five cache families as
-  a glass ring with a bite out of the blue segment. A faint grid of rounded
-  cells sits behind it, six across, on a frosted white tile in light mode
-  and deep indigo in dark mode. Clear and tinted use their own monochrome
-  layers without the grid. Pengki Dev's `docs/icon/development/AppIcon.icon`
-  is a dark blueprint of the same ring, outlined in white with DEV in the
-  centre and amber dashes tracing the bite.
-  Open either file in Icon Composer to adjust the layers or replace an SVG.
-  `Scripts/compile_icon.sh` uses Xcode's `actool` to compile the layers into
-  `Assets.car` and draw a flat `AppIcon.icns`. The plist names both as
-  `AppIcon`. For a PNG as Finder shows it, run
+  `PengkiDevelopment`, whether it is a development build. About shows the
+  commit, and so does the overview's status line unless the build is signed
+  for release. To print it:
+  `defaults read "$PWD/build/Pengki Dev.app/Contents/Info" PengkiCommit`.
+- **The icon** is `docs/icon/AppIcon.icon`, or
+  `docs/icon/development/AppIcon.icon` for Pengki Dev. Open either in Icon
+  Composer to adjust the layers or replace an SVG; Pengki's own has
+  monochrome layers for clear and tinted. `Scripts/compile_icon.sh` compiles
+  it with Xcode's `actool` into `Assets.car`, and draws a flat `AppIcon.icns`
+  for whatever reads only that. For a PNG as Finder shows it, run
   `swift Scripts/render_icon.swift <icon> <png> [side] [light|dark]`.
   The social preview uses the 1024-pixel `AppIcon.png` and the README uses
   `readme-light.png` and `readme-dark.png` at 256 pixels.
@@ -57,28 +48,22 @@ The script builds the `PengkiApp` executable and wraps it in a bundle:
   with `ditto` so its symlinks stay, and the executable gets the rpath
   `@executable_path/../Frameworks` to find it there. Its XPC services are
   left out, as only a sandboxed app uses them, and so are its headers and
-  module map, as Xcode leaves them out. Its license is in
-  `THIRD_PARTY_NOTICES.txt`, which goes in `Contents/Resources` beside
-  Pengki's `LICENSE`.
-- **Updates**: the app people download gets `SUFeedURL`, the appcast the
-  release workflow attaches to each release, and `SUPublicEDKey`, the key
-  its updates are signed with, both from `version.env`. A development build
-  gets no feed, so it never offers to replace itself with a release;
-  `FEED_URL=<url>` and `PUBLIC_KEY=<key>` give it a feed and a key of its
-  own, as `Scripts/try_update.sh` does to try an update from a local
-  appcast, and the app people download ignores both. `SUEnableAutomaticChecks`
-  is left out, so Sparkle asks on the second launch whether to check
-  automatically, and `SUEnableSystemProfiling` is off.
+  module map. Its license is in `THIRD_PARTY_NOTICES.txt`, which goes in
+  `Contents/Resources` beside Pengki's `LICENSE`.
+- **Updates**: only the app people download gets the feed in `version.env`,
+  so a development build never offers to replace itself with a release.
+  `FEED_URL=<url>` and `PUBLIC_KEY=<key>` give a development build a feed and
+  a key of its own, as `Scripts/try_update.sh` does; the app people download
+  ignores both. [releasing.md](releasing.md#updates) says how updates work.
 - **The App Intents**, the actions Spotlight and Shortcuts offer, go in
-  `Contents/Resources/Metadata.appintents`: the system reads them from
-  there, not from the code. Xcode makes it after linking with
-  `appintentsmetadataprocessor`, which SwiftPM compiles the inputs for but
-  doesn't run, so the script runs it with Xcode's flags, and it writes the
-  actions, `extract.actionsdata`. The script fails when its inputs aren't in
-  SwiftPM's intermediates folder, as after a new Xcode moves it, or it
-  writes nothing: an app without it still runs, with no actions. macOS reads a bundle's actions once it
-  has opened; `/usr/bin/log show --last 5m --predicate 'process == "linkd"'`
-  says when it has.
+  `Contents/Resources/Metadata.appintents`, where the system reads them.
+  Xcode's `appintentsmetadataprocessor` writes them, and SwiftPM doesn't run
+  it, so the script does. The script fails when the inputs aren't in SwiftPM's
+  intermediates folder, as after a new Xcode moves it, or when no
+  `extract.actionsdata` comes out: an app without its actions would still
+  run, and ship. macOS reads a bundle's actions once it has opened;
+  `/usr/bin/log show --last 5m --predicate 'process == "linkd"'` says when it
+  has.
 - **The signature** is ad hoc with the hardened runtime, enough to run the app
   on this Mac. When `DEVELOPER_ID_APPLICATION` names a Developer ID Application
   identity in the keychain, the script signs with it and a secure timestamp
@@ -90,13 +75,13 @@ The script builds the `PengkiApp` executable and wraps it in a bundle:
   Developer ID build needs no entitlements. App Sandbox stays off: the app
   has to read and clean other tools' caches.
 
-The bundle is put together in a temp folder and replaces the one in `build/`
-only once it is signed, so a failed build or signature leaves the previous
-bundle as it was.
+The bundle replaces the one in `build/` only once it is signed, so a failed
+build or signature leaves the previous one as it was.
 
-An ad hoc signed app is not notarized, so the first time it opens Gatekeeper
-refuses it; open it from Finder with Control-click > Open, or allow it in
-System Settings > Privacy & Security.
+Only `make release` notarizes, when it has the
+[credentials](releasing.md#notarizing) too. A build that isn't notarized
+opens on the Mac that built it, but once downloaded, Gatekeeper refuses it
+until you allow it in System Settings > Privacy & Security.
 
 ## The command line tool
 
@@ -108,6 +93,7 @@ Scripts/install-cli.sh --uninstall           # put back what was there
 
 ## Renaming
 
-The product's names live in `version.env` and `Sources/PengkiKit/Support/ProductInfo.swift`.
-A new name is a change to those two files, the folder names that carry it
-(`Sources/PengkiApp`, the test targets), and the Homebrew files in `packaging/`.
+The product's names live in `version.env` and
+`Sources/PengkiKit/Support/ProductInfo.swift`. The targets and their folders,
+the scripts and the Homebrew files in `packaging/` carry the name too. The
+bundle id keeps DevSweep's, so updates and settings carry over.
