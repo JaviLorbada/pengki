@@ -16,76 +16,35 @@ screenshots, which the release page shows and the update window leaves out.
 
 ## 0.12.0
 
-Each item says when it was last used, and what has gone unused for 30 days
-wears an orange flag, so the safest things to clean stand out; the Overview
-can list them first. The sidebar shows what coding agents and AI tools keep.
-A scan no longer ticks anything for you, and a worktree holding files git
-ignores, such as a `.env`, now stays. And while Pengki cleans, the ring's
-total counts down as each item goes, in a window that drops fewer frames.
+### ✨ Highlights
 
-- Each item says when it was last used, under its row's name and in the
-  inspector, and so does each build folder, node_modules folder and
-  DerivedData project: "used 3 weeks ago" where a tool writes as it works,
-  "changed 3 weeks ago" where a change is all a date can say, and "in use
-  now" while Xcode is open, for what it works in. It sits on a blue label
-  while in use, and is plain words after that. Once untouched as long as
-  Settings' "Flag as unused after", it turns to an orange label that counts
-  the days, "144 days unused", as flagged runtimes and simulators do, or
-  "144 days unchanged" where a change is all the date can say.
-- The app flags what has gone unused for 30 days, not 90: Settings' "Flag
-  as unused after" starts there. A number you set yourself stays, and the
-  command line still flags after 90.
-- The inspector says why a runtime, a simulator or an emulator is flagged
-  in the words of its row, "144 days unused", instead of "looks unused",
-  and VoiceOver reads the same.
-- An orange label leads with a small flag, so it stands out without its
-  color too. With Increase Contrast, labels have an edge and a deeper tint,
-  and their words read at 7:1 or more.
-- The Overview's items can be sorted by when they were last used, the
-  longest unused first, from Sort by in the list's header, and the list
-  opens in that order the next time.
-- The sidebar lists the coding agents and AI tools it finds, with what
-  each keeps, part by part: history, caches and sandbox images. Pengki
-  only lists them, and never touches their settings, sign-ins or memory.
-- A scan no longer ticks anything. The app ticked the three biggest items
-  once a scan was done, so a clean could take more than you meant it to.
-  Now nothing is marked until you mark it, and Clean waits until you do.
-- While Pengki cleans, the total in the ring counts down as each item
-  goes.
-- Only the ring's total rolls its digits. Every other number changes at
-  once, which leaves a clean less to draw.
-- Cleaning drops fewer frames: as an item starts, a scan ends or a
-  listing comes in, the window moves for under half a second and stops,
-  where it went on drawing every frame for most of a second.
-- Deleting is smoother: as an item counts down, only its row and the
-  inspector redraw, where the whole window used to, ten times a second.
-- The window no longer skips frames as a clean or a scan ends, or every
-  half minute, while macOS works out the free space.
-- When a clean can't take an item, Clean is ready for it again straight
-  away, instead of staying dimmed.
-- A worktree holding files git ignores, such as a `.env`, now stays,
-  since removing it would delete them. Its row says which, and the
-  inspector lists them. Build output, such as `dist` or `.astro`,
-  dependencies, a Swift package's `.swiftpm` folder and Finder's
-  `.DS_Store` files don't count.
-- During a scan, Xcode versions, simulator runtimes and simulators show
-  within a second or two instead of after every item, and worktrees as
-  soon as the project folders are searched.
-- While a scan runs, Remove is turned off for runtimes, simulators and
-  worktrees, and says to wait for the scan, where it used to fail.
-- A scan stops waiting on a project folder after a minute, so one in a
-  folder macOS guards, like Documents, can no longer keep it from
-  finishing while macOS asks for access. A note says which folder, and
-  where in Privacy & Security to allow it.
-- A note names a project folder macOS didn't allow a scan to read, and
-  where in Privacy & Security to allow it, instead of leaving it out
-  without a word. Build folders, `node_modules` and the other items it
-  searches for there then say their size is unknown, not none.
-- Stopping a scan stops every tool it started, such as git and simctl,
-  where only Homebrew's check stopped before.
-- Quitting Pengki in the middle of a scan stops the tools the scan started,
-  such as Homebrew's check, instead of leaving them running after Pengki
-  has gone.
+- 🕰️ **Spot what you haven't touched in ages.** Every item shows when you
+  last used it, and anything idle for a month gets an orange flag.
+- 🤖 **See what your AI tools leave behind.** Claude and Codex get their own
+  place in the sidebar, with what each keeps on your Mac.
+- 🛟 **You decide every clean.** Nothing starts ticked, so Pengki cleans only
+  what you pick.
+- 🍩 **Watch the space come back.** The ring's total counts down live as each
+  item goes.
+
+### 🧹 Also in this release
+
+- ↕️ Sort by last use, and Pengki remembers your choice.
+- 🕰️ Flags count the days the same way everywhere, VoiceOver included.
+- ♿ Flags stand out without color, and with Increase Contrast.
+- 🍩 Only the ring's total rolls its digits; every other number lands at once.
+- ⚡ Cleaning and scanning are smoother, with fewer dropped frames.
+- ⚡ Xcode versions, runtimes and simulators show up a second or two into a
+  scan.
+- 🗂️ Worktrees holding a `.env` or other files git ignores now stay put.
+- 🔐 Pengki tells you when macOS keeps it out of a folder, and how to let it
+  in.
+- 🔐 A folder waiting on macOS's permission prompt can no longer stall a scan.
+- 🐞 Removing a simulator, runtime or worktree waits for the scan to end,
+  instead of failing.
+- 🐞 Clean is ready again right away when an item couldn't go.
+- 🐞 What Pengki couldn't measure says unknown, not zero.
+- 🐞 Stopping a scan, or quitting mid-scan, stops every tool it started.
 
 ### Before and after
 
