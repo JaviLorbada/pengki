@@ -2,9 +2,10 @@
 
 What changed in each release, newest first. The release workflow takes a
 version's notes from its section here, so every change a user would notice
-gets a line under Unreleased as it lands. A section can end with a Before
-and after table of its pull requests' screenshots, which the release page
-shows and the update window leaves out.
+gets a plain line under Unreleased as it lands. A release rewrites them as
+its highlights and the rest, as docs/releasing.md's Release notes says. A
+section can end with a Before and after table of its pull requests'
+screenshots, which the release page shows and the update window leaves out.
 
 ## Unreleased
 
