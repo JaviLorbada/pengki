@@ -278,11 +278,11 @@ models and the window's view model through protocols, as view models do.
 | `WindowViewModel` | The screen on show, Ring or Blocks, whether the inspector shows and where: docked, or floating once the window is too narrow; the sheet that lists a notice in full; and the window asked to open from outside it, which the window's scene opens. | Sidebar, header, the View menu, the window's scene |
 | `OverviewViewModel` | The selected item, picking a family, the list's order (kept in `Preferences` for the next launch), the status line, the Clean buttons, Put Back, Reveal in Finder, one folder at a time, and Copy Path. | Ring, Blocks, items list, inspector, Overview footer |
 | `KeptFoldersViewModel` | The build folders a scan kept for their git repositories: the warning under their row, the inspector's list of them, and ticking one to clean it. | Items list, the inspector's Kept list |
-| `XcodesViewModel` | The selected Xcode and the screen's subtitle. | Xcode versions |
+| `XcodesViewModel` | The selected Xcode, the screen's subtitle, and Reveal in Finder. | Xcode versions |
 | `RuntimesViewModel` | The selected runtime, its removal sheet, the subtitle. | Simulator runtimes |
 | `SimulatorsViewModel` | The selected simulator and its delete or erase sheet, and the sheet that deletes all the previews and tests ones; the ones Xcode and Simulator show, apart from those Xcode made for previews and tests; the subtitle and what each card says. | Simulators |
-| `WorktreesViewModel` | The selected worktree, its removal sheet, the subtitle, the git command, and how long without a commit flags one. | Worktrees |
-| `AndroidViewModel` | A selection for each Android screen, their lists and subtitles. | The three Android screens |
+| `WorktreesViewModel` | The selected worktree, its removal sheet, the subtitle, the git command, how long without a commit flags one, and Reveal in Finder. | Worktrees |
+| `AndroidViewModel` | A selection for each Android screen, their lists and subtitles, and Reveal in Finder. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `MenuBarViewModel` | An update that waits, Scan Now's title and whether it can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |

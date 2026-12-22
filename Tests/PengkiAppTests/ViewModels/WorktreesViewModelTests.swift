@@ -8,8 +8,11 @@ import Testing
 struct WorktreesViewModelTests {
     private let preferences = Preferences(storage: InMemoryPreferencesStore())
 
-    private func model(_ listings: FakeListings) -> WorktreesViewModel {
-        WorktreesViewModel(scan: listings, preferences: self.preferences)
+    private func model(
+        _ listings: FakeListings,
+        finder: RecordingFileRevealer = RecordingFileRevealer(),
+    ) -> WorktreesViewModel {
+        WorktreesViewModel(scan: listings, preferences: self.preferences, finder: finder)
     }
 
     @Test
@@ -39,6 +42,14 @@ struct WorktreesViewModelTests {
         let worktrees = self.model(FakeListings())
         #expect(worktrees.select(.down) == nil)
         #expect(worktrees.current == nil)
+    }
+
+    @Test
+    func `Reveal in Finder opens Finder on the worktree's folder`() {
+        let finder = RecordingFileRevealer()
+        let worktrees = self.model(FakeListings(extras: sampleExtras), finder: finder)
+        worktrees.reveal(sampleWorktrees[2])
+        #expect(finder.revealed == [sampleWorktrees[2].path])
     }
 
     @Test

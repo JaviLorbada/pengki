@@ -8,13 +8,22 @@ import Testing
 struct AndroidViewModelTests {
     private let window = FakeNavigation()
     private let listings = FakeListings(android: sampleAndroid)
+    private let finder = RecordingFileRevealer()
 
     private var android: AndroidViewModel {
         AndroidViewModel(
             window: self.window,
             scan: self.listings,
             preferences: Preferences(storage: InMemoryPreferencesStore()),
+            finder: self.finder,
         )
+    }
+
+    @Test
+    func `Reveal in Finder opens Finder on the entry's folder`() {
+        let entry = sampleAndroid.gradleCaches[0]
+        self.android.reveal(entry)
+        #expect(self.finder.revealed == [entry.path])
     }
 
     @Test

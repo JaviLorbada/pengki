@@ -3,7 +3,7 @@ import Observation
 import PengkiKit
 
 /// The worktrees screen's own state: the worktree selected, the removal
-/// sheet, and what the screen says under its title.
+/// sheet, what the screen says under its title, and Reveal in Finder.
 @MainActor
 @Observable
 final class WorktreesViewModel {
@@ -12,10 +12,12 @@ final class WorktreesViewModel {
     let removal = Removal<GitWorktree>()
     private let scan: any Listings
     private let preferences: Preferences
+    private let finder: any FileRevealing
 
-    init(scan: any Listings, preferences: Preferences) {
+    init(scan: any Listings, preferences: Preferences, finder: any FileRevealing) {
         self.scan = scan
         self.preferences = preferences
+        self.finder = finder
     }
 
     var worktrees: [GitWorktree] {
@@ -47,6 +49,11 @@ final class WorktreesViewModel {
 
         self.select(worktree)
         return worktree.id
+    }
+
+    /// The inspector's Reveal in Finder.
+    func reveal(_ worktree: GitWorktree) {
+        self.finder.reveal(worktree.path)
     }
 
     /// Why no worktree can be removed right now, or nil when one can.

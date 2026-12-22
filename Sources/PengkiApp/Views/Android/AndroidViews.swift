@@ -178,14 +178,14 @@ private struct AndroidRowView: View {
             Group {
                 if self.columns == .compact {
                     Button("Reveal in Finder", systemImage: "folder") {
-                        Finder.reveal([self.entry.path])
+                        self.android.reveal(self.entry)
                     }
                     .labelStyle(.iconOnly)
                     .controlSize(.small)
                     .help("Reveal in Finder")
                 } else {
                     Button("Reveal in Finder") {
-                        Finder.reveal([self.entry.path])
+                        self.android.reveal(self.entry)
                     }
                     .controlSize(.small)
                     .frame(width: 118)
@@ -218,7 +218,7 @@ struct AndroidInspectorView: View {
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
                 Button("Reveal in Finder") {
-                    Finder.reveal([entry.path])
+                    self.android.reveal(entry)
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)

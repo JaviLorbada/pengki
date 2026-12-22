@@ -67,8 +67,8 @@ final class AppCoordinator {
     ///   - dependencies: the kit's side effects; `Dependencies.live` when nil.
     ///   - quitter: quits Xcode and Simulator; as choosing Quit would when nil.
     ///   - links: opens the Help menu's pages; the default browser when nil.
-    ///   - finder: reveals a folder in Finder, for the inspector; the
-    ///     workspace when nil.
+    ///   - finder: reveals a folder in Finder, for the inspectors and the
+    ///     rows that offer it; the workspace when nil.
     ///   - pasteboard: takes a folder's path, for the inspector's Copy Path;
     ///     the general pasteboard when nil.
     ///   - dockIcon: puts the app in the Dock or takes it out; the
@@ -136,6 +136,7 @@ final class AppCoordinator {
         self.dock = DockModel(preferences: preferences, dockIcon: dockIcon ?? ActivationPolicyDockIcon())
 
         // The view models, on the shared models.
+        let finder = finder ?? WorkspaceFileRevealer()
         let window = WindowViewModel()
         self.window = window
         self.overview = OverviewViewModel(
@@ -145,15 +146,15 @@ final class AppCoordinator {
             totals: cleaning,
             apps: runningApps,
             preferences: preferences,
-            finder: finder ?? WorkspaceFileRevealer(),
+            finder: finder,
             pasteboard: pasteboard ?? GeneralPasteboard(),
         )
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
-        self.xcodes = XcodesViewModel(scan: scan)
+        self.xcodes = XcodesViewModel(scan: scan, finder: finder)
         self.runtimes = RuntimesViewModel(scan: scan, preferences: preferences)
         self.simulators = SimulatorsViewModel(scan: scan, preferences: preferences, apps: runningApps)
-        self.worktrees = WorktreesViewModel(scan: scan, preferences: preferences)
-        self.android = AndroidViewModel(window: window, scan: scan, preferences: preferences)
+        self.worktrees = WorktreesViewModel(scan: scan, preferences: preferences, finder: finder)
+        self.android = AndroidViewModel(window: window, scan: scan, preferences: preferences, finder: finder)
         self.agents = AgentsViewModel(window: window, scan: scan)
         let activator = activator ?? ApplicationActivator()
         self.activator = activator

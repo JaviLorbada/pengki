@@ -2,7 +2,8 @@ import Observation
 import PengkiKit
 
 /// The three Android screens' own state: Android Studio, the SDK and its
-/// emulators, and Gradle's caches. Each keeps its own selection.
+/// emulators, and Gradle's caches. Each keeps its own selection, and
+/// reveals an entry in Finder.
 @MainActor
 @Observable
 final class AndroidViewModel {
@@ -11,11 +12,13 @@ final class AndroidViewModel {
     private let window: any Navigation
     private let scan: any Listings
     private let preferences: Preferences
+    private let finder: any FileRevealing
 
-    init(window: any Navigation, scan: any Listings, preferences: Preferences) {
+    init(window: any Navigation, scan: any Listings, preferences: Preferences, finder: any FileRevealing) {
         self.window = window
         self.scan = scan
         self.preferences = preferences
+        self.finder = finder
     }
 
     /// Days unused before an emulator or system image is flagged.
@@ -53,6 +56,11 @@ final class AndroidViewModel {
     /// Selects `entry` on the screen showing.
     func select(_ entry: AndroidEntry) {
         self.selectedPaths[self.window.screen] = entry.path
+    }
+
+    /// A row's and the inspector's Reveal in Finder.
+    func reveal(_ entry: AndroidEntry) {
+        self.finder.reveal(entry.path)
     }
 
     /// What the screen showing says under its title.
