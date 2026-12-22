@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit reviews a pull request only when asked, once it is ready, with
+# the comment `@coderabbitai review`. It says only what matters, as comments
+# on the lines, and never changes the code. The rules it reviews against are
+# AGENTS.md's, which it reads by default.
+reviews:
+  profile: quiet
+  auto_review:
+    enabled: false
+
+  # No summary, diagrams or suggestions around the comments.
+  high_level_summary: false
+  review_status: false
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  slop_detection:
+    enabled: false
+  pre_merge_checks:
+    title:
+      mode: "off"
+    description:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+
+  # It offers no commits of its own.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  # `make lint` runs these in CI, at the versions the project pins.
+  tools:
+    swiftlint:
+      enabled: false
+    shellcheck:
+      enabled: false
+    actionlint:
+      enabled: false
+
+# It answers a comment only when mentioned.
+chat:
+  auto_reply: false
