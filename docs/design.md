@@ -1,31 +1,32 @@
 # Design
 
-How the app uses color and motion. The window itself is in the README's
-screenshot, and [architecture.md](architecture.md) has how it's built.
+How the app uses color and motion. [architecture.md](architecture.md) has how
+it's built.
 
 ## Families and colors
 
-Five families, five hues; each family's items are steps of its hue, largest
-first from darker to lighter. Items added to a family later took the darker
-steps, so the ones already there kept their colors, and every family still
-clears 2:1 at its faintest step on the card, in both appearances. Beyond about seven colors, neighbouring
-classes stop being told apart. Colors are for marks only: dots, rings, bars
-and cells, never a status. Everything else uses system materials, semantic
-colors and the status colors below. Every
-segment also has a labeled legend row and a table row, which is what makes
-the three light hues below 3:1 on white acceptable. Muted text has its own
-color, 4.6:1 or more on every surface.
+Five families, five hues: past about seven colors, neighbours stop being told
+apart. A family's items are steps of its hue, from darker to lighter, largest
+first in a typical home folder. An item added later takes a darker step, so
+the others keep their colors. Every step clears 2:1 on the card, and a test
+holds them to it. Some light ones are below 3:1 on white, which is fine only
+because the legend names every family and the list every item.
+
+These colors are for marks only: dots, rings, bars and cells, never a
+status. Everything else uses system materials, semantic colors and the
+status colors below. Muted text has its own color, 4.5:1 or more on the
+panels and cards, and 7:1 or more with Increase Contrast.
 
 With Increase Contrast on, `ChartContrast` draws the charts stronger: faded
 segments (not selected, waiting, measuring, not measured, cleaned) keep
 more of their color, the ring's segments sit further apart, and each block
-takes an edge in a deeper shade of its hue, 3:1 or more against the card
-even for the light hues. Muted text darkens to 7:1 or more.
+takes an edge in a darker shade of its hue, or a lighter one in the dark,
+3:1 or more against the card.
 
 | Family | Dark | Light | Items, darker to lighter |
 |---|---|---|---|
-| Xcode | `#3987E5` | `#2A78D6` | DerivedData, Old Device Support, Simulators, Xcode build folders, Device install cache |
-| Swift packages | `#D95926` | `#EB6834` | SwiftPM package cache, `.build` folders |
+| Xcode | `#3987E5` | `#2A78D6` | Shared compilation cache, DerivedData, Old Device Support, Simulators, Xcode build folders, Device install cache |
+| Swift packages | `#D95926` | `#EB6834` | Shared package checkouts, SwiftPM package cache, `.build` folders |
 | Homebrew | `#199E70` | `#1BAF7A` | Homebrew |
 | npm | `#C98500` | `#EDA100` | `node_modules` folders, npm cache |
 | Other tools | `#D55181` | `#E87BA4` | Cargo `target` folders, Pods folders, Tool caches, Gradle build folders |
@@ -35,19 +36,16 @@ The per-item steps are in `Sources/PengkiApp/Views/Style/Palette.swift`.
 ## Status colors
 
 A status has one color, the same on every screen, so a badge, a dot or a
-line of text says it before its words are read. Ask of any color what it
-says at a glance; if two screens would answer differently, one of them is
-wrong. Views take a status's color from `StatusColor`, by what it means,
-and `make lint` stops a view that names a hue outright. A color that should
-mean something new, or a better one, changes in `StatusColor` and so on
-every screen at once. The words always say it too, for anyone the colors
-don't reach.
+line of text says it before its words are read. The words always say it too,
+for anyone the colors don't reach. Views take a status's color from
+`StatusColor`, by what it means, and `make lint` stops a view that names a
+hue. A better color changes in `StatusColor`, on every screen at once.
 
 | Meaning | Color | Where |
 |---|---|---|
 | Active | The accent | A booted simulator, the selected Xcode, an item in use now |
-| Nothing to flag | Gray, or muted words | The dots of runtimes, simulators, worktrees and Xcodes with nothing flagged; an item used recently, in plain words |
-| Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a simulator never used and made that long ago, a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
+| Nothing to flag | Gray, or muted words | The dot of anything listed with nothing flagged; an item used recently, in plain words |
+| Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a simulator never used and made that long ago, a simulator whose runtime is gone, a runtime with no simulators, a gone project, a worktree nothing keeps, an action that was blocked or failed, the waiting update's dot |
 | Done | Green | "In Trash" and "Deleted" after a clean |
 | Caution | Yellow | A folder that holds a git repository, the scan's notes |
 
@@ -56,21 +54,20 @@ unused", in rows, inspectors and VoiceOver on every screen (`DaysUnused`),
 and "144 days unchanged" where a change is all the date says. A simulator
 never used says "never used", and its date says when it was made.
 
-Nothing to flag never sits on a badge: its words stay plain and muted, so
-a badge always says something, in use or worth a look.
-
-A flagged badge leads with a small flag, so its color is never the only
-sign, whether or not Differentiate Without Color is on. No other badge has
-a symbol, so the flag alone tells it from a blue one.
+Nothing to flag never sits on a badge, so a badge always says something: in
+use, or worth a look. A flagged badge leads with a small flag, whether or not
+Differentiate Without Color is on, and no other badge has a symbol, so its
+color is never the only sign.
 
 `BadgeColors` draws a badge's words halfway from its color to black, or to
 white in the dark, on a light tint: 4.5:1 or more on the panels and cards
-for every accent, and on a selected row in the system blue. With Increase
-Contrast they read at 7:1 or more there, on a deeper tint, and the badge
-takes an edge, since a tint alone is easy to lose.
+for every accent. On a selected row they turn white on a darker patch of the
+selection, 4.5:1 or more on the system blue. With Increase Contrast all of
+these are 7:1 or more, and the badge takes an edge, since a tint alone is
+easy to lose.
 
 Red is no status: nothing the app shows is that urgent, and orange already
-asks for a look. The family hues above are for chart marks only.
+asks for a look.
 
 ## Motion
 
