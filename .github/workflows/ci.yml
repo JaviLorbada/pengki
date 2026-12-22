@@ -38,8 +38,13 @@ jobs:
     name: Build and test
     # GitHub's Xcode 27 image, with Xcode 27.2 picked by path, so a new
     # default on the image can't change what builds Pengki.
+    # One Mac runs the tests and the parity checks: GitHub is short of Macs,
+    # and a second job would wait for a second one.
     runs-on: xcode-27
     timeout-minutes: 30
+    outputs:
+      bats: ${{ steps.bats.outcome }}
+      comparison: ${{ steps.comparison.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +55,7 @@ jobs:
       # Built on its own, at the usual verbosity: under --quiet, SwiftPM prints
       # "Build failed" without the compiler's errors.
       - name: Build, with warnings as errors
+        id: build
         run: swift build --build-tests -Xswiftc -warnings-as-errors
       # Quiet prints the failures and the totals, not a line or two per test.
       # Every event also goes to a file, in a schema pinned by version, for the
@@ -72,27 +78,48 @@ jobs:
       - name: Release build, as a release ships it
         run: swift build -c release -Xswiftc -warnings-as-errors
 
-  acceptance:
-    name: Parity with the bash script
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      # The parity checks run once the code builds, even when a test failed,
+      # and the comparison even when the bats suite did, so one run says
+      # everything that differs.
       - name: The bash script and its bats suite, at a pinned commit
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: JaviLorbada/dotfiles
           ref: 500a27250420cc82e1312187901dd77fcfb3669d
           path: dotfiles
           persist-credentials: false
-      - name: Xcode 27.2
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
-      - run: brew install bats-core
+      - name: bats
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: brew install bats-core
       - name: The bats suite against the Swift binary
+        id: bats
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: Scripts/bats.sh "$PWD/dotfiles"
-      # Even when the bats suite failed, so both say what differs.
       - name: The script and the binary side by side
-        if: ${{ !cancelled() }}
+        id: comparison
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: RUN=1 Scripts/compare.sh "$PWD/dotfiles"
+
+  # Main requires this check by name. It needs no Mac: it says how the parity
+  # steps went on the one above.
+  acceptance:
+    name: Parity with the bash script
+    needs: test
+    # Even when that job failed, because GitHub counts a skipped check as
+    # passed. When no Mac took it, its results are empty, and this fails.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      BATS: ${{ needs.test.outputs.bats }}
+      COMPARISON: ${{ needs.test.outputs.comparison }}
+    steps:
+      - name: How the parity steps went in Build and test
+        run: |
+          echo "The bats suite: ${BATS:-did not run}"
+          echo "The script and the binary side by side: ${COMPARISON:-did not run}"
+          if [[ "$BATS" != "success" || "$COMPARISON" != "success" ]]; then
+            echo "::error title=Parity::A parity step failed or didn't run. Its log is in the Build and test job."
+            exit 1
+          fi
