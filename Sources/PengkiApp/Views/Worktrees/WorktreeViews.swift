@@ -14,6 +14,8 @@ struct WorktreesView: View {
 
 struct WorktreesContentView: View {
     @Environment(ScanModel.self) private var scan
+    @Environment(WorktreesViewModel.self) private var model
+    @AccessibilityFocusState private var spoken: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -24,10 +26,14 @@ struct WorktreesContentView: View {
             ) {
                 if let worktrees = scan.extras?.worktrees, !worktrees.isEmpty {
                     let largest = Double(worktrees.map(\.kilobytes).max() ?? 1)
-                    ForEach(worktrees) { worktree in
-                        Divider().opacity(0.6)
-                        WorktreeRowView(worktree: worktree, largest: largest)
+                    VStack(spacing: 0) {
+                        ForEach(worktrees) { worktree in
+                            Divider().opacity(0.6)
+                            WorktreeRowView(worktree: worktree, largest: largest)
+                                .accessibilityFocused(self.$spoken, equals: worktree.id)
+                        }
                     }
+                    .listKeys("Worktrees", spoken: self.$spoken, move: self.model.select)
                 } else {
                     EmptyExtrasRowView(
                         text: self.scan.isLoadingWorktrees ? "Listing worktrees…" : "No worktrees found.",
@@ -121,6 +127,7 @@ private struct WorktreeRowView: View {
         .selectableRow(
             selected: selected,
             label: self.worktree.accessibilityLabel(staleDays: self.worktrees.staleDays),
+            isStop: false,
         ) {
             self.worktrees.select(self.worktree)
         }

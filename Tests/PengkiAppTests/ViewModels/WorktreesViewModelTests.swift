@@ -21,6 +21,27 @@ struct WorktreesViewModelTests {
     }
 
     @Test
+    func `the arrows move from the worktree shown to the one below or above, stopping at either end`() {
+        let worktrees = self.model(FakeListings(extras: sampleExtras))
+        // From the first with nothing to lose, the one shown before any is chosen.
+        #expect(worktrees.select(.down) == sampleWorktrees[2].path)
+        #expect(worktrees.current == sampleWorktrees[2])
+        #expect(worktrees.select(.up) == sampleWorktrees[1].path)
+        #expect(worktrees.select(.up) == sampleWorktrees[0].path)
+        #expect(worktrees.select(.up) == sampleWorktrees[0].path)
+        worktrees.select(sampleWorktrees[4])
+        #expect(worktrees.select(.down) == sampleWorktrees[4].path)
+        #expect(worktrees.current == sampleWorktrees[4])
+    }
+
+    @Test
+    func `with no worktrees listed the arrows select nothing`() {
+        let worktrees = self.model(FakeListings())
+        #expect(worktrees.select(.down) == nil)
+        #expect(worktrees.current == nil)
+    }
+
+    @Test
     func `the sidebar counts only what can go, and the subtitle says what stays`() {
         let worktrees = self.model(FakeListings(extras: sampleExtras))
         // Two of the five have nothing to lose.
