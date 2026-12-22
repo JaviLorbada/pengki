@@ -60,8 +60,8 @@ private struct GeneralSettingsView: View {
                 }
             } footer: {
                 Text(
-                    "Runtimes, simulators, system images, emulators, worktrees and the Overview's items untouched "
-                        + "this long are flagged in orange. \(ProductInfo.name) never removes them on its own.",
+                    "Runtimes, simulators, system images, emulators, worktrees and items untouched this long "
+                        + "are flagged in orange. \(ProductInfo.name) never removes them on its own.",
                 )
                 .settingsFooter()
             }
