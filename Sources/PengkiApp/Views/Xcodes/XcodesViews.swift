@@ -138,7 +138,6 @@ private struct XcodeRowView: View {
         .selectableRow(
             selected: selected,
             label: "\(self.xcode.title), \(SizeText.of(kilobytes: self.xcode.kilobytes))",
-            isStop: false,
         ) {
             self.xcodes.select(self.xcode)
         }

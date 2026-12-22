@@ -224,7 +224,6 @@ private struct AndroidRowView: View {
             selected: selected,
             label: "\(self.entry.title), \(SizeText.of(kilobytes: self.entry.kilobytes))"
                 + (badge.map { ", \($0)" } ?? ""),
-            isStop: false,
         ) {
             self.android.select(self.entry)
         }
