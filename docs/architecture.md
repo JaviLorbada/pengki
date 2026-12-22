@@ -280,7 +280,7 @@ models and the window's view model through protocols, as view models do.
 | `XcodesViewModel` | The selected Xcode and the screen's subtitle. | Xcode versions |
 | `RuntimesViewModel` | The selected runtime, its removal sheet, the subtitle. | Simulator runtimes |
 | `SimulatorsViewModel` | The selected simulator and its delete or erase sheet, and the sheet that deletes all the previews and tests ones; the ones Xcode and Simulator show, apart from those Xcode made for previews and tests; the subtitle and what each card says. | Simulators |
-| `WorktreesViewModel` | The selected worktree, its removal sheet, the subtitle, the git command. | Worktrees |
+| `WorktreesViewModel` | The selected worktree, its removal sheet, the subtitle, the git command, and how long without a commit flags one. | Worktrees |
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `MenuBarViewModel` | An update that waits, Scan Now's title and whether it can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |

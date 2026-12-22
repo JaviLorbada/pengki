@@ -12,6 +12,10 @@ shows and the update window leaves out.
   each of an item's folders at once, which for 42 build folders could stop
   the Mac responding. For an item in several, it is a menu of them, each
   by its project and where it is, to reveal one at a time.
+- A worktree without a commit for as long as Settings' "Flag as unused
+  after" says, 30 days unless you changed it, wears an orange flag, "99
+  days unchanged", as runtimes and simulators do. One with changes not
+  committed doesn't, since they may be newer.
 
 ## 0.12.0
 

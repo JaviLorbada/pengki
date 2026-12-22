@@ -11,13 +11,20 @@ final class WorktreesViewModel {
     private(set) var selectedPath: String?
     let removal = Removal<GitWorktree>()
     private let scan: any Listings
+    private let preferences: Preferences
 
-    init(scan: any Listings) {
+    init(scan: any Listings, preferences: Preferences) {
         self.scan = scan
+        self.preferences = preferences
     }
 
     var worktrees: [GitWorktree] {
         self.scan.extras?.worktrees ?? []
+    }
+
+    /// Days without a commit before a worktree is flagged.
+    var staleDays: Int {
+        self.preferences.staleDays
     }
 
     /// The selected worktree, or the first with nothing to lose, or the first.

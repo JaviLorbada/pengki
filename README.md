@@ -206,6 +206,8 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
 - **Find worktrees.** Pengki lists the worktrees of the repositories in
   your project folders, wherever the worktrees are. If a tool keeps its
   worktrees in a folder of its own, add that folder as a project folder.
+  One without a commit for as long as Settings' "Flag as unused after"
+  says gets an orange flag, "99 days unchanged".
 - **Settings** has your project folders, items to skip, when something
   counts as unused, whether to clean to the Trash, scanning on opening, the
   menu bar item, the Dock icon and opening at login.
