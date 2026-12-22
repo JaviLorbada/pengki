@@ -173,6 +173,7 @@ struct WorktreeInspectorView: View {
 
 /// What the inspector says about one worktree.
 struct WorktreeDetailsView: View {
+    @Environment(WorktreesViewModel.self) private var worktrees
     @Environment(ScanModel.self) private var scan
     let worktree: GitWorktree
 
@@ -203,7 +204,7 @@ struct WorktreeDetailsView: View {
                     .font(.caption.monospaced())
                     .textSelection(.enabled)
                 Button("Reveal in Finder") {
-                    Finder.reveal([self.worktree.path])
+                    self.worktrees.reveal(self.worktree)
                 }
                 .buttonStyle(.link)
             }

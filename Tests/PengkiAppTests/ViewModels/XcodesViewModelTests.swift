@@ -10,7 +10,7 @@ struct XcodesViewModelTests {
         var extras = sampleExtras
         extras.xcodes.reverse()
         let listings = FakeListings(extras: extras)
-        let xcodes = XcodesViewModel(scan: listings)
+        let xcodes = XcodesViewModel(scan: listings, finder: RecordingFileRevealer())
         #expect(xcodes.current?.isSelected == true)
         xcodes.select(extras.xcodes[0])
         #expect(xcodes.current == extras.xcodes[0])
@@ -20,7 +20,7 @@ struct XcodesViewModelTests {
             xcode.isSelected = false
             return xcode
         }
-        let other = XcodesViewModel(scan: FakeListings(extras: extras))
+        let other = XcodesViewModel(scan: FakeListings(extras: extras), finder: RecordingFileRevealer())
         #expect(other.current == extras.xcodes[0])
     }
 
@@ -28,10 +28,18 @@ struct XcodesViewModelTests {
     func `the subtitle says when the list is still coming`() {
         let listings = FakeListings()
         listings.isLoadingExtras = true
-        let xcodes = XcodesViewModel(scan: listings)
+        let xcodes = XcodesViewModel(scan: listings, finder: RecordingFileRevealer())
         #expect(xcodes.subtitle == StatusText.xcodes(nil, isLoading: true))
         listings.extras = sampleExtras
         listings.isLoadingExtras = false
         #expect(xcodes.subtitle == StatusText.xcodes(sampleExtras.xcodes, isLoading: false))
+    }
+
+    @Test
+    func `Reveal in Finder opens Finder on the Xcode's own folder`() {
+        let finder = RecordingFileRevealer()
+        let xcodes = XcodesViewModel(scan: FakeListings(extras: sampleExtras), finder: finder)
+        xcodes.reveal(sampleExtras.xcodes[1])
+        #expect(finder.revealed == [sampleExtras.xcodes[1].path])
     }
 }

@@ -107,14 +107,14 @@ private struct XcodeRowView: View {
             Group {
                 if self.columns == .compact {
                     Button("Reveal in Finder", systemImage: "folder") {
-                        Finder.reveal([self.xcode.path])
+                        self.xcodes.reveal(self.xcode)
                     }
                     .labelStyle(.iconOnly)
                     .controlSize(.small)
                     .help("Reveal in Finder")
                 } else {
                     Button("Reveal in Finder") {
-                        Finder.reveal([self.xcode.path])
+                        self.xcodes.reveal(self.xcode)
                     }
                     .controlSize(.small)
                     .frame(width: 118)
@@ -145,7 +145,7 @@ struct XcodeInspectorView: View {
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
                 Button("Reveal in Finder") {
-                    Finder.reveal([xcode.path])
+                    self.xcodes.reveal(xcode)
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
