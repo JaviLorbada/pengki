@@ -226,9 +226,9 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
   and start a scan, or Get Reclaimable Space to see how much the last scan
   found, without scanning again.
 - **The keyboard, VoiceOver and Increase Contrast** work on the Overview:
-  Tab stops at each item and inspector line, VoiceOver reads each one once
-  with its actions, and Increase Contrast makes the charts and the muted
-  text stronger.
+  the arrow keys move through the items, Tab stops at the list and each
+  inspector line, VoiceOver reads each one once with its actions, and
+  Increase Contrast makes the charts and the muted text stronger.
 - **Report a problem or suggest an idea** from the Help menu. It opens the
   issue form on GitHub, with the versions filled in, for you to finish and
   send.
@@ -238,8 +238,8 @@ Scripts/install-cli.sh         # links pengki into ~/.local/bin
 | ⌘R | Scan again |
 | ⌘1, ⌘2 | Show the ring, or the blocks |
 | ⌥⌘I | Show or hide the inspector |
-| Tab, Space | Move through the items, selecting each, and the inspector's lines; mark the one focused |
-| ↑, ↓ | Move through the worktrees, the inspector following |
+| ↑, ↓ | Move through the items or the worktrees, the inspector following |
+| Tab, Space | Move from the items to the inspector's lines; mark the item selected or the line focused |
 
 ## Using the command line
 

@@ -49,6 +49,15 @@ final class OverviewViewModel {
         self.selection = item
     }
 
+    /// Selects the row above or below the selected one, in the list's order,
+    /// as an arrow key does, and gives its item, for the list to scroll to.
+    func select(_ move: RowMove) -> Item? {
+        if let row = move.row(in: self.rows, from: self.selection) {
+            self.selection = row.item
+        }
+        return self.selection
+    }
+
     /// Selects the biggest item of a family, on the overview.
     func pick(_ family: Family) {
         self.window.show(.overview)

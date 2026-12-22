@@ -9,6 +9,7 @@ struct ItemsCardView: View {
     @Environment(ScanModel.self) private var scan
     @Environment(MarksModel.self) private var marks
     @Environment(KeptFoldersViewModel.self) private var kept
+    @AccessibilityFocusState private var spoken: Item?
     let contrast: ChartContrast
 
     /// The bar is the first column to go when the center column narrows.
@@ -67,36 +68,42 @@ struct ItemsCardView: View {
             .padding(.horizontal, 14)
             .frame(height: Self.headerHeight)
 
-            ForEach(rows) { row in
-                Divider().opacity(0.6)
-                ItemRowView(
-                    row: row,
-                    largest: largest,
-                    marked: row.isLive && self.marks.marked.contains(row.item),
-                    canClean: row.isLive && !self.scan.isScanning && !self.scan.isCleaning,
-                    contrast: self.contrast,
-                    showsBar: showsBar,
-                    clean: {
-                        Task {
-                            await self.overview.clean(row.item)
-                        }
-                    },
-                )
-                // A row that moves in the list slides whole, its size too.
-                .geometryGroup()
+            VStack(spacing: 0) {
+                ForEach(rows) { row in
+                    Divider().opacity(0.6)
+                    ItemRowView(
+                        row: row,
+                        largest: largest,
+                        marked: row.isLive && self.marks.marked.contains(row.item),
+                        canClean: row.isLive && !self.scan.isScanning && !self.scan.isCleaning,
+                        contrast: self.contrast,
+                        showsBar: showsBar,
+                        clean: {
+                            Task {
+                                await self.overview.clean(row.item)
+                            }
+                        },
+                    )
+                    // A row that moves in the list slides whole, its size too.
+                    .geometryGroup()
+                    .accessibilityFocused(self.$spoken, equals: row.item)
+                }
+            }
+            // Space marks the selected row.
+            .listKeys("Items", spoken: self.$spoken, move: self.overview.select) {
+                self.overview.selection.map(self.marks.toggle)
             }
         }
     }
 }
 
-/// One item: its mark, name, bar, size and action. For the keyboard it is
-/// one stop, as a table row is: focusing it selects it, and Space marks it.
+/// One item: its mark, name, bar, size and action. For the keyboard the
+/// list is one stop, as a table is, and for VoiceOver each row is one element.
 struct ItemRowView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(MarksModel.self) private var marks
     @Environment(KeptFoldersViewModel.self) private var kept
     @Environment(\.appearsActive) private var appearsActive
-    @FocusState private var focused: Bool
     let row: ScanRow
     let largest: Double
     /// Whether it is ticked; never while it has nothing to clean.
@@ -132,16 +139,6 @@ struct ItemRowView: View {
         .tableRowSelection(selected)
         .contentShape(Rectangle())
         .onTapGesture { self.overview.select(self.row.item) }
-        .keyboardStop { self.marks.toggle(self.row.item) }
-        // As in a table, the selected row's highlight shows the focus, so no
-        // ring, which a click would draw too.
-        .focusEffectDisabled()
-        .focused(self.$focused)
-        .onChange(of: self.focused) { _, focused in
-            if focused {
-                self.overview.select(self.row.item)
-            }
-        }
         // For VoiceOver too it is one element, as a table row is: pressing
         // it selects it, and marking and cleaning are its actions.
         .accessibilityElement(children: .ignore)
@@ -176,7 +173,7 @@ struct ItemRowView: View {
             .toggleStyle(.checkbox)
             .labelsHidden()
             .disabled(!self.row.isLive)
-            // The row is the stop, and Space ticks it.
+            // The list is the stop, and Space ticks the selected row.
             .focusable(false)
 
             DotView(color: emphasized ? .white : Palette.color(self.row.item))
@@ -197,7 +194,7 @@ struct ItemRowView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // The row is the stop, and focusing it selects it.
+            // The list is the stop, and the arrows select.
             .focusable(false)
 
             if self.showsBar {
@@ -344,8 +341,8 @@ struct RowActionView: View {
                     .controlSize(.small)
                     .rowControl()
                     .disabled(!self.canClean)
-                    // The row is the stop: mark it and press Return, or use
-                    // the inspector's Clean.
+                    // The list is the stop: mark the row and press Return,
+                    // or use the inspector's Clean.
                     .focusable(false)
             }
         }

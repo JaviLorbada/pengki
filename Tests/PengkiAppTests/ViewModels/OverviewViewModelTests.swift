@@ -57,6 +57,25 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `the arrows move the selection down and up the list in its order, stopping at either end`() {
+        let overview = self.overview
+        // With nothing selected, Down starts at the top.
+        #expect(overview.select(.down) == .derivedData)
+        #expect(overview.select(.down) == .swiftpmCache)
+        #expect(overview.selection == .swiftpmCache)
+        #expect(overview.select(.up) == .derivedData)
+        #expect(overview.select(.up) == .derivedData)
+        overview.select(.npmCache)
+        #expect(overview.select(.down) == .npmCache)
+
+        // The order the list shows: the longest unused first.
+        overview.order = .lastUse
+        let shown = overview.rows.map(\.item)
+        overview.select(shown[0])
+        #expect(overview.select(.down) == shown[1])
+    }
+
+    @Test
     func `the ring's total counts down as a clean deletes an item`() {
         self.scan.tally = Tally(ordered: [
             ScanRow(.derivedData, .cleaning, kilobytes: 100),

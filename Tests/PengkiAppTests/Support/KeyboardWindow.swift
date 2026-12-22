@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 
 /// A view in a window of its own, used by the keyboard as a person would:
-/// Tab, and keys pressed where the focus is.
+/// Tab and Shift-Tab, and keys pressed where the focus is.
 @MainActor
 struct KeyboardWindow {
     /// A key pressed and let go, by its key code.
@@ -50,6 +50,11 @@ struct KeyboardWindow {
         let before = self.window.firstResponder
         self.window.selectNextKeyView(nil)
         #expect(self.window.firstResponder !== before, "focus moved", sourceLocation: sourceLocation)
+    }
+
+    /// What Shift-Tab does: AppKit moves focus to the previous key view.
+    func shiftTab() {
+        self.window.selectPreviousKeyView(nil)
     }
 
     func press(_ key: Key) {

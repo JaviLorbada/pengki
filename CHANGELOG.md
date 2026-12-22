@@ -29,6 +29,9 @@ screenshots, which the release page shows and the update window leaves out.
 - In Worktrees, the up and down arrow keys move through the list, and the
   inspector follows, where they used to beep. The list is one Tab stop, as
   a table is, so Tab moves on from it and the arrows move inside it.
+- On the Overview, the up and down arrow keys move through the items too,
+  and Space marks the one selected. Tab stops once at the list, instead of
+  at every item, then goes on to the inspector's lines.
 
 ## 0.12.0
 
