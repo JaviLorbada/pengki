@@ -122,6 +122,15 @@ MENU=Help WIDTH=1280 Scripts/snapshot.sh build/snapshots help-menu-light
 SCROLL=200 HEIGHT=700 WIDTH=1280 Scripts/snapshot.sh build/snapshots overview-light
 ```
 
+The README's two pictures come from `README=1`, which fills the fake home with
+gigabytes that take no room and with things last used months ago. The clicks
+mark three items:
+
+```bash
+CLICK="292,466;292,645;292,736" README=1 RELEASE_LOOK=1 SIDEBAR_WIDTH=240 WIDTH=1280 \
+  Scripts/snapshot.sh build/snapshots overview overview-light
+```
+
 The top of the script lists its screens and options, and the top of
 `Sources/PengkiApp/Debug/DebugLaunch.swift` the `PENGKI_` variables behind
 them. With `WIDTH`, `PROBE=1` also writes whether every column fits the

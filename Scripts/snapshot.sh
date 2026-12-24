@@ -48,7 +48,10 @@
 #   a package Xcode cloned into its SourcePackages, which doesn't.
 #   NESTED_CLONE=1 makes Lantern, a package whose build script keeps Xcode's
 #   DerivedData per branch deeper in its .build, with a clone there too,
-#   which doesn't keep it either. NOTE=1
+#   which doesn't keep it either. README=1 fills the home as the README's
+#   screenshots show it: gigabytes for megabytes, in clones that take no
+#   room, items last used from today to months ago, and what Claude and Codex
+#   keep. NOTE=1
 #   points Pebble's .git at a missing disk, so git can't say whether it
 #   tracks site's node_modules: a note from the scan.
 #   The debug build is build/debug/Pengki Dev.app, apart from the one you open.
@@ -95,7 +98,27 @@ activate() {
     app.isNil() ? false : app.activateWithOptions(\$.NSApplicationActivateAllWindows)" 2>/dev/null)" == true ]]
 }
 
-blob() { mkdir -p "$(dirname "$1")"; dd if=/dev/zero of="$1" bs=1048576 count="$2" 2>/dev/null; }
+# blob <file> <megabytes>: a file that big. With README=1, 64 times as much:
+# APFS clones of one 64 MB file, <file>, <file>-2 and on, which share their
+# blocks on disk, yet each counts, as du counts them.
+blob() {
+  local copy
+  mkdir -p "$(dirname "$1")"
+  if [[ -z "${README:-}" ]]; then
+    dd if=/dev/zero of="$1" bs=1048576 count="$2" 2>/dev/null
+    return
+  fi
+  [[ -f "$work/64mb" ]] || dd if=/dev/zero of="$work/64mb" bs=1048576 count=64 2>/dev/null
+  cp -c "$work/64mb" "$1"
+  for ((copy = 2; copy <= $2; copy++)); do cp -c "$work/64mb" "$1-$copy"; done
+}
+# age <days> <folder...>: makes all in them look last changed that long ago.
+age() {
+  local day
+  day="$(date -v-"$1"d +%Y%m%d%H%M)"
+  shift
+  find "$@" -exec touch -t "$day" {} +
+}
 plist() { mkdir -p "$(dirname "$1")"; printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>%s</dict></plist>\n' "$2" > "$1"; }
 
 # make_home <folder>: a fake home with something in every item.
@@ -221,6 +244,27 @@ make_home() {
   done
 
   [[ "${WORKTREES:-}" == none ]] || make_worktrees "$home" "$ws/Atlas"
+  [[ -z "${README:-}" ]] || make_lived_in "$home"
+}
+
+# make_lived_in <home>: what README=1 adds, coding agents' folders and dates.
+make_lived_in() {
+  local home="$1" ws="$1/Developer" dd="$1/Library/Developer/Xcode/DerivedData"
+  blob "$home/.codex/sessions/2026/12/blob" 14
+  blob "$home/Library/Caches/com.openai.codex/blob" 5
+  blob "$home/Library/Application Support/Claude/vm_bundles/blob" 46
+  age 1 "$home/Library/Caches/Acme/CompilationCache.noindex"
+  age 3 "$dd"/Fieldwork-* "$ws/Fieldwork/build"
+  age 5 "$home/Library/Caches/Acme/SourcePackages"
+  age 9 "$home/.npm"
+  age 12 "$ws"/Atlas/Packages/*/.build
+  age 18 "$dd"/Pebble-*
+  age 20 "$home/Library/Caches/org.swift.swiftpm"
+  age 41 "$home/Library/Caches"/{CocoaPods,ms-playwright,JetBrains}
+  age 52 "$ws"/{Atlas/web,Pebble/site,dashboard}/node_modules
+  age 74 "$dd"/Recipes-* "$ws/Recipes/Pods" "$home/Library/Developer/Xcode/iOS DeviceSupport"
+  age 110 "$home/Library/Developer/CoreSimulator/Devices"
+  age 163 "$dd"/{Ledger,Notes}-* "$ws/Ledger/build" "$ws/ferris/target" "$ws/android/app/build"
 }
 
 # make_worktrees <home> <repository>: makes the repository a git repository
@@ -334,10 +378,12 @@ case "\$*" in
   *) exit 1 ;;
 esac
 EOF
-cat > "$stubs/brew" <<'EOF'
+homebrew=38.2MB
+[[ -z "${README:-}" ]] || homebrew=2.4GB
+cat > "$stubs/brew" <<EOF
 #!/bin/bash
-case "$*" in
-  *--dry-run*) echo "==> This operation would free approximately 38.2MB of disk space." ;;
+case "\$*" in
+  *--dry-run*) echo "==> This operation would free approximately $homebrew of disk space." ;;
   *) exit 1 ;;
 esac
 EOF
