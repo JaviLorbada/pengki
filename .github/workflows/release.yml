@@ -58,6 +58,17 @@ jobs:
             exit 1
           fi
 
+      # A file left in changes would be announced again by the next release.
+      # A rehearsal stops too, so it shows before there is a tag.
+      - name: Changelog
+        run: |
+          shopt -s nullglob
+          left=(changes/*)
+          if (( ${#left[@]} > 0 )); then
+            echo "::error title=Changes left over::Move these into this version's section of CHANGELOG.md, and delete them: ${left[*]}"
+            exit 1
+          fi
+
       - name: Signing identity
         id: signing
         run: |

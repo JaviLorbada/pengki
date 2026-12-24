@@ -16,7 +16,8 @@ from a laptop.
    with the screenshots from its pull request's own table, by their
    `user-attachments` URLs, so the repository gains no images. Something
    new has no Before. The release page shows the table under the changes;
-   the update window leaves it out.
+   the update window leaves it out. A file left in `changes` stops the
+   release, and its rehearsal.
 2. **Version.** Set `MARKETING_VERSION` in `version.env`, and `BUILD_NUMBER` to
    the date and time in UTC, `date -u +%Y%m%d%H%M`: `202611131041` says when
    a build was cut, where a count wouldn't. Set the same two in
