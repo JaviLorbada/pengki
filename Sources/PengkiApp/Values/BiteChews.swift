@@ -21,17 +21,23 @@ struct BiteChews {
         (self.times.last ?? -.infinity) + self.flying
     }
 
-    /// With bites up to `count` going in from `now`.
+    /// With bites up to `count` going in from `now`. The ones that haven't
+    /// gone in yet wait with the new ones, so however often the clean says
+    /// how far it has got, the last goes in within a moment of it. None
+    /// waits longer than it was going to: a frame drawn a moment ahead may
+    /// show it already.
     func taking(_ count: Int, at now: TimeInterval) -> BiteChews {
-        let waiting = count - self.times.count
-        guard waiting > 0 else {
+        guard count > self.times.count else {
             return self
         }
 
-        let pause = min(self.pause, self.catchUp / Double(waiting))
+        let done = self.done(at: now)
+        let pause = min(self.pause, self.catchUp / Double(count - done))
         var chews = self
-        for _ in 0..<waiting {
-            chews.times.append(max(now, (chews.times.last ?? -.infinity) + pause))
+        chews.times = Array(self.times.prefix(done))
+        for bite in done..<count {
+            let next = max(now, (chews.times.last ?? -.infinity) + pause)
+            chews.times.append(bite < self.times.count ? min(self.times[bite], next) : next)
         }
         return chews
     }

@@ -24,6 +24,30 @@ struct BiteChewsTests {
     }
 
     @Test
+    func `bites a clean gets to a tenth of a second apart catch up within a moment of the last`() {
+        var chews = BiteChews()
+        for bite in 1...15 {
+            let now = Double(bite - 1) / 10
+            let before = chews.times.filter { $0 <= now }
+            chews = chews.taking(bite, at: now)
+            #expect(Array(chews.times.prefix(before.count)) == before, "a bite that went in stays in")
+        }
+        #expect(chews.times.count == 15)
+        #expect(chews.times.enumerated().allSatisfy { $1 >= Double($0) / 10 }, "none before the clean gets to it")
+        #expect(zip(chews.times, chews.times.dropFirst()).allSatisfy { $1 > $0 })
+        #expect(chews.times[14] <= 1.4 + 0.6)
+    }
+
+    @Test
+    func `a bite waiting goes in no later than it was going to`() {
+        let chews = BiteChews().taking(10, at: 0)
+        let more = chews.taking(11, at: 0.3)
+        #expect(more.times.count == 11)
+        #expect(zip(chews.times, more.times).allSatisfy { $1 <= $0 })
+        #expect(zip(more.times, more.times.dropFirst()).allSatisfy { $1 > $0 })
+    }
+
+    @Test
     func `fewer bites than it has changes nothing`() {
         #expect(BiteChews().taking(3, at: 0).taking(2, at: 5).times.count == 3)
     }
