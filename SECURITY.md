@@ -7,7 +7,7 @@ security issue here.
 
 - It deleted, or would delete, anything it shouldn't: something outside
   your home folder, through a symlink, in a folder git tracks, or anything
-  the README's [Safety first](README.md#safety-first) says is never touched.
+  [Safety and privacy](docs/safety.md#never) says is never touched.
 - It ran a tool (`simctl`, `brew`, `git`) on something it shouldn't, or in a
   way it shouldn't.
 - Put Back returned something to the wrong place.

@@ -1,0 +1,95 @@
+# Safety and privacy
+
+Pengki deletes files, so it is built to keep anything it isn't sure about.
+These are the rules it follows.
+
+If it ever deletes, or would delete, something it shouldn't, please report it
+privately, as [SECURITY.md](../SECURITY.md) describes.
+
+## Nothing goes without you
+
+- **A scan only looks.** In the app nothing is marked until you mark it, and
+  nothing goes until you press Clean. `pengki` on its own only reports.
+- **The app uses the Trash.** Put Back returns what you cleaned, until the next
+  scan; after that, the folders are still in the Trash. It can't if a tool has
+  made the folder again or you've emptied the Trash. Simulators, runtimes,
+  worktrees and Homebrew's files skip the Trash, so the app asks first.
+  Deleting everything for good is a setting, and asks too.
+- **The command line tool doesn't.** `pengki --run` deletes for good, after
+  asking. `--yes` skips the question, and is required where there is no
+  terminal to ask in. It cleans every cache in its first list, your projects'
+  `node_modules`, Pods and Cargo `target` folders too, and those need an
+  `npm install`, a `pod install` or a full build before a project runs again.
+  To keep them, add `--skip node-modules,cocoapods-pods,cargo-builds`.
+- **It waits for Xcode.** DerivedData, the shared compilation caches and
+  package checkouts, Device Support, the device install cache and simulators
+  without a runtime wait until Xcode and Simulator have quit. The app offers
+  to quit them; `pengki --run` stops and says which to quit. In the app a
+  single DerivedData project can go while Xcode is open, after a question.
+- **It never runs as root.**
+
+## Your code stays
+
+- **No build folder git tracks.** A scan lists one only when git can show that
+  your project tracks nothing in it. Any doubt leaves it out.
+- **No repository inside, unasked.** A dependency you cloned into
+  `node_modules` may hold work your project's repository can't see. The app
+  puts a yellow warning on such a folder and asks before cleaning it, and
+  `pengki` keeps it. The clones SwiftPM and Xcode make of your packages don't
+  count, since resolving the packages makes them again. If you've edited one in
+  a `checkouts` folder, save your edits before cleaning.
+- **No worktree with unsaved work.** Pengki removes a git worktree only
+  when you ask, with git's own `git worktree remove`. It must have no
+  uncommitted changes, and a branch must hold every commit in it. The branch
+  stays. A file git ignores, like a `.env`, keeps the worktree too, unless it is
+  a `.DS_Store` or sits in a folder that is made again: `.build`, `build`,
+  `target`, `dist`, `node_modules`, `Pods`, `.venv`, `.astro` or `.swiftpm`.
+  Pengki goes by those names and doesn't look inside.
+- **Inside your home folder only.** Pengki acts on a folder only if it is a
+  real directory, not a symlink, and sits strictly inside your home folder. It
+  checks the path again right before the folder goes, and skips one that now
+  leads elsewhere, with a warning. `simctl` and `brew` remove their own files,
+  wherever they keep them.
+
+## Only when you ask
+
+- **Simulators.** The Simulators screen deletes or erases one, or deletes all
+  the shut-down ones Xcode made for previews and tests, after asking. Cleaning
+  the Overview's "Simulators without a runtime" takes only those whose runtime
+  is gone, and leaves the ones for previews and tests.
+- **Simulator runtimes.** The app removes one from the Simulator runtimes
+  screen, after asking, with Apple's own `xcrun simctl runtime delete`. The
+  command line tool never does.
+
+## Never
+
+- Xcode Archives: they hold the symbols that make your crash reports readable.
+- Installed Xcodes, and Android Studio with its SDK and emulators. The app
+  lists them, for you to remove.
+- Build folders tracked in git.
+- Any file outside your home folder, other than what `simctl` and `brew`
+  remove of their own.
+
+## Privacy
+
+**Pengki collects nothing.** The app goes online for one thing, its own
+updates. It asks GitHub for
+`https://github.com/JaviLorbada/pengki/releases/latest/download/appcast.xml`
+to see whether there is one, sending only the app's version, never a profile
+of your Mac. It downloads one when you say so, or on its own if you turn that
+on. It checks on its own only if you allow it; untick "Check for updates
+automatically" in Settings > General to stop that. The command line tool makes
+no network connections.
+
+**What it reads and runs.** It reads folders in your home folder, and runs a
+few developer tools to find and clean what they own: `xcrun simctl`,
+`xcode-select`, `defaults` (to read where Xcode keeps DerivedData), `brew` and
+`git`. The command line tool also runs `pgrep`, to see whether Xcode is open.
+
+**What it keeps.** Its last scan, in `~/Library/Application Support/Pengki`,
+and its settings, in its preferences.
+
+**Reporting a problem.** Report a Problem… and Suggest an Idea… in the Help
+menu open GitHub's issue form in your browser. The link carries Pengki's
+version, and for a problem the macOS version, so GitHub sees those when the
+page opens. Nothing is filed until you submit the form.
