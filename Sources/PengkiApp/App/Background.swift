@@ -2,7 +2,8 @@ import Foundation
 import PengkiKit
 import UserNotifications
 
-/// When the app scans on its own while it runs: a day after the last scan.
+/// When the app scans on its own while it runs: a day after the last scan,
+/// in this launch or the one before.
 enum ScanSchedule {
     static let interval: TimeInterval = 24 * 60 * 60
 

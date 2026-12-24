@@ -1,5 +1,6 @@
 import Foundation
 import PengkiKit
+import Testing
 @testable import PengkiApp
 
 /// A fake Mac for one app test: a home of its own in a temp folder, the
@@ -110,6 +111,14 @@ struct FakeApp {
     /// file.
     func scanningApp(dependencies: Dependencies = Dependencies(tools: .unavailable)) -> AppCoordinator {
         self.coordinator(store: nil, dependencies: dependencies)
+    }
+
+    /// The whole app as a restart leaves it: a scan kept from the last
+    /// launch, and none in this one.
+    func relaunchedApp(lastScan: Date) throws -> AppCoordinator {
+        let home = try #require(self.scanModel().policy?.homeReal)
+        try ScanStore.standard(home: home).save(SavedScan(date: lastScan, home: home, results: [], extras: nil))
+        return self.scanningApp()
     }
 
     private func coordinator(

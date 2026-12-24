@@ -70,7 +70,7 @@ downloaded. No update window opens on its own.
   Quit are in the item's panel.
 - **No menu bar item.** Turn off Show in menu bar in Settings.
 - **After a restart.** With Open at login, Pengki starts in the menu bar
-  without its window. Choose Scan Now there to start the daily scans again.
+  without its window, and the daily scans carry on.
 
 Settings also has your project folders, items to skip, when something counts
 as unused, whether to clean to the Trash, and scanning on opening.
