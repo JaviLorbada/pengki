@@ -23,6 +23,15 @@ struct RingBiteTests {
     }
 
     @Test
+    func `a segment of one bite takes it once the clean has taken the item, not as it starts`() {
+        #expect(self.bite(end: 0.05).count(innerRatio: 0.75) == 1)
+        #expect(self.bite(end: 0.05, eaten: 0).taken(innerRatio: 0.75) == 0)
+        #expect(self.bite(end: 0.05, eaten: 0.9).taken(innerRatio: 0.75) == 0)
+        #expect(self.bite(end: 0.05, eaten: 1).taken(innerRatio: 0.75) == 1)
+        #expect(self.bite(end: 0.05, eaten: 2).taken(innerRatio: 0.75) == 1)
+    }
+
+    @Test
     func `with Reduce Motion, what is left fades as the clean goes, and is gone once it has taken the item`() {
         #expect(self.bite(eaten: 0).opacity == 1)
         #expect(self.bite(eaten: 0.5).opacity == 0.75)
