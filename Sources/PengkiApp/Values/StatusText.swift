@@ -19,6 +19,11 @@ enum StatusText {
         /// When the results on screen came from the last launch's scan.
         var previousScanDate: Date?
         var now = Date()
+
+        /// When the last scan was: in this launch, or else the one before.
+        var latestScan: Date? {
+            self.lastScan ?? self.previousScanDate
+        }
     }
 
     /// The overview's status line: what the scan is doing or found, whether

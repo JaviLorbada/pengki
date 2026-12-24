@@ -278,7 +278,7 @@ bringing the app forward, and opening at login.
 | `Tally` | Row order, totals, each family's share, the ring's weights. | `ScanModel`, the charts, the sidebar |
 | `StatusText` | The status lines, the subtitles' words, "3 minutes ago". | The view models, the menu bar |
 | `CleanPrompt` | The questions' words, by name up to three and by count past that. | `CleaningModel`, the window's alerts |
-| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; the half-minute tick and the daily scan, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background; and quitting during a scan, which stops it and waits for its tools to end, two seconds at most. | The app's scenes and menus, the app delegate |
+| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background; and quitting during a scan, which stops it and waits for its tools to end, two seconds at most. | The app's scenes and menus, the app delegate |
 
 State is `private(set)`. What a view binds stays settable (the screen, the
 chart, the Trash toggle, an open sheet); everything else changes through a

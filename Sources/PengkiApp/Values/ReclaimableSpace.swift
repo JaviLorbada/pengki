@@ -13,7 +13,7 @@ struct ReclaimableSpace {
         } else if facts.isScanning {
             self.sentence = "\(name) is scanning, \(facts.measured) of \(facts.items) items measured. Ask again once "
                 + "it's done."
-        } else if let date = facts.lastScan ?? facts.previousScanDate {
+        } else if let date = facts.latestScan {
             let size = SizeText.of(kilobytes: tally.reclaimableKilobytes)
             self.sentence = "\(name) can free \(size), from its scan \(StatusText.relative(date, to: facts.now))."
         } else {

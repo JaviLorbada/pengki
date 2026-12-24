@@ -202,4 +202,27 @@ struct AppCoordinatorTests {
         app.scan.stopScan()
         #expect(fake.notifier.posted.withLock { $0 }.isEmpty)
     }
+
+    @Test
+    func `a day after the last launch's scan, a tick scans with no window, and a stopped scan counts`() async throws {
+        let fake = FakeApp()
+        let now = Date()
+        let app = try fake.relaunchedApp(lastScan: now.addingTimeInterval(-25 * 3600))
+        app.tick(now: now)
+        #expect(app.scan.isScanning)
+
+        app.scan.stopScan()
+        await Condition { !app.scan.isScanTaskRunning }.met()
+        app.tick(now: now)
+        #expect(!app.scan.isScanning)
+    }
+
+    @Test
+    func `less than a day after the last launch's scan, a tick doesn't scan`() throws {
+        let fake = FakeApp()
+        let now = Date()
+        let app = try fake.relaunchedApp(lastScan: now.addingTimeInterval(-23 * 3600))
+        app.tick(now: now)
+        #expect(!app.scan.isScanning)
+    }
 }
