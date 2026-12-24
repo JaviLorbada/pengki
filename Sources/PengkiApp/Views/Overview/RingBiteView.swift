@@ -112,7 +112,12 @@ struct RingBiteView: View {
                 continue
             }
 
-            let crumbs = BiteCrumbs(edge: shape.crumbEdge(bite), center: shape.center, noise: noise)
+            let crumbs = BiteCrumbs(
+                edge: shape.crumbEdge(bite),
+                center: shape.center,
+                noise: noise,
+                room: CGRect(origin: .zero, size: size),
+            )
             for crumb in crumbs.crumbs(at: age) where crumb.opacity > 0 {
                 var piece = context
                 piece.opacity = crumb.opacity

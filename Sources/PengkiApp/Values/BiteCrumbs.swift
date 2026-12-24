@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The crumbs a bite knocks off the ring: they break off along the edge it
-/// cuts, fly away from the ring, fall and fade. Drawn in the bite's Canvas,
-/// none of them a view.
+/// cuts, fly away from the ring, fall and fade, sooner if they near the
+/// edge of the Canvas they are drawn in, which would cut them off. None of
+/// them is a view.
 struct BiteCrumbs {
     /// A crumb at a moment of its fall.
     struct Crumb {
@@ -17,17 +18,21 @@ struct BiteCrumbs {
     private let edge: [CGPoint]
     private let center: CGPoint
     private let noise: BiteNoise
+    private let room: CGRect
     private let count = 14
     /// Points a second each second, down.
     private let gravity = 330.0
     /// The longest a crumb lasts, in seconds.
     let lifetime = 0.85
+    /// How near the edge of its room a crumb starts to fade, in points.
+    private let nearing = 20.0
 
-    /// The crumbs off `edge`, the cut, in a ring around `center`.
-    init(edge: [CGPoint], center: CGPoint, noise: BiteNoise) {
+    /// The crumbs off `edge`, the cut, in a ring around `center`, drawn in `room`.
+    init(edge: [CGPoint], center: CGPoint, noise: BiteNoise, room: CGRect) {
         self.edge = edge
         self.center = center
         self.noise = noise
+        self.room = room
     }
 
     /// Where each crumb is `age` seconds after the bite.
@@ -52,6 +57,13 @@ struct BiteCrumbs {
             )
             let life = self.lifetime * (0.6 + 0.4 * random(4))
             let size = 1.3 + 2.6 * random(5) * random(5)
+            // How far its corners are from the edge of its room, at the least.
+            let clearance = min(
+                center.x - self.room.minX,
+                self.room.maxX - center.x,
+                center.y - self.room.minY,
+                self.room.maxY - center.y,
+            ) - size * 1.2
             let angle = random(6) * 2 * .pi + (random(7) - 0.5) * 18 * age
             let corners = (0..<4).map { corner in
                 let reach = size * (0.65 + 0.55 * random(10 + corner))
@@ -61,7 +73,7 @@ struct BiteCrumbs {
             return Crumb(
                 center: center,
                 corners: corners,
-                opacity: min(1, max(0, (life - age) / (life * 0.4))),
+                opacity: min(1, max(0, min((life - age) / (life * 0.4), clearance / self.nearing))),
                 shade: random(9) * 0.45 - 0.25,
             )
         }
