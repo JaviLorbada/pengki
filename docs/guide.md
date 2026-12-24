@@ -1,0 +1,202 @@
+# Using Pengki
+
+What each part of the app does, every item Pengki cleans, and the command
+line. What it will and won't delete is in [safety.md](safety.md).
+
+[Clean](#clean) · [Also worth a look](#also-worth-a-look) ·
+[Menu bar](#menu-bar) · [Shortcuts](#shortcuts) ·
+[What it cleans](#what-it-cleans) · [Command line](#command-line) ·
+[Install and update](#install-and-update) · [Questions](#questions) ·
+[Uninstall](#uninstall)
+
+## Clean
+
+Pengki scans when it opens. Mark items and press Clean at the bottom of the
+window, or click Clean on a row to clean that whole item.
+
+- **Clean part of an item.** Select it, tick single DerivedData projects,
+  shared caches or build folders in the inspector, and press the inspector's
+  Clean.
+- **See what you still use.** "In use now" means Xcode is open and working in
+  the item. An orange "144 days unused" means it has sat for a while, or
+  "unchanged" where Pengki only knows when it last changed. The inspector says
+  it for each folder and project, and sorting by Last Used puts the longest
+  unused first.
+- **Check the yellow warnings.** They mark a build folder with a git
+  repository inside, which the inspector lists under Kept, with where the
+  repository sits. Cleaning the whole item takes that folder too, edits and
+  all, so Pengki asks first. You can also clean it on its own from there.
+
+## Also worth a look
+
+Below the caches, the sidebar lists what else takes space, with sizes, and
+flags what looks unused. "Flag as unused after" in Settings says when.
+
+| Screen | What it shows | What you can remove |
+|---|---|---|
+| Xcode versions | The Xcodes you have installed | View only |
+| Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
+| Simulators | Each simulator's runtime, state, size and last use | See below |
+| Android Studio | Its versions, SDK, emulators and Gradle caches | View only |
+| Worktrees | The git worktrees of the repositories in your project folders | One that passes [the git checks](safety.md#your-code-stays) |
+| Coding agents | What [coding agents and AI tools](coding-agents.md) keep | View only |
+
+**Simulators.** Quit Simulator first. Then delete a shut-down simulator from its
+inspector, or erase its apps, data and settings and keep the device. Either is
+for good, and asks first. One you made long ago and never used is flagged too,
+and so is one whose runtime is gone, with what removes it.
+
+Xcode makes some simulators on its own, for SwiftUI previews and parallel
+tests. They are listed apart, and Delete All removes every one that's shut
+down and names the booted ones it leaves. Xcode makes new ones when it needs
+them.
+
+**Worktrees.** Pengki finds them wherever in your home folder they are, as
+long as their repository is in a project folder. If a tool keeps its worktrees
+in a folder of its own, add that folder as a project folder. One without a
+commit for a while, and with nothing uncommitted, gets an orange flag, "99 days
+unchanged".
+
+## Menu bar
+
+The menu bar item shows your free space, and keeps Pengki running after you
+close the window. That lets it scan once a day, and tell you when DerivedData
+has grown a lot. An orange dot in its ring means an update is waiting: open the
+panel and choose Update Available…, or Install Update and Relaunch once it is
+downloaded. No update window opens on its own.
+
+- **Only in the menu bar.** Turn off Show in Dock in Settings. Once its windows
+  close, Pengki is in the menu bar only. Settings…, Check for Updates… and
+  Quit are in the item's panel.
+- **No menu bar item.** Turn off Show in menu bar in Settings.
+- **After a restart.** With Open at login, Pengki starts in the menu bar
+  without its window. Choose Scan Now there to start the daily scans again.
+
+Settings also has your project folders, items to skip, when something counts
+as unused, whether to clean to the Trash, and scanning on opening.
+
+## Shortcuts
+
+| Shortcut | |
+|---|---|
+| ⌘R | Scan again, or stop the scan |
+| ⌘1, ⌘2 | Show the ring, or the blocks |
+| ⌥⌘I | Show or hide the inspector |
+| ↑, ↓ | Move through the items or the worktrees, the inspector following |
+| Tab | Move from the items to the inspector's lines |
+| Space | Mark the item selected, or the line focused |
+
+**Spotlight** has two of Pengki's actions: Scan opens the window and starts a
+scan, and Get Reclaimable Space says how much the last scan found.
+
+**VoiceOver** reads each item and inspector line of the Overview once, with its
+actions, and **Increase Contrast** makes the charts and the muted text
+stronger.
+
+## What it cleans
+
+The names in the first column are the ones `--skip` takes.
+
+| Item | What | Where |
+|---|---|---|
+| `derived-data` | Xcode's build products, indexes and shared caches | `~/Library/Developer/Xcode/DerivedData`, or Xcode's custom location inside home |
+| `compile-cache` | Compilation caches Xcode builds share outside DerivedData | `~/Library/Caches/*/CompilationCache.noindex` |
+| `simulators` | Simulators whose runtime is gone | removed by `xcrun simctl delete unavailable` |
+| `device-installs` | Cached app installs for physical devices | the CoreDevice cache in `~/Library/Containers` |
+| `device-support` | Device debug symbols, except the newest per device model | `~/Library/Developer/Xcode/<OS> DeviceSupport` |
+| `swiftpm-cache` | SwiftPM's shared package clones | `~/Library/Caches/org.swift.swiftpm` |
+| `source-packages` | Package checkouts and artifacts Xcode builds share | `~/Library/Caches/*/SourcePackages` with `checkouts`, `repositories` and `artifacts` |
+| `swiftpm-builds` | `.build` folders next to a `Package.swift` | your project folders |
+| `xcode-builds` | `build` folders holding Xcode output, next to a project, workspace or package | your project folders |
+| `gradle-builds` | `build` folders next to a Gradle build file | your project folders |
+| `cocoapods-pods` | `Pods` folders next to a `Podfile.lock` | your project folders |
+| `cargo-builds` | `target` folders next to a `Cargo.toml` | your project folders |
+| `node-modules` | `node_modules` folders next to a `package.json` | your project folders |
+| `npm-cache` | npm's download cache | `~/.npm/_cacache`, `~/.npm/_npx` |
+| `homebrew` | Old versions and downloads | removed by `brew cleanup --prune=all` |
+| `tool-caches` | CocoaPods, Carthage, Sourcery, Playwright and JetBrains Toolbox downloads; Playwright MCP's browser profiles stay | `~/Library/Caches` |
+
+Project folders default to `~/Developer`, `~/Development`, `~/dev`,
+`~/Documents/Workspace` and `~/Projects`; Settings changes them. A build
+folder inside another one, like a `node_modules` in Gradle's `build` folder,
+or inside a Python `.venv`, belongs to the folder around it and isn't listed
+on its own.
+
+## Command line
+
+```bash
+pengki                            # report only
+pengki --run                      # clean the caches in the first list, after asking
+pengki --skip homebrew,npm-cache --projects ~/Code:~/Work
+pengki --help
+pengki --version                  # the version and build, for a bug report
+```
+
+`pengki --run` scans again and deletes for good, with no Trash. It doesn't read
+the app's settings, so say what to leave out with `--skip`. The report also
+lists installed Xcodes, simulator runtimes and the git worktrees it found,
+which `--run` never deletes, with the command that removes a runtime it flags
+or a worktree that passes [the git checks](safety.md#your-code-stays).
+
+`PENGKI_PROJECT_DIRS` and `PENGKI_APPLICATIONS_DIRS` set the project and
+applications folders, and `NO_COLOR` turns colors off. The names from before
+the rename, `DEVSWEEP_PROJECT_DIRS` and `DEVSWEEP_APPLICATIONS_DIRS`, still
+work.
+
+## Install and update
+
+Pengki needs macOS 26 on a Mac with Apple silicon. On the
+[releases page](https://github.com/JaviLorbada/pengki/releases),
+`Pengki-<version>.zip` holds the app and `pengki-<version>-macos.zip` the
+command line tool. Both are signed with Developer ID and notarized by Apple.
+Move Pengki to Applications, and `pengki` to a folder on your `PATH`, like
+`~/.local/bin`.
+
+The app updates itself. On its second launch it asks whether it may look for
+updates, every six hours; Check for Updates… in the Pengki menu looks right
+away. Settings can also have it download and install them on its own. The
+command line tool doesn't update itself: download its new zip.
+
+**From DevSweep**, the name before 0.10.0: the app's file becomes Pengki.app
+the first time the new version opens, and your settings and Open at login
+carry over. In a folder your account can't change it keeps the old name, and
+works the same. The command line tool was called `devsweep`; put `pengki` in
+its place.
+
+**From source:**
+
+```bash
+git clone https://github.com/JaviLorbada/pengki.git && cd pengki
+make app                       # builds build/Pengki Dev.app
+Scripts/install-cli.sh         # links pengki into ~/.local/bin
+```
+
+## Questions
+
+**macOS asks whether Pengki may access data from other apps.** That's the
+device install cache, which lives inside Apple's CoreDevice container. Allow
+it to measure and clean that cache, or skip "Device install cache" in
+Settings.
+
+**Why does Pengki ask to quit Xcode?** Xcode writes to DerivedData and its
+caches while it runs, so they wait until it quits. Xcode asks to save your
+work first.
+
+**Why does an installed Xcode show 4.0 GB when Finder says 9 GB?** Xcode's
+files are stored compressed. Pengki counts the space they take on the disk, the
+way `du` does.
+
+## Uninstall
+
+1. Quit Pengki, and move it to the Trash.
+2. Remove what it keeps: `~/Library/Application Support/Pengki`, the update
+   check's cache in `~/Library/Caches/com.javilorbada.devsweep` and
+   `~/Library/HTTPStorages/com.javilorbada.devsweep`, and its settings with
+   `defaults delete com.javilorbada.devsweep`. The bundle id keeps the old
+   name, so updates and settings carry over.
+
+   If you used it as DevSweep, also remove
+   `~/Library/Application Support/DevSweep/last-scan.json`. Only that file:
+   other apps are called DevSweep too, and may keep theirs in that folder.
+3. Remove the `pengki` tool, or run `Scripts/install-cli.sh --uninstall` if you
+   linked it from a checkout.
