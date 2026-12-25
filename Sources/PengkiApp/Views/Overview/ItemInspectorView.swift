@@ -212,25 +212,40 @@ struct ItemDetailsView: View {
     }
 }
 
-/// The inspector's bottom button: Clean, Put back, or a disabled Measuring.
+/// The inspector's bottom button: Clean, Put back, a disabled Measuring, or
+/// Stop Checking while ticked folders are searched for git repositories.
 struct InspectorActionView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     @Environment(MarksModel.self) private var marks
+    @Environment(CleaningModel.self) private var cleaning
     let row: ScanRow
 
     var body: some View {
+        let item = self.row.item
+        let parts = self.row.isLive ? self.marks.markedParts(of: item) : []
+        let folders = self.marks.markedFolders(of: item)
         switch self.row.state {
         case .waiting,
              .measuring:
             self.wide(Button("Measuring") {}.buttonStyle(.prominentAction).disabled(true))
-        case .measured where self.row.isLive && !self.marks.markedParts(of: self.row.item).isEmpty:
-            let item = self.row.item
-            let marked = self.marks.markedParts(of: item)
-            let parts = "\(CleanPrompt.partsSummary(marked, in: item)), "
-                + SizeText.of(kilobytes: self.scan.kilobytes(of: marked, in: item))
+        case .measured where self.cleaning.isChecking && !folders.isEmpty:
             self.wide(
-                Button("Clean \(parts)") {
+                Button("Stop Checking") {
+                    self.cleaning.stopChecking()
+                }
+                .buttonStyle(.glass)
+                .help("Pengki is looking for git repositories in the folders you ticked"),
+            )
+        case .measured where !parts.isEmpty || !folders.isEmpty:
+            let ticked = CleanPrompt.tickedSummary(
+                parts,
+                kilobytes: self.scan.kilobytes(of: parts, in: item),
+                folders: folders.count,
+                in: item,
+            )
+            self.wide(
+                Button("Clean \(ticked)") {
                     Task {
                         await self.overview.cleanMarkedParts(of: item)
                     }
