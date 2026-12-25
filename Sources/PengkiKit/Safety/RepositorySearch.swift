@@ -1,4 +1,5 @@
 import Dispatch
+import Synchronization
 
 /// Looks for a git repository in a build folder, while a scan measures it
 /// and again right before a clean takes it. A project's repository ignores
@@ -32,6 +33,45 @@ struct RepositorySearch: Sendable {
                 continuation.resume(returning: found)
             }
         }
+    }
+
+    /// What a search of `folder` finds, for a question rather than a rule.
+    /// Cancelling the task stops it, and it says when it couldn't read
+    /// everything: either way it can't tell there is none.
+    func find(in folder: String) async -> RepositoryFinding {
+        let stop = Mutex(false)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    var found: String?
+                    var sawAll = true
+                    FileTree().walk(folder) { entry in
+                        if stop.withLock({ $0 }) {
+                            sawAll = false
+                            return .stop
+                        }
+                        if entry.kind == .unreadable || entry.kind == .error {
+                            sawAll = false
+                        }
+                        found = self.repository(at: entry, in: folder)
+                        return found == nil ? .proceed : .stop
+                    }
+                    continuation.resume(returning: self.finding(found, in: folder, sawAll: sawAll))
+                }
+            }
+        } onCancel: {
+            stop.withLock { $0 = true }
+        }
+    }
+
+    private func finding(_ repository: String?, in folder: String, sawAll: Bool) -> RepositoryFinding {
+        guard let repository else {
+            return sawAll ? .notFound : .unknown
+        }
+
+        return repository.bytesEqual(folder)
+            ? .isRepository
+            : .holds(String(decoding: repository.utf8.dropFirst(folder.utf8.count + 1), as: UTF8.self))
     }
 
     /// The repository `entry` is the `.git` of, when it counts: the folder

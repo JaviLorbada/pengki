@@ -1,0 +1,59 @@
+import Foundation // swiftlint:disable:this unused_import - needed for chmod
+import Testing
+@testable import PengkiKit
+
+@Suite("A git repository in a folder Xcode didn't make")
+struct RepositoryFindingTests {
+    private let mac = FakeMac()
+    private var home: FakeHome {
+        self.mac.home
+    }
+
+    private func find(in name: String) async throws -> RepositoryFinding {
+        let folder = UnrecognizedFolder(path: self.home.path("Developer/\(name)"), isRepository: false)
+        return try await self.mac.engine().repository(in: folder)
+    }
+
+    @Test
+    func `the folder itself, one deeper inside, or none`() async throws {
+        self.home.mkdir(self.home.path("Developer/App/.git"))
+        self.home.mkdir(self.home.path("Developer/Work/client/api/.git"))
+        self.home.write(self.home.path("Developer/Linked/tree/.git"), "gitdir: /elsewhere\n")
+        self.home.fill(self.home.path("Developer/Notes/Old"))
+
+        #expect(try await self.find(in: "App") == .isRepository)
+        #expect(try await self.find(in: "Work") == .holds("client/api"))
+        #expect(try await self.find(in: "Linked") == .holds("tree"))
+        #expect(try await self.find(in: "Notes") == .notFound)
+    }
+
+    @Test
+    func `the clones resolving packages makes don't count`() async throws {
+        self.home.mkdir(self.home.path("Developer/Tool/.build/checkouts/parser/.git"))
+        self.home.mkdir(self.home.path("Developer/Tool/.build/repositories"))
+        #expect(try await self.find(in: "Tool") == .notFound)
+    }
+
+    @Test
+    func `a folder it can't read, or that is gone, leaves it unknown`() async throws {
+        let locked = self.home.path("Developer/Notes/locked")
+        self.home.fill(locked)
+        unsafe chmod(locked, 0)
+        defer { unsafe chmod(locked, 0o755) }
+        #expect(try await self.find(in: "Notes") == .unknown)
+        #expect(try await self.find(in: "Gone") == .unknown)
+    }
+
+    @Test
+    func `stopping it leaves it unknown`() async throws {
+        self.home.mkdir(self.home.path("Developer/App/.git"))
+        let search = Task {
+            while !Task.isCancelled {
+                await Task.yield()
+            }
+            return try await self.find(in: "App")
+        }
+        search.cancel()
+        #expect(try await search.value == .unknown)
+    }
+}
