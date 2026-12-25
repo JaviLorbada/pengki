@@ -58,6 +58,11 @@ public struct CleanOutcome: Sendable {
         self.mode == .trash && !self.removed.isEmpty && self.removed.allSatisfy { $0.trashed != nil }
     }
 
+    /// Whether every folder was gone before the clean, so it had nothing to do.
+    public var foundNothing: Bool {
+        self.toolSucceeded == nil && self.removed.isEmpty && self.skipped.isEmpty && self.failed.isEmpty
+    }
+
     /// Adds what `attempt` did with `path`, with the bash script's warning
     /// when it left the path alone. With `saysWhy`, a failed path's warning
     /// ends with why it couldn't go, when the system said.

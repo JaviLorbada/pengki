@@ -131,6 +131,23 @@ struct CleaningFlowTests {
     }
 
     @Test
+    func `an item whose folder was gone before the clean is left empty, and nothing counts as cleaned`() async throws {
+        let fake = FakeApp()
+        let folder = fake.write(64, to: ".npm/_cacache")
+        let app = await fake.scannedApp()
+        app.marks.setMarked(.npmCache, true)
+        try FileManager.default.removeItem(atPath: folder)
+
+        await app.cleaning.requestClean([.npmCache])
+        await Condition { app.scan.rows[.npmCache]?.kilobytes == 0 && !app.scan.isCleaning }.met()
+        #expect(app.scan.rows[.npmCache]?.state == .measured)
+        #expect(app.scan.rows[.npmCache]?.result?.isEmpty == true)
+        #expect(app.scan.rows[.npmCache]?.result?.paths == [])
+        #expect(!app.marks.marked.contains(.npmCache))
+        #expect(app.cleaning.trashedThisSession == 0)
+    }
+
+    @Test
     func `while deleting, the row counts down what is left and Scan Again waits`() async throws {
         let fake = FakeApp()
         fake.write(64, to: ".npm/_cacache")
