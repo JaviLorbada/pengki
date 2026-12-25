@@ -1,13 +1,20 @@
 # yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
 #
-# CodeRabbit reviews a pull request only when asked, once it is ready, with
-# the comment `@coderabbitai review`. It says only what matters, as comments
-# on the lines, and never changes the code. The rules it reviews against are
-# AGENTS.md's, which it reads by default.
+# CodeRabbit reviews a pull request only when asked, once CI is green, with
+# the comment `@coderabbitai review`. It comments on the lines, requests
+# changes while a finding is open, and never changes the code. The rules it
+# reviews against are AGENTS.md's, which it reads by default.
 reviews:
-  profile: quiet
+  # `quiet` keeps minor findings off the lines, and those have been real bugs.
+  profile: chill
   auto_review:
     enabled: false
+
+  # It approves only a commit it has reviewed: `@coderabbitai approve` from
+  # the author would skip that.
+  auto_approvals:
+    enabled: true
+    allow_author_approval: false
 
   # No summary, diagrams or suggestions around the comments.
   high_level_summary: false
