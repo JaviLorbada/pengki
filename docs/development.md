@@ -34,7 +34,8 @@ Parity check says how those two went. A pull request that changes only
 documents skips both checks. The job also builds debug and release with
 warnings as errors.
 
-CodeQL scans the Swift code weekly and on each push to main that changes it.
+CodeQL scans the Swift code each night main's has changed, every Monday, and
+when asked: `gh workflow run codeql.yml`.
 When GitHub cancels a job of CI's or CodeQL's because no Mac was free,
 `.github/workflows/rerun.yml` re-runs it, four times at most. Every Action is
 pinned to a commit, with its release in a comment.

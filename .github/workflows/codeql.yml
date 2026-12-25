@@ -1,35 +1,58 @@
 name: CodeQL
 
-# GitHub's code scanning for Swift, on each push to main that changes what it
-# reads, and weekly, so new queries reach code that hasn't changed. Not on
-# pull requests: a scan holds a Mac for about twenty minutes, and GitHub gives
-# an account five at a time, so the scans kept the tests waiting. It reports
-# just after a merge instead.
+# GitHub's code scanning for Swift: each night, if main's code changed since
+# the last scan, and every Monday, so new queries reach code that hasn't. Not
+# on pull requests or on each push to main: a scan holds a Mac for about
+# twenty minutes, and GitHub gives an account five at a time, so the scans
+# kept the tests waiting. By hand, it always scans.
 on:
-  push:
-    branches: [main]
-    # Main doesn't require this check, so a push that starts no scan, such as
-    # one of documents, holds nothing back.
-    paths:
-      - 'Sources/**'
-      - Package.swift
-      - Package.resolved
-      - .github/workflows/codeql.yml
   schedule:
-    - cron: '17 6 * * 1'
+    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to main replaces the scan of the one before it, whose code it
-# includes.
+# One scan at a time. A later one waits, rather than waste what this one did.
 concurrency:
   group: codeql
-  cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Has the code changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # Finds the last scan.
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Has it changed since the last scan?
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The last run on main that passed, whether it scanned or found
+          # nothing to. Without one, or when it can't be read, this scans.
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/codeql.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty') || last=""
+          code=true
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" && "$(date -u +%u)" != 1 && -n "$last" ]] &&
+            git fetch --quiet --depth=1 origin "$last" &&
+            git diff --quiet "$last" HEAD -- Sources Package.swift Package.resolved .github/workflows/codeql.yml; then
+            code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   analyze:
     name: Analyze Swift
+    needs: changes
+    # Only a clear "no" skips the scan.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     # CodeQL can't trace a build on macOS 27 or with Xcode 27, and reads Swift
     # up to 6.3, so it scans on macOS 26 with Xcode 26.6, the newest there.
     runs-on: macos-26
