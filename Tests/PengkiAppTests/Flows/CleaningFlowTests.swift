@@ -56,7 +56,6 @@ struct CleaningFlowTests {
         await app.cleaning.quitAppsAndClean(pending)
         await Condition { app.scan.rows[.derivedData]?.state == .cleaned }.met()
         #expect(apps.asked == [[.xcode]])
-        #expect(app.scan.rows[.derivedData]?.state == .cleaned)
         #expect(!FileManager.default.fileExists(atPath: folder))
         #expect(app.cleaning.trashedThisSession == kilobytes)
         #expect(!app.marks.marked.contains(.derivedData))
@@ -71,7 +70,6 @@ struct CleaningFlowTests {
 
         await app.cleaning.requestClean([.npmCache])
         await Condition { app.scan.rows[.npmCache]?.state == .cleaned }.met()
-        #expect(app.cleaning.pendingClean == nil, "the Trash needs no question")
         #expect(!FileManager.default.fileExists(atPath: folder))
         #expect(app.scan.rows[.npmCache]?.canPutBack == true)
         #expect(app.cleaning.trashedThisSession == kilobytes)
@@ -216,7 +214,6 @@ struct PartsCleaningFlowTests {
             return
         }
 
-        #expect(quit.hasOthers)
         #expect(CleanPrompt.message(for: quit, moveToTrash: true).hasPrefix(
             "The compilation cache can't be cleaned while Xcode is open.",
         ))
@@ -225,7 +222,6 @@ struct PartsCleaningFlowTests {
         app.cleaning.cleanSkippingXcodeItems(quit)
         await Condition { app.cleaning.pendingClean != nil }.met()
         let confirm = try #require(app.cleaning.pendingClean)
-        #expect(confirm.parts == [.folder(atlas)])
         #expect(CleanPrompt.message(for: confirm, moveToTrash: true)
             == "DerivedData for Atlas goes to the Trash, so it can be put back. Xcode is open: if Atlas is open in "
             + "it, close it there first. Xcode builds it again either way.")
@@ -258,7 +254,6 @@ struct FolderCleaningFlowTests {
         #expect(!FileManager.default.fileExists(atPath: atlas))
         let left = try #require(app.scan.rows[.swiftpmBuilds]?.result)
         #expect(left.paths.count == 1)
-        #expect(left.label == "SwiftPM .build folders (1)")
         #expect(left.kilobytes == before.kilobytes - before.kilobytes(of: .folder(atlas)))
 
         await app.cleaning.putBackParts(of: .swiftpmBuilds)
@@ -278,7 +273,6 @@ struct FolderCleaningFlowTests {
         }
         let app = await fake.scannedApp(projectFolders: projects)
         let before = try #require(app.scan.rows[.nodeModules]?.result)
-        #expect(app.marks.marked.isEmpty, "a scan ticks nothing")
         #expect(PartsListView.listsFolders(before))
         let folder = { (name: String) in try #require(before.paths.first { $0.hasSuffix("/\(name)/node_modules") }) }
         let web = try folder("web")

@@ -38,6 +38,5 @@ struct XcodesKeyboardTests {
         #expect(moved.children[1].all.contains { $0.role == "AXButton" && $0.label == "Reveal in Finder" })
         keyboard.press(.up)
         await Condition { app.xcodes.current == xcodes[0] }.met()
-        #expect(app.xcodes.current == xcodes[0])
     }
 }

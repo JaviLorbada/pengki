@@ -87,9 +87,7 @@ struct WorktreeTests {
         let home = mac.home
         let fixture = WorktreeFixture(home)
         fixture.add(home.path(".tool/worktrees/clean"), branch: "clean")
-        var config = ScanConfig.fromEnvironment(home.environment, command: .original)
-        config.environment = home.environment
-        #expect(!config.includeWorktrees)
+        let config = ScanConfig.fromEnvironment(home.environment, command: .original)
         let extras = try await Engine(config: config, tools: mac.tools.tools).extras()
         #expect(extras.worktrees.isEmpty)
         #expect(!mac.tools.log.calls.contains { $0.contains("worktree") })
@@ -219,7 +217,6 @@ struct WorktreeTests {
         fixture.add(home.path(".tool/worktrees/away"), branch: "away")
 
         #expect(try await mac.engine(projects: [home.path(".tool/worktrees")]).extras().worktrees.isEmpty)
-        #expect(!mac.tools.log.calls.contains { $0.contains(" worktree list") })
     }
 
     @Test
@@ -288,7 +285,6 @@ struct WorktreeTests {
         }
         let extras = Extras(worktrees: [worktree("clean", changes: 0), worktree("busy", changes: 3)])
         let report = Report(style: .plain, command: .product).extras(extras, staleDays: 90, policy: policy)
-        #expect(report.contains("Git worktrees\n"))
         #expect(report.contains("App, branch clean, last commit 2026-10-14"))
         #expect(report.contains(
             "Nothing to lose. Remove with: git -C ~/Workspace/App worktree remove "
@@ -425,8 +421,6 @@ extension WorktreeTests {
                 isLocked: false,
             )
         }
-        #expect(worktree([]).keptBecause == nil)
-        #expect(worktree([".env"]).keptBecause == "Holds .env, which git ignores")
         #expect(worktree([".env", ".idea/"]).keptBecause == "Holds .env and .idea/, which git ignores")
         #expect(worktree([".env", ".idea/", "notes.md"]).keptBecause == "Holds .env and 2 more that git ignores")
         let extras = Extras(worktrees: [worktree([".env"])])

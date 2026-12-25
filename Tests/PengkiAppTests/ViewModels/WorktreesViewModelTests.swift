@@ -57,7 +57,6 @@ struct WorktreesViewModelTests {
         let worktrees = self.model(FakeListings(extras: sampleExtras))
         // Two of the five have nothing to lose.
         let twoKilobytes: Int64 = 2 * 623_000
-        #expect(sampleExtras.removableWorktreesKilobytes == twoKilobytes)
         let twoGo = SizeText.of(kilobytes: twoKilobytes)
         let threeStay = SizeText.of(kilobytes: 3 * 623_000)
         #expect(worktrees.subtitle

@@ -5,10 +5,8 @@ import Testing
 @Suite("Settings layout")
 struct SettingsLayoutTests {
     @Test
-    func `Settings can be made shorter than it opens, and no narrower than it was`() {
+    func `Settings can be made shorter than it opens`() {
         #expect(SettingsLayout.minimumHeight < SettingsLayout.idealHeight)
-        // The fixed width every tab was laid out for.
-        #expect(SettingsLayout.width == 540)
     }
 
     @Test

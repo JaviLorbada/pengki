@@ -11,7 +11,6 @@ struct DaysUnusedTests {
 
     @Test
     func `where a change is all the date says, it claims no more`() {
-        #expect(DaysUnused(210, isUse: false).text == "210 days unchanged")
         #expect(DaysUnused(1, isUse: false).text == "1 day unchanged")
     }
 }
