@@ -95,6 +95,18 @@ struct ScanRow: Identifiable {
         self.result?.sizeKnown ?? true
     }
 
+    /// What the scan found that is still there: nothing once it's cleaned.
+    var remaining: ItemResult? {
+        guard self.state == .cleaned, var left = self.result else {
+            return self.result
+        }
+
+        left.paths = []
+        left.kilobytes = 0
+        left.derivedData = nil
+        return left
+    }
+
     /// How many build folders this scan kept because each holds a git repository.
     var keptCount: Int {
         self.result?.kept?.count ?? 0

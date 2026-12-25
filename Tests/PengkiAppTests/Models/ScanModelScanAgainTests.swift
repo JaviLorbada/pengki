@@ -6,6 +6,23 @@ import Testing
 @Suite("Scanning again")
 struct ScanModelScanAgainTests {
     @Test
+    func `scanning again after a clean starts from what was left, not from what was cleaned`() async throws {
+        let fake = FakeApp()
+        fake.writeFourItems()
+        let app = await fake.scannedApp()
+        let before = app.scan.tally.reclaimableKilobytes
+        let cleaned = try #require(app.scan.rows[.npmCache]?.kilobytes)
+        await app.cleaning.requestClean([.npmCache])
+        await Condition { app.scan.rows[.npmCache]?.state == .cleaned && !app.scan.isCleaning }.met()
+
+        app.scan.scan()
+        #expect(app.scan.rows[.npmCache]?.shownKilobytes == 0)
+        #expect(app.scan.rows.values.reduce(0) { $0 + $1.shownKilobytes } == before - cleaned)
+        app.scan.stopScan()
+        await Condition { !app.scan.isScanTaskRunning }.met()
+    }
+
+    @Test
     func `scanning again while the listings load stops the last scan, which leaves the new one running`() async {
         let fake = FakeApp()
         let runner = WaitingRunner()
