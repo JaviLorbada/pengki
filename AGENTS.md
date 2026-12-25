@@ -6,6 +6,7 @@
 - `Sources/PengkiApp`: the SwiftUI app: the window, Settings and the menu bar item. A folder per kind of piece: `App`, `Protocols`, `Intents`, `Models`, `ViewModels`, `Values`, `Views` (a folder per screen), `System`, `Debug`.
 - `Tests/PengkiKitTests`, `Tests/PengkiAppTests`: Swift Testing. The app's tests use the app's folders. Fixtures in `Tests/PengkiKitTests/Fixtures`.
 - `skills`: what a coding agent reads to ask `pengki` what takes up space. It only ever reports; a test holds it to that.
+- `.agents/skills`: how a job is done here, step by step, for a coding agent working on Pengki. Read the `SKILL.md` that fits before you start, such as `open-pull-request` before you push. None of it ships.
 - `Scripts`: packaging, lint, release, the parity checks, the benchmark and the debug captures.
 - `docs`: architecture, design, development, packaging, parity with the bash script, releasing.
 
@@ -52,7 +53,7 @@
 ## Commits
 - The smallest set of atomic commits that tells the change's story: each one reviewable idea, and each leaves the repository building with its tests passing.
 - A short, self-explanatory subject in the imperative. A body only when the diff doesn't make the reason clear.
-- Changes land through pull requests that pass CI. Pushes and merges happen when the maintainer says so.
+- Changes land through pull requests that pass CI. Push a branch and open a draft when it is ready to read; marking it ready, merging and tags wait for the maintainer's word.
 
 ## Tests
 - Swift Testing, with backticked sentence names: ``@Test func `skips folders git tracks`()``.
@@ -62,7 +63,7 @@
 
 ## Pull requests
 - One at a time, and small: under about 300 lines with its tests, and one change a person can notice.
-- What changed and why, a "How to try it" of a few steps, and the commands run: `make lint test acceptance`.
+- What changed and why, a "How to try it" of a few steps, and the commands run: `make check` and `Scripts/check_branch.sh`.
 - Screenshots for window changes, from `WIDTH=1280 Scripts/snapshot.sh`, and for menu bar changes, from `Scripts/snapshot.sh <folder> menubar-light`, before and after.
 - For anything a user would notice, a line in a file of its own, `changes/<what-changed>.md`, never in `CHANGELOG.md`; and README.md kept current.
 - Before asking for review, check the diff against the App architecture list, item by item.

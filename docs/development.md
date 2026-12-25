@@ -85,6 +85,11 @@ same checks, on the versions `ci.yml` pins, so format before you commit.
 The `custom_rules` in `.swiftlint.yml` hold the house rules AGENTS.md states.
 Each warning says what to do instead.
 
+`Scripts/check_branch.sh` reads a branch's commits for what no build or test
+sees: how they are written, their size, the change file, the diagrams, and what
+the pull request's description needs. The steps from there are in
+[open-pull-request](../.agents/skills/open-pull-request/SKILL.md).
+
 `make analyze` finds unused imports and declarations with SwiftLint's
 analyzer. It builds everything from clean in `.build/analyze`, which takes
 several minutes, and CI doesn't run it, so run it after you add, move or
