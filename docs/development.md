@@ -43,7 +43,7 @@ Parity check says how those two went. The job also builds debug and release
 with warnings as errors.
 
 Both checks are skipped when there is nothing new to test: a pull request that
-changes only documents, or scripts and workflows neither check uses, or a push
+changes only documents, scripts and workflows neither check uses, or a push
 to main whose code already passed, on main or in its pull request with the
 same files. The list is in `ci.yml`; anything not on it is tested.
 

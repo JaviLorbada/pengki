@@ -62,7 +62,10 @@ jobs:
           # are all that no build or test reads: tests read README.md, the
           # issue forms and package_app.sh, so those count as code, as
           # anything new does. The Lint job checks the scripts and workflows.
+          # A test reads docs/guide.md too, asked for on its own because a
+          # path can't bring back what an exclude dropped.
           nothing_to_test_since() {
+            git diff --quiet --no-renames "$1" HEAD -- docs/guide.md || return 1
             git diff --quiet --no-renames "$1" HEAD -- . \
               ':(exclude,glob)docs/**/*.md' ':(exclude,glob)docs/*.png' \
               ':(exclude,glob)changes/*.md' ':(exclude)AGENTS.md' \
