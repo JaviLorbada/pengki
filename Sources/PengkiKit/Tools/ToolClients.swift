@@ -50,8 +50,8 @@ public protocol XcodeSelectReading: Sendable {
 public protocol GitClient: Sendable {
     /// What `git ls-files` prints for `name` in the absolute path
     /// `directory`, whatever letter case git records either in; nil when git
-    /// fails.
-    func trackedFiles(in directory: String, named name: String) async -> String?
+    /// fails. Git runs without the environment variables in `variables`.
+    func trackedFiles(in directory: String, named name: String, ignoring variables: [String]) async -> String?
     /// What `git -C directory worktree list --porcelain` prints, nil when git fails.
     func worktreeList(in directory: String) async -> String?
     /// What `git -C directory status --porcelain -z --ignored=matching`
@@ -227,14 +227,22 @@ public struct LiveGitClient: GitClient {
         self.runner = runner
     }
 
-    public func trackedFiles(in directory: String, named name: String) async -> String? {
+    public func trackedFiles(
+        in directory: String,
+        named name: String,
+        ignoring variables: [String],
+    ) async -> String? {
         // The path is absolute because git ignores case only in what the
         // pathspec spells out, not in the folders above it. With
         // GIT_LITERAL_PATHSPECS set, git would look for a file called
         // ":(icase…" and find nothing, hence the first option.
-        await self.text([
+        let arguments = [
             "--no-literal-pathspecs", "-C", directory, "ls-files", "--", ":(icase,literal)\(directory)/\(name)",
-        ])
+        ]
+        if variables.isEmpty {
+            return await self.text(arguments)
+        }
+        return await self.text(variables.flatMap { ["-u", $0] } + ["git"] + arguments, from: "env")
     }
 
     public func worktreeList(in directory: String) async -> String? {
@@ -259,8 +267,8 @@ public struct LiveGitClient: GitClient {
         await self.runner.run("git", ["-C", repository, "worktree", "remove", path])?.succeeded ?? false
     }
 
-    private func text(_ arguments: [String]) async -> String? {
-        guard let output = await runner.run("git", arguments, stopsWhenCancelled: true), output.succeeded else {
+    private func text(_ arguments: [String], from tool: String = "git") async -> String? {
+        guard let output = await runner.run(tool, arguments, stopsWhenCancelled: true), output.succeeded else {
             return nil
         }
 

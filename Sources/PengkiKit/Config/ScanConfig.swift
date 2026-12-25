@@ -62,7 +62,7 @@ public struct ScanConfig: Sendable {
     /// where to allow access. Run under the original script's name it
     /// doesn't, as the script's `find`, whose errors go nowhere, doesn't.
     public var explainsGuardedFolders: Bool
-    /// The environment the scan runs in. Git's `GIT_DIR` and `GIT_WORK_TREE`
+    /// The environment the scan runs in. Git's variables, such as `GIT_DIR`,
     /// come from here.
     public var environment: [String: String]
 

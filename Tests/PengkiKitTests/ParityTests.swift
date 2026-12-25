@@ -608,6 +608,24 @@ struct SafetyRegressionTests {
     }
 
     @Test
+    func `devclean keeps build folders their project tracks when GIT_DIR names another repository`() async {
+        let mac = FakeMac()
+        let home = mac.home
+        let project = "\(home.projects)/Tracked"
+        let gitDir = home.path("dotfiles/.git")
+        home.touch("\(project)/Package.swift")
+        home.fill("\(project)/.build")
+        home.git(["-C", project, "init", "-q"])
+        home.git(["-C", project, "add", "-f", ".build/file"])
+        home.git(["init", "-q", home.path("dotfiles")])
+        mac.tools.gitEnvironment["GIT_DIR"] = gitDir
+
+        let run = await mac.devclean("--run", "--yes", environment: ["GIT_DIR": gitDir])
+        #expect(run.status == 0)
+        #expect(home.isFile("\(project)/.build/file"))
+    }
+
+    @Test
     func `devclean keeps build folders when .git is a symlink to a missing disk`() async {
         let mac = FakeMac()
         let home = mac.home

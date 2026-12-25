@@ -96,6 +96,36 @@ struct GitTrackingTests {
         #expect(warnings.isEmpty)
     }
 
+    /// Each value is a path in the fake home.
+    @Test(arguments: [
+        ["GIT_DIR": "dotfiles/.git"],
+        ["GIT_DIR": "dotfiles/.git", "GIT_WORK_TREE": ""],
+        ["GIT_INDEX_FILE": "dotfiles/.git/index"],
+    ])
+    func `a folder its project tracks is kept when the environment names another repository`(
+        variables: [String: String],
+    ) async throws {
+        let home = FakeHome()
+        home.git(["init", "-q", home.path("dotfiles")])
+        let environment = variables.mapValues { home.path($0) }
+        let tracked = self.repository(tracking: "App/build", onDisk: "App/build", in: home)
+        #expect(try await !self.checkWithRealGit(tracked, home: home, adding: environment).0)
+
+        let untracked = home.fill("\(home.projects)/Repository/Other/build")
+        #expect(try await self.checkWithRealGit(untracked, home: home, adding: environment).0, "both say untracked")
+    }
+
+    @Test
+    func `a folder inside a project is kept unless the repository the environment names answers too`() async throws {
+        let home = FakeHome()
+        let folder = self.repository(tracking: "Other/build", onDisk: "App/build", in: home)
+        #expect(try await self.checkWithRealGit(folder, home: home).0)
+        let missing = ["GIT_DIR": home.path("missing.git")]
+        let (untracked, warnings) = try await self.checkWithRealGit(folder, home: home, adding: missing)
+        #expect(!untracked)
+        #expect(warnings.count == 1)
+    }
+
     /// A project whose index records a file in `tracked`, with the folder
     /// `onDisk` in it, which it returns.
     private func repository(tracking tracked: String, onDisk: String, in home: FakeHome) -> String {
