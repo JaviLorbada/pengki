@@ -80,6 +80,38 @@ public struct ProjectBuildScanner: Scanner {
         finding.finish()
     }
 
+    /// Asks git's two questions again about a folder the scan listed, right
+    /// before it goes: the warning that says why it stays, or nil. A folder
+    /// the scan said holds a repository isn't searched again, since whoever
+    /// cleans it was told.
+    func reasonToKeep(
+        _ folder: String,
+        of result: ItemResult,
+        config: ScanConfig,
+        git: any GitClient,
+        policy: PathPolicy,
+    ) async -> String? {
+        var warning: String?
+        let untracked = await GitTracking.isUntracked(
+            folder,
+            environment: config.environment,
+            git: git,
+            policy: policy,
+            warn: { warning = $0 },
+        )
+        guard untracked else {
+            return warning ?? "Skipped \(policy.tilde(folder)): git tracks files in it."
+        }
+        guard result.keptFolder(folder) == nil,
+              let repository = await self.repositories.firstRepository(in: folder)
+        else {
+            return nil
+        }
+
+        let kilobytes = result.folderKilobytes?[folder] ?? 0
+        return self.warning(KeptFolder(path: folder, repository: repository, kilobytes: kilobytes), policy: policy)
+    }
+
     /// Why a folder holding a git repository is kept.
     func warning(_ folder: KeptFolder, policy: PathPolicy) -> String {
         let reason = folder.repositoryInside.map { "it holds a git repository, \($0)" } ?? "it is a git repository"

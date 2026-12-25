@@ -25,7 +25,9 @@ window, or click Clean on a row to clean that whole item.
 - **Check the yellow warnings.** They mark a build folder with a git
   repository inside, which the inspector lists under Kept, with where the
   repository sits. Cleaning the whole item takes that folder too, edits and
-  all, so Pengki asks first. You can also clean it on its own from there.
+  all, so Pengki asks first. You can also clean it on its own from there. A
+  repository that appeared after the scan keeps its folder: scan again to
+  see it.
 
 ## Also worth a look
 

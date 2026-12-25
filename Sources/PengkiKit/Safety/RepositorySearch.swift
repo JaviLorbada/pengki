@@ -1,8 +1,10 @@
-/// Looks for a git repository in a build folder while it is measured. A
-/// project's repository ignores its build folders, so it can't see the edits
-/// or commits of a dependency cloned into one: a `.git` of any kind (a
-/// folder, the file of a worktree or submodule, a symlink) at any depth keeps
-/// the folder.
+import Dispatch
+
+/// Looks for a git repository in a build folder, while a scan measures it
+/// and again right before a clean takes it. A project's repository ignores
+/// its build folders, so it can't see the edits or commits of a dependency
+/// cloned into one: a `.git` of any kind (a folder, the file of a worktree or
+/// submodule, a symlink) at any depth keeps the folder.
 struct RepositorySearch: Sendable {
     /// Whether the clones SwiftPM makes while it resolves packages, and Xcode
     /// through it, don't count. Each sits in a `checkouts` folder next to the
@@ -14,6 +16,22 @@ struct RepositorySearch: Sendable {
 
     init(skipsPackageClones: Bool = false) {
         self.skipsPackageClones = skipsPackageClones
+    }
+
+    /// The first repository in `folder` that counts, from a walk of its own,
+    /// on a GCD thread as the measurer's is. Cancelling the task doesn't stop
+    /// it: half a search can't say a folder is safe to delete.
+    func firstRepository(in folder: String) async -> String? {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                var found: String?
+                FileTree().walk(folder) { entry in
+                    found = self.repository(at: entry, in: folder)
+                    return found == nil ? .proceed : .stop
+                }
+                continuation.resume(returning: found)
+            }
+        }
     }
 
     /// The repository `entry` is the `.git` of, when it counts: the folder
