@@ -8,6 +8,9 @@ struct PartsClean {
     let before: ItemResult
     /// The parts that went.
     let parts: Set<ItemPart>
+    /// Those parts as the inspector lists them: a custom DerivedData location's
+    /// other folders are one.
+    let listed: Set<ItemPart>
     /// What is left of the item.
     let left: ItemResult
     /// What it took from the item's size.
@@ -21,7 +24,8 @@ struct PartsClean {
         self.parts = outcome.cleaned
         self.left = before.removing(self.parts)
         self.kilobytes = self.parts.reduce(0) { $0 + before.kilobytes(of: $1) }
-        self.summary = CleanPrompt.partsSummary(self.parts, in: before.item)
+        self.listed = Set(self.parts.map { before.isOther($0) ? .other : $0 })
+        self.summary = CleanPrompt.partsSummary(self.listed, in: before.item)
     }
 
     var canPutBack: Bool {
