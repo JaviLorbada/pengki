@@ -58,7 +58,7 @@ enum GitTracking {
 
     /// The variables that tie git to one repository, as
     /// `git rev-parse --local-env-vars` lists them.
-    private static var repositoryVariables: [String] {
+    static var repositoryVariables: [String] {
         [
             "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT",
             "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE",

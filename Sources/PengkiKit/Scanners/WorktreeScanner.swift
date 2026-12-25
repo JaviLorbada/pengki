@@ -16,7 +16,9 @@ struct WorktreeScanner: ListingScanner {
             if Task.isCancelled {
                 break
             }
-            guard let listing = await context.tools.git.worktreeList(in: repository) else {
+            guard RepositoryFolder(path: repository).mayHaveLinkedWorktrees(environment: context.config.environment),
+                  let listing = await context.tools.git.worktreeList(in: repository)
+            else {
                 continue
             }
 

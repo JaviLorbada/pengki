@@ -83,7 +83,9 @@ As pengki the walk also keeps every `.git` it passes, so the worktree listing
 reads its repositories from it instead of walking the folders again. The
 listing asks git about the repositories and linked worktrees among them, none
 inside another, and none inside a build folder, where a repository is a
-build's own checkout.
+build's own checkout. It doesn't start git for one whose `.git` holds no
+`worktrees`, as most don't (`RepositoryFolder`), and asks whenever it can't
+be sure.
 
 A read in a folder macOS guards, like ~/Documents, can wait on macOS's
 access prompt, and can't be interrupted. So each root's walk runs on a
