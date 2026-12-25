@@ -173,6 +173,15 @@ When it can't, it opens nothing and says why. Mostly that is one of two:
 - a commit since the build changed what goes into the bundle: run `make app`
   first. It doesn't see uncommitted edits, so run it after those too.
 
+## Clearing finished worktrees
+
+`make tidy` lists this repository's git worktrees with their sizes, and says
+which can go: no changes, no ignored file that matters by the rule in
+[safety.md](safety.md), every commit on GitHub's main, no lock, and nothing
+running in them. Any doubt keeps one, and it says why. `make tidy REMOVE=1`
+removes those, and their local branches; `HERE=1` looks only at the worktree
+it runs in. It never forces git, and leaves GitHub's branches alone.
+
 ## Commits and pull requests
 
 [AGENTS.md](../AGENTS.md) has the rules for both.
