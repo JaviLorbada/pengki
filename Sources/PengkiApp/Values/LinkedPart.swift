@@ -4,12 +4,15 @@ import PengkiKit
 /// the words it uses for it.
 enum LinkedPart: Hashable {
     case tool
+    case skill(for: CodingAgent)
 
     /// Where the link goes, from the home folder.
     var pathInHome: String {
         switch self {
         case .tool:
             ".local/bin/\(ProductInfo.cliName)"
+        case let .skill(agent):
+            "\(agent.skillsFolder)/\(ProductInfo.cliName)"
         }
     }
 
@@ -19,6 +22,8 @@ enum LinkedPart: Hashable {
         switch self {
         case .tool:
             "Contents/Helpers/\(ProductInfo.cliName)"
+        case .skill:
+            "Contents/Resources/skills/\(ProductInfo.cliName)"
         }
     }
 
@@ -31,6 +36,8 @@ enum LinkedPart: Hashable {
         switch self {
         case .tool:
             "the tool"
+        case .skill:
+            "the skill"
         }
     }
 
@@ -39,14 +46,30 @@ enum LinkedPart: Hashable {
         switch self {
         case .tool:
             "Terminal"
+        case let .skill(agent):
+            agent.name
         }
     }
 
-    /// What the part is for, before Settings says what installing does.
+    /// What VoiceOver says for Install or Remove: "Install for Codex", as
+    /// the coding agents' rows each have one.
+    func spoken(_ action: String) -> String {
+        switch self {
+        case .tool:
+            action
+        case let .skill(agent):
+            "\(action) for \(agent.name)"
+        }
+    }
+
+    /// What the part is for, before Settings says what installing does. The
+    /// coding agents' section says it once for all of them.
     var purpose: String {
         switch self {
         case .tool:
             "Runs \(ProductInfo.name)'s report and cleaning in Terminal and in scripts, as \(ProductInfo.cliName). "
+        case .skill:
+            ""
         }
     }
 }
