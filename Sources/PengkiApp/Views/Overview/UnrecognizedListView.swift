@@ -103,10 +103,11 @@ struct UnrecognizedListView: View {
                 details: [line.note, line.place],
                 marked: ticks ? self.folders.isMarked(line, of: self.item) : nil,
             ),
-            isStop: ticks,
+            isStop: true,
         ) {
-            self.folders.toggle(line, of: self.item)
+            self.folders.press(line, of: self.item)
         }
+        .accessibilityHint(ticks ? "" : "Reveals it in Finder")
         .accessibilityAction(named: "Reveal in Finder") {
             self.folders.reveal(line)
         }

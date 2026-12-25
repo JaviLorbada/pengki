@@ -70,7 +70,7 @@ struct UnrecognizedFoldersViewModelTests {
         let atlas = try #require(lines.first)
         #expect(lines.allSatisfy { !folders.isMarked($0, of: .derivedData) })
 
-        folders.toggle(atlas, of: .derivedData)
+        folders.press(atlas, of: .derivedData)
         #expect(lines.map { folders.isMarked($0, of: .derivedData) } == [true, false])
         #expect(self.marks.markedFolders(of: .derivedData) == [atlas.folder])
         #expect(self.marks.markedParts(of: .derivedData).isEmpty)
@@ -79,7 +79,21 @@ struct UnrecognizedFoldersViewModelTests {
 
         self.marks.canTickParts = false
         #expect(!folders.canTick)
-        folders.toggle(atlas, of: .derivedData)
+        folders.press(atlas, of: .derivedData)
         #expect(!folders.isMarked(atlas, of: .derivedData))
+    }
+
+    @Test
+    func `pressing one that can't be ticked reveals it, so the keyboard still can`() throws {
+        let rows = [
+            ScanRow(item: .derivedData, state: .waiting, previous: self.found),
+            ScanRow(item: .derivedData, state: .cleaned, result: self.found),
+        ]
+        for row in rows {
+            let folders = self.folders(row)
+            try folders.press(#require(folders.lines(of: .derivedData).first), of: .derivedData)
+        }
+        #expect(self.finder.revealed == Array(repeating: "/Users/someone/Developer/atlas", count: 2))
+        #expect(self.marks.markedFolders(of: .derivedData).isEmpty)
     }
 }
