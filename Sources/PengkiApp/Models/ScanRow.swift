@@ -134,6 +134,15 @@ struct ScanRow: Identifiable {
         return row
     }
 
+    /// The row as a clean starts on it, whole or only `kilobytes` of it.
+    func startingClean(of kilobytes: Int64?) -> ScanRow {
+        var row = self
+        row.state = .cleaning
+        row.cleaningKilobytes = kilobytes
+        row.takenWhole = kilobytes == nil
+        return row
+    }
+
     var canPutBack: Bool {
         self.state == .cleaned && (self.outcome?.canPutBack ?? false)
     }
