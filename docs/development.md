@@ -33,9 +33,12 @@ lint at the same time, after one build, and prints a line per check with what
 a failed one said; `LOGS=<folder>` keeps their whole output. CI runs all three on one Mac, in the Build and test
 job, the last two against the dotfiles commit pinned in
 `.github/workflows/ci.yml`, side by side even when the bats suite fails. The
-Parity check says how those two went. A pull request that changes only
-documents skips both checks. The job also builds debug and release with
-warnings as errors.
+Parity check says how those two went. The job also builds debug and release
+with warnings as errors.
+
+Both checks are skipped when there is nothing new to test: a pull request that
+changes only documents, or a push to main whose code already passed, on main or
+in its pull request with the same files.
 
 CodeQL scans the Swift code each night main's has changed, every Monday, and
 when asked: `gh workflow run codeql.yml`.
