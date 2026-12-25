@@ -46,7 +46,9 @@ The compilation caches and package checkouts Xcode builds share under
 DerivedData folder counts with DerivedData. In a custom location, which may
 hold anything, `CustomDerivedData` picks what Xcode made: each of those
 folders is one of the item's paths, and package checkouts count as their own
-item.
+item. The other folders go in the result's `unrecognized`, never in its
+paths, so they count in no size and no clean of DerivedData reaches them. The
+app lists them in the inspector.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
@@ -211,6 +213,7 @@ flowchart TB
     OverviewVM[OverviewViewModel]
     BitesVM[RingBitesViewModel]
     KeptVM[KeptFoldersViewModel]
+    UnrecognizedVM[UnrecognizedFoldersViewModel]
     XcodesVM[XcodesViewModel]
     RuntimesVM[RuntimesViewModel]
     SimulatorsVM[SimulatorsViewModel]
@@ -279,6 +282,7 @@ bringing the app forward, and opening at login.
 | `OverviewViewModel` | The selected item, picking a family, the list's order (kept in `Preferences` for the next launch), the status line, the Clean buttons, Put Back, Reveal in Finder, one folder at a time, and Copy Path. | Ring, Blocks, items list, inspector, Overview footer |
 | `RingBitesViewModel` | What the ring's bites are felt and heard as: a tick of the trackpad each and, turned on in Settings, a crunch, spaced out when a fast clean takes many at once, and only in the window in front. | The ring's bites, as each goes in; Settings > General |
 | `KeptFoldersViewModel` | The build folders a scan kept for their git repositories: the warning under their row, the inspector's list of them, and ticking one to clean it. | Items list, the inspector's Kept list |
+| `UnrecognizedFoldersViewModel` | The folders in a custom DerivedData location that Xcode didn't clearly make: their names and places, and revealing one in Finder. | The inspector's Not made by Xcode list |
 | `XcodesViewModel` | The selected Xcode, the screen's subtitle, and Reveal in Finder. | Xcode versions |
 | `RuntimesViewModel` | The selected runtime, its removal sheet, the subtitle. | Simulator runtimes |
 | `SimulatorsViewModel` | The selected simulator and its delete or erase sheet, and the sheet that deletes all the previews and tests ones; the ones Xcode and Simulator show, apart from those Xcode made for previews and tests; the subtitle and what each card says. | Simulators |
@@ -317,7 +321,7 @@ view model's test needs no scan.
 
 | Protocol | What it gives | Who conforms | Who takes it |
 |---|---|---|---|
-| `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `ReclaimableSpaceIntent` |
+| `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `ReclaimableSpaceIntent` |
 | `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android and agents view models |
 | `ScanRows` | The rows as a clean changes them, and the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle. | `ScanModel` | `CleaningModel` |
 | `Cleaner` | Cleaning an item or some of its parts, and Put Back. | The kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |

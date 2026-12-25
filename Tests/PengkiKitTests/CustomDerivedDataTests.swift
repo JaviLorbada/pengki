@@ -44,6 +44,29 @@ struct CustomDerivedDataTests {
     }
 
     @Test
+    func `folders Xcode didn't make are listed apart, and a clean leaves them listed`() async throws {
+        let developer = self.home.path("Developer")
+        self.home.fill("\(developer)/Notes")
+        self.home.fill("\(developer)/.hidden")
+        self.home.touch("\(developer)/loose.txt")
+        self.home.symlink("\(developer)/MyApp", at: "\(developer)/Linked")
+
+        let (engine, result) = try await self.scanned()
+        let real = "\(engine.policy.homeReal)/Developer"
+        let expected = [
+            UnrecognizedFolder(path: "\(real)/MyApp", isRepository: true),
+            UnrecognizedFolder(path: "\(real)/Notes", isRepository: false),
+        ]
+        #expect(result.unrecognized == expected)
+        #expect(!result.paths.contains { path in expected.contains { $0.path == path } })
+
+        let outcome = await engine.clean([.other, .folder(expected[0].path)], of: result, mode: .delete)
+        #expect(result.removing(outcome.cleaned).unrecognized == expected)
+        _ = await engine.clean(result, mode: .delete)
+        #expect(self.left() == [".hidden", "Linked", "MyApp", "Notes", "loose.txt"])
+    }
+
+    @Test
     func `the report and the JSON count only what a clean would free`() async throws {
         self.home.writeZeros(self.home.path("Developer/MyApp/blob"), kilobytes: 4096)
         let (engine, result) = try await self.scanned()
@@ -141,10 +164,11 @@ struct CustomDerivedDataTests {
     }
 
     @Test(arguments: ["", "/"])
-    func `a setting that names the default folder cleans it whole`(suffix: String) async {
+    func `a setting that names the default folder cleans it whole`(suffix: String) async throws {
         let folder = self.home.path(FakeHome.derivedData)
         self.home.fill("\(folder)/Loose")
         self.mac.tools.customDerivedData = folder + suffix
+        #expect(try await self.scanned().1.unrecognized == nil)
 
         let run = await self.mac.pengki(["--run", "--yes"])
         #expect(!self.home.exists(folder))

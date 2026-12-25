@@ -6,6 +6,8 @@ struct CustomDerivedData {
     let made: [String]
     /// Whether the location holds anything else, which stays.
     let holdsOthers: Bool
+    /// The folders among those. Hidden ones, links and files aren't listed.
+    let unrecognized: [UnrecognizedFolder]
 
     /// The names Xcode's own build settings and frameworks give the caches
     /// it keeps at the top of DerivedData.
@@ -21,14 +23,23 @@ struct CustomDerivedData {
     init(_ folder: String, in context: ScanContext) {
         let entries = context.files.childNames(folder).filter { $0 != ".DS_Store" }.sortedBytewise()
         var made: [String] = []
+        var unrecognized: [UnrecognizedFolder] = []
         for name in entries {
             let entry = "\(folder)/\(name)"
             let isXcodes = self.sharedCaches.contains(name) || Self.isBuildFolder(entry, files: context.files)
-            if isXcodes, context.policy.stillSafe(entry) {
+            guard context.policy.stillSafe(entry) else {
+                continue
+            }
+
+            if isXcodes {
                 made.append(entry)
+            } else if !name.hasPrefix(".") {
+                let isRepository = context.files.exists("\(entry)/.git")
+                unrecognized.append(UnrecognizedFolder(path: entry, isRepository: isRepository))
             }
         }
         self.made = made
+        self.unrecognized = unrecognized
         self.holdsOthers = made.count < entries.count
     }
 

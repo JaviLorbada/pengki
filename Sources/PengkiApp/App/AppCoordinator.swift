@@ -34,6 +34,7 @@ final class AppCoordinator {
     let overview: OverviewViewModel
     let ringBites: RingBitesViewModel
     let keptFolders: KeptFoldersViewModel
+    let unrecognizedFolders: UnrecognizedFoldersViewModel
     let xcodes: XcodesViewModel
     let runtimes: RuntimesViewModel
     let simulators: SimulatorsViewModel
@@ -166,6 +167,7 @@ final class AppCoordinator {
             preferences: preferences,
         )
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
+        self.unrecognizedFolders = UnrecognizedFoldersViewModel(scan: scan, finder: finder)
         self.xcodes = XcodesViewModel(scan: scan, finder: finder)
         self.runtimes = RuntimesViewModel(scan: scan, preferences: preferences)
         self.simulators = SimulatorsViewModel(scan: scan, preferences: preferences, apps: runningApps)
@@ -378,6 +380,7 @@ extension View {
             .environment(app.overview)
             .environment(app.ringBites)
             .environment(app.keptFolders)
+            .environment(app.unrecognizedFolders)
             .environment(app.xcodes)
             .environment(app.runtimes)
             .environment(app.simulators)

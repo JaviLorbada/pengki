@@ -65,6 +65,7 @@ struct ItemDetailsView: View {
                 )
             }
             KeptListView(item: item)
+            UnrecognizedListView(item: item)
         }
         .padding(.horizontal, 18)
         .padding(.top, WindowLayout.inspectorTopPadding)
