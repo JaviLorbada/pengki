@@ -60,6 +60,62 @@ struct GitTrackingTests {
         #expect(try await self.check(folder, home: home, environment: ["GIT_DIR": ""], git: git).0)
     }
 
+    /// The path git's index records, and the folder's on the disk.
+    @Test(arguments: [
+        ("App/Build", "App/build"),
+        ("App/build", "app/build"),
+        ("[App]/Build", "[App]/build"),
+        ("App*/Build", "App*/build"),
+        (":App/Build", ":App/build"),
+        (":(top)App/build", ":(top)App/build"),
+    ])
+    func `a folder git tracks is kept whatever its letter case and characters`(
+        tracked: String,
+        onDisk: String,
+    ) async throws {
+        let home = FakeHome()
+        let folder = self.repository(tracking: tracked, onDisk: onDisk, in: home)
+        let (untracked, warnings) = try await self.checkWithRealGit(folder, home: home)
+        #expect(!untracked)
+        #expect(warnings.isEmpty, "git answered")
+    }
+
+    @Test
+    func `a folder git tracks is kept when the environment turns pathspec magic off`() async throws {
+        let home = FakeHome()
+        let folder = self.repository(tracking: "App/build", onDisk: "App/build", in: home)
+        #expect(try await !self.checkWithRealGit(folder, home: home, adding: ["GIT_LITERAL_PATHSPECS": "1"]).0)
+    }
+
+    @Test
+    func `a folder is untracked when git tracks only one its name would match as a pattern`() async throws {
+        let home = FakeHome()
+        let folder = self.repository(tracking: "Apps/build", onDisk: "App*/build", in: home)
+        let (untracked, warnings) = try await self.checkWithRealGit(folder, home: home)
+        #expect(untracked)
+        #expect(warnings.isEmpty)
+    }
+
+    /// A project whose index records a file in `tracked`, with the folder
+    /// `onDisk` in it, which it returns.
+    private func repository(tracking tracked: String, onDisk: String, in home: FakeHome) -> String {
+        let repository = "\(home.projects)/Repository"
+        let emptyFile = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        home.git(["init", "-q", repository])
+        home.git(["-C", repository, "update-index", "--add", "--cacheinfo", "100644,\(emptyFile),\(tracked)/file"])
+        return home.fill("\(repository)/\(onDisk)")
+    }
+
+    private func checkWithRealGit(
+        _ folder: String,
+        home: FakeHome,
+        adding variables: [String: String] = [:],
+    ) async throws -> (Bool, [String]) {
+        let environment = home.environment.merging(variables) { $1 }
+        let git = LiveGitClient(runner: LiveProcessRunner(environment: environment))
+        return try await self.check(folder, home: home, environment: environment, git: git)
+    }
+
     @Test
     func `A missing git binary keeps the folder`() async throws {
         let home = FakeHome()
