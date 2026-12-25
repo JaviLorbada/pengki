@@ -113,6 +113,33 @@ struct CleaningFlowTests {
     }
 
     @Test
+    func `when one folder can't come back, only the other is on the row, and it can be tried again`() async throws {
+        let fake = FakeApp()
+        let remade = fake.write(64, to: "Library/Caches/CocoaPods")
+        let other = fake.write(32, to: "Library/Caches/Sourcery")
+        let app = await fake.scannedApp()
+        let before = try #require(app.scan.rows[.toolCaches]?.result)
+        await app.cleaning.requestClean([.toolCaches])
+        await Condition { app.scan.rows[.toolCaches]?.state == .cleaned && !app.scan.isCleaning }.met()
+
+        // CocoaPods makes its folder again.
+        FileManager.default.makeFolder(remade)
+        await app.cleaning.putBack(.toolCaches)
+        #expect(app.cleaning.cleanNotice?.title == "Some folders couldn't be put back")
+        #expect(FileManager.default.fileExists(atPath: "\(other)/blob"))
+        let row = try #require(app.scan.rows[.toolCaches])
+        #expect(row.state == .measured)
+        #expect(row.result?.paths.map { URL(fileURLWithPath: $0).lastPathComponent } == ["Sourcery"])
+        #expect(app.cleaning.trashedThisSession == before.kilobytes - row.kilobytes)
+
+        try FileManager.default.removeItem(atPath: remade)
+        await app.cleaning.putBackParts(of: .toolCaches)
+        #expect(FileManager.default.fileExists(atPath: "\(remade)/blob"))
+        #expect(app.scan.rows[.toolCaches]?.result == before)
+        #expect(app.cleaning.trashedThisSession == 0)
+    }
+
+    @Test
     func `an item the clean couldn't take stays marked, and Clean is ready for it again`() async throws {
         let fake = FakeApp()
         _ = fake.write(64, to: ".npm/_cacache")

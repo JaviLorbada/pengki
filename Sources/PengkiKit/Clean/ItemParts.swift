@@ -219,6 +219,12 @@ public struct PartsCleanOutcome: Sendable {
             return nil
         }
 
+        self.init(whole: outcome, of: result)
+    }
+
+    /// A clean of the whole of `result`, whose folders were measured one by
+    /// one, part by part.
+    public init(whole outcome: CleanOutcome, of result: ItemResult) {
         let paths = Dictionary(result.parts.map { ($0, result.folders(of: $0)) }) { first, _ in first }
         self.init(outcome: outcome, paths: paths.filter { !$0.value.isEmpty })
     }
