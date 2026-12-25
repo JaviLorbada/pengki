@@ -41,8 +41,6 @@ jobs:
     permissions:
       contents: read
       actions: read # Finds the newest commit on main that passed.
-      checks: read # Reads how the pull request's tests went.
-      pull-requests: read # Finds the pull request a push to main merged.
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
@@ -90,23 +88,13 @@ jobs:
             [[ -n "$passed" ]] && git fetch --quiet --depth=1 origin "$passed" && nothing_to_test_since "$passed"
           }
 
-          # Whether the pull request this push merged passed with these exact
-          # files, as one does when main hasn't moved since its branch did.
-          passed_as_pull_request() {
-            local head result
-            head=$(gh api "$api/commits/$GITHUB_SHA/pulls" --jq '.[0].head.sha // empty') || return 1
-            [[ -n "$head" ]] && git fetch --quiet --depth=1 origin "$head" || return 1
-            [[ "$(git rev-parse "$head^{tree}")" == "$(git rev-parse "HEAD^{tree}")" ]] || return 1
-            result=$(gh api "$api/commits/$head/check-runs?check_name=Build%20and%20test" \
-              --jq '.check_runs[0].conclusion // empty') || return 1
-            [[ "$result" == "success" ]]
-          }
-
+          # That its pull request passed isn't enough: that build may have
+          # started from an older one, and only main builds from nothing.
           code=true
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             # The first parent is main as the pull request found it.
             if nothing_to_test_since HEAD^1; then code=false; fi
-          elif passed_on_main || passed_as_pull_request; then
+          elif passed_on_main; then
             code=false
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"

@@ -44,8 +44,9 @@ with warnings as errors, the release build beside the parity checks.
 
 Both checks are skipped when there is nothing new to test: a pull request that
 changes only documents, scripts and workflows neither check uses, or a push
-to main whose code already passed, on main or in its pull request with the
-same files. The list is in `ci.yml`; anything not on it is tested.
+to main whose code already passed there. That its pull request passed isn't
+enough, as that may have started from an older build. The list is in `ci.yml`;
+anything not on it is tested.
 
 A pull request's build starts from main's last one, kept in GitHub's cache,
 and compiles what differs. Main always builds from nothing, so a mistake an
