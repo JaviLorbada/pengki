@@ -110,12 +110,22 @@ jobs:
       - name: Report the tests
         if: ${{ !cancelled() }}
         run: Scripts/test_report.sh "$RUNNER_TEMP/tests.jsonl" "$RUNNER_TEMP/tests.log"
-      - name: Release build, as a release ships it
-        run: swift build -c release -Xswiftc -warnings-as-errors
+      # Beside the parity checks, which leave it cores to spare, and not
+      # beside the tests, some of which wait on a clock. Its own step, after
+      # them, says how it went.
+      - name: Start the release build
+        id: release
+        run: |
+          {
+            status=0
+            swift build -c release -Xswiftc -warnings-as-errors || status=$?
+            echo "$status" > "$RUNNER_TEMP/release.status"
+          } > "$RUNNER_TEMP/release.log" 2>&1 &
 
       # The parity checks run once the code builds, even when a test failed,
       # and the comparison even when the bats suite did, so one run says
-      # everything that differs.
+      # everything that differs. They take the debug build's binary: building
+      # it again would wait for the release build.
       - name: The bash script and its bats suite, at a pinned commit
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,11 +140,18 @@ jobs:
       - name: The bats suite against the Swift binary
         id: bats
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: Scripts/bats.sh "$PWD/dotfiles"
+        run: BINARY="$PWD/.build/debug/pengki" Scripts/bats.sh "$PWD/dotfiles"
       - name: The script and the binary side by side
         id: comparison
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: RUN=1 Scripts/compare.sh "$PWD/dotfiles"
+        run: BINARY="$PWD/.build/debug/pengki" RUN=1 Scripts/compare.sh "$PWD/dotfiles"
+      - name: Release build, as a release ships it
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          until [[ -f "$RUNNER_TEMP/release.status" ]]; do sleep 1; done
+          cat "$RUNNER_TEMP/release.log"
+          exit "$(cat "$RUNNER_TEMP/release.status")"
 
   # Main requires this check by name. It needs no Mac: it says how the parity
   # steps went on the one above.

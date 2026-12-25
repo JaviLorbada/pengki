@@ -35,7 +35,7 @@ job, the last two against the dotfiles commit pinned in
 `.github/workflows/ci.yml`, side by side even when the bats suite fails. The
 Parity check says how those two went. A pull request that changes only
 documents skips both checks. The job also builds debug and release with
-warnings as errors.
+warnings as errors, the release build beside the parity checks.
 
 CodeQL scans the Swift code each night main's has changed, every Monday, and
 when asked: `gh workflow run codeql.yml`.
