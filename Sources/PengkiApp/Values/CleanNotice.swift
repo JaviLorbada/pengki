@@ -12,8 +12,9 @@ enum CleanNotice: Hashable, Identifiable {
     /// answer, so nothing was cleaned: said, not silently dropped.
     case rowsTaken
     /// What a clean left alone. A few lines show as they are; more show a
-    /// line an item, and the list has them all.
-    case leftAlone([LeftAlone])
+    /// line an item, and the list has them all. `gone` has a line for each
+    /// item whose folders were all gone before the clean.
+    case leftAlone([LeftAlone], gone: [String] = [])
     /// The folders a put back couldn't move back.
     case notPutBack([String])
 
@@ -24,8 +25,8 @@ enum CleanNotice: Hashable, Identifiable {
     /// Whether there's nothing to say: a clean or a put back left nothing alone.
     var isEmpty: Bool {
         switch self {
-        case let .leftAlone(items):
-            items.allSatisfy(\.lines.isEmpty)
+        case let .leftAlone(items, gone):
+            items.allSatisfy(\.lines.isEmpty) && gone.isEmpty
         case let .notPutBack(folders):
             folders.isEmpty
         case .notQuit,
@@ -42,8 +43,14 @@ enum CleanNotice: Hashable, Identifiable {
         case .appsOpen,
              .rowsTaken:
             "Nothing was cleaned"
-        case .leftAlone:
-            "Some things were left alone"
+        case let .leftAlone(items, gone):
+            if gone.isEmpty {
+                "Some things were left alone"
+            } else if items.allSatisfy(\.lines.isEmpty) {
+                "Some things were already gone"
+            } else {
+                "Some things weren't cleaned"
+            }
         case .notPutBack:
             "Some folders couldn't be put back"
         }
@@ -57,13 +64,13 @@ enum CleanNotice: Hashable, Identifiable {
             return StatusText.runningApps(running)
         case .rowsTaken:
             return "A scan started before you answered. Clean again once it's done."
-        case let .leftAlone(items):
-            let lines = AlertLines(items.flatMap(\.lines))
+        case let .leftAlone(items, gone):
+            let lines = AlertLines(items.flatMap(\.lines) + gone)
             guard lines.isShortened else {
                 return lines.text
             }
 
-            return AlertLines(items.filter { !$0.lines.isEmpty }.map(\.summary)).text
+            return AlertLines(items.filter { !$0.lines.isEmpty }.map(\.summary) + gone).text
         case let .notPutBack(folders):
             return "Something now stands where they were, or the folder that held them changed. They are still "
                 + "in the Trash:\n\n" + AlertLines(folders).text
@@ -74,8 +81,8 @@ enum CleanNotice: Hashable, Identifiable {
     /// empty when it says everything.
     var list: [String] {
         let lines = switch self {
-        case let .leftAlone(items):
-            AlertLines(items.flatMap(\.lines))
+        case let .leftAlone(items, gone):
+            AlertLines(items.flatMap(\.lines) + gone)
         case let .notPutBack(folders):
             AlertLines(folders)
         case .notQuit,

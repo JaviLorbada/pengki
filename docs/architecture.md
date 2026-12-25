@@ -430,8 +430,8 @@ sequenceDiagram
   end
   Cleaning->>Scan: endCleaning(warnings:), kept for the next launch
   Scan->>Engine: measureDiskSpace(), off the main actor
-  opt something was skipped or couldn't be removed
-    Cleaning-->>Window: cleanNotice, what was left alone, a line an item when it's a lot
+  opt something was skipped, couldn't be removed or was already gone
+    Cleaning-->>Window: cleanNotice, what was left alone or already gone, a line an item when it's a lot
   end
 ```
 

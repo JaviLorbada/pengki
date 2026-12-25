@@ -11,6 +11,26 @@ struct AlreadyGoneFlowTests {
     private let fake = FakeApp()
 
     @Test
+    func `one message names each item that was already gone, and nothing counts as cleaned`() async throws {
+        let npm = self.fake.write(64, to: ".npm/_cacache")
+        let pods = self.fake.write(32, to: "Library/Caches/CocoaPods")
+        let app = await self.fake.scannedApp()
+        try FileManager.default.removeItem(atPath: npm)
+        try FileManager.default.removeItem(atPath: pods)
+
+        await app.cleaning.requestClean([.npmCache, .toolCaches])
+        await Condition { app.cleaning.cleanNotice != nil }.met()
+        #expect(app.cleaning.cleanNotice?.title == "Some things were already gone")
+        #expect(app.cleaning.cleanNotice?.message == """
+        npm cache: already gone, so there was nothing to clean.
+
+        Tool caches: already gone, so there was nothing to clean.
+        """)
+        #expect(app.scan.rows[.npmCache]?.result?.isEmpty == true)
+        #expect(app.cleaning.trashedThisSession == 0)
+    }
+
+    @Test
     func `an item with one folder already gone counts and puts back only the other`() async throws {
         let gone = self.fake.write(64, to: "Library/Caches/CocoaPods")
         let went = self.fake.write(32, to: "Library/Caches/ms-playwright")
@@ -33,7 +53,7 @@ struct AlreadyGoneFlowTests {
     }
 
     @Test
-    func `ticked folders already gone leave the row and don't count`() async throws {
+    func `ticked folders already gone leave the row and don't count, and are said when all were`() async throws {
         let projects = "\(self.fake.home.path)/Workspace"
         for (name, kilobytes) in [("web", 256), ("docs", 64), ("site", 32)] {
             self.fake.write(kilobytes, to: "Workspace/\(name)/node_modules/react")
@@ -62,7 +82,9 @@ struct AlreadyGoneFlowTests {
         try FileManager.default.removeItem(atPath: "\(projects)/site/node_modules")
         app.marks.setMarked(site, of: .nodeModules, true)
         await app.cleaning.requestCleanParts(of: .nodeModules)
-        await Condition { app.marks.markedParts(of: .nodeModules).isEmpty }.met()
+        await Condition { app.cleaning.cleanNotice != nil }.met()
+        #expect(app.cleaning.cleanNotice?.message
+            == "node_modules folders: 1 folder already gone, so there was nothing to clean.")
         #expect(app.scan.rows[.nodeModules]?.result == before.removing([web, site]))
         #expect(app.marks.markedParts(of: .nodeModules).isEmpty)
         #expect(app.cleaning.trashedThisSession == 0)
