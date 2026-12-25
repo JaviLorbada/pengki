@@ -115,7 +115,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         // What was on screen becomes the dimmed "last scan" until replaced.
         self.rows = Dictionary(uniqueKeysWithValues: engine.items.map { item in
             var row = ScanRow(item: item)
-            row.previous = self.rows[item]?.result ?? self.rows[item]?.previous
+            row.previous = self.rows[item]?.remaining ?? self.rows[item]?.previous
             return (item, row)
         })
         if self.lastScan != nil {
@@ -360,16 +360,11 @@ extension ScanModel {
         }
 
         let results: [ItemResult] = self.scanOrder.compactMap { item in
-            guard let row = rows[item], var result = row.result, row.wasMeasured else {
+            guard let row = rows[item], row.wasMeasured else {
                 return nil
             }
 
-            if row.state == .cleaned {
-                result.paths = []
-                result.kilobytes = 0
-                result.derivedData = nil
-            }
-            return result
+            return row.remaining
         }
         guard results.count == self.scanOrder.count else {
             return
