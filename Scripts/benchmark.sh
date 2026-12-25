@@ -34,18 +34,18 @@ fi
 home="$work/home"
 projects="$home/Developer"
 
-# files <folder> <count>: that many files, empty but for the first.
-files() {
-  mkdir -p "$1"
-  (cd "$1" && seq -f 'f%.0f' 1 "$2" | xargs touch)
-  printf x > "$1/f1"
-}
+# folders <folder> <count> <files>: that many folders of that many files,
+# empty but for the first. Scripts/make_folders.swift makes them all at once,
+# in this order, when make_home ends.
+folders() { echo "$2 $3 $1" >> "$work/folders.txt"; }
 
-# folders <folder> <count> <files>: that many folders of that many files.
-folders() {
+# sources <folder> <count> <files>: the same, made now, for git to commit.
+sources() {
   local i
   for ((i = 0; i < $2; i++)); do
-    files "$1/d$i" "$3"
+    mkdir -p "$1/d$i"
+    (cd "$1/d$i" && seq -f 'f%.0f' 1 "$3" | xargs touch)
+    printf x > "$1/d$i/f1"
   done
 }
 
@@ -55,7 +55,7 @@ plist() { printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><
 # with sources as many as a real project's, most of them not committed. The
 # commit skips the developer's signing and hooks.
 package() {
-  folders "$1/Sources" 5 10
+  sources "$1/Sources" 5 10
   touch "$1/Package.swift"
   echo ".build/" > "$1/.gitignore"
   git -C "$1" init -q
@@ -78,7 +78,7 @@ make_home() {
     folders "$projects/App$n/App$n" 30 100
     plist "$tree/info.plist" "<key>WorkspacePath</key><string>$projects/App$n/App$n.xcodeproj</string>"
     folders "$tree/Build/Intermediates.noindex/App.build/Debug-iphonesimulator" 10 300
-    files "$tree/Build/Products/Debug-iphonesimulator/App.app" 200
+    folders "$tree/Build/Products/Debug-iphonesimulator/App.app" 1 200
     folders "$tree/Index.noindex/DataStore/v5" 5 300
   done
 
@@ -136,6 +136,8 @@ make_home() {
   plist "$home/Applications/Xcode.app/Contents/Info.plist" "<key>CFBundleShortVersionString</key><string>27.0</string>"
   plist "$home/Applications/Xcode.app/Contents/version.plist" "<key>ProductBuildVersion</key><string>27A266a</string>"
   folders "$home/Applications/Xcode.app/Contents/Developer" 100 500
+
+  swift "$root/Scripts/make_folders.swift" "$work/templates" < "$work/folders.txt"
 }
 
 make_stubs() {
