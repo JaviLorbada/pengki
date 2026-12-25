@@ -272,21 +272,22 @@ extension CleaningModel {
         var leftAlone: [LeftAlone] = []
         var gone: [String] = []
 
+        // Xcode may have been opened since the question was asked.
+        await self.apps.refresh()
         for item in items {
             guard let row = self.scan.rows[item], row.isLive, var result = row.result else {
                 continue
             }
 
-            // Xcode may have been opened since the question was asked.
-            if item.needsXcodeClosed {
-                await self.apps.refresh()
-                if !self.apps.running.isEmpty {
-                    leftAlone.append(LeftAlone(item: item, lines: ["Skipped \(item.name): \(self.apps.sentence)"]))
-                    continue
-                }
+            if item.needsXcodeClosed, !self.apps.running.isEmpty {
+                leftAlone.append(LeftAlone(item: item, lines: ["Skipped \(item.name): \(self.apps.sentence)"]))
+                continue
             }
             self.scan.startCleaning(item, kilobytes: nil)
             let outcome = await self.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
+            // Or while this item went. Nothing waits from here to the next
+            // item's start, so the window draws this end and that start once.
+            await self.apps.refresh()
             leftAlone.append(LeftAlone(item: item, lines: outcome.warnings))
             // What something else removed since the scan is off the row, and doesn't count.
             if !outcome.gone.isEmpty {
