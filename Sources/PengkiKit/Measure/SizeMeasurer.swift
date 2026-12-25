@@ -53,7 +53,8 @@ public struct SizeMeasurer: Sendable {
 
     /// Measures one path on a GCD thread, so a long walk doesn't hold one of
     /// the few threads Swift concurrency runs tasks on, at the calling task's
-    /// priority. Cancelling the task stops the walk.
+    /// priority. Cancelling the task stops the walk at its next progress
+    /// report.
     public func measureOffPool(_ path: String, progress: (@Sendable (Int64) -> Void)? = nil) async -> Measurement {
         await self.measureOffPool(path, search: nil, progress: progress)
     }

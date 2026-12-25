@@ -66,10 +66,13 @@ struct ScanPriorityTests {
     /// A thread's priority doesn't reach the tool it starts, so this asks the
     /// tool. macOS runs a process at 31 unless told otherwise, and at 20 at
     /// most at utility.
-    @Test
-    func `a tool a low priority task runs, and what that tool starts, run at a low priority too`() async throws {
+    @Test(arguments: [(TaskPriority.utility, true), (.userInitiated, false)])
+    func `a tool, and what that tool starts, run at a low priority only for a low priority task`(
+        priority: TaskPriority,
+        isLow: Bool,
+    ) async throws {
         let script = "ps -o pri= -p $$; /bin/sh -c 'ps -o pri= -p $$; true'; true"
-        let output = await self.run(at: .utility) {
+        let output = await self.run(at: priority) {
             await LiveProcessRunner(environment: [:]).run("/bin/sh", ["-c", script])?.text
         }
         let priorities = try #require(output)
@@ -77,7 +80,7 @@ struct ScanPriorityTests {
             .compactMap { Int($0.trimmingPrefix { $0 == " " }) }
 
         #expect(priorities.count == 2)
-        #expect(priorities.allSatisfy { $0 <= 20 }, "\(priorities)")
+        #expect(priorities.allSatisfy { ($0 <= 20) == isLow }, "\(priorities)")
     }
 
     /// What `work` returns, run in a task at `priority`. Waiting for the

@@ -102,7 +102,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     }
 
     /// Scans as `options` say: the coordinator's daily scan is `.daily`, and
-    /// keeps its low priority to its end, even once the window is open.
+    /// keeps its low priority, even once the window is open, until another
+    /// scan replaces it.
     func scan(_ options: ScanOptions) {
         guard !self.isScanning, !self.isCleaning, !self.isRemovingListing else {
             return
