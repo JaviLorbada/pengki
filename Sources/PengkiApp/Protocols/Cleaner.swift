@@ -18,6 +18,9 @@ protocol Cleaner: Sendable {
         mode: CleanMode,
         progress: (@Sendable (Int64) -> Void)?,
     ) async -> PartsCleanOutcome
+    /// Moves a folder Xcode didn't make, picked by itself, to the Trash.
+    /// `told` is what the question said of git repositories in it.
+    func clean(_ folder: UnrecognizedFolder, of result: ItemResult, told: RepositoryFinding) async -> CleanOutcome
     /// Moves what a clean put in the Trash back where it was.
     func putBack(_ outcome: CleanOutcome) async -> PutBackOutcome
 }

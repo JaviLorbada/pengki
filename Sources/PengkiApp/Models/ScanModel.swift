@@ -399,6 +399,10 @@ extension ScanModel {
 /// The rows during a clean: what CleaningModel asks for, between
 /// `beginCleaning()` and `endCleaning(warnings:)`.
 extension ScanModel {
+    func repository(in folder: UnrecognizedFolder) async -> RepositoryFinding {
+        await self.engine?.repository(in: folder) ?? .unknown
+    }
+
     /// Hands over the rows and the engine for a clean or a put back when
     /// scanning, cleaning and listing removal are idle and there is a home.
     func beginCleaning() -> (any Cleaner)? {

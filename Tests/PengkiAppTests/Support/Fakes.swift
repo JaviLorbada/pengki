@@ -56,6 +56,17 @@ final class FakeScanRows: ScanRows {
         self.cleaner = cleaner
     }
 
+    /// What a search of a folder finds, by path; one not here waits until
+    /// it is stopped.
+    var repositories: [String: RepositoryFinding] = [:]
+
+    func repository(in folder: UnrecognizedFolder) async -> RepositoryFinding {
+        while self.repositories[folder.path] == nil, !Task.isCancelled {
+            await Task.yield()
+        }
+        return self.repositories[folder.path] ?? .unknown
+    }
+
     func beginCleaning() -> (any Cleaner)? {
         guard !self.isScanning, !self.isCleaning else {
             return nil
@@ -112,7 +123,7 @@ final class FakeScanRows: ScanRows {
 /// `failing` or `skipping`. Put Back brings back whatever went to the Trash. It records
 /// the items it cleaned and how many put backs it was asked for.
 final class FakeCleaner: Cleaner, @unchecked Sendable {
-    private let state = Mutex<(cleaned: [Item], putBacks: Int)>(([], 0))
+    private let state = Mutex<(cleaned: [Item], told: [String: RepositoryFinding], putBacks: Int)>(([], [:], 0))
     private let failing: Set<String>
     private let skipping: Set<String>
 
@@ -122,6 +133,11 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
 
     var cleaned: [Item] {
         self.state.withLock { $0.cleaned }
+    }
+
+    /// What each folder Xcode didn't make was cleaned with, by path.
+    var told: [String: RepositoryFinding] {
+        self.state.withLock { $0.told }
     }
 
     var putBacks: Int {
@@ -154,6 +170,11 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
             outcome: self.removing(paths.values.flatMap(\.self), of: result.item, mode: mode),
             paths: paths,
         )
+    }
+
+    func clean(_ folder: UnrecognizedFolder, of result: ItemResult, told: RepositoryFinding) async -> CleanOutcome {
+        self.state.withLock { $0.told[folder.path] = told }
+        return self.removing([folder.path], of: result.item, mode: .trash)
     }
 
     func putBack(_ outcome: CleanOutcome) async -> PutBackOutcome {

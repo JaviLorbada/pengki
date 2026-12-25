@@ -22,6 +22,10 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// Each item's last parts clean, which the inspector reports and can put
     /// back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
+    /// Each item's last clean of folders Xcode didn't make, to put back.
+    private(set) var unrecognizedCleans: [Item: UnrecognizedClean] = [:]
+    /// The search of ticked folders for git repositories, before the question.
+    private var check: Task<[CheckedFolder], Never>?
     private let scan: any ScanRows
     private let marks: any Marking
     private let apps: any RunningApps
@@ -49,6 +53,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// A new scan: the last parts cleans no longer match the rows.
     func reset() {
         self.partsCleans = [:]
+        self.unrecognizedCleans = [:]
     }
 
     func lastPartsClean(of item: Item) -> PartsClean? {
@@ -80,26 +85,31 @@ extension CleaningModel {
         }
     }
 
-    /// Starts cleaning the ticked parts of `item`. Parts that need Xcode
-    /// closed ask to quit it and Simulator, as the whole item does; the rest
-    /// can go while Xcode is open, after a question when Xcode builds into
-    /// the item, since it may have the project open.
+    /// Starts cleaning what is ticked in `item`: its parts, and folders
+    /// Xcode didn't make, which are searched for git repositories first and
+    /// always ask. Parts that need Xcode closed ask to quit it and Simulator,
+    /// as the whole item does; the rest can go while Xcode is open, after a
+    /// question when Xcode builds into the item, since it may have the
+    /// project open.
     func requestCleanParts(of item: Item) async {
-        guard !self.scan.isScanning, !self.isCleaning, self.scan.rows[item]?.isLive == true else {
+        // Once cleaned whole, its row waits for a scan or for Put Back.
+        guard !self.scan.isScanning, !self.isCleaning, !self.isChecking, self.scan.rows[item]?.state == .measured,
+              let folders = await self.checkedFolders(of: item), let row = self.scan.rows[item]
+        else {
             return
         }
 
-        let parts = self.marks.markedParts(of: item)
-        guard !parts.isEmpty else {
+        let parts = row.isLive ? self.marks.markedParts(of: item) : []
+        guard !parts.isEmpty || !folders.isEmpty else {
             return
         }
 
         await self.apps.refresh()
         let open = self.apps.open
         if parts.contains(where: { $0.needsXcodeClosed(in: item) }), !open.isEmpty {
-            self.pendingClean = self.partsQuestion(parts, of: item, stage: .quitApps(open))
+            self.pendingClean = self.partsQuestion(parts, folders, of: item, stage: .quitApps(open))
         } else {
-            self.confirmOrClean([item], parts: parts)
+            self.confirmOrClean([item], parts: parts, folders: folders)
         }
     }
 
@@ -126,7 +136,7 @@ extension CleaningModel {
             return
         }
 
-        self.confirmOrClean(pending.items, parts: pending.parts, afterAlert: true)
+        self.confirmOrClean(pending.items, parts: pending.parts, folders: pending.folders, afterAlert: true)
     }
 
     /// Goes on with the items, or the parts, that don't need Xcode closed.
@@ -140,7 +150,7 @@ extension CleaningModel {
             return
         }
 
-        self.confirmOrClean(others.items, parts: others.parts, afterAlert: true)
+        self.confirmOrClean(others.items, parts: others.parts, folders: pending.folders, afterAlert: true)
     }
 
     /// Cleans what the question asked about, or nothing when a scan has
@@ -152,8 +162,8 @@ extension CleaningModel {
             return
         }
 
-        if let item = pending.items.first, !pending.parts.isEmpty {
-            await self.performClean(pending.parts, of: item)
+        if let item = pending.items.first, !pending.takesWholeItems {
+            await self.performClean(pending.parts, pending.folders, of: item)
         } else {
             await self.performClean(pending.items)
         }
@@ -172,21 +182,26 @@ extension CleaningModel {
 
     /// - Parameter afterAlert: an alert is closing, so give it a moment
     ///   before showing the next one.
-    private func confirmOrClean(_ items: [Item], parts: Set<ItemPart> = [], afterAlert: Bool = false) {
-        if self.needsConfirmation(items, parts: parts) {
+    private func confirmOrClean(
+        _ items: [Item],
+        parts: Set<ItemPart> = [],
+        folders: [CheckedFolder] = [],
+        afterAlert: Bool = false,
+    ) {
+        if !folders.isEmpty || self.needsConfirmation(items, parts: parts) {
             Task {
                 if afterAlert {
                     try? await Task.sleep(for: .milliseconds(300))
                 }
-                if let item = items.first, !parts.isEmpty {
-                    self.pendingClean = self.partsQuestion(parts, of: item, stage: .confirm)
+                if let item = items.first, !parts.isEmpty || !folders.isEmpty {
+                    self.pendingClean = self.partsQuestion(parts, folders, of: item, stage: .confirm)
                 } else {
                     self.pendingClean = PendingClean(items: items, stage: .confirm, rows: self.scan.rows)
                 }
             }
         } else if let item = items.first, !parts.isEmpty {
             Task {
-                await self.performClean(parts, of: item)
+                await self.performClean(parts, [], of: item)
             }
         } else {
             Task {
@@ -195,10 +210,16 @@ extension CleaningModel {
         }
     }
 
-    /// The question about cleaning `parts` of `item`.
-    private func partsQuestion(_ parts: Set<ItemPart>, of item: Item, stage: PendingClean.Stage) -> PendingClean {
+    /// The question about cleaning `parts` of `item`, and `folders` with them.
+    private func partsQuestion(
+        _ parts: Set<ItemPart>,
+        _ folders: [CheckedFolder],
+        of item: Item,
+        stage: PendingClean.Stage,
+    ) -> PendingClean {
         CleanPrompt.partsQuestion(
             parts,
+            folders: folders,
             of: item,
             in: self.scan.rows[item]?.result,
             xcodeOpen: self.apps.running.contains(.xcode),
@@ -275,13 +296,15 @@ extension CleaningModel {
         self.show(.leftAlone(leftAlone, gone: gone))
     }
 
-    private func performClean(_ parts: Set<ItemPart>, of item: Item) async {
+    private func performClean(_ parts: Set<ItemPart>, _ folders: [CheckedFolder], of item: Item) async {
         // Before anything waits, so no scan can change the row meanwhile.
         guard let cleaner = self.scan.beginCleaning() else {
             self.show(.rowsTaken)
             return
         }
-        guard let row = self.scan.rows[item], row.isLive, let result = row.result else {
+        guard let row = self.scan.rows[item], row.state == .measured, row.isLive || parts.isEmpty,
+              let result = row.result
+        else {
             self.scan.endCleaning(warnings: [])
             return
         }
@@ -296,21 +319,26 @@ extension CleaningModel {
             }
         }
 
-        let mode: CleanMode = self.moveToTrash ? .trash : .delete
-        self.scan.startCleaning(item, kilobytes: parts.reduce(0) { $0 + result.kilobytes(of: $1) })
-        let outcome = await self.countingDown(item) {
-            await cleaner.clean(parts, of: result, mode: mode, progress: $0)
+        var warnings: [String] = []
+        var gone: [String] = []
+        if !parts.isEmpty {
+            let mode: CleanMode = self.moveToTrash ? .trash : .delete
+            self.scan.startCleaning(item, kilobytes: parts.reduce(0) { $0 + result.kilobytes(of: $1) })
+            let outcome = await self.countingDown(item) {
+                await cleaner.clean(parts, of: result, mode: mode, progress: $0)
+            }
+            self.finish(PartsClean(outcome: outcome, before: result), of: item)
+            warnings += outcome.outcome.warnings
+            if outcome.outcome.foundNothing, !outcome.gone.isEmpty {
+                let summary = CleanPrompt.partsSummary(Set(outcome.gone.map(result.listed)), in: item)
+                gone.append("\(item.name): \(summary) already gone, so there was nothing to clean.")
+            }
         }
-        self.finish(PartsClean(outcome: outcome, before: result), of: item)
-        self.scan.endCleaning(warnings: outcome.outcome.warnings)
-        let listedGone = Set(outcome.gone.map(result.listed))
-        let gone = outcome.outcome.foundNothing && !listedGone.isEmpty
-            ? [
-                "\(item.name): \(CleanPrompt.partsSummary(listedGone, in: item)) already gone, "
-                    + "so there was nothing to clean.",
-            ]
-            : []
-        self.show(.leftAlone([LeftAlone(item: item, lines: outcome.outcome.warnings)], gone: gone))
+        if !folders.isEmpty {
+            warnings += await self.clean(folders, of: item, with: cleaner)
+        }
+        self.scan.endCleaning(warnings: warnings)
+        self.show(.leftAlone([LeftAlone(item: item, lines: warnings)], gone: gone))
     }
 
     /// Takes the parts that went off `item`'s row and counts them.
@@ -403,5 +431,91 @@ extension CleaningModel {
         self.partsCleans[item] = partsClean.left(after: putBack)
         self.scan.endCleaning(warnings: [])
         self.show(.notPutBack(putBack.failed.map(self.scan.tilde)))
+    }
+}
+
+// MARK: Folders Xcode didn't make
+
+extension CleaningModel {
+    /// Whether ticked folders are being searched for git repositories.
+    var isChecking: Bool {
+        self.check != nil
+    }
+
+    /// Stops that search, and with it the clean: nothing is asked.
+    func stopChecking() {
+        self.check?.cancel()
+    }
+
+    /// The ticked folders of `item` with what a search of each found, by
+    /// name; nil when it was stopped, or a scan, a clean or another tick
+    /// came in the meantime.
+    private func checkedFolders(of item: Item) async -> [CheckedFolder]? {
+        let marked = self.marks.markedFolders(of: item)
+        guard !marked.isEmpty else {
+            return []
+        }
+
+        let check = Task {
+            await self.scan.checked(marked)
+        }
+        self.check = check
+        let checked = await check.value
+        self.check = nil
+        guard !check.isCancelled, !self.scan.isScanning, !self.isCleaning,
+              self.marks.markedFolders(of: item) == marked
+        else {
+            return nil
+        }
+
+        return checked
+    }
+
+    /// Moves `folders` to the Trash, one by one, and takes each that went
+    /// off `item`'s list; gives the warnings about the others. They count in
+    /// no total: a scan doesn't measure them.
+    private func clean(_ folders: [CheckedFolder], of item: Item, with cleaner: any Cleaner) async -> [String] {
+        var taken: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
+        var warnings: [String] = []
+        for checked in folders {
+            guard let result = self.scan.rows[item]?.result else {
+                break
+            }
+
+            let folder = checked.folder
+            let outcome = await cleaner.clean(folder, of: result, told: checked.repository)
+            warnings += outcome.warnings
+            if outcome.canPutBack {
+                taken.append((folder, outcome))
+            }
+            if outcome.canPutBack || outcome.foundNothing {
+                self.scan.finishCleaningParts(item, left: result.removing(folder))
+                self.marks.cleaned(folder, of: item)
+            }
+        }
+        if !taken.isEmpty {
+            self.unrecognizedCleans[item] = UnrecognizedClean(taken: taken)
+        }
+        return warnings
+    }
+
+    /// Moves the folders the last clean of `item` took back where they were,
+    /// and onto its list. One that can't come back can be tried again.
+    func putBackFolders(of item: Item) async {
+        guard let clean = self.unrecognizedCleans[item], let cleaner = self.scan.beginCleaning() else {
+            return
+        }
+
+        var left: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
+        for (folder, outcome) in clean.taken {
+            if await cleaner.putBack(outcome).restored.isEmpty {
+                left.append((folder, outcome))
+            } else if let result = self.scan.rows[item]?.result {
+                self.scan.putBackParts(item, whole: result.restoring(folder))
+            }
+        }
+        self.unrecognizedCleans[item] = left.isEmpty ? nil : UnrecognizedClean(taken: left)
+        self.scan.endCleaning(warnings: [])
+        self.show(.notPutBack(left.map { self.scan.tilde($0.folder.path) }))
     }
 }
