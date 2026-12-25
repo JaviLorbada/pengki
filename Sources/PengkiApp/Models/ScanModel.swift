@@ -66,6 +66,9 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     @ObservationIgnored private var progressFlush: Task<Void, Never>?
     @ObservationIgnored private var diskSpaceMeasure: Task<Void, Never>?
     private var scanTask: Task<Void, Never>?
+    /// The number of the scan `scanTask` runs. Only that scan changes this
+    /// model: one it replaced has a lower number.
+    @ObservationIgnored private var latestScan = 0
 
     /// - Parameter store: where the last scan is kept for the next launch;
     ///   the home's own file when nil.
@@ -129,10 +132,19 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.scanTiming = nil
         self.onStart?()
 
+        // The last scan may still be listing: this one lists it all again.
+        self.scanTask?.cancel()
+        self.latestScan += 1
+        let number = self.latestScan
         self.scanTask = Task {
-            for await event in engine.scan(.interactive) {
+            // Events a replaced scan had already sent still arrive after it's cancelled.
+            for await event in engine.scan(.interactive) where number == self.latestScan {
                 self.apply(event)
             }
+            guard number == self.latestScan else {
+                return
+            }
+
             self.flushProgress()
             self.finishScan()
             self.scanTask = nil
