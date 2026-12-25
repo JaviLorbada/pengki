@@ -49,6 +49,27 @@ struct InspectorAccessibilityTests {
     }
 
     @Test
+    func `folders Xcode didn't make are read one by one, the first 8 of many, and pressing reveals one`() throws {
+        let folders = (10..<110).map { UnrecognizedFolder(path: "/w/App\($0)", isRepository: $0 == 10) }
+        let (_, tree) = self.inspector([ItemResult(
+            item: .derivedData,
+            paths: [],
+            kilobytes: 0,
+            location: "/w",
+            unrecognized: folders,
+        )])
+        #expect(tree.all.contains { $0.role == "AXHeading" && $0.label == "Not made by Xcode" })
+        let line = try #require(tree.all.first { $0.label == "App10" })
+        #expect(line.value == "Is a git repository, /w/App10")
+        line.press()
+        #expect(self.fake.finder.revealed == ["/w/App10"])
+
+        #expect(tree.all.count(where: { $0.label.hasPrefix("App") }) == 8)
+        try #require(tree.all.first { $0.label == "and 92 more" }).press()
+        #expect(tree.all.count(where: { $0.label.hasPrefix("App") }) == 100)
+    }
+
+    @Test
     func `a kept folder's line says its folder and why it was kept, and pressing ticks it`() throws {
         let ferris = "/Users/someone/Developer/ferris/target"
         let (app, tree) = self.inspector([ItemResult(

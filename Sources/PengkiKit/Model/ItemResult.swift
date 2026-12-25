@@ -23,6 +23,10 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     /// (`ScanConfig.listsKeptFolders`). Nil for items that never keep a
     /// folder, and in scans saved before.
     public var kept: [KeptFolder]?
+    /// What a custom DerivedData location holds that Xcode didn't clearly
+    /// make, never among `paths`. Nil for anything else, and in scans saved
+    /// before.
+    public let unrecognized: [UnrecognizedFolder]?
     /// When anything in its folders last changed. Nil for Homebrew, which
     /// has no folders, and in scans saved before.
     public internal(set) var lastModified: Date?
@@ -56,6 +60,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         sizeKnown: Bool = true,
         folderKilobytes: [String: Int64]? = nil,
         kept: [KeptFolder]? = nil,
+        unrecognized: [UnrecognizedFolder]? = nil,
         lastModified: Date? = nil,
         folderLastModified: [String: Date]? = nil,
     ) {
@@ -67,6 +72,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         self.sizeKnown = sizeKnown
         self.folderKilobytes = folderKilobytes
         self.kept = kept
+        self.unrecognized = unrecognized
         self.lastModified = lastModified
         self.folderLastModified = folderLastModified
     }

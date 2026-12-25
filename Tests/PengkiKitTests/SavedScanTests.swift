@@ -32,6 +32,7 @@ struct SavedScanTests {
                     kilobytes: 21,
                     location: "~/dd",
                     derivedData: self.breakdown,
+                    unrecognized: [UnrecognizedFolder(path: "\(home)/dd/App", isRepository: true)],
                     lastModified: Date(timeIntervalSince1970: 1_791_500_000),
                 ),
                 ItemResult(

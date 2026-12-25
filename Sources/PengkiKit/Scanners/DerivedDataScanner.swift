@@ -56,7 +56,12 @@ public struct DerivedDataScanner: Scanner {
                 )
             }
             let (breakdown, measured) = await Self.breakdown(of: custom.made, context: context, progress: progress)
-            var result = await self.result(custom.made, measured: measured, in: context)
+            var result = await self.result(
+                custom.made,
+                measured: measured,
+                unrecognized: custom.unrecognized,
+                in: context,
+            )
             result.derivedData = breakdown
             return result
         }

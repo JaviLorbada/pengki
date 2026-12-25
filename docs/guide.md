@@ -28,6 +28,10 @@ window, or click Clean on a row to clean that whole item.
   all, so Pengki asks first. You can also clean it on its own from there. A
   repository that appeared after the scan keeps its folder: scan again to
   see it.
+- **See what isn't Xcode's.** If you moved DerivedData to a folder that holds
+  other things, the inspector lists the folders Xcode didn't clearly make
+  under Not made by Xcode, with a button to reveal each in Finder. Cleaning
+  DerivedData leaves them alone.
 
 ## Also worth a look
 

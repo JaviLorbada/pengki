@@ -177,6 +177,7 @@ extension Scanner {
         measured: [Measurement],
         mayMissFolders: Bool = false,
         kept: [KeptFolder]? = nil,
+        unrecognized: [UnrecognizedFolder]? = nil,
         in context: ScanContext,
     ) async -> ItemResult {
         let kilobytes = measured.reduce(0) { $0 + $1.kilobytes }
@@ -192,6 +193,7 @@ extension Scanner {
             sizeKnown: known,
             folderKilobytes: Dictionary(uniqueKeysWithValues: zip(paths, measured.map(\.kilobytes))),
             kept: kept,
+            unrecognized: unrecognized,
             lastModified: changes.map(\.1).max(),
             folderLastModified: Dictionary(uniqueKeysWithValues: changes),
         )
