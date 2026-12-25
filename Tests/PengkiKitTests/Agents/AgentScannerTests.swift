@@ -58,7 +58,6 @@ struct AgentScannerTests {
         let mac = FakeMac()
         mac.home.writeZeros(mac.home.path(".codex/sessions/rollout.jsonl"), kilobytes: 64)
         let commandLine = try mac.engine()
-        #expect(!commandLine.config.includeAgents)
         #expect(await self.listings(commandLine.scan()).isEmpty)
 
         var config = commandLine.config

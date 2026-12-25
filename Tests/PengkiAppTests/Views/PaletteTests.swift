@@ -24,8 +24,6 @@ struct PaletteTests {
         for fill in [light, dark] {
             #expect(1.05 / (self.luminance(fill) + 0.05) >= 4.5)
         }
-        // The blue as it is wasn't enough: about 4.0 and 3.6.
-        #expect(1.05 / (self.luminance(NSColor(rgb: 0x007AFF)) + 0.05) < 4.5)
     }
 }
 

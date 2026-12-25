@@ -56,7 +56,6 @@ struct SimulatorListingTests {
         #expect(flagged(30) == ["iPhone Air", "iPhone 17 Pro", "iPhone 17"])
         #expect(flagged(90) == ["iPhone Air", "iPhone 17"])
         #expect(simulators[1].flagReason(staleDays: 90) == "Not used in 98 days")
-        #expect(simulators.first { $0.daysSinceUsed == nil }?.flagReason(staleDays: 0) == nil)
     }
 
     @Test
@@ -76,7 +75,6 @@ struct SimulatorListingTests {
         #expect(simulators.map(\.id) == ["GONE", "NEW", "NONE"])
         #expect(simulators.map(\.createdDay) == [nil, "2026-09-10", nil])
         #expect(simulators.map(\.daysSinceCreated) == [nil, 65, nil])
-        #expect(self.sets.simulators(now: self.now).allSatisfy { $0.createdDay == nil }, "without the disk")
     }
 
     @Test

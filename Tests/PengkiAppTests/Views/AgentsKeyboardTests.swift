@@ -41,6 +41,5 @@ struct AgentsKeyboardTests {
         #expect(moved.children.map(\.isSelected) == [false, true])
         keyboard.press(.up)
         await Condition { agents.current?.kind == .history }.met()
-        #expect(agents.current?.kind == .history)
     }
 }

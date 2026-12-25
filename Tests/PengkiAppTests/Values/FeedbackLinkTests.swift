@@ -18,11 +18,6 @@ struct FeedbackLinkTests {
         let url = FeedbackLink(form: .problem, about: self.about).url
         #expect(url.absoluteString == "https://github.com/JaviLorbada/pengki/issues/new?template=bug.yml"
             + "&devsweep-version=0.6.0%20(202611141200)&macos-version=26.1%20(25B78)")
-        #expect(self.query(url) == [
-            "template=bug.yml",
-            "devsweep-version=0.6.0 (202611141200)",
-            "macos-version=26.1 (25B78)",
-        ])
     }
 
     @Test

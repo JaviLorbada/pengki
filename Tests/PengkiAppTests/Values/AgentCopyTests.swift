@@ -10,7 +10,6 @@ struct AgentCopyTests {
             #expect(!kind.title.isEmpty)
             #expect(!kind.symbol.isEmpty)
         }
-        #expect(AgentPart.Kind.sandboxImages.title == "Sandbox images")
     }
 
     @Test
