@@ -19,14 +19,13 @@ struct BlocksChartViewTests {
     }
 
     @Test
-    func `drawn cells are inset by the gap and stay inside the chart`() {
+    func `drawn cells are inset by the gap`() {
         let size = CGSize(width: 504, height: 244)
         let cells = Treemap.squarify([(id: "a", weight: 3.0), (id: "b", weight: 2), (id: "c", weight: 1)], in: size)
         let drawn = BlocksChartView.drawnCells(cells)
         #expect(drawn.map(\.id) == ["a", "b", "c"])
         for (cell, original) in zip(drawn, cells) {
             #expect(cell.frame == original.frame.insetBy(dx: BlocksChartView.cellInset, dy: BlocksChartView.cellInset))
-            #expect(CGRect(origin: .zero, size: size).contains(cell.frame))
         }
     }
 

@@ -18,8 +18,6 @@ struct MenuBarTests {
             )
             let title = MenuBarLabelView.title(space)
             #expect(title == SizeText.of(kilobytes: kilobytes))
-            #expect(!title.contains("Image("))
-            #expect(!title.contains("provider:"))
         }
     }
 

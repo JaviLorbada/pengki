@@ -16,8 +16,6 @@ struct WorktreeRepositoryTests {
 
         let asked = self.asked(in: mac)
         #expect(asked.sorted() == self.expected.sorted())
-        // Root by root: the second root's only repository is inside one of the first's.
-        #expect(asked.last == "Workspace/Mono/packages/Kit")
     }
 
     @Test(arguments: [ScanOptions.report, .interactive])

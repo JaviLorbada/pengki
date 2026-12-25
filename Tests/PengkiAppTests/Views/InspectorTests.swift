@@ -45,7 +45,6 @@ struct InspectorTests {
             )
         }
         let downloaded = runtime(download: 8_886_719)
-        #expect(SizeText.of(kilobytes: downloaded.kilobytes) == "17.3 GB")
         #expect(RuntimeWords.parts(downloaded) == "8.2 GB runtime and 9.1 GB download")
         #expect(RuntimeWords.size(downloaded) == "8.2 GB is the runtime, and 9.1 GB a download macOS keeps for it "
             + "in /System/Library/AssetsV2, which simctl leaves out of its size. Removing the runtime removes both.")

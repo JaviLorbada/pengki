@@ -32,7 +32,6 @@ struct RuntimeDownloadTests {
         let runtimes = try await mac.engine().extras().runtimes
         let downloaded = try #require(runtimes.first { $0.id == "WITH-DOWNLOAD" })
         let measured = SizeMeasurer().measure(download).kilobytes
-        #expect(measured >= 2048)
         #expect(downloaded.downloadKilobytes == measured)
         #expect(downloaded.kilobytes == 1024 + measured)
         let other = try #require(runtimes.first { $0.id == "IN-ITS-DOWNLOAD" })

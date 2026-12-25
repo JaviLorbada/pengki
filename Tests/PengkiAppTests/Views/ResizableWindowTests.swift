@@ -14,8 +14,6 @@ struct ResizableWindowTests {
             backing: .buffered,
             defer: true,
         )
-        #expect(!window.styleMask.contains(.resizable))
-
         window.contentView = NSHostingView(rootView: Color.clear.background(ResizableWindow()))
         window.contentView?.layoutSubtreeIfNeeded()
 

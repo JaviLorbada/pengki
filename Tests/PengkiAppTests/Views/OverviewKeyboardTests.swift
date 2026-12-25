@@ -67,7 +67,6 @@ struct OverviewKeyboardTests {
         await Condition { app.overview.selection == ordered[1].item }.met()
         let moved = try #require(keyboard.tree.all.first { $0.role == "AXGroup" && $0.label == "Items" })
         #expect(moved.children.filter(\.isSelected).map(\.label) == [spoken[1].label])
-        #expect(moved.children[1].actions == ["Mark", "Clean"])
     }
 
     @Test

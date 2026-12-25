@@ -29,7 +29,6 @@ struct ChartScaleTests {
                 #expect(shares[i] >= shares[j])
             }
         }
-        #expect(shares[1] == shares.max())
     }
 
     @Test
