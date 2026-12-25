@@ -84,7 +84,7 @@ extension ItemResult {
     /// What a part takes: from DerivedData's breakdown, or the folder's own
     /// size when the scan measured each folder.
     public func kilobytes(of part: ItemPart) -> Int64 {
-        if let derivedData {
+        if let derivedData, !self.isOther(part) {
             return derivedData.kilobytes(of: part)
         }
         guard case let .folder(path) = part else {
@@ -94,13 +94,26 @@ extension ItemResult {
         return self.folderKilobytes?[path] ?? 0
     }
 
-    /// Every part a clean of the whole item takes.
+    /// Whether `part` is a folder in a custom DerivedData location that the
+    /// breakdown sums as other.
+    public func isOther(_ part: ItemPart) -> Bool {
+        guard case let .folder(path) = part, let derivedData, self.folderKilobytes?[path] != nil else {
+            return false
+        }
+
+        return !derivedData.projects.contains { $0.folder.bytesEqual(path) }
+    }
+
+    /// Every part a clean of the whole item takes. In a custom DerivedData
+    /// location, what the breakdown sums as other is a part a folder, since
+    /// one can go and another stay.
     public var parts: [ItemPart] {
         guard let derivedData else {
             return self.paths.map { .folder($0) }
         }
 
-        return [.compilationCache, .moduleCache, .other] + derivedData.projects.map { .folder($0.folder) }
+        let other = self.folderKilobytes == nil ? [.other] : self.folders(of: .other).map { ItemPart.folder($0) }
+        return [.compilationCache, .moduleCache] + other + derivedData.projects.map { .folder($0.folder) }
     }
 
     /// The kept folder at `path`.
@@ -144,6 +157,7 @@ extension ItemResult {
         var result = self
         result.kilobytes -= parts.reduce(0) { $0 + self.kilobytes(of: $1) }
         result.derivedData = self.derivedData?.removing(parts)
+        result.derivedData?.otherKilobytes -= parts.filter(self.isOther).reduce(0) { $0 + self.kilobytes(of: $1) }
         for path in parts.flatMap(self.folders) {
             result.paths.removeAll { $0.bytesEqual(path) }
             result.folderKilobytes?[path] = nil
@@ -162,6 +176,8 @@ extension ItemResult {
         result.kilobytes += parts.reduce(0) { $0 + before.kilobytes(of: $1) }
         if let derivedData, let original = before.derivedData {
             result.derivedData = derivedData.restoring(parts, from: original)
+            result.derivedData?.otherKilobytes += parts.filter(before.isOther)
+                .reduce(0) { $0 + before.kilobytes(of: $1) }
         }
         for path in parts.flatMap(before.folders) where !result.paths.contains(path) {
             result.paths.append(path)

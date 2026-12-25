@@ -273,7 +273,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// Takes the parts that went off `item`'s row and counts them.
     private func finish(_ partsClean: PartsClean, of item: Item) {
         self.scan.finishCleaningParts(item, left: partsClean.left)
-        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { self.marks.cleaned(partsClean.parts, of: item) }
+        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { self.marks.cleaned(partsClean.listed, of: item) }
         if !partsClean.parts.isEmpty {
             if partsClean.canPutBack {
                 self.trashedThisSession += partsClean.kilobytes
