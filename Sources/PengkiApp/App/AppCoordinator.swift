@@ -167,7 +167,7 @@ final class AppCoordinator {
             preferences: preferences,
         )
         self.keptFolders = KeptFoldersViewModel(scan: scan, marks: marks)
-        self.unrecognizedFolders = UnrecognizedFoldersViewModel(scan: scan, finder: finder)
+        self.unrecognizedFolders = UnrecognizedFoldersViewModel(scan: scan, marks: marks, finder: finder)
         self.xcodes = XcodesViewModel(scan: scan, finder: finder)
         self.runtimes = RuntimesViewModel(scan: scan, preferences: preferences)
         self.simulators = SimulatorsViewModel(scan: scan, preferences: preferences, apps: runningApps)
