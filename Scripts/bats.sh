@@ -15,6 +15,7 @@
 #
 # Usage: Scripts/bats.sh [path to dotfiles checkout] [extra bats arguments]
 #        DOTFILES=... Scripts/bats.sh
+#   BINARY=path  a pengki already built, instead of building it
 #   JOBS=n   how many bats at once; the Mac's cores, 8 at most, if not given
 
 set -euo pipefail
@@ -29,8 +30,12 @@ for file in test/devclean.bats test/test_helper.bash; do
 done
 command -v bats >/dev/null || { echo "bats.sh: bats is not installed (brew install bats-core)" >&2; exit 1; }
 
-swift build --package-path "$root" --product pengki >&2
-binary="$(swift build --package-path "$root" --product pengki --show-bin-path)/pengki"
+binary="${BINARY:-}"
+if [[ -z "$binary" ]]; then
+  swift build --package-path "$root" --product pengki >&2
+  binary="$(swift build --package-path "$root" --product pengki --show-bin-path)/pengki"
+fi
+[[ -x "$binary" ]] || { echo "bats.sh: $binary not found" >&2; exit 1; }
 
 harness="$(mktemp -d)"
 trap 'rm -rf "$harness"' EXIT

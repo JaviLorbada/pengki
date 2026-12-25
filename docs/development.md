@@ -28,7 +28,9 @@ brew install bats-core swiftformat swiftlint shellcheck actionlint
    left after `--run`.
 
 `make acceptance DOTFILES=<dotfiles>` runs layers 2 and 3; `<dotfiles>` is
-the checkout's full path. CI runs all three on one Mac, in the Build and test
+the checkout's full path. `make check DOTFILES=<dotfiles>` runs all three and
+lint at the same time, after one build, and prints a line per check with what
+a failed one said; `LOGS=<folder>` keeps their whole output. CI runs all three on one Mac, in the Build and test
 job, the last two against the dotfiles commit pinned in
 `.github/workflows/ci.yml`, side by side even when the bats suite fails. The
 Parity check says how those two went. A pull request that changes only

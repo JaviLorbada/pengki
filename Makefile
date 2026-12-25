@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: build test acceptance benchmark lint format analyze app release
+.PHONY: build test check acceptance benchmark lint format analyze app release
 
 build:
 	swift build
@@ -8,6 +8,11 @@ build:
 # Swift Testing, in parallel: every test makes its own temp folder and fakes.
 test:
 	swift test --parallel
+
+# Lint, the tests and, with DOTFILES, the acceptance suite, all at once after
+# one build.
+check:
+	./Scripts/check.sh
 
 # The bash script's bats suite against the binary, then both side by side on a
 # fake home. Needs DOTFILES pointing at a checkout of the dotfiles repository.
