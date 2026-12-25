@@ -51,32 +51,32 @@ struct InstalledAppBundleTests {
     }
 
     @Test
-    func `opens the renamed copy once this one has quit, again until it opens`() throws {
+    func `opens the renamed copy once this one has quit, again until it opens`() async throws {
         let running = Process()
         running.executableURL = URL(fileURLWithPath: "/bin/sleep")
         running.arguments = ["0.3"]
         try running.run()
         let opening = try Opening(in: self.temp, waitingFor: running.processIdentifier, failures: 2)
 
-        try opening.run(arguments: ["--one", "--two"], inBackground: false)
+        try await opening.run(arguments: ["--one", "--two"], inBackground: false)
 
         #expect(opening.attempts == Array(repeating: "quit: \(opening.app) --args --one --two", count: 3))
     }
 
     @Test
-    func `opens the renamed copy behind the app in use when asked`() throws {
+    func `opens the renamed copy behind the app in use when asked`() async throws {
         let opening = try Opening(in: self.temp, failures: 0)
 
-        try opening.run(arguments: [], inBackground: true)
+        try await opening.run(arguments: [], inBackground: true)
 
         #expect(opening.attempts == ["quit: -g \(opening.app) --args"])
     }
 
     @Test
-    func `stops trying to open a copy that never opens`() throws {
+    func `stops trying to open a copy that never opens`() async throws {
         let opening = try Opening(in: self.temp, failures: .max, attempts: 2)
 
-        try opening.run(arguments: [], inBackground: false)
+        try await opening.run(arguments: [], inBackground: false)
 
         #expect(opening.attempts.count == 2)
     }
@@ -113,14 +113,23 @@ private struct Opening {
         return text.split(separator: "\n").map(String.init)
     }
 
-    /// Runs the shell to its end.
-    func run(arguments: [String], inBackground: Bool) throws {
+    /// Runs the shell to its end, leaving the main actor to the other tests
+    /// meanwhile.
+    func run(arguments: [String], inBackground: Bool) async throws {
         let shell = self.bundle.reopening(
             URL(fileURLWithPath: self.app),
             arguments: arguments,
             inBackground: inBackground,
         )
-        try shell.run()
-        shell.waitUntilExit()
+        try await withCheckedThrowingContinuation { (ended: CheckedContinuation<Void, any Error>) in
+            shell.terminationHandler = { _ in
+                ended.resume()
+            }
+            do {
+                try shell.run()
+            } catch {
+                ended.resume(throwing: error)
+            }
+        }
     }
 }
