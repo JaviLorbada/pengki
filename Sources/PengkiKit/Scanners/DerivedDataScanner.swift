@@ -123,12 +123,14 @@ public struct DerivedDataScanner: Scanner {
         }
     }
 
-    /// The entries of the folder that are neither a shared cache nor a
-    /// project, which the breakdown sums as other.
+    /// The folders in `folder` that are neither a shared cache nor a project,
+    /// which the breakdown sums as other. A loose file such as Finder's
+    /// `.DS_Store`, or a link, stays: a clean takes only real folders.
     static func otherEntries(of folder: String, files: any FileSystemAccess) -> [String] {
         files.childNames(folder)
             .filter { !$0.hasPrefix("..") && $0 != "CompilationCache.noindex" && $0 != "ModuleCache.noindex" }
             .map { "\(folder)/\($0)" }
+            .filter { files.isDirectory($0) && !files.isSymlink($0) }
             .filter { self.project(at: $0, kilobytes: 0, files: files) == nil }
     }
 
