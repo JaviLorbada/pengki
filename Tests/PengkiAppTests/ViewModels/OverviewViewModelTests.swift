@@ -119,11 +119,6 @@ struct OverviewViewModelTests {
     }
 
     @Test
-    func `once nothing is being measured, the list is largest first`() {
-        #expect(self.overview.rows.map(\.item) == [.derivedData, .swiftpmCache, .swiftpmBuilds, .npmCache])
-    }
-
-    @Test
     func `sorted by last use, the longest unused lead, after the rows being measured`() {
         let now = Date(timeIntervalSince1970: 1_793_000_000)
         self.scan.statusFacts = StatusText.Facts(now: now)

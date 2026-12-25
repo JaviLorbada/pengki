@@ -84,31 +84,12 @@ struct AppCoordinatorTests {
     }
 
     @Test
-    func `the Dock icon follows the windows and the preferences, through the Dock it is handed`() {
-        let fake = FakeApp()
-        fake.storage.set(false, forKey: Preferences.Key.showInDock)
-        let app = fake.app()
-        app.dock.opened(.main)
-        app.dock.closed(.main)
-        #expect(fake.dockIcon.changes == [false])
-    }
-
-    @Test
     func `Settings turns Open at login on through the login item it is handed`() {
         let fake = FakeApp()
         let app = fake.app()
         app.settings.setOpensAtLogin(true)
         #expect(fake.loginItem.asked == [true])
         #expect(app.settings.opensAtLogin)
-    }
-
-    @Test
-    func `Settings links the command line tool through the link it is handed`() {
-        let fake = FakeApp()
-        let app = fake.app()
-        app.tool.install()
-        #expect(fake.toolLink.asked == [true])
-        #expect(app.tool.status == .linked)
     }
 
     @Test

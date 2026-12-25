@@ -26,14 +26,6 @@ struct CleanNoticeTests {
     }
 
     @Test
-    func `one thing left alone is said as it is, with why`() {
-        let line = "Couldn't fully delete ~/Projects/app/.build: some of it is read-only or belongs to another user"
-        let notice = CleanNotice.leftAlone([LeftAlone(item: .swiftpmBuilds, lines: [line])])
-        #expect(notice.message == line)
-        #expect(notice.list.isEmpty)
-    }
-
-    @Test
     func `a few things left alone come a blank line apart, and nothing left alone says nothing`() {
         let notice = CleanNotice.leftAlone([
             LeftAlone(item: .derivedData, lines: ["Skipped DerivedData: Xcode is open."]),

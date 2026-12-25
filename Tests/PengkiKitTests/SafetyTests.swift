@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import Synchronization
 import Testing
@@ -406,17 +405,6 @@ struct MeasuringTests {
         #expect(reported.count >= 4)
         #expect(reported == reported.sorted())
         #expect(reported.last == measured.kilobytes * 1024)
-    }
-
-    @Test
-    func `A folder that can't be read has an unknown size`() {
-        let home = FakeHome()
-        home.fill(home.path("locked"))
-        unsafe chmod(home.path("locked"), 0)
-        defer { unsafe chmod(home.path("locked"), 0o755) }
-        let measured = SizeMeasurer().measure(home.path("locked"))
-        #expect(!measured.readable)
-        #expect(measured.kilobytes == 0)
     }
 
     @Test

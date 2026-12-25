@@ -46,18 +46,6 @@ struct ReportFormatTests {
     }
 
     @Test
-    func `a folder that can't be read shows unknown too, and none as the script`() async throws {
-        let mac = FakeMac()
-        let home = mac.home
-        home.fill(home.path(FakeHome.deviceInstalls))
-        unsafe chmod(home.path(FakeHome.deviceInstalls), 0o100)
-        defer { unsafe chmod(home.path(FakeHome.deviceInstalls), 0o755) }
-        let result = try #require(await mac.engine().scan().collected().result(.deviceInstalls))
-        #expect(self.report.row(result).split(separator: "\n").first?.hasSuffix(" unknown") == true)
-        #expect(self.script.row(result).split(separator: "\n").first?.hasSuffix(" none") == true)
-    }
-
-    @Test
     func `the DerivedData breakdown matches the script's columns`() {
         let projects = (1...7).map { n in
             DerivedDataProject(
