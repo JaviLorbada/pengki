@@ -167,10 +167,8 @@ struct ContentView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             case .confirm:
-                Button(
-                    self.cleaning.moveToTrash ? "Clean" : "Delete",
-                    role: self.cleaning.moveToTrash ? nil : .destructive,
-                ) {
+                let deletes = pending.deletes(moveToTrash: self.cleaning.moveToTrash)
+                Button(deletes ? "Delete" : "Clean", role: deletes ? .destructive : nil) {
                     Task {
                         await self.cleaning.confirmClean(pending)
                     }
