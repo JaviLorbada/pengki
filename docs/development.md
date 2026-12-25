@@ -187,3 +187,14 @@ git, and leaves GitHub's branches alone.
 ## Commits and pull requests
 
 [AGENTS.md](../AGENTS.md) has the rules for both.
+
+Who reviews a pull request:
+
+| Reviewer | When | What it reads for |
+|---|---|---|
+| Codex | When it is marked ready, or when asked with `@codex review`, which works on a draft | AGENTS.md's Code Review Rules; it posts only what is serious |
+| CodeRabbit | When asked with `@coderabbitai review`, one an hour, on code | AGENTS.md; most of its findings are in the review's text, not on the lines |
+| The maintainer | Last | Everything |
+
+A push isn't reviewed again unless someone asks. At its usage limit Codex says
+so in a comment, and nothing waits for it.
