@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: build test check acceptance benchmark lint format analyze app release
+.PHONY: build test check acceptance benchmark lint format analyze app release tidy
 
 # The heavy ones take turns with every other checkout's on this Mac.
 turn := ./Scripts/turn.sh
@@ -45,3 +45,8 @@ app:
 
 release:
 	./Scripts/build_release.sh
+
+# The git worktrees whose work is on main, and why the others stay. REMOVE=1
+# removes those that can go; HERE=1 looks only at the one it runs in.
+tidy:
+	./Scripts/tidy.sh $(if $(filter 1,$(HERE)),--here) $(if $(filter 1,$(REMOVE)),--remove)
