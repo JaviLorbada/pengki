@@ -329,7 +329,7 @@ final class AppCoordinator {
     }
 
     /// Posts a notification when DerivedData grew past the threshold since
-    /// the last scan.
+    /// the last scan, or since a clean after it.
     private func checkGrowth() {
         let derivedData = self.scan.rows[.derivedData]
         guard let alert = GrowthCheck.derivedData(

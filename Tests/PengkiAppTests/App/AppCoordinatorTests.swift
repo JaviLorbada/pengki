@@ -213,6 +213,29 @@ struct AppCoordinatorTests {
     }
 
     @Test
+    func `DerivedData that grows back after a clean counts as growth, and posts a notification`() async throws {
+        let fake = FakeApp()
+        let derivedData = "Library/Developer/Xcode/DerivedData/App-abc"
+        // Just over 1 GB in copies of one file, which share its blocks on disk.
+        let build = {
+            let folder = fake.write(64 * 1024, to: derivedData)
+            for copy in 1...16 {
+                try FileManager.default.copyItem(atPath: "\(folder)/blob", toPath: "\(folder)/blob-\(copy)")
+            }
+        }
+        try build()
+        let app = await fake.scannedApp()
+        app.preferences.derivedDataGrowthGigabytes = 1
+        await app.cleaning.requestClean([.derivedData])
+        await Condition { app.scan.rows[.derivedData]?.state == .cleaned && !app.scan.isCleaning }.met()
+
+        try build()
+        await app.scan.scanAndWait()
+        await Condition { !fake.notifier.posted.withLock { $0 }.isEmpty }.met()
+        #expect(fake.notifier.posted.withLock { $0 } == ["DerivedData grew by 1.1 GB"])
+    }
+
+    @Test
     func `a day after the last launch's scan, a tick scans with no window, and a stopped scan counts`() async throws {
         let fake = FakeApp()
         let now = Date()
