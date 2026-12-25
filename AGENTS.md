@@ -65,3 +65,7 @@
 - Screenshots for window changes, from `WIDTH=1280 Scripts/snapshot.sh`, and for menu bar changes, from `Scripts/snapshot.sh <folder> menubar-light`, before and after.
 - For anything a user would notice, a line in a file of its own, `changes/<what-changed>.md`, never in `CHANGELOG.md`; and README.md kept current.
 - Before asking for review, check the diff against the App architecture list, item by item.
+- Once CI is green, and before the maintainer looks, ask CodeRabbit for a review of any pull request that changes code, with the comment `@coderabbitai review`. Not for docs or tooling: it gives one review an hour.
+- When it changes what gets deleted, ask Codex too, with `@codex review`.
+- Check that a finding is true before fixing it. Answer each one with the fix, or why there is none, and resolve its thread.
+- If CodeRabbit still requests changes once every finding is answered, dismiss its review and say why.
