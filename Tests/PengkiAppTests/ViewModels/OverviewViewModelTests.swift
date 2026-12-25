@@ -67,12 +67,20 @@ struct OverviewViewModelTests {
         #expect(overview.select(.up) == .derivedData)
         overview.select(.npmCache)
         #expect(overview.select(.down) == .npmCache)
+    }
 
-        // The order the list shows: the longest unused first.
+    @Test
+    func `by last use, the arrows follow the list's order, the longest unused first`() {
+        self.scan.tally = Tally(measured: [
+            ItemResult(.derivedData, kilobytes: 256, lastModified: Date(timeIntervalSince1970: 3000)),
+            ItemResult(.swiftpmCache, kilobytes: 192, lastModified: Date(timeIntervalSince1970: 1000)),
+            ItemResult(.swiftpmBuilds, kilobytes: 64, lastModified: Date(timeIntervalSince1970: 2000)),
+        ])
+        let overview = self.overview
         overview.order = .lastUse
-        let shown = overview.rows.map(\.item)
-        overview.select(shown[0])
-        #expect(overview.select(.down) == shown[1])
+        #expect(overview.select(.down) == .swiftpmCache)
+        #expect(overview.select(.down) == .swiftpmBuilds)
+        #expect(overview.select(.down) == .derivedData)
     }
 
     @Test
