@@ -425,7 +425,7 @@ sequenceDiagram
     Cleaning->>Engine: clean(result, mode)
     Engine-->>Cleaning: removed so far
     Cleaning->>Scan: cleaningProgress, apart from the rows: only its row, the inspector and the ring redraw, counting down
-    Cleaning->>Scan: finishCleaning(item, outcome), or finishCleaningParts(item, left) if some folders were skipped
+    Cleaning->>Scan: finishCleaning(item, outcome), or finishCleaningParts(item, left) if some folders stayed
     Cleaning->>Marks: cleaned(item), no longer ticked, if something went
   end
   Cleaning->>Scan: endCleaning(warnings:), kept for the next launch

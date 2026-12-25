@@ -94,6 +94,15 @@ extension ItemResult {
         return self.folderKilobytes?[path] ?? 0
     }
 
+    /// Every part a clean of the whole item takes.
+    public var parts: [ItemPart] {
+        guard let derivedData else {
+            return self.paths.map { .folder($0) }
+        }
+
+        return [.compilationCache, .moduleCache, .other] + derivedData.projects.map { .folder($0.folder) }
+    }
+
     /// The kept folder at `path`.
     public func keptFolder(_ path: String) -> KeptFolder? {
         self.kept?.first { $0.path.bytesEqual(path) }
@@ -185,18 +194,17 @@ public struct PartsCleanOutcome: Sendable {
     }
 
     /// A clean of the whole of `result` that took some of its folders and
-    /// skipped others, folder by folder; nil when it skipped none, or took none.
+    /// left others, skipped or failed, part by part; nil when it left none,
+    /// or took none.
     public init?(_ outcome: CleanOutcome, of result: ItemResult) {
-        guard !outcome.removed.isEmpty, !outcome.skipped.isEmpty,
-              result.derivedData == nil, result.folderKilobytes != nil
+        guard !outcome.removed.isEmpty, !outcome.skipped.isEmpty || !outcome.failed.isEmpty,
+              result.folderKilobytes != nil
         else {
             return nil
         }
 
-        self.init(
-            outcome: outcome,
-            paths: Dictionary(result.paths.map { (.folder($0), [$0]) }) { first, _ in first },
-        )
+        let paths = Dictionary(result.parts.map { ($0, result.folders(of: $0)) }) { first, _ in first }
+        self.init(outcome: outcome, paths: paths.filter { !$0.value.isEmpty })
     }
 
     /// The parts that are gone: none of their folders failed or was skipped.

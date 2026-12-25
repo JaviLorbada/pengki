@@ -208,7 +208,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
             self.scan.startCleaning(item, kilobytes: nil)
             let outcome = await self.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
             leftAlone.append(LeftAlone(item: item, lines: outcome.warnings))
-            // Some folders went and others were skipped: those stay on the row.
+            // Some folders went and others didn't: those stay on the row.
             if let some = PartsCleanOutcome(outcome, of: result) {
                 self.finish(PartsClean(outcome: some, before: result), of: item)
                 self.marks.cleaned(item)
