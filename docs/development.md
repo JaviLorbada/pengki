@@ -20,7 +20,8 @@ brew install bats-core swiftformat swiftlint shellcheck actionlint
    touches your home folder. Git is the real one, run on the fake home.
 2. **The bats suite** (`Scripts/bats.sh <dotfiles>`): the bash script's own
    tests, unchanged, run against the Swift binary. This is the acceptance
-   test, and must pass in full.
+   test, and must pass in full. Up to eight bats share the tests, `JOBS=1`
+   runs them in order, and extra bats arguments do too.
 3. **Side by side** (`RUN=1 Scripts/compare.sh <dotfiles>`): the bash script and
    the binary on identical fake homes with the same stubs on `PATH`, comparing
    what they print, their exit status, the tools they call and the folders
