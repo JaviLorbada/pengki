@@ -19,10 +19,12 @@ struct FreeSpaceTests {
     }
 
     @Test
-    func `without Finder's figure the report falls back to df's`() async {
+    func `without Finder's figure the free space is df's`() async throws {
         let mac = FakeMac()
-        let report = await mac.devclean()
-        #expect(report.output.contains(/(?m)^  Free space now +[0-9.]+ (GB|MB|KB)$/))
+        let bytes = try await mac.engine().freeBytes()
+        let space = try #require(DiskSpace.of(mac.home.home))
+        // Other programs write to the disk meanwhile.
+        #expect(abs(bytes - space.availableKilobytes * 1024) < 1_000_000_000)
     }
 
     @Test(arguments: [Int64?(123_456_789_012), nil])
