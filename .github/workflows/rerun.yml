@@ -69,7 +69,7 @@ jobs:
           # CI's on main, so re-running an older push would cancel the newest
           # one's. Only the newest is re-run: the newest commit of an open pull
           # request from this repository, or the workflow's newest run on main,
-          # which can be behind main, as CodeQL doesn't scan every push. A
+          # which can be behind main, as CodeQL scans once a night. A
           # fork's is left to a person.
           newest=""
           if [[ "$EVENT" == "pull_request" ]]; then
