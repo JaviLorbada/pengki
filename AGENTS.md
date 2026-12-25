@@ -67,5 +67,4 @@
 - Before asking for review, check the diff against the App architecture list, item by item.
 - Once CI is green, and before the maintainer looks, ask CodeRabbit for a review of any pull request that changes code, with the comment `@coderabbitai review`. Not for docs or tooling: it gives one review an hour.
 - When it changes what gets deleted, ask Codex too, with `@codex review`.
-- Check that a finding is true before fixing it. Answer each one with the fix, or why there is none, and resolve its thread.
-- If CodeRabbit still requests changes once every finding is answered, dismiss its review and say why.
+- Check that a finding is true before fixing it. Answer each one with the fix, or why there is none, and resolve its thread. After a fix, ask CodeRabbit to look again, and wait if the hour isn't up: only the maintainer dismisses a review.
