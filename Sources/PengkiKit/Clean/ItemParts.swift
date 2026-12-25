@@ -25,6 +25,8 @@ public enum ItemPart: Hashable, Sendable {
 }
 
 extension DerivedDataBreakdown {
+    /// What cleaning `part` frees. The rest's loose files stay, so they
+    /// aren't in it.
     public func kilobytes(of part: ItemPart) -> Int64 {
         switch part {
         case .compilationCache:
@@ -32,9 +34,9 @@ extension DerivedDataBreakdown {
         case .moduleCache:
             self.moduleCacheKilobytes
         case let .folder(folder):
-            self.projects.first { $0.folder == folder }?.kilobytes ?? 0
+            self.projects.first { $0.folder == folder }?.kilobytes ?? self.otherFolders?[folder] ?? 0
         case .other:
-            self.otherKilobytes
+            self.otherFolders?.values.reduce(0, +) ?? self.otherKilobytes
         }
     }
 
@@ -49,8 +51,10 @@ extension DerivedDataBreakdown {
                 result.moduleCacheKilobytes = 0
             case let .folder(folder):
                 result.projects.removeAll { $0.folder == folder }
+                result.otherKilobytes -= result.otherFolders?.removeValue(forKey: folder) ?? 0
             case .other:
-                result.otherKilobytes = 0
+                result.otherKilobytes -= result.kilobytes(of: .other)
+                result.otherFolders = result.otherFolders.map { _ in [:] }
             }
         }
         return result
@@ -70,9 +74,13 @@ extension DerivedDataBreakdown {
                    !result.projects.contains(where: { $0.folder == folder })
                 {
                     result.projects.append(project)
+                } else if let kilobytes = original.otherFolders?[folder], result.otherFolders?[folder] == nil {
+                    result.otherKilobytes += kilobytes
+                    result.otherFolders?[folder] = kilobytes
                 }
             case .other:
                 result.otherKilobytes = original.otherKilobytes
+                result.otherFolders = original.otherFolders
             }
         }
         result.projects = DerivedDataScanner.sorted(result.projects)
@@ -84,7 +92,7 @@ extension ItemResult {
     /// What a part takes: from DerivedData's breakdown, or the folder's own
     /// size when the scan measured each folder.
     public func kilobytes(of part: ItemPart) -> Int64 {
-        if let derivedData, !self.isOther(part) {
+        if let derivedData {
             return derivedData.kilobytes(of: part)
         }
         guard case let .folder(path) = part else {
@@ -94,14 +102,16 @@ extension ItemResult {
         return self.folderKilobytes?[path] ?? 0
     }
 
-    /// Whether `part` is a folder in a custom DerivedData location that the
-    /// breakdown sums as other.
-    public func isOther(_ part: ItemPart) -> Bool {
-        guard case let .folder(path) = part, let derivedData, self.folderKilobytes?[path] != nil else {
-            return false
+    /// `part` as the inspector lists it: a folder in DerivedData that isn't a
+    /// project's is in its rest.
+    public func listed(_ part: ItemPart) -> ItemPart {
+        guard case let .folder(path) = part, let derivedData,
+              !derivedData.projects.contains(where: { $0.folder.bytesEqual(path) })
+        else {
+            return part
         }
 
-        return !derivedData.projects.contains { $0.folder.bytesEqual(path) }
+        return .other
     }
 
     /// Every part a clean of the whole item takes. In a custom DerivedData
@@ -125,6 +135,14 @@ extension ItemResult {
     public func isGone(_ part: ItemPart, among gone: [String]) -> Bool {
         let folders = self.folders(of: part)
         return !folders.isEmpty && folders.allSatisfy { folder in gone.contains { $0.bytesEqual(folder) } }
+    }
+
+    /// The result once the whole item is gone, DerivedData's loose files too.
+    public var emptied: ItemResult {
+        var result = self.removing(Set(self.parts))
+        result.kilobytes = 0
+        result.derivedData = self.derivedData.map { _ in DerivedDataBreakdown() }
+        return result
     }
 
     /// The kept folder at `path`.
@@ -168,7 +186,6 @@ extension ItemResult {
         var result = self
         result.kilobytes -= parts.reduce(0) { $0 + self.kilobytes(of: $1) }
         result.derivedData = self.derivedData?.removing(parts)
-        result.derivedData?.otherKilobytes -= parts.filter(self.isOther).reduce(0) { $0 + self.kilobytes(of: $1) }
         for path in parts.flatMap(self.folders) {
             result.paths.removeAll { $0.bytesEqual(path) }
             result.folderKilobytes?[path] = nil
@@ -187,8 +204,6 @@ extension ItemResult {
         result.kilobytes += parts.reduce(0) { $0 + before.kilobytes(of: $1) }
         if let derivedData, let original = before.derivedData {
             result.derivedData = derivedData.restoring(parts, from: original)
-            result.derivedData?.otherKilobytes += parts.filter(before.isOther)
-                .reduce(0) { $0 + before.kilobytes(of: $1) }
         }
         for path in parts.flatMap(before.folders) where !result.paths.contains(path) {
             result.paths.append(path)
@@ -212,7 +227,8 @@ extension ItemResult {
 /// What cleaning parts of an item did.
 public struct PartsCleanOutcome: Sendable {
     public var outcome: CleanOutcome
-    /// The folders each part was cleaned through.
+    /// The folders each part was cleaned through. The rest of DerivedData is a
+    /// part a folder, since one can go and another stay.
     public var paths: [ItemPart: [String]]
 
     init(outcome: CleanOutcome, paths: [ItemPart: [String]]) {
@@ -241,8 +257,8 @@ public struct PartsCleanOutcome: Sendable {
     }
 
     /// The parts that went: none of their folders failed or was skipped, and
-    /// not all were gone before. A folder that isn't one of the item's, and the
-    /// rest of DerivedData when it's only loose files, had none to go.
+    /// not all were gone before. A folder that isn't one of the item's had none
+    /// to go.
     public var cleaned: Set<ItemPart> {
         let kept = Set(self.outcome.failed + self.outcome.skipped)
         let cleaned = self.paths.filter { _, folders in
@@ -310,6 +326,13 @@ extension Engine {
         var paths: [ItemPart: [String]] = [:]
         for part in parts {
             switch part {
+            case .other:
+                let folders = isOneFolder
+                    ? self.otherFolders(of: result, in: first)
+                    : result.folders(of: .other)
+                for folder in folders {
+                    paths[.folder(folder)] = [folder]
+                }
             case _ where !isOneFolder:
                 paths[part] = result.folders(of: part)
             case let .folder(path):
@@ -318,10 +341,16 @@ extension Engine {
                 paths[part] = ["\(first)/\(CompilationCacheScanner.folderName)"]
             case .moduleCache:
                 paths[part] = ["\(first)/ModuleCache.noindex"]
-            case .other:
-                paths[part] = DerivedDataScanner.otherEntries(of: first, files: dependencies.files)
             }
         }
         return paths
+    }
+
+    /// The folders the rest of DerivedData goes through when it is one
+    /// `folder`: those in it now, and those the scan measured that are gone.
+    private func otherFolders(of result: ItemResult, in folder: String) -> [String] {
+        let files = dependencies.files
+        let gone = (result.derivedData?.otherFolders ?? [:]).keys.filter { !files.exists($0) }
+        return DerivedDataScanner.otherEntries(of: folder, files: files) + gone
     }
 }

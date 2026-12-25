@@ -251,7 +251,7 @@ extension CleaningModel {
             }
             // All of it was gone: nothing is left, which the notice says.
             if outcome.foundNothing {
-                self.scan.finishCleaningParts(item, left: result.removing(Set(result.parts)))
+                self.scan.finishCleaningParts(item, left: result.emptied)
                 self.marks.cleaned(item)
                 self.marks.cleaned(self.marks.markedParts(of: item), of: item)
                 gone.append("\(item.name): already gone, so there was nothing to clean.")
@@ -303,9 +303,10 @@ extension CleaningModel {
         }
         self.finish(PartsClean(outcome: outcome, before: result), of: item)
         self.scan.endCleaning(warnings: outcome.outcome.warnings)
-        let gone = outcome.outcome.foundNothing && !outcome.gone.isEmpty
+        let listedGone = Set(outcome.gone.map(result.listed))
+        let gone = outcome.outcome.foundNothing && !listedGone.isEmpty
             ? [
-                "\(item.name): \(CleanPrompt.partsSummary(outcome.gone, in: item)) already gone, "
+                "\(item.name): \(CleanPrompt.partsSummary(listedGone, in: item)) already gone, "
                     + "so there was nothing to clean.",
             ]
             : []
@@ -316,7 +317,7 @@ extension CleaningModel {
     private func finish(_ partsClean: PartsClean, of item: Item) {
         self.scan.finishCleaningParts(item, left: partsClean.left)
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
-            self.marks.cleaned(partsClean.listed.union(partsClean.outcome.gone), of: item)
+            self.marks.cleaned(partsClean.listed.union(partsClean.outcome.gone.map(partsClean.before.listed)), of: item)
         }
         if !partsClean.parts.isEmpty {
             if partsClean.canPutBack {

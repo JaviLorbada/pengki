@@ -8,6 +8,7 @@ struct SavedScanTests {
         compilationCacheKilobytes: 10,
         moduleCacheKilobytes: 2,
         otherKilobytes: 1,
+        otherFolders: ["/dd/SymbolCache.noindex": 1],
         projects: [
             DerivedDataProject(
                 name: "A/A",
