@@ -89,6 +89,8 @@ changes between two runs.
   character, never in the middle of one.
 - A runtime whose last-used date doesn't parse made the script abort; the
   port skips its age check.
+- Git is asked about a build folder whatever its letter case. The
+  script takes a `build` tracked as `Build` for untracked, and removes it.
 - With `HOME` unset the script failed with "HOME: unbound variable"; the
   port says "HOME must be your home folder."
 - A folder whose contents can't be read is reported with what could be

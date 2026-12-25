@@ -48,7 +48,9 @@ public protocol XcodeSelectReading: Sendable {
 /// worktrees of a repository. Cancelling the task ends a question, and
 /// everything git started; removing a worktree is never stopped halfway.
 public protocol GitClient: Sendable {
-    /// What `git -C directory ls-files -- name` prints, nil when git fails.
+    /// What `git ls-files` prints for `name` in the absolute path
+    /// `directory`, whatever letter case git records either in; nil when git
+    /// fails.
     func trackedFiles(in directory: String, named name: String) async -> String?
     /// What `git -C directory worktree list --porcelain` prints, nil when git fails.
     func worktreeList(in directory: String) async -> String?
@@ -226,7 +228,13 @@ public struct LiveGitClient: GitClient {
     }
 
     public func trackedFiles(in directory: String, named name: String) async -> String? {
-        await self.text(["-C", directory, "ls-files", "--", name])
+        // The path is absolute because git ignores case only in what the
+        // pathspec spells out, not in the folders above it. With
+        // GIT_LITERAL_PATHSPECS set, git would look for a file called
+        // ":(icase…" and find nothing, hence the first option.
+        await self.text([
+            "--no-literal-pathspecs", "-C", directory, "ls-files", "--", ":(icase,literal)\(directory)/\(name)",
+        ])
     }
 
     public func worktreeList(in directory: String) async -> String? {
