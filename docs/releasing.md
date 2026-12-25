@@ -73,6 +73,7 @@ The words:
   measured it.
 - Every file in `changes` gets a line, in one part or the other. Tests,
   refactors and CI get none.
+- Links are whole URLs: a relative one with an anchor isn't completed.
 - One emoji leads each line, from this set, always with the same meaning:
 
   | Emoji | Means |
@@ -81,7 +82,9 @@ The words:
   | ⚡ | faster or smoother, as measured |
   | 🛟 | safety: what Pengki leaves alone, or leaves to you |
   | 🤖 | coding agents |
+  | 💻 | the command line tool |
   | ⌨️ | the keyboard |
+  | 📂 | an item's folders, and finding them in Finder |
   | ♿ | accessibility |
   | 🐞 | a fix |
   | 🔍 | finding more space |

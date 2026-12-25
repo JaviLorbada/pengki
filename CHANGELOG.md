@@ -8,6 +8,105 @@ version's notes from its section. A section can end with a Before and after
 table of its pull requests' screenshots, which the release page shows and the
 update window leaves out.
 
+## 0.13.0
+
+### ✨ Highlights
+
+- 🍩 **Watch Pengki eat what you clean.** The ring goes bite by bite, with
+  tooth marks, flying chunks and crumbs, then closes up around what's left.
+  Feel each bite on a Force Touch trackpad, and hear it too if you turn on
+  the crunch.
+- 🛟 **Your own files stay yours.** If you chose your own DerivedData folder
+  in Xcode, Pengki now cleans only what Xcode made in it. Before, it cleaned
+  the whole folder, with any projects of yours in it.
+- ⌨️ **Get around with the arrow keys.** Up and down move through the list on
+  every screen, and the inspector follows. On the Overview, Space marks the
+  item you're on.
+- 💻 **The `pengki` command, one click away.** Install, in Settings > Command
+  Line, sets it up with no password, and from then on it updates with the
+  app.
+- 🤖 **Let your coding agent ask what fills your disk.** Claude Code and Codex
+  can learn to check with Pengki and leave the cleaning to you. The
+  [guide](https://github.com/JaviLorbada/pengki/blob/main/docs/guide.md#let-a-coding-agent-ask)
+  says how to add the skill, which comes with the app.
+
+### 🧹 Also in this release
+
+- 🍩 The crunch is off until you turn it on in Settings, and plays at your
+  Mac's alert volume.
+- 🍩 The trackpad ticks only while Pengki's window is in front. System
+  Settings' Force Click and haptic feedback turns it off.
+- 🍩 An item the clean couldn't take keeps its place in the ring.
+- 🍩 In Dark Mode, DerivedData and the shared compilation caches are a lighter
+  blue, so they stand out in the ring, the blocks and the list.
+- ⚡ Scans take less time to find the build folders in your projects.
+- 🛟 The inspector lists the folders Xcode didn't make in your own DerivedData
+  folder: where each one is, whether it's a git repository, and a button to
+  reveal it in Finder.
+- 🛟 Pengki checks each build folder with git again right before cleaning it.
+  If git started to track it, or a repository landed inside, it stays, and
+  Pengki says why.
+- 🛟 Build folders git tracks stay in two more cases: when git spells the name
+  in another letter case, and when `GIT_DIR` or a similar variable points git
+  at another repository.
+- 🕰️ Worktrees without a commit for 30 days, or as long as you choose in
+  Settings, get the orange flag, unless they have changes not committed.
+- 🕰️ Simulators you never used get it too once they're that old, and say when
+  they were made.
+- ⌨️ Tab stops once at each list, instead of at every row.
+- 📂 The inspector shows each folder's whole path, never cut in the middle.
+- 📂 Right-click a folder in the inspector to reveal it in Finder or copy its
+  path.
+- 📂 Reveal in Finder lets you pick one of an item's folders, instead of
+  opening a window for each at once, which could stop the Mac responding.
+- 💻 `pengki --json` prints the report for scripts and coding agents to read:
+  every item's folders and sizes, the total and the free space. It never
+  cleans.
+- 💻 `pengki --run` with no terminal to ask in now says to run it in one.
+- 💻 Install leaves alone a `pengki` that's already there and isn't its own.
+- ♿ VoiceOver says the ring's size, such as "Reclaimable space, 692.4 GB".
+- 🗂️ Worktrees can be checked and removed even when git's settings hide
+  untracked files. One with such files still stays.
+- 🐞 With Open at login, the daily scan carries on by itself after a restart.
+- 🐞 When some of an item's folders can't be cleaned, they stay on its row, and
+  only what went counts as cleaned.
+- 🐞 Cleaning an item whose folders were already gone leaves it empty, instead
+  of bringing back its old size.
+- 🐞 "Other" in DerivedData counts as cleaned, and can be put back, even with a
+  loose file such as `.DS_Store` beside its folders. Loose files stay.
+- 🐞 A worktree, runtime or simulator you removed no longer comes back the next
+  time Pengki opens.
+- 🐞 Scan Again right after a clean no longer counts what you just cleaned.
+- 🐞 Scan Again, pressed while simulators, Xcodes or worktrees are still being
+  listed, runs to its end, and Stop stays there while it does.
+- 🐞 DerivedData growing back after a clean now counts for the notification
+  that it grew, which no longer says when it was smaller.
+- 🐞 Quitting mid-scan no longer leaves a stubborn process behind.
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| The ring during a clean | <img width="320" alt="Before: each item cleaned turns gray, and stays in the ring after the clean" src="https://github.com/user-attachments/assets/9d4fe3fd-7879-4755-9366-c62138df8fe3" /> | <img width="320" alt="After: each item is eaten bite by bite, with chunks and crumbs flying off, and the ring closes up at the end" src="https://github.com/user-attachments/assets/45a62797-f0fd-469f-a69a-8031c972992a" /> |
+| A bite, close up | | <img width="280" alt="A chunk tears off with tooth marks, and crumbs scatter from the cut and fall" src="https://github.com/user-attachments/assets/4464ca8b-d4e6-4092-b418-86ac736c588b" /> |
+| With the crunch turned on | | https://github.com/user-attachments/assets/920f9ae5-df21-46e8-9251-4e35ff917066 |
+| The arrow keys on the Overview | ↓ beeps, and Tab stops at every item | <img width="400" alt="Clicking the largest item, then down three times, Space marking Homebrew, down, up, up" src="https://github.com/user-attachments/assets/97f7856a-68ac-4c08-a545-6d1bd2419a16" /> |
+| The arrow keys in Worktrees | ↓ beeps | <img width="400" alt="Clicking fix-login, then moving down and up the list, with the inspector following" src="https://github.com/user-attachments/assets/2492d3be-2bed-4860-b9f9-f80d307de1f8" /> |
+| The arrow keys in Xcode versions | ↓ beeps | <img width="400" alt="Clicking Xcode 26.4, then moving down and up, with the inspector following" src="https://github.com/user-attachments/assets/ecfcc4d1-8055-4fc4-83ad-7c165659faa3" /> |
+| The arrow keys in SDK and emulators | ↓ beeps | <img width="400" alt="Clicking Pixel 9, then moving down through every card, and up once" src="https://github.com/user-attachments/assets/4d7601f1-0620-45ab-9c94-dad0d4780c92" /> |
+| The arrow keys on a coding agent's screen | ↓ beeps | <img width="400" alt="Clicking History, then moving down and up, with the inspector following" src="https://github.com/user-attachments/assets/9e0e1a12-3479-4b8f-aa0b-821f6506cba7" /> |
+| Settings | <img width="400" alt="Before: three tabs, General, Folders and Items" src="https://github.com/user-attachments/assets/765b6a07-f2a5-497a-8ee8-42c9f3a2e3df" /> | <img width="400" alt="After: a fourth tab, Command Line" src="https://github.com/user-attachments/assets/07f1bd03-c549-4a92-907c-ac3907633a55" /> |
+| The command line tool, once installed | | <img width="400" alt="The Command Line tab has Remove, and the line to add if Terminal doesn't find pengki" src="https://github.com/user-attachments/assets/10cb9cae-25d5-420d-bbd8-91e8fc2a9d9b" /> |
+| Your own DerivedData folder, in the inspector | | <img width="300" alt="Two folders Xcode made can be cleaned; under Not made by Xcode, each other folder has its path, whether it is a git repository, and Reveal in Finder" src="https://github.com/user-attachments/assets/4811dd10-0b6b-4034-93d0-57b77712d166" /> |
+| A git repository that landed in node_modules after the scan | <img width="400" alt="Before: the row says all 34 MB are in the Trash, repository included" src="https://github.com/user-attachments/assets/404b7d93-c9a1-429d-b060-c1fb554a70be" /> | <img width="400" alt="After: the row keeps the folder with the repository, 3 MB" src="https://github.com/user-attachments/assets/95a1b83d-b520-47a1-8b12-fa2c0b522edb" /> |
+| The message after that clean | None | <img width="260" alt="Some things were left alone: it skipped dashboard's node_modules, since it holds a git repository, chart-kit" src="https://github.com/user-attachments/assets/2727d1fd-f371-4eb5-8394-2b5ba764c15e" /> |
+| After a clean that couldn't take one of two folders | <img width="400" alt="Before: the row says all 84 MB are in the Trash, and nothing is left to reclaim" src="https://github.com/user-attachments/assets/451e22f2-8946-4190-a9ef-85d064cc92fc" /> | <img width="400" alt="After: the row keeps the folder that stayed, 34 MB, with Clean" src="https://github.com/user-attachments/assets/4ba8f7c6-e859-464d-9306-0b4fcf274391" /> |
+| An item's folders, in the inspector | <img width="312" alt="Before: Reveal in Finder is a link that opens every folder, and long paths are cut in the middle" src="https://github.com/user-attachments/assets/65c0948e-1bbe-41a3-90c7-fec606d96463" /> | <img width="312" alt="After: Reveal in Finder is a menu of the folders, and each path shows whole" src="https://github.com/user-attachments/assets/1206481b-a80d-43a5-93b8-e7fbae626560" /> |
+| A worktree without a commit for months | <img width="400" alt="Before: fix-login says committed 2026-09-14, in plain words" src="https://github.com/user-attachments/assets/c37cd4d2-b8d8-44f6-a2c9-c276cee11025" /> | <img width="400" alt="After: fix-login has an orange flag, 98 days unchanged" src="https://github.com/user-attachments/assets/db22236f-9071-4660-8c9e-27e7c809970b" /> |
+| A simulator never used | <img width="400" alt="Before: the iPad Pro 13-inch is gray and says never used" src="https://github.com/user-attachments/assets/737cba87-d66e-4cbc-ac45-f745f762d8f0" /> | <img width="400" alt="After: it has an orange never used flag and says made 2026-09-14" src="https://github.com/user-attachments/assets/9c47f5bc-0018-4f95-80aa-8a25877b3cb3" /> |
+| The ring in Dark Mode | <img width="400" alt="Before: the shared compilation cache's segment almost blends into the background" src="https://github.com/user-attachments/assets/e83a95ed-8e8d-4225-98be-98ebf85e6d2d" /> | <img width="400" alt="After: it and DerivedData are a lighter blue" src="https://github.com/user-attachments/assets/c34dd0ce-8d5b-4f12-84cc-b395130d87e2" /> |
+| The blocks in Dark Mode | <img width="400" alt="Before: the shared compilation cache's block almost blends into the background" src="https://github.com/user-attachments/assets/c244d9cd-cdd3-4f86-a2dc-74db8136839b" /> | <img width="400" alt="After: it and DerivedData are a lighter blue" src="https://github.com/user-attachments/assets/635017ae-07e7-40d0-97b7-e6e4e7be369e" /> |
+
 ## 0.12.0
 
 ### ✨ Highlights
