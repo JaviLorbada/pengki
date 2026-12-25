@@ -106,6 +106,11 @@ give the runs and the tools, which take turns on one home:
 Scripts/benchmark.sh 7 /tmp/before/pengki .build/release/pengki
 ```
 
+Making and deleting the home takes most of that. `REUSE=1` keeps it for the
+next `REUSE=1` run, which only checks that it's whole; delete it when you're
+done, since it's 1.8 million files. A kept home scans about 1.5 times slower
+than one just made, so give both builds to one run rather than compare two.
+
 `SCALE=2` doubles the projects, DerivedData folders and simulators; `KEEP=1`
 keeps the home, for a recording in Instruments.
 

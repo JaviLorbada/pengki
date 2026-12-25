@@ -13,6 +13,11 @@
 #            of this checkout if none is given
 #   SCALE=n  multiplies the projects, DerivedData folders and simulators; 1
 #   KEEP=1   keeps the temp folder and prints where it is
+#   REUSE=1  times the home an earlier REUSE=1 run made, or makes it and keeps
+#            it: making and deleting one takes most of a run. A change to this
+#            script or SCALE makes another. It says where the home is. Scans
+#            of a kept home read slower than of one just made, so compare
+#            times only within a run
 
 set -euo pipefail
 
@@ -32,6 +37,11 @@ else
   trap 'rm -rf "$work"' EXIT
 fi
 home="$work/home"
+if [[ -n "${REUSE:-}" ]]; then
+  # Named for what makes it, so an old home never stands in for a new one.
+  kept="${TMPDIR:-/tmp}/pengki-benchmark/$(shasum "${BASH_SOURCE[0]}" | cut -c1-12)-$scale"
+  home="$kept/home"
+fi
 projects="$home/Developer"
 
 # files <folder> <count>: that many files, empty but for the first.
@@ -175,10 +185,29 @@ report() {
     PENGKI_PROJECT_DIRS="$projects" "$1" > "$work/report.txt" 2> "$work/warnings.txt"
 }
 
-echo "Building the fake home..." >&2
-make_home
+entries() { find "$home" | wc -l | tr -d ' '; }
+
+if [[ -n "${REUSE:-}" && -f "$kept/entries" ]]; then
+  # macOS clears old files out of the temp folder, so count before trusting it.
+  count="$(entries)"
+  [[ "$count" == "$(< "$kept/entries")" ]] ||
+    { echo "benchmark.sh: $kept has $count entries, not $(< "$kept/entries"): delete it and run again" >&2; exit 1; }
+  echo "Reusing $kept: compare times only within this run" >&2
+else
+  # mkdir fails when another run is making the same home, or stopped halfway.
+  if [[ -n "${REUSE:-}" ]]; then
+    mkdir -p "${kept%/*}"
+    mkdir "$kept" 2>/dev/null ||
+      { echo "benchmark.sh: $kept is being made, or its run stopped: wait, or delete it" >&2; exit 1; }
+    echo "Keeping $kept: delete it when you're done" >&2
+  fi
+  echo "Building the fake home..." >&2
+  make_home
+  count="$(entries)"
+  [[ -z "${REUSE:-}" ]] || echo "$count" > "$kept/entries"
+fi
 make_stubs
-echo "$(find "$home" | wc -l | tr -d ' ') entries" >&2
+echo "$count entries" >&2
 
 TIMEFORMAT=%3R
 count=${#tools[@]}
