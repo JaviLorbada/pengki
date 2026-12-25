@@ -65,6 +65,28 @@ struct ItemPartsTests {
     }
 
     @Test
+    func `other goes and comes back with a loose file and a link beside it, which stay`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        let folder = home.path(FakeHome.derivedData)
+        home.write("\(folder)/.DS_Store", "x")
+        home.symlink(home.fill(home.path("Elsewhere")), at: "\(folder)/Link")
+        let (engine, result) = try await scanned(mac)
+
+        let outcome = await engine.clean([.other], of: result, mode: .trash)
+        #expect(outcome.cleaned == [.other])
+        #expect(outcome.outcome.warnings.isEmpty)
+        #expect(!home.exists("\(folder)/SymbolCache.noindex"))
+        #expect(home.isFile("\(folder)/.DS_Store") && home.isSymlink("\(folder)/Link"))
+        let putBack = await engine.putBack(outcome.outcome)
+        #expect(outcome.restored(by: putBack) == [.other])
+
+        // With only loose files left, nothing goes, so nothing counts.
+        _ = await engine.clean([.other], of: result, mode: .delete)
+        #expect(await engine.clean([.other], of: result, mode: .delete).cleaned.isEmpty)
+    }
+
+    @Test
     func `a project path that isn't directly in the scanned folder is left alone`() async throws {
         let mac = FakeMac()
         let home = mac.home

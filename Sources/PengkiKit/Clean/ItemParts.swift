@@ -208,14 +208,12 @@ public struct PartsCleanOutcome: Sendable {
     }
 
     /// The parts that are gone: none of their folders failed or was skipped.
-    /// A folder left alone for not being one of the item's had none to go.
+    /// A folder that isn't one of the item's, and the rest of DerivedData when
+    /// it's only loose files, had none to go.
     public var cleaned: Set<ItemPart> {
         let kept = Set(self.outcome.failed + self.outcome.skipped)
-        let cleaned = self.paths.filter { part, folders in
-            if case .folder = part, folders.isEmpty {
-                return false
-            }
-            return !folders.contains(where: kept.contains)
+        let cleaned = self.paths.filter { _, folders in
+            !folders.isEmpty && !folders.contains(where: kept.contains)
         }
         return Set(cleaned.keys)
     }
