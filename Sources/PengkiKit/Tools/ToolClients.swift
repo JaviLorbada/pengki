@@ -56,7 +56,8 @@ public protocol GitClient: Sendable {
     func worktreeList(in directory: String) async -> String?
     /// What `git -C directory status --porcelain -z --ignored=matching`
     /// prints, an entry for each changed or untracked file and each path
-    /// git ignores; nil when git fails.
+    /// git ignores; nil when git fails. Untracked files are listed even when
+    /// git's settings hide them.
     func status(in directory: String) async -> String?
     /// The branches and remote branches that contain HEAD, one per line; nil
     /// when git fails.
@@ -66,7 +67,8 @@ public protocol GitClient: Sendable {
     func headCommitTime(in directory: String) async -> String?
     /// `git -C repository worktree remove path`, never forced: git refuses a
     /// worktree with changes, and keeps its branch. It deletes the files git
-    /// ignores.
+    /// ignores. Untracked files count as changes even when git's settings
+    /// hide them, which would let git delete them.
     func removeWorktree(_ path: String, from repository: String) async -> Bool
 }
 
@@ -250,7 +252,9 @@ public struct LiveGitClient: GitClient {
     }
 
     public func status(in directory: String) async -> String? {
-        await self.text(["-C", directory, "status", "--porcelain", "-z", "--ignored=matching"])
+        await self.text([
+            "-C", directory, "status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=normal",
+        ])
     }
 
     public func refsContainingHead(in directory: String) async -> String? {
@@ -264,7 +268,14 @@ public struct LiveGitClient: GitClient {
     }
 
     public func removeWorktree(_ path: String, from repository: String) async -> Bool {
-        await self.runner.run("git", ["-C", repository, "worktree", "remove", path])?.succeeded ?? false
+        // Git looks for changes with a `git status` of its own, which takes
+        // `status.showUntrackedFiles` from the settings.
+        await self.runner
+            .run(
+                "git",
+                ["-C", repository, "-c", "status.showUntrackedFiles=normal", "worktree", "remove", path],
+            )?
+            .succeeded ?? false
     }
 
     private func text(_ arguments: [String], from tool: String = "git") async -> String? {
