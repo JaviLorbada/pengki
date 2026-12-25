@@ -107,6 +107,39 @@ struct CustomDerivedDataTests {
         #expect(self.left() == ["Clone", "Here", "Linked", "Logs.noindex", "MyApp", "Package"])
     }
 
+    @Test
+    func `a build folder without an info.plist goes, by its name and what it holds`() async throws {
+        let developer = self.home.path("Developer")
+        let hash = "abcdefghijklmnopqrstuvwxyzab"
+        self.home.fill("\(developer)/Listed-\(hash)/Logs/Package")
+        self.home.fill("\(developer)/Two-Words-\(hash)/Logs/Build")
+        self.home.fill("\(developer)/Two-Words-\(hash)/SourcePackages/checkouts")
+        self.home.touch("\(developer)/Two-Words-\(hash)/.DS_Store")
+        // Someone's own file beside Xcode's, nothing at all, and other names.
+        self.home.fill("\(developer)/Mine-\(hash)/Logs")
+        self.home.touch("\(developer)/Mine-\(hash)/notes.md")
+        self.home.touch("\(developer)/Empty-\(hash)/.DS_Store")
+        let others = [
+            "Short-\(hash.dropLast())",
+            "Long-\(hash)c",
+            "Upper-\(hash.uppercased())",
+            "Plain\(hash)",
+            "-\(hash)",
+        ]
+        for name in others {
+            self.home.fill("\(developer)/\(name)/Logs")
+        }
+
+        let (_, result) = try await self.scanned()
+        #expect(result.folders(of: .other).map(FileSystem.basename)
+            == ["Listed-\(hash)", "SymbolCache.noindex", "Two-Words-\(hash)"])
+        #expect(result.derivedData?.totalKilobytes == result.kilobytes)
+
+        let run = await self.mac.pengki(["--run", "--yes"])
+        #expect(run.status == 0)
+        #expect(self.left() == (others + ["Empty-\(hash)", "Mine-\(hash)", "MyApp"]).sortedBytewise())
+    }
+
     @Test(arguments: ["", "/"])
     func `a setting that names the default folder cleans it whole`(suffix: String) async {
         let folder = self.home.path(FakeHome.derivedData)
