@@ -32,12 +32,13 @@ struct CustomDerivedData {
         self.holdsOthers = made.count < entries.count
     }
 
-    /// Whether `entry` is a project's build folder. `xcodebuild
-    /// -derivedDataPath .` leaves the same `info.plist` in the project's own
-    /// folder, so one that holds its workspace or a repository isn't.
+    /// Whether `entry` is a project's build folder. Its `info.plist` says so,
+    /// but `xcodebuild -derivedDataPath .` leaves the same one in the
+    /// project's own folder, so one that holds its workspace or a repository
+    /// isn't. Without one, its name and all it holds have to be Xcode's.
     private static func isBuildFolder(_ entry: String, files: any FileSystemAccess) -> Bool {
         guard let project = DerivedDataScanner.project(at: entry, kilobytes: 0, files: files) else {
-            return false
+            return self.hasXcodesName(entry) && self.holdsOnlyXcodes(entry, files: files)
         }
 
         // Its parent's real path says as much once the workspace is gone.
@@ -45,5 +46,25 @@ struct CustomDerivedData {
             ?? FileSystem.physicalDirectory(FileSystem.dirname(project.workspacePath))
             ?? project.workspacePath
         return !"\(workspace)/".hasBytePrefix("\(entry)/") && !files.exists("\(entry)/.git")
+    }
+
+    /// Whether it is called what Xcode calls a project's folder: the
+    /// project's name, a hyphen and 28 lowercase letters made from its path.
+    private static func hasXcodesName(_ entry: String) -> Bool {
+        let name = FileSystem.basename(entry).utf8
+        let letters = name.suffix(28)
+        return letters.count == 28 && letters.allSatisfy { (UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0) }
+            && name.count > 29 && name.dropLast(28).last == UInt8(ascii: "-")
+    }
+
+    /// Whether it holds something, and at its top only what Xcode puts
+    /// there. When Xcode only resolves packages or lists schemes, it leaves
+    /// `Logs` and `SourcePackages`, and no `info.plist`.
+    private static func holdsOnlyXcodes(_ entry: String, files: any FileSystemAccess) -> Bool {
+        let xcodes: Set = [
+            "Build", "Index.noindex", "Logs", "SourcePackages", "TextIndex", "info.plist", "scm.plist",
+        ]
+        let names = files.childNames(entry).filter { $0 != ".DS_Store" }
+        return !names.isEmpty && xcodes.isSuperset(of: names)
     }
 }
