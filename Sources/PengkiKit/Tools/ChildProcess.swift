@@ -55,9 +55,11 @@ final class ChildProcess: Sendable {
 
     /// What the tool printed and how it exited, once it has exited and its
     /// output is read to the end. Nil when it can't start, or at once when
-    /// it is stopped: a process it started may hold the output open.
+    /// it is stopped: a process it started may hold the output open. The tool
+    /// runs at the calling task's priority, and so does what it starts.
     func run() async -> ProcessOutput? {
-        await withCheckedContinuation { continuation in
+        let quality = WorkQuality()
+        return await withCheckedContinuation { continuation in
             let stopped = self.state.withLock { state in
                 if !state.stopped {
                     state.waiting = continuation
@@ -70,8 +72,8 @@ final class ChildProcess: Sendable {
                 return
             }
 
-            DispatchQueue.global(qos: .userInitiated).async {
-                let output = self.launch()
+            DispatchQueue.global(qos: quality.dispatch).async {
+                let output = self.launch(at: quality)
                 let waiting = self.state.withLock { state in
                     state.running = false
                     return state.waiting.take()
@@ -103,11 +105,13 @@ final class ChildProcess: Sendable {
         }
     }
 
-    private func launch() -> ProcessOutput? {
+    private func launch(at quality: WorkQuality) -> ProcessOutput? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: self.executable)
         process.arguments = self.arguments
         process.environment = self.environment
+        // A tool doesn't take the priority of the thread that starts it.
+        process.qualityOfService = quality.foundation
         let inputPipe = self.input.map { _ in Pipe() }
         process.standardInput = inputPipe ?? FileHandle.nullDevice
         let pipe = Pipe()
@@ -134,7 +138,7 @@ final class ChildProcess: Sendable {
             // without reading it, as a test's stub may, makes the write
             // fail rather than raise SIGPIPE.
             _ = fcntl(inputPipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
-            DispatchQueue.global(qos: .userInitiated).async {
+            DispatchQueue.global(qos: quality.dispatch).async {
                 try? inputPipe.fileHandleForWriting.write(contentsOf: input)
                 try? inputPipe.fileHandleForWriting.close()
             }

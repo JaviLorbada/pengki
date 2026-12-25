@@ -7,11 +7,15 @@ public struct ScanOptions: Sendable, Equatable {
     public var concurrentFolders: Int
     /// The order items start in.
     public var order: [Item]
+    /// The priority of the scan's task, which its walks and tools run at too;
+    /// nil takes the caller's.
+    public var priority: TaskPriority?
 
-    public init(concurrentItems: Int, concurrentFolders: Int, order: [Item]) {
+    public init(concurrentItems: Int, concurrentFolders: Int, order: [Item], priority: TaskPriority? = nil) {
         self.concurrentItems = max(1, concurrentItems)
         self.concurrentFolders = max(1, concurrentFolders)
         self.order = order
+        self.priority = priority
     }
 
     /// The report's way, one item after another in report order, exactly as
@@ -22,7 +26,22 @@ public struct ScanOptions: Sendable, Equatable {
     /// ring fills within seconds, then DerivedData and the compilation
     /// caches, often the biggest, so their counts climb from the start.
     /// Installed Xcodes and runtimes are listed alongside.
-    public static let interactive = ScanOptions(concurrentItems: 4, concurrentFolders: 4, order: Item.windowOrder)
+    public static let interactive = ScanOptions(
+        concurrentItems: 4,
+        concurrentFolders: 4,
+        order: Item.windowOrder,
+        priority: .userInitiated,
+    )
+
+    /// The app's daily scan: the window's, but no one waits for it, so it
+    /// gives way to whatever else the Mac is doing. Background priority is too
+    /// low: on a busy Mac, a scan of seconds can take minutes at it.
+    public static let daily = ScanOptions(
+        concurrentItems: 4,
+        concurrentFolders: 4,
+        order: Item.windowOrder,
+        priority: .utility,
+    )
 
     /// The order the items a scan covers run in: the options' order, with
     /// anything the order leaves out at the end.
