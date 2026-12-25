@@ -326,6 +326,35 @@ struct FolderCleaningFlowTests {
         #expect(app.scan.rows[.swiftpmBuilds]?.result == before)
     }
 
+    @Test
+    func `a folder that couldn't be put back can be, once what took its place is gone`() async throws {
+        let fake = FakeApp()
+        let folders = ["CocoaPods", "ms-playwright"].map { fake.write(64, to: "Library/Caches/\($0)") }
+        fake.write(32, to: "Library/Caches/JetBrains/Toolbox/backup")
+        let app = await fake.scannedApp()
+        let before = try #require(app.scan.rows[.toolCaches]?.result)
+        // Nothing can leave Toolbox.
+        let parent = "\(fake.home.path)/Library/Caches/JetBrains/Toolbox"
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: parent)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent) }
+        await app.cleaning.requestClean([.toolCaches])
+        await Condition { app.cleaning.lastPartsClean(of: .toolCaches) != nil && !app.scan.isCleaning }.met()
+        let cleaned = app.cleaning.trashedThisSession
+
+        fake.write(1, to: "Library/Caches/CocoaPods")
+        await app.cleaning.putBackParts(of: .toolCaches)
+        #expect(app.cleaning.cleanNotice?.title == "Some folders couldn't be put back")
+        #expect(app.cleaning.lastPartsClean(of: .toolCaches)?.summary == "1 folder")
+        #expect(app.cleaning.trashedThisSession == cleaned / 2)
+
+        try FileManager.default.removeItem(atPath: folders[0])
+        await app.cleaning.putBackParts(of: .toolCaches)
+        #expect(folders.allSatisfy { FileManager.default.fileExists(atPath: $0) })
+        #expect(app.scan.rows[.toolCaches]?.result == before)
+        #expect(app.cleaning.lastPartsClean(of: .toolCaches) == nil)
+        #expect(app.cleaning.trashedThisSession == 0)
+    }
+
     @Test(arguments: [true, false])
     func `ticked node_modules folders go, to the Trash when it's on, and the others stay`(
         moveToTrash: Bool,

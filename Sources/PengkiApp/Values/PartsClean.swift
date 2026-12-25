@@ -36,4 +36,9 @@ struct PartsClean {
     func restoring(_ putBack: PutBackOutcome, into current: ItemResult) -> ItemResult {
         current.restoring(self.outcome.restored(by: putBack), from: self.before)
     }
+
+    /// The clean without what `putBack` brought back; nil when all came back.
+    func left(after putBack: PutBackOutcome) -> PartsClean? {
+        self.outcome.left(after: putBack).map { PartsClean(outcome: $0, before: self.before) }
+    }
 }
