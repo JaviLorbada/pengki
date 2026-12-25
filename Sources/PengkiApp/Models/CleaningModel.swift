@@ -22,9 +22,6 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// Each item's last parts clean, which the inspector reports and can put
     /// back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
-    /// The question that waited when a scan started. The scan's rows may hold
-    /// what it never asked about, so its answer cleans nothing.
-    private var outdatedQuestion: PendingClean.ID?
     private let scan: any ScanRows
     private let marks: any Marking
     private let apps: any RunningApps
@@ -49,11 +46,9 @@ final class CleaningModel: Cleaning, CleaningTotals {
         self.cleanNotice = nil
     }
 
-    /// A new scan: the last parts cleans, and the question waiting on an
-    /// answer, no longer match the rows.
+    /// A new scan: the last parts cleans no longer match the rows.
     func reset() {
         self.partsCleans = [:]
-        self.outdatedQuestion = self.pendingClean?.id
     }
 
     func lastPartsClean(of item: Item) -> PartsClean? {
@@ -130,9 +125,11 @@ final class CleaningModel: Cleaning, CleaningTotals {
         self.confirmOrClean(others.items, parts: others.parts, afterAlert: true)
     }
 
+    /// Cleans what the question asked about, or nothing when a scan has
+    /// changed the rows since.
     func confirmClean(_ pending: PendingClean) async {
         self.pendingClean = nil
-        guard pending.id != self.outdatedQuestion else {
+        guard pending.matches(self.scan.rows) else {
             self.show(.rowsTaken)
             return
         }

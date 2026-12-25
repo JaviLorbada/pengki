@@ -109,6 +109,7 @@ enum CleanPrompt {
         return PendingClean(
             items: [item],
             stage: stage,
+            asked: [item: result],
             kilobytes: parts.reduce(0) { $0 + result.kilobytes(of: $1) },
             parts: parts,
             partsSubject: subject.text,

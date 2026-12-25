@@ -294,3 +294,37 @@ struct CleaningModelTests {
         #expect(cleaning.trashedThisSession == 0)
     }
 }
+
+// MARK: A scan before the answer
+
+extension CleaningModelTests {
+    @Test(arguments: [false, true])
+    func `a scan that starts as the question is made leaves its answer nothing to clean`(quitting: Bool) async throws {
+        let apps = FakeRunningApps(quitting ? [.xcode] : [])
+        let item = quitting ? Item.derivedData : .npmCache
+        let cleaning = CleaningModel(scan: self.rows, marks: self.marks, apps: apps, moveToTrash: false)
+        let found = try #require(self.rows.rows[item])
+        let startScan = {
+            self.rows.rows[item] = ScanRow(item: item)
+            self.rows.isScanning = true
+            cleaning.reset()
+        }
+        if quitting {
+            await cleaning.requestClean([item])
+            try await cleaning.quitAppsAndClean(#require(cleaning.pendingClean))
+            #expect(cleaning.pendingClean == nil, "the question waits for the alert to close")
+            startScan()
+        } else {
+            apps.onRefresh = startScan
+            await cleaning.requestClean([item])
+        }
+        await Condition { cleaning.pendingClean != nil }.met()
+        let asked = try #require(cleaning.pendingClean)
+
+        self.rows.rows[item] = found
+        self.rows.isScanning = false
+        await cleaning.confirmClean(asked)
+        #expect(self.rows.cleaner.cleaned.isEmpty)
+        #expect(cleaning.cleanNotice?.title == "Nothing was cleaned")
+    }
+}
