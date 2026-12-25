@@ -8,13 +8,16 @@ enum LinkStatus: Equatable {
     /// macOS runs this copy from a temporary place, where a link would break.
     case appNotInPlace
     case notLinked
+    /// A broken link to an app of this name: this app's, left behind when it
+    /// moved. Installing replaces it.
+    case leftBehind
     /// The link is this copy's.
     case linked
     /// Something else has the name: a link to `destination`, or a file.
     case taken(destination: String?)
 
     var canInstall: Bool {
-        self == .notLinked
+        self == .notLinked || self == .leftBehind
     }
 
     func note(for part: LinkedPart) -> String {
@@ -31,6 +34,10 @@ enum LinkStatus: Equatable {
         case .notLinked:
             return "\(part.purpose)Installing adds a link to \(part.title) inside this app, \(link), and needs no "
                 + "password."
+
+        case .leftBehind:
+            return "\(link) still points to where \(name) was before it moved. Install again to link it to "
+                + "\(part.title) inside this app."
 
         case .linked:
             return "\(link) is a link to \(part.title) inside this app, so the two update together."
