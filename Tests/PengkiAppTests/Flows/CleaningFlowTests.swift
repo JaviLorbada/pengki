@@ -63,6 +63,35 @@ struct CleaningFlowTests {
     }
 
     @Test
+    func `a question answered after another scan ended cleans nothing, and a notice says so`() async throws {
+        let fake = FakeApp()
+        let projects = "\(fake.home.path)/Workspace"
+        let modules = fake.write(64, to: "Workspace/web/node_modules")
+        FileManager.default.createFile(atPath: "\(projects)/web/package.json", contents: Data())
+        let app = await fake.scannedApp(projectFolders: projects)
+        app.cleaning.moveToTrash = false
+        await app.cleaning.requestClean([.nodeModules])
+        await Condition { app.cleaning.pendingClean != nil }.met()
+        let asked = try #require(app.cleaning.pendingClean)
+
+        // Cloned while the question waits, so it says nothing of it.
+        FileManager.default.makeFolder("\(modules)/fork/.git")
+        await app.scan.scanAndWait()
+        await app.cleaning.confirmClean(asked)
+        #expect(FileManager.default.fileExists(atPath: "\(modules)/fork/.git"))
+        #expect(app.cleaning.cleanNotice?.title == "Nothing was cleaned")
+        #expect(app.scan.rows[.nodeModules]?.state == .measured)
+
+        // Asked again, it names the repository, and a yes cleans it.
+        await app.cleaning.requestClean([.nodeModules])
+        await Condition { app.cleaning.pendingClean != nil }.met()
+        let again = try #require(app.cleaning.pendingClean)
+        #expect(again.keptNote.contains("fork"))
+        await app.cleaning.confirmClean(again)
+        #expect(!FileManager.default.fileExists(atPath: modules))
+    }
+
+    @Test
     func `moving to the Trash cleans at once, and Put Back brings the whole item back`() async throws {
         let fake = FakeApp()
         let folder = fake.write(64, to: ".npm/_cacache")
