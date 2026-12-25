@@ -214,6 +214,12 @@ final class CleaningModel: Cleaning, CleaningTotals {
                 self.marks.cleaned(item)
                 continue
             }
+            // Something else removed them since the scan: nothing is left, and nothing counts.
+            if outcome.foundNothing {
+                self.scan.finishCleaningParts(item, left: result.removing(Set(result.parts)))
+                self.marks.cleaned(item)
+                continue
+            }
             let removedSomething = !outcome.removed.isEmpty || outcome.toolSucceeded == true
             self.scan.finishCleaning(item, outcome: removedSomething ? outcome : nil)
             if removedSomething {
