@@ -177,10 +177,12 @@ When it can't, it opens nothing and says why. Mostly that is one of two:
 
 `make tidy` lists this repository's git worktrees with their sizes, and says
 which can go: no changes, no ignored file that matters by the rule in
-[safety.md](safety.md), every commit on GitHub's main, no lock, and nothing
-running in them. Any doubt keeps one, and it says why. `make tidy REMOVE=1`
-removes those, and their local branches; `HERE=1` looks only at the worktree
-it runs in. It never forces git, and leaves GitHub's branches alone.
+[safety.md](safety.md), every commit on GitHub's main, no lock, nothing
+running in them, and no commit, checkout or other move of HEAD in the last day,
+as a session may only be waiting. Any doubt keeps one, and it says why.
+`make tidy REMOVE=1` removes those, and their local branches. `HERE=1` looks
+only at the worktree it runs in, however recently it was used. It never forces
+git, and leaves GitHub's branches alone.
 
 ## Commits and pull requests
 

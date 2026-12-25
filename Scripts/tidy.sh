@@ -42,7 +42,7 @@ is_on_main() {
 # Why the worktree at a path, at a commit, has to stay, or "can go", said only
 # at the end, once nothing has failed.
 verdict() {
-  local path="$1" real other left processes user
+  local path="$1" real other left used processes user
   real="$(realpath "$path" 2>/dev/null)" || { echo "its folder is gone"; return; }
   for other in "${paths[@]}"; do
     [[ "$other" != "$path"/* ]] || { echo "another worktree is inside it"; return; }
@@ -58,6 +58,11 @@ verdict() {
     *) echo "it has changed or untracked files"; return ;;
   esac
   is_on_main "$2" || { echo "it has commits that aren't on main"; return; }
+  # A session that only waits has no process. HEAD's log says when it last
+  # moved, or the worktree was made: by its entry, as git's upkeep rewrites
+  # the file. With --here the session says it is over.
+  used="$(git -C "$path" reflog -1 --date=unix --format=%gd HEAD 2>/dev/null | tr -dc 0-9)" || used=''
+  [[ -n "$here" || $(($(date +%s) - ${used:-$(date +%s)})) -ge 86400 ]] || { echo "used in the last day"; return; }
   # lsof escapes other characters, so such a path wouldn't be found.
   [[ "$real" != *[!a-zA-Z0-9\ /._@%+=:,~-]* ]] || { echo "its path can't be looked up in lsof"; return; }
   # Each process's number, name, folder and programs, a line each.
@@ -113,7 +118,7 @@ tidy() {
   # The main checkout, always the first: from there, the folder this runs in
   # can go.
   cd "${paths[0]}"
-  git fetch --quiet origin "+refs/heads/main:$main" || unfetched=yes
+  git fetch --quiet --no-auto-maintenance origin "+refs/heads/main:$main" || unfetched=yes
 
   [[ -z "$here" || ! "$top" -ef "${paths[0]}" ]] || echo "stays: this is the main checkout"
   for ((i = 1; i < ${#paths[@]}; i++)); do
