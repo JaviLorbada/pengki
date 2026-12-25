@@ -73,7 +73,9 @@ asks for a look.
 
 What starts moves for 0.25 seconds, and so do the progress line and what a
 click selects or opens; what lands moves for 0.4, and so does a change of
-chart. Nothing moves with SwiftUI's default spring: it looks done after half
+chart. An item a clean starts on moves for 0.4 too, as it starts when the one
+before it lands: SwiftUI draws the window once for both only when they move
+alike. Nothing moves with SwiftUI's default spring: it looks done after half
 a second, but draws the window again every frame for 0.8, which drops
 frames. Three things differ on purpose: the chart picker's thumb, which can be
 dragged, settles with a short spring of about half a second; a row being
