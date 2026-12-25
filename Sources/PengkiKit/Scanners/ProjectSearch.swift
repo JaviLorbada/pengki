@@ -48,7 +48,7 @@ actor ProjectSearch {
         roots: [String],
         homeReal: String,
         outermostBuildFolders: Bool = true,
-        walker: any FolderWalking = FileTree(),
+        walker: any FolderWalking = FolderTree(),
         timeLimit: Duration? = nil,
         guarded: (@Sendable (GuardedFolder) -> Void)? = nil,
     ) {
