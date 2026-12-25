@@ -131,6 +131,31 @@ struct CustomDerivedDataTests {
     }
 
     @Test
+    func `a project built into its own folder stays once that is renamed or copied`() async throws {
+        let developer = self.home.path("Developer")
+        self.home.mkdir("\(developer)/Here/Here.xcodeproj")
+        for (name, workspace) in [("Renamed", "Old/Old.xcodeproj"), ("Here copy", "Here/Here.xcodeproj")] {
+            self.home.makeDerivedData("\(developer)/\(name)", workspace: "\(developer)/\(workspace)", lastAccessed: nil)
+            self.home.write("\(developer)/\(name)/main.swift", "print()\n")
+        }
+        // Given to `xcodebuild -derivedDataPath`: no name of Xcode's, and nothing of anyone else's.
+        self.home.makeDerivedData("\(developer)/CI", workspace: "/gone/App.xcodeproj", lastAccessed: nil)
+        self.home.fill("\(developer)/CI/ModuleCache.noindex")
+        // Xcode's own name for it says enough.
+        let named = "App-abcdefghijklmnopqrstuvwxyzab"
+        self.home.makeDerivedData("\(developer)/\(named)", workspace: "/gone/App.xcodeproj", lastAccessed: nil)
+        self.home.fill("\(developer)/\(named)/New.noindex")
+
+        let (_, result) = try await self.scanned()
+        #expect(result.unrecognized?.map { FileSystem.basename($0.path) } == ["Here", "Here copy", "MyApp", "Renamed"])
+
+        let run = await self.mac.pengki(["--run", "--yes"])
+        #expect(run.status == 0)
+        #expect(self.left() == ["Here", "Here copy", "MyApp", "Renamed"])
+        #expect(self.home.isFile("\(developer)/Renamed/main.swift"))
+    }
+
+    @Test
     func `a build folder without an info.plist goes, by its name and what it holds`() async throws {
         let developer = self.home.path("Developer")
         let hash = "abcdefghijklmnopqrstuvwxyzab"

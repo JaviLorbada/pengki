@@ -121,7 +121,7 @@ final class FakeHome: @unchecked Sendable {
 
     /// Creates a DerivedData project folder.
     func makeDerivedData(_ folder: String, workspace: String, lastAccessed: String?) {
-        self.fill(folder)
+        self.fill("\(folder)/Build")
         let date = lastAccessed.map { "<key>LastAccessedDate</key><date>\($0)</date>" } ?? ""
         self.write("\(folder)/info.plist", Self.plist("\(date)<key>WorkspacePath</key><string>\(workspace)</string>"))
     }
