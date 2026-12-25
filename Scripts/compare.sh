@@ -7,6 +7,7 @@
 #
 # Usage: Scripts/compare.sh [path to dotfiles checkout]
 #   KEEP=1 keeps the temp folder and prints where it is.
+#   BINARY=path uses a pengki already built, instead of building it.
 #   RUN=1 also compares --run --yes, each against its own copy of the fake home.
 
 set -euo pipefail
@@ -17,8 +18,12 @@ dotfiles="${1:-${DOTFILES:-}}"
 script="$dotfiles/bin/devclean"
 [[ -x "$script" ]] || { echo "compare.sh: $script not found" >&2; exit 1; }
 
-swift build --package-path "$root" --product pengki >&2
-built="$(swift build --package-path "$root" --product pengki --show-bin-path)/pengki"
+built="${BINARY:-}"
+if [[ -z "$built" ]]; then
+  swift build --package-path "$root" --product pengki >&2
+  built="$(swift build --package-path "$root" --product pengki --show-bin-path)/pengki"
+fi
+[[ -x "$built" ]] || { echo "compare.sh: $built not found" >&2; exit 1; }
 
 work="$(mktemp -d)"
 # Run under the original script's name, pengki is that script word for word.
