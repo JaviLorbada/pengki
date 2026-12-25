@@ -54,10 +54,11 @@ struct ItemPartsTests {
         let mac = FakeMac()
         let home = mac.home
         let (engine, result) = try await scanned(mac)
+        let symbols = try "\(#require(result.paths.first))/SymbolCache.noindex"
 
         let outcome = await engine.clean([.other], of: result, mode: .delete)
         let folder = home.path(FakeHome.derivedData)
-        #expect(outcome.cleaned == [.other])
+        #expect(outcome.cleaned == [.folder(symbols)])
         #expect(!home.exists("\(folder)/SymbolCache.noindex"))
         for kept in ["Atlas-abc", "Fieldwork-def", "CompilationCache.noindex", "ModuleCache.noindex"] {
             #expect(home.exists("\(folder)/\(kept)"), "\(kept)")
@@ -72,14 +73,15 @@ struct ItemPartsTests {
         home.write("\(folder)/.DS_Store", "x")
         home.symlink(home.fill(home.path("Elsewhere")), at: "\(folder)/Link")
         let (engine, result) = try await scanned(mac)
+        let symbols = try "\(#require(result.paths.first))/SymbolCache.noindex"
 
         let outcome = await engine.clean([.other], of: result, mode: .trash)
-        #expect(outcome.cleaned == [.other])
+        #expect(outcome.cleaned == [.folder(symbols)])
         #expect(outcome.outcome.warnings.isEmpty)
         #expect(!home.exists("\(folder)/SymbolCache.noindex"))
         #expect(home.isFile("\(folder)/.DS_Store") && home.isSymlink("\(folder)/Link"))
         let putBack = await engine.putBack(outcome.outcome)
-        #expect(outcome.restored(by: putBack) == [.other])
+        #expect(outcome.restored(by: putBack) == [.folder(symbols)])
 
         // With only loose files left, nothing goes, so nothing counts.
         _ = await engine.clean([.other], of: result, mode: .delete)

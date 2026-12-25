@@ -83,6 +83,10 @@ public struct DerivedDataBreakdown: Sendable, Equatable, Codable {
     public var compilationCacheKilobytes: Int64
     public var moduleCacheKilobytes: Int64
     public var otherKilobytes: Int64
+    /// What each folder among the rest takes, by path. Loose files and links,
+    /// which only a clean of the whole folder takes, count in `otherKilobytes`
+    /// alone. Nil in scans saved before.
+    public internal(set) var otherFolders: [String: Int64]?
     /// Largest first, ties in the order `sort` leaves them.
     public var projects: [DerivedDataProject]
 
@@ -90,11 +94,13 @@ public struct DerivedDataBreakdown: Sendable, Equatable, Codable {
         compilationCacheKilobytes: Int64 = 0,
         moduleCacheKilobytes: Int64 = 0,
         otherKilobytes: Int64 = 0,
+        otherFolders: [String: Int64]? = nil,
         projects: [DerivedDataProject] = [],
     ) {
         self.compilationCacheKilobytes = compilationCacheKilobytes
         self.moduleCacheKilobytes = moduleCacheKilobytes
         self.otherKilobytes = otherKilobytes
+        self.otherFolders = otherFolders
         self.projects = projects
     }
 

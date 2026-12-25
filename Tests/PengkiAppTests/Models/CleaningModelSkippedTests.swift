@@ -73,13 +73,14 @@ struct CleaningModelSkippedTests {
     func `in a custom DerivedData location, what went of Other counts and comes back when the rest stays`() async {
         let location = "/Users/someone/Builds"
         let folders = ["\(location)/SDKStatCaches.noindex", "\(location)/SymbolCache.noindex"]
+        let sizes: [String: Int64] = [folders[0]: 16, folders[1]: 32]
         let before = ItemResult(
             item: .derivedData,
             paths: folders,
             kilobytes: 48,
             location: "",
-            derivedData: DerivedDataBreakdown(otherKilobytes: 48, projects: []),
-            folderKilobytes: [folders[0]: 16, folders[1]: 32],
+            derivedData: DerivedDataBreakdown(otherKilobytes: 48, otherFolders: sizes),
+            folderKilobytes: sizes,
         )
         let rows = FakeScanRows([before], cleaner: FakeCleaner(failing: [folders[0]]))
         let marks = FakeMarking()

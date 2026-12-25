@@ -93,6 +93,7 @@ public struct DerivedDataScanner: Scanner {
 
         var result = DerivedDataBreakdown()
         var projects: [DerivedDataProject] = []
+        var otherFolders: [String: Int64] = [:]
         for (entry, measurement) in zip(entries, measured) {
             let kilobytes = measurement.kilobytes
             switch FileSystem.basename(entry) {
@@ -110,11 +111,15 @@ public struct DerivedDataScanner: Scanner {
                     projects.append(project)
                 } else {
                     result.otherKilobytes += kilobytes
+                    if self.isRealFolder(entry, files: context.files) {
+                        otherFolders[entry] = kilobytes
+                    }
                 }
             }
         }
 
         result.projects = self.sorted(projects)
+        result.otherFolders = otherFolders
         return (result, measured)
     }
 
@@ -135,8 +140,13 @@ public struct DerivedDataScanner: Scanner {
         files.childNames(folder)
             .filter { !$0.hasPrefix("..") && $0 != "CompilationCache.noindex" && $0 != "ModuleCache.noindex" }
             .map { "\(folder)/\($0)" }
-            .filter { files.isDirectory($0) && !files.isSymlink($0) }
+            .filter { self.isRealFolder($0, files: files) }
             .filter { self.project(at: $0, kilobytes: 0, files: files) == nil }
+    }
+
+    /// Whether `path` is a folder, and not a link to one.
+    private static func isRealFolder(_ path: String, files: any FileSystemAccess) -> Bool {
+        files.isDirectory(path) && !files.isSymlink(path)
     }
 
     static func project(
