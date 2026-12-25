@@ -126,8 +126,8 @@ struct MenuBarTests {
         for update in [WaitingUpdate.available, .ready] {
             updater.setWaitingUpdate(update)
             for scheme in [ColorScheme.light, .dark] {
-                // An 8-point dot at twice the size: some 200 pixels.
-                #expect(try self.updateDotPixels(app, scheme: scheme) > 100, "\(update) in \(scheme)")
+                // An 8-point dot: some 50 pixels, fewer once its edge blends in.
+                #expect(try self.updateDotPixels(app, scheme: scheme) > 25, "\(update) in \(scheme)")
             }
         }
     }
@@ -138,8 +138,8 @@ struct MenuBarTests {
             .height
     }
 
-    /// How many of the panel's pixels, drawn at twice its size, are the
-    /// flagged status's color. No family's color is that close to it.
+    /// How many of the panel's pixels are the flagged status's color. No
+    /// family's color is that close to it.
     private func updateDotPixels(_ app: AppCoordinator, scheme: ColorScheme) throws -> Int {
         // On a material, as the menu bar shows it, which draws SwiftUI's own
         // orange a shade off.
@@ -149,7 +149,6 @@ struct MenuBarTests {
                 .environment(models: app)
                 .environment(\.colorScheme, scheme),
         )
-        renderer.scale = 2
         let image = try NSBitmapImageRep(cgImage: #require(renderer.cgImage))
         var dotColor: NSColor?
         NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
