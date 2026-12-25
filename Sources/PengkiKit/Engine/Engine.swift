@@ -68,7 +68,7 @@ public struct Engine: Sendable {
     /// and Android Studio's listing are listed alongside the items.
     public func scan(_ options: ScanOptions = .report) -> AsyncStream<ScanEvent> {
         AsyncStream { continuation in
-            let task = Task {
+            let task = Task(priority: options.priority) {
                 let interval = self.signposts.scan(options)
                 let run = self.startRun(options, events: continuation)
                 if options.concurrentItems > 1 {

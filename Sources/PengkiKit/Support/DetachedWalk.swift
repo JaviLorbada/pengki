@@ -27,7 +27,8 @@ final class DetachedWalk: Sendable {
 
     /// Starts the walk, `visit` deciding at each entry. It runs on a thread
     /// rather than one of the few Swift concurrency and GCD share, which a
-    /// walk that never ends would keep from every later scan.
+    /// walk that never ends would keep from every later scan. The thread takes
+    /// the calling task's priority.
     func start(with walker: any FolderWalking, visit: @escaping @Sendable (FileTree.Entry) -> FileTree.Decision) {
         let thread = Thread {
             walker.walk(self.root) { entry in
@@ -43,7 +44,7 @@ final class DetachedWalk: Sendable {
             }
             self.end(abandoning: false)
         }
-        thread.qualityOfService = .userInitiated
+        thread.qualityOfService = WorkQuality().foundation
         thread.start()
     }
 

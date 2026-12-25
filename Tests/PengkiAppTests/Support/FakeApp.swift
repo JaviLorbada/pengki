@@ -118,11 +118,14 @@ struct FakeApp {
 
     /// The whole app as a restart leaves it: a scan kept from the last
     /// launch, and none in this one.
-    func relaunchedApp(lastScan: Date) throws -> AppCoordinator {
+    func relaunchedApp(
+        lastScan: Date,
+        dependencies: Dependencies = Dependencies(tools: .unavailable),
+    ) throws -> AppCoordinator {
         let home = try #require(self.scanModel().policy?.homeReal)
         let store = InMemoryScanStore()
         try store.save(SavedScan(date: lastScan, home: home, results: [], extras: nil))
-        return self.coordinator(store: store)
+        return self.coordinator(store: store, dependencies: dependencies)
     }
 
     /// Its last scan is kept in memory: a scan the test doesn't wait for would
