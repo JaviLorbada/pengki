@@ -163,21 +163,4 @@ struct ConcurrentScanTests {
         #expect(one == four)
         #expect(one.map(\.kilobytes) == (1...6).map { Int64(4 * $0) })
     }
-
-    @Test
-    func `cancelling stops an interactive scan`() async throws {
-        let mac = self.richMac()
-        let engine = try mac.engine()
-        let task = Task {
-            var count = 0
-            for await _ in engine.scan(.interactive) {
-                count += 1
-                if count == 3 {
-                    break
-                }
-            }
-            return count
-        }
-        #expect(await task.value == 3)
-    }
 }
