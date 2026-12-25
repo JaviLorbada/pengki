@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 @Suite("The command line tool's link")
-struct LocalBinToolLinkTests {
+struct AppLinkTests {
     private let temp = TemporaryHome()
 
     private var link: String {
@@ -29,8 +29,8 @@ struct LocalBinToolLinkTests {
         return (bundle, "\(helpers)/pengki")
     }
 
-    private func toolLink(_ bundle: URL) -> LocalBinToolLink {
-        LocalBinToolLink(home: self.temp.path, bundle: bundle)
+    private func toolLink(_ bundle: URL) -> AppLink {
+        AppLink(.tool, home: self.temp.path, bundle: bundle)
     }
 
     @Test
@@ -98,7 +98,7 @@ struct LocalBinToolLinkTests {
     @Test
     func `links nothing from a build without the tool, or from where macOS runs a downloaded copy`() throws {
         let bare = self.toolLink(URL(fileURLWithPath: "\(self.temp.root)/.build/release"))
-        #expect(bare.status == .noTool)
+        #expect(bare.status == .notInApp)
         let translocated = try self.toolLink(self.app(in: "AppTranslocation/0A1B/d").0)
         #expect(translocated.status == .appNotInPlace)
 

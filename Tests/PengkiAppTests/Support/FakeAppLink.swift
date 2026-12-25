@@ -1,10 +1,10 @@
 @testable import PengkiApp
 
-/// The command line tool's link as a test sets it, and an error when macOS
+/// A link to a part of the app as a test sets it, and an error when macOS
 /// refuses a change. Keeps what was asked, true to link.
 @MainActor
-final class FakeToolLink: ToolLinking {
-    var status = ToolLinkStatus.notLinked
+final class FakeAppLink: AppLinking {
+    var status = LinkStatus.notLinked
     var refusal: (any Error)?
     private(set) var asked: [Bool] = []
 
@@ -16,7 +16,7 @@ final class FakeToolLink: ToolLinking {
         try self.change(to: .notLinked)
     }
 
-    private func change(to status: ToolLinkStatus) throws {
+    private func change(to status: LinkStatus) throws {
         self.asked.append(status == .linked)
         if let refusal = self.refusal {
             throw refusal
