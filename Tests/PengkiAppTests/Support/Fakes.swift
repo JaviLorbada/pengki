@@ -109,14 +109,15 @@ final class FakeScanRows: ScanRows {
 
 /// Cleans without touching the disk: each folder it is asked for goes, to a
 /// made-up Trash or for good as asked, unless the test lists it in
-/// `failing`. Put Back brings back whatever went to the Trash. It records
+/// `failing` or `skipping`. Put Back brings back whatever went to the Trash. It records
 /// the items it cleaned and how many put backs it was asked for.
 final class FakeCleaner: Cleaner, @unchecked Sendable {
     private let state = Mutex<(cleaned: [Item], putBacks: Int)>(([], 0))
     private let failing: Set<String>
+    private let skipping: Set<String>
 
-    init(failing: Set<String> = []) {
-        self.failing = failing
+    init(failing: Set<String> = [], skipping: Set<String> = []) {
+        (self.failing, self.skipping) = (failing, skipping)
     }
 
     var cleaned: [Item] {
@@ -166,6 +167,9 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
             if self.failing.contains(folder) {
                 outcome.failed.append(folder)
                 outcome.warnings.append("Couldn't remove \(folder).")
+            } else if self.skipping.contains(folder) {
+                outcome.skipped.append(folder)
+                outcome.warnings.append("Skipped \(folder).")
             } else {
                 outcome.removed.append(.init(original: folder, trashed: mode == .trash ? "/Trash/\(folder)" : nil))
             }
