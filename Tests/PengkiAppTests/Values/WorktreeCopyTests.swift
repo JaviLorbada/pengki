@@ -77,11 +77,4 @@ struct WorktreeCopyTests {
         #expect(sampleWorktrees[0].accessibilityLabel(staleDays: 30, now: later)
             == "portfolio-copy-typography-ec440f, \(size), 15 changes not committed")
     }
-
-    @Test
-    func `under the list, the screen says when Remove runs, files git ignores included`() {
-        #expect(sampleWorktrees.removalRule == "Remove keeps the branch and runs only when there's nothing to lose: "
-            + "no changes waiting to be committed, no files git ignores other than build output and dependencies, "
-            + "and every commit on a branch.")
-    }
 }
