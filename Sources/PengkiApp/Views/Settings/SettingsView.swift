@@ -106,7 +106,7 @@ private struct GeneralSettingsView: View {
                     )
                 }
             } footer: {
-                Text("While \(ProductInfo.name) runs, it scans once a day and compares with the scan before.")
+                Text("While \(ProductInfo.name) runs, it scans daily and compares with the last scan or clean.")
                     .settingsFooter()
             }
             if self.updates.isAvailable {
