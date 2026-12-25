@@ -83,6 +83,8 @@ final class AppCoordinator {
     ///     Management when nil.
     ///   - toolLink: links the command line tool into `~/.local/bin`, for
     ///     Settings; the home's own folder when nil.
+    ///   - skillLinks: finds the coding agents and links the skill into
+    ///     their skills folders, for Settings; the home's own when nil.
     ///   - bundle: the app's own file, which launching renames from its
     ///     name before the rename; this copy's bundle when nil.
     ///   - spaces: says when the active Space changes, for the menu bar
@@ -107,6 +109,7 @@ final class AppCoordinator {
         activator: (any AppActivating)? = nil,
         loginItem: (any LoginItemRegistering)? = nil,
         toolLink: (any AppLinking)? = nil,
+        skillLinks: (any SkillLinking)? = nil,
         bundle: (any AppBundleMoving)? = nil,
         spaces: (any ActiveSpaceObserving)? = nil,
         trackpad: (any TrackpadTicking)? = nil,
@@ -179,8 +182,10 @@ final class AppCoordinator {
         self.menuBar = MenuBarViewModel(scan: scan, updates: updates, app: activator)
         let loginItem = loginItem ?? MainAppLoginItem()
         self.settings = SettingsViewModel(loginItem: loginItem)
+        let home = environment["HOME"] ?? NSHomeDirectory()
         self.tool = CommandLineToolViewModel(
-            toolLink: toolLink ?? AppLink(.tool, home: environment["HOME"] ?? NSHomeDirectory()),
+            toolLink: toolLink ?? AppLink(.tool, home: home),
+            skillLinks: skillLinks ?? AgentSkillLinks(home: home),
         )
         self.rename = AppRenameModel(
             bundle: bundle ?? InstalledAppBundle(),
@@ -348,10 +353,11 @@ final class AppCoordinator {
             await notifier.post(title: alert.title, body: alert.body)
         }
     }
+}
 
-    // MARK: Without scanning, for tests and screenshots
-
-    #if DEBUG
+#if DEBUG
+/// Without scanning, for tests and screenshots.
+extension AppCoordinator {
     /// Shows results as if a scan had just measured them.
     func showResults(_ results: [ItemResult]) {
         self.scan.showResults(results)
@@ -363,8 +369,8 @@ final class AppCoordinator {
         self.scan.rewindScan(toMeasured: measured)
         self.marks.reset()
     }
-    #endif
 }
+#endif
 
 extension View {
     /// Puts the app's models in the environment, for a scene or a test.

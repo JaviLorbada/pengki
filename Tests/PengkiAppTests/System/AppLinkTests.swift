@@ -3,7 +3,7 @@ import Testing
 @testable import PengkiApp
 
 @MainActor
-@Suite("The command line tool's link")
+@Suite("The links to the tool and the skill")
 struct AppLinkTests {
     private let temp = TemporaryHome()
 
@@ -115,5 +115,27 @@ struct AppLinkTests {
         #expect(throws: (any Error).self) {
             try toolLink.link()
         }
+    }
+
+    @Test
+    func `links the skill folder into an agent's skills folder, where Pengki Dev leaves Pengki's link alone`() throws {
+        let (released, dev) = try (self.app().0, self.app("Pengki Dev.app").0)
+        let skill = "\(released.path(percentEncoded: false))/Contents/Resources/skills/pengki"
+        FileManager.default.makeFolder(skill)
+        FileManager.default.makeFolder("\(dev.path(percentEncoded: false))/Contents/Resources/skills/pengki")
+        let link = AppLink(.skill(for: .codex), home: self.temp.path, bundle: released)
+        try link.link()
+        let path = "\(self.temp.path)/.agents/skills/pengki"
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: path) == skill)
+
+        let devLink = AppLink(.skill(for: .codex), home: self.temp.path, bundle: dev)
+        #expect(devLink.status == .taken(destination: skill))
+        try devLink.link()
+        try devLink.unlink()
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: path) == skill)
+
+        try link.unlink()
+        #expect(link.status == .notLinked)
+        #expect(FileManager.default.fileExists(atPath: skill), "only the link goes")
     }
 }
