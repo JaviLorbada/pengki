@@ -116,6 +116,14 @@ extension ItemResult {
         return [.compilationCache, .moduleCache] + other + derivedData.projects.map { .folder($0.folder) }
     }
 
+    /// The result without the parts whose folders were all among `gone`.
+    public func removing(gone: [String]) -> ItemResult {
+        self.removing(Set(self.parts.filter { part in
+            let folders = self.folders(of: part)
+            return !folders.isEmpty && folders.allSatisfy(gone.contains)
+        }))
+    }
+
     /// The kept folder at `path`.
     public func keptFolder(_ path: String) -> KeptFolder? {
         self.kept?.first { $0.path.bytesEqual(path) }
@@ -223,15 +231,21 @@ public struct PartsCleanOutcome: Sendable {
         self.init(outcome: outcome, paths: paths.filter { !$0.value.isEmpty })
     }
 
-    /// The parts that are gone: none of their folders failed or was skipped.
-    /// A folder that isn't one of the item's, and the rest of DerivedData when
-    /// it's only loose files, had none to go.
+    /// The parts that went: none of their folders failed or was skipped, and
+    /// not all were gone before. A folder that isn't one of the item's, and the
+    /// rest of DerivedData when it's only loose files, had none to go.
     public var cleaned: Set<ItemPart> {
         let kept = Set(self.outcome.failed + self.outcome.skipped)
         let cleaned = self.paths.filter { _, folders in
             !folders.isEmpty && !folders.contains(where: kept.contains)
         }
-        return Set(cleaned.keys)
+        return Set(cleaned.keys).subtracting(self.gone)
+    }
+
+    /// The parts whose folders were all gone before the clean.
+    public var gone: Set<ItemPart> {
+        let gone = Set(self.outcome.gone)
+        return Set(self.paths.filter { _, folders in !folders.isEmpty && folders.allSatisfy(gone.contains) }.keys)
     }
 
     /// The cleaned parts a put back brought back whole.

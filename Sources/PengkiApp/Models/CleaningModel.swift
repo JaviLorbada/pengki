@@ -193,7 +193,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
         var leftAlone: [LeftAlone] = []
 
         for item in items {
-            guard let row = self.scan.rows[item], row.isLive, let result = row.result else {
+            guard let row = self.scan.rows[item], row.isLive, var result = row.result else {
                 continue
             }
 
@@ -208,6 +208,11 @@ final class CleaningModel: Cleaning, CleaningTotals {
             self.scan.startCleaning(item, kilobytes: nil)
             let outcome = await self.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
             leftAlone.append(LeftAlone(item: item, lines: outcome.warnings))
+            // What something else removed since the scan is off the row, and doesn't count.
+            if !outcome.gone.isEmpty {
+                result = result.removing(gone: outcome.gone)
+                self.scan.finishCleaningParts(item, left: result)
+            }
             // Some folders went and others didn't: those stay on the row.
             if let some = PartsCleanOutcome(outcome, of: result) {
                 self.finish(PartsClean(outcome: some, before: result), of: item)
@@ -273,7 +278,9 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// Takes the parts that went off `item`'s row and counts them.
     private func finish(_ partsClean: PartsClean, of item: Item) {
         self.scan.finishCleaningParts(item, left: partsClean.left)
-        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { self.marks.cleaned(partsClean.listed, of: item) }
+        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
+            self.marks.cleaned(partsClean.listed.union(partsClean.outcome.gone), of: item)
+        }
         if !partsClean.parts.isEmpty {
             if partsClean.canPutBack {
                 self.trashedThisSession += partsClean.kilobytes

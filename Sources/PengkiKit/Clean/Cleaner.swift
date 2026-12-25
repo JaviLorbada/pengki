@@ -21,6 +21,8 @@ public struct CleanOutcome: Sendable {
     public var item: Item
     public var mode: CleanMode
     public var removed: [Removed] = []
+    /// Paths something else removed since the scan.
+    public var gone: [String] = []
     /// Paths left alone because they, or what git says of them, changed
     /// since the scan.
     public var skipped: [String] = []
@@ -69,7 +71,7 @@ public struct CleanOutcome: Sendable {
     mutating func record(_ attempt: Attempt, of path: String, policy: PathPolicy, saysWhy: Bool) {
         switch attempt {
         case .gone:
-            break
+            self.gone.append(path)
         case .skipped:
             self.skipped.append(path)
             self.warnings.append(

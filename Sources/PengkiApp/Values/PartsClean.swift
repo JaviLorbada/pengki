@@ -22,7 +22,7 @@ struct PartsClean {
         self.outcome = outcome
         self.before = before
         self.parts = outcome.cleaned
-        self.left = before.removing(self.parts)
+        self.left = before.removing(self.parts.union(outcome.gone))
         self.kilobytes = self.parts.reduce(0) { $0 + before.kilobytes(of: $1) }
         self.listed = Set(self.parts.map { before.isOther($0) ? .other : $0 })
         self.summary = CleanPrompt.partsSummary(self.listed, in: before.item)
