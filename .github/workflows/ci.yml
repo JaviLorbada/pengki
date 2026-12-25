@@ -58,15 +58,24 @@ jobs:
         run: |
           api="repos/$GITHUB_REPOSITORY"
 
-          # Whether nothing but documents changed since a commit. These are
-          # all that no build or test reads: tests read README.md and the
-          # issue forms, so those count as code, as anything new does.
-          only_documents_since() {
+          # Whether nothing a Mac builds or tests changed since a commit. These
+          # are all that no build or test reads: tests read README.md, the
+          # issue forms and package_app.sh, so those count as code, as
+          # anything new does. The Lint job checks the scripts and workflows.
+          nothing_to_test_since() {
             git diff --quiet --no-renames "$1" HEAD -- . \
               ':(exclude,glob)docs/**/*.md' ':(exclude,glob)docs/*.png' \
-              ':(exclude)AGENTS.md' ':(exclude)CHANGELOG.md' \
-              ':(exclude)CONTRIBUTING.md' ':(exclude)SECURITY.md' \
-              ':(exclude).github/pull_request_template.md'
+              ':(exclude,glob)changes/*.md' ':(exclude)AGENTS.md' \
+              ':(exclude)CHANGELOG.md' ':(exclude)CONTRIBUTING.md' \
+              ':(exclude)SECURITY.md' ':(exclude).coderabbit.yaml' \
+              ':(exclude).github/pull_request_template.md' \
+              ':(exclude).github/dependabot.yml' \
+              ':(exclude).github/workflows/codeql.yml' \
+              ':(exclude).github/workflows/release.yml' \
+              ':(exclude).github/workflows/rerun.yml' \
+              ':(exclude)Scripts/appcast.sh' ':(exclude)Scripts/benchmark.sh' \
+              ':(exclude)Scripts/open_app.sh' ':(exclude)Scripts/release_notes.sh' \
+              ':(exclude)Scripts/snapshot.sh' ':(exclude)Scripts/try_update.sh'
           }
 
           # Whether the newest commit on main that passed had the same code. Not
@@ -75,7 +84,7 @@ jobs:
             local passed
             passed=$(gh api "$api/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
               --jq '.workflow_runs[0].head_sha // empty') || return 1
-            [[ -n "$passed" ]] && git fetch --quiet --depth=1 origin "$passed" && only_documents_since "$passed"
+            [[ -n "$passed" ]] && git fetch --quiet --depth=1 origin "$passed" && nothing_to_test_since "$passed"
           }
 
           # Whether the pull request this push merged passed with these exact
@@ -93,7 +102,7 @@ jobs:
           code=true
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             # The first parent is main as the pull request found it.
-            if only_documents_since HEAD^1; then code=false; fi
+            if nothing_to_test_since HEAD^1; then code=false; fi
           elif passed_on_main || passed_as_pull_request; then
             code=false
           fi
@@ -102,10 +111,10 @@ jobs:
   test:
     name: Build and test
     needs: changes
-    # Skipped when a Mac has already tested this code, or only documents
-    # changed, so it doesn't wait for one. The job skips, not the workflow, so
-    # its check still reports, as passed. Only a clear "no" skips: when what
-    # changed couldn't be read, it is tested.
+    # Skipped when a Mac has already tested this code, or nothing it builds or
+    # tests changed, so it doesn't wait for one. The job skips, not the
+    # workflow, so its check still reports, as passed. Only a clear "no"
+    # skips: when what changed couldn't be read, it is tested.
     if: ${{ !cancelled() && !(needs.changes.result == 'success' && needs.changes.outputs.code == 'false') }}
     # GitHub's Xcode 27 image, with Xcode 27.2 picked by path, so a new
     # default on the image can't change what builds Pengki.
