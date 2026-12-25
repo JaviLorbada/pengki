@@ -138,14 +138,16 @@ jobs:
       # A pull request starts from the last build of main, so it compiles only
       # what it changes. Main always builds from nothing and leaves its build
       # here, so nothing a pull request built, or an incremental build got
-      # wrong, carries over. A new image, Xcode or dependency starts afresh.
+      # wrong, carries over. A new image, Xcode or manifest starts afresh.
       - name: Date the files by their content
         run: Scripts/date_by_content.sh
       - name: Name the build
         id: name
         env:
-          DEPENDENCIES: ${{ hashFiles('Package.resolved') }}
-        run: echo "prefix=build-${ImageVersion:?}-xcode-27.2-$DEPENDENCIES-" >> "$GITHUB_OUTPUT"
+          PACKAGE: ${{ hashFiles('Package.swift', 'Package.resolved') }}
+        run: |
+          xcode=$(xcodebuild -version | awk '/^Build version/ { print $3 }')
+          echo "prefix=build-${ImageVersion:?}-xcode-${xcode:?}-$PACKAGE-" >> "$GITHUB_OUTPUT"
       - name: Restore main's last build
         id: restore
         if: github.event_name == 'pull_request'
