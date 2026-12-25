@@ -47,6 +47,11 @@ changes only documents, scripts and workflows neither check uses, or a push
 to main whose code already passed, on main or in its pull request with the
 same files. The list is in `ci.yml`; anything not on it is tested.
 
+A pull request's build starts from main's last one, kept in GitHub's cache,
+and compiles what differs. Main always builds from nothing, so a mistake an
+incremental build hid shows there. `Scripts/date_by_content.sh` gives the
+files the dates that make this work.
+
 CodeQL scans the Swift code each night main's has changed, every Monday, and
 when asked: `gh workflow run codeql.yml`.
 When GitHub cancels a job of CI's or CodeQL's because no Mac was free,
