@@ -242,6 +242,20 @@ public struct PartsCleanOutcome: Sendable {
             self.paths[part, default: []].filter(removed.contains).allSatisfy(restored.contains)
         }
     }
+
+    /// What is still in the Trash after `putBack`, to put back later; nil
+    /// when all of it came back.
+    public func left(after putBack: PutBackOutcome) -> PartsCleanOutcome? {
+        var left = self
+        left.outcome.removed.removeAll { putBack.restored.contains($0.original) }
+        guard !left.outcome.removed.isEmpty else {
+            return nil
+        }
+
+        let restored = self.restored(by: putBack)
+        left.paths = self.paths.filter { !restored.contains($0.key) }
+        return left
+    }
 }
 
 extension Engine {

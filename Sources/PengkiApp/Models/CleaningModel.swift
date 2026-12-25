@@ -347,7 +347,8 @@ extension CleaningModel {
         let whole = partsClean.restoring(putBack, into: result)
         self.scan.putBackParts(item, whole: whole)
         self.trashedThisSession = max(0, self.trashedThisSession - (whole.kilobytes - result.kilobytes))
-        self.partsCleans[item] = nil
+        // What couldn't come back can be tried again.
+        self.partsCleans[item] = partsClean.left(after: putBack)
         self.scan.endCleaning(warnings: [])
         self.show(.notPutBack(putBack.failed.map(self.scan.tilde)))
     }
