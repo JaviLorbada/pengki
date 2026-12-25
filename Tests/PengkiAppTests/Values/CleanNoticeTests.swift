@@ -47,6 +47,16 @@ struct CleanNoticeTests {
     }
 
     @Test
+    func `what was already gone comes after what was left alone, and both weren't cleaned`() {
+        let line = "npm cache: already gone, so there was nothing to clean."
+        let builds = (1...5).map { "Couldn't fully delete ~/Projects/app\($0)/.build" }
+        let notice = CleanNotice.leftAlone([LeftAlone(item: .swiftpmBuilds, lines: builds)], gone: [line])
+        #expect(notice.title == "Some things weren't cleaned")
+        #expect(notice.message == "SwiftPM .build folders: 5 folders were left alone.\n\n\(line)")
+        #expect(notice.list == builds + [line])
+    }
+
+    @Test
     func `many things left alone come one an item, and the list holds every one`() {
         let builds = (1...300).map { "Couldn't fully delete ~/Projects/app\($0)/.build" }
         let notice = CleanNotice.leftAlone([

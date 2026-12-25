@@ -218,6 +218,7 @@ extension CleaningModel {
 
         let mode: CleanMode = self.moveToTrash ? .trash : .delete
         var leftAlone: [LeftAlone] = []
+        var gone: [String] = []
 
         for item in items {
             guard let row = self.scan.rows[item], row.isLive, var result = row.result else {
@@ -246,10 +247,11 @@ extension CleaningModel {
                 self.marks.cleaned(item)
                 continue
             }
-            // Something else removed them since the scan: nothing is left, and nothing counts.
+            // All of it was gone: nothing is left, which the notice says.
             if outcome.foundNothing {
                 self.scan.finishCleaningParts(item, left: result.removing(Set(result.parts)))
                 self.marks.cleaned(item)
+                gone.append("\(item.name): already gone, so there was nothing to clean.")
                 continue
             }
             let removedSomething = !outcome.removed.isEmpty || outcome.toolSucceeded == true
@@ -267,7 +269,7 @@ extension CleaningModel {
         }
 
         self.scan.endCleaning(warnings: leftAlone.flatMap(\.lines))
-        self.show(.leftAlone(leftAlone))
+        self.show(.leftAlone(leftAlone, gone: gone))
     }
 
     private func performClean(_ parts: Set<ItemPart>, of item: Item) async {
@@ -298,7 +300,13 @@ extension CleaningModel {
         }
         self.finish(PartsClean(outcome: outcome, before: result), of: item)
         self.scan.endCleaning(warnings: outcome.outcome.warnings)
-        self.show(.leftAlone([LeftAlone(item: item, lines: outcome.outcome.warnings)]))
+        let gone = outcome.outcome.foundNothing && !outcome.gone.isEmpty
+            ? [
+                "\(item.name): \(CleanPrompt.partsSummary(outcome.gone, in: item)) already gone, "
+                    + "so there was nothing to clean.",
+            ]
+            : []
+        self.show(.leftAlone([LeftAlone(item: item, lines: outcome.outcome.warnings)], gone: gone))
     }
 
     /// Takes the parts that went off `item`'s row and counts them.
