@@ -11,6 +11,8 @@ struct PendingClean: Identifiable {
     let id = UUID()
     let items: [Item]
     let stage: Stage
+    /// What the scan had found for the items when the question was made.
+    let asked: [Item: ItemResult]
     /// What the clean would take, as the scan measured it: the items, or
     /// just the parts.
     let kilobytes: Int64
@@ -34,6 +36,7 @@ struct PendingClean: Identifiable {
     init(
         items: [Item],
         stage: Stage,
+        asked: [Item: ItemResult] = [:],
         kilobytes: Int64 = 0,
         parts: Set<ItemPart> = [],
         partsSubject: String = "",
@@ -45,6 +48,7 @@ struct PendingClean: Identifiable {
     ) {
         self.items = items
         self.stage = stage
+        self.asked = asked
         self.kilobytes = kilobytes
         self.parts = parts
         self.partsSubject = partsSubject
@@ -70,16 +74,24 @@ struct PendingClean: Identifiable {
     var hasOthers: Bool {
         self.others != nil
     }
+
+    /// Whether `rows` still hold what the question asked about. A scan since
+    /// then may have found what it never named.
+    func matches(_ rows: [Item: ScanRow]) -> Bool {
+        self.items.allSatisfy { rows[$0]?.result == self.asked[$0] }
+    }
 }
 
 extension PendingClean {
     /// The question about cleaning `items` whole, as big as their `rows`.
     init(items: [Item], stage: Stage, rows: [Item: ScanRow]) {
+        let results = items.compactMap { rows[$0]?.result }
         self.init(
             items: items,
             stage: stage,
+            asked: Dictionary(results.map { ($0.item, $0) }) { first, _ in first },
             kilobytes: items.compactMap { rows[$0]?.kilobytes }.reduce(0, +),
-            keptNote: KeptNote(wholes: items.compactMap { rows[$0]?.result }).text,
+            keptNote: KeptNote(wholes: results).text,
         )
     }
 }

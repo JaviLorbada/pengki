@@ -19,6 +19,21 @@ struct PendingCleanTests {
     }
 
     @Test
+    func `a question matches the rows until one of its items changes`() {
+        let pending = PendingClean(items: [.npmCache], stage: .confirm, rows: self.rows)
+        #expect(pending.matches(self.rows))
+
+        var rows = self.rows
+        rows[.derivedData]?.result = nil
+        #expect(pending.matches(rows), "it never asked about that one")
+        rows[.npmCache]?.result = ItemResult(.npmCache, kilobytes: 32)
+        #expect(!pending.matches(rows))
+
+        let unmeasured = PendingClean(items: [.npmCache], stage: .confirm, rows: [:])
+        #expect(!unmeasured.matches(self.rows))
+    }
+
+    @Test
     func `the others are the items that can go with Xcode open`() {
         let pending = PendingClean(items: [.derivedData, .npmCache], stage: .quitApps([.xcode]), rows: self.rows)
         #expect(pending.others?.items == [.npmCache])

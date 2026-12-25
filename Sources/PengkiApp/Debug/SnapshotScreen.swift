@@ -36,6 +36,7 @@ enum SnapshotScreen: String {
             await app.cleaning.confirmClean(PendingClean(
                 items: [.derivedData, .compilationCache, .swiftpmCache],
                 stage: .confirm,
+                rows: app.scan.rows,
             ))
             app.cleaning.dismissCleanNotice()
             if self == .putback {
