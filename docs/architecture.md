@@ -48,7 +48,11 @@ hold anything, `CustomDerivedData` picks what Xcode made: each of those
 folders is one of the item's paths, and package checkouts count as their own
 item. The other folders go in the result's `unrecognized`, never in its
 paths, so they count in no size and no clean of DerivedData reaches them. The
-app lists them in the inspector.
+app lists them in the inspector. `Engine.clean(_:of:)` takes one of them, by
+itself and only to the Trash. Right before, it checks that the scan listed the
+folder, that it is still a real one directly inside the scanned location, and
+that it didn't become a git repository since. Put Back returns it to
+`unrecognized`, never to the paths.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
