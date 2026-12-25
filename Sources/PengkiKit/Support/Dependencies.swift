@@ -19,7 +19,7 @@ public struct Dependencies: Sendable {
     public init(
         tools: Tools,
         files: any FileSystemAccess = LiveFileSystem(),
-        walker: any FolderWalking = FileTree(),
+        walker: any FolderWalking = FolderTree(),
         clock: any WallClock = SystemClock(),
     ) {
         self.tools = tools
