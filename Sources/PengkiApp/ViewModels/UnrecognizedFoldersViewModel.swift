@@ -80,10 +80,14 @@ final class UnrecognizedFoldersViewModel {
         self.marks.setMarked(line.folder, of: item, isMarked)
     }
 
-    /// Ticks the folder, or unticks it: Space on its line. Waits, as its box
-    /// does, while a scan or a clean runs.
-    func toggle(_ line: Line, of item: Item) {
-        self.marks.toggle(line.folder, of: item)
+    /// Space on a folder's line: ticks it, or unticks it, waiting, as its
+    /// box does, while a scan or a clean runs. Reveals it when it has no box.
+    func press(_ line: Line, of item: Item) {
+        if self.showsTicks(for: item) {
+            self.marks.toggle(line.folder, of: item)
+        } else {
+            self.reveal(line)
+        }
     }
 
     func reveal(_ line: Line) {
