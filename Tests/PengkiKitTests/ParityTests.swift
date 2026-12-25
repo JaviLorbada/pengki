@@ -4,7 +4,8 @@ import Testing
 
 // One test per test in the bash script's test/devclean.bats, in the same order
 // and with the same names, run through the same command line session the
-// binary runs, against a fake home with fake tools.
+// binary runs, against a fake home with fake tools. The one left out sets the
+// locale, which only a process of its own can take on.
 //
 // It stays one file, longer than the linter allows elsewhere, so it reads
 // against the bats file test for test.
@@ -775,19 +776,6 @@ struct DerivedDataBreakdownTests {
         #expect(run.lines.contains { $0.contains(#/^ {21}P7/P7 +built 2026-09-30 +2 MB$/#) })
         #expect(run.lines.contains { $0.contains(#/^ {21}2 more projects +[0-9]/#) })
         #expect(run.lines.count(where: { $0.contains(#/^ {21}P[0-9]/P[0-9] /#) }) == 5)
-    }
-}
-
-@Suite("Locale")
-struct LocaleTests {
-    @Test
-    func `devclean reads and prints sizes the same in a comma-decimal locale`() async {
-        let mac = FakeMac()
-        mac.tools.brew.dryRun = "==> This operation would free approximately 1.5GB of disk space.\n"
-
-        let run = await mac.devclean(environment: ["LC_ALL": "es_ES.UTF-8"])
-        #expect(run.status == 0)
-        #expect(run.output.contains("1.5 GB"))
     }
 }
 

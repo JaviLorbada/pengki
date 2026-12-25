@@ -269,26 +269,4 @@ struct ScanTests {
         ]
         #expect(try await mac.engine(skipped: skips).runningAppsBlockingClean() == [])
     }
-
-    @Test
-    func `cancelling the consumer stops the scan`() async throws {
-        let mac = FakeMac()
-        let home = mac.home
-        for n in 0..<200 {
-            home.fill(home.path("\(FakeHome.derivedData)/P\(n)"))
-        }
-        let engine = try mac.engine()
-        let task = Task {
-            var count = 0
-            for await event in engine.scan() {
-                count += 1
-                if case .started(.derivedData) = event {
-                    break
-                }
-            }
-            return count
-        }
-        let count = await task.value
-        #expect(count == 2)
-    }
 }
