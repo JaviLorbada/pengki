@@ -130,6 +130,27 @@ struct CleanTests {
         #expect(mac.tools.log.contains("brew cleanup --prune=all"))
     }
 
+    @Test(arguments: [CommandName.product, .original])
+    func `a folder that can't be checked isn't taken for gone, but the script stays quiet`(
+        command: CommandName,
+    ) async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        home.fill(home.path(".npm/_cacache"))
+        let config = ScanConfig.fromEnvironment(home.environment, command: command)
+        let engine = try Engine(config: config, dependencies: Dependencies(tools: mac.tools.tools))
+        let result = try await scanned(.npmCache, engine)
+        // Nothing in .npm can be looked at.
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: home.path(".npm"))
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: home.path(".npm")) }
+
+        let outcome = await engine.clean(result, mode: .trash)
+        #expect(outcome.failed == (command == .product ? result.paths : []))
+        #expect(outcome.reasons == (command == .product ? [result.paths[0]: .permissionDenied] : [:]))
+        #expect(outcome.foundNothing == (command == .original))
+        #expect(outcome.warnings.count == outcome.failed.count)
+    }
+
     @Test
     func `paths already gone are skipped quietly`() async throws {
         let mac = FakeMac()
