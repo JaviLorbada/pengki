@@ -87,6 +87,25 @@ jobs:
       - name: Xcode 27.2
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
       - run: xcodebuild -version && swift --version
+      # A pull request starts from the last build of main, so it compiles only
+      # what it changes. Main always builds from nothing and leaves its build
+      # here, so nothing a pull request built, or an incremental build got
+      # wrong, carries over. A new image, Xcode or dependency starts afresh.
+      - name: Date the files by their content
+        run: Scripts/date_by_content.sh
+      - name: Name the build
+        id: name
+        env:
+          DEPENDENCIES: ${{ hashFiles('Package.resolved') }}
+        run: echo "prefix=build-${ImageVersion:?}-xcode-27.2-$DEPENDENCIES-" >> "$GITHUB_OUTPUT"
+      - name: Restore main's last build
+        id: restore
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: ${{ steps.name.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.name.outputs.prefix }}
       # Built on its own, at the usual verbosity: under --quiet, SwiftPM prints
       # "Build failed" without the compiler's errors.
       - name: Build, with warnings as errors
@@ -152,6 +171,14 @@ jobs:
           until [[ -f "$RUNNER_TEMP/release.status" ]]; do sleep 1; done
           cat "$RUNNER_TEMP/release.log"
           exit "$(cat "$RUNNER_TEMP/release.status")"
+      # From main, for the pull requests after it; from a pull request, only
+      # when it had nothing to start from, for its own next push.
+      - name: Keep the build
+        if: steps.restore.outputs.cache-matched-key == ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build
+          key: ${{ steps.name.outputs.prefix }}${{ github.sha }}
 
   # Main requires this check by name. It needs no Mac: it says how the parity
   # steps went on the one above.

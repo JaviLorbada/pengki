@@ -37,6 +37,11 @@ Parity check says how those two went. A pull request that changes only
 documents skips both checks. The job also builds debug and release with
 warnings as errors, the release build beside the parity checks.
 
+A pull request's build starts from main's last one, kept in GitHub's cache,
+and compiles what differs. Main always builds from nothing, so a mistake an
+incremental build hid shows there. `Scripts/date_by_content.sh` gives the
+files the dates that make this work.
+
 CodeQL scans the Swift code each night main's has changed, every Monday, and
 when asked: `gh workflow run codeql.yml`.
 When GitHub cancels a job of CI's or CodeQL's because no Mac was free,
