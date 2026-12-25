@@ -10,7 +10,8 @@ private struct TidyFixture {
     let repository: String
 
     init() throws {
-        self.worktrees = WorktreeFixture(self.home)
+        // Long enough ago that no worktree counts as used in the last day.
+        self.worktrees = WorktreeFixture(self.home, date: "2026-01-01T00:00:00Z")
         self.repository = self.worktrees.repository
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
@@ -35,6 +36,14 @@ private struct TidyFixture {
     /// A worktree on a branch of the same name.
     func add(_ name: String) -> String {
         self.worktrees.add(self.home.path("worktrees/\(name)"), branch: name)
+    }
+
+    /// Moves a worktree's HEAD now, to where it is, as a session at work would.
+    func use(_ worktree: String) {
+        self.home.git(
+            ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-C", worktree, "reset", "-q", "HEAD"],
+            environment: self.home.environment,
+        )
     }
 
     func commitAll(in folder: String) {
@@ -78,7 +87,7 @@ private struct TidyFixture {
 @Suite("The tidy script")
 struct TidyScriptTests {
     @Test
-    func `a worktree with nothing to lose is only reported, then removed with its branch`() throws {
+    func `a worktree with nothing to lose is only reported, then removed with its branch, unless just used`() throws {
         let fixture = try TidyFixture()
         let done = fixture.add("done")
         // Every folder the app says is made again: the two must agree.
@@ -87,10 +96,12 @@ struct TidyScriptTests {
             fixture.home.write("\(done)/\(path)", "made again")
         }
         fixture.home.write("\(fixture.repository)/.git/info/exclude", folders.joined(separator: "\n"))
+        fixture.use(fixture.add("waiting"))
         #expect(try fixture.tidy("").contains("can go"))
         #expect(fixture.has("done"))
-        #expect(try fixture.tidy().contains("removed"))
-        #expect(!fixture.has("done"))
+        let output = try fixture.tidy()
+        #expect(output.contains("removed") && output.contains("used in the last day"))
+        #expect(!fixture.has("done") && fixture.has("waiting"))
     }
 
     @Test(arguments: [
@@ -150,6 +161,7 @@ struct TidyScriptTests {
     func `a worktree removes itself, and only itself`() throws {
         let fixture = try TidyFixture()
         let own = fixture.add("own")
+        fixture.use(own)
         _ = fixture.add("other")
         #expect(try fixture.tidy("HERE=1 REMOVE=1", in: own).contains("removed"))
         #expect(!fixture.has("own") && fixture.has("other"))

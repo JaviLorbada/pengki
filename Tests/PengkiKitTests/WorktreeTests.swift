@@ -7,10 +7,13 @@ import Testing
 struct WorktreeFixture {
     let home: FakeHome
     let repository: String
+    /// When git takes it to be, as its dates are written; now if nil.
+    let date: String?
 
     /// The repository at `repository`, or at `App` in the project folder.
-    init(_ home: FakeHome, at repository: String? = nil) {
+    init(_ home: FakeHome, at repository: String? = nil, date: String? = nil) {
         self.home = home
+        self.date = date
         self.repository = repository ?? "\(home.projects)/App"
         home.write("\(self.repository)/.gitignore", "build/\n.build/\nnode_modules/\ndist/\n.astro/\n.env\n.DS_Store\n")
         home.write("\(self.repository)/README", "App\n")
@@ -24,7 +27,7 @@ struct WorktreeFixture {
     func git(_ arguments: [String]) {
         self.home.git(
             ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"] + arguments,
-            environment: self.home.environment,
+            environment: self.home.environment.merging(self.date.map { ["GIT_COMMITTER_DATE": $0] } ?? [:]) { $1 },
         )
     }
 
