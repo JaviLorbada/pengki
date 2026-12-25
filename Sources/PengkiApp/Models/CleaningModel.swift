@@ -327,7 +327,14 @@ extension CleaningModel {
         }
 
         let result = await cleaner.putBack(outcome)
-        if !result.restored.isEmpty {
+        if !result.failed.isEmpty, !result.restored.isEmpty, let before = row.result {
+            // Only some came back: they are on the row, and the rest can be tried again.
+            let clean = PartsClean(outcome: PartsCleanOutcome(whole: outcome, of: before), before: before)
+            let back = clean.restoring(result, into: clean.left)
+            self.scan.finishCleaningParts(item, left: back)
+            self.trashedThisSession = max(0, self.trashedThisSession - (back.kilobytes - clean.left.kilobytes))
+            self.partsCleans[item] = clean.left(after: result)
+        } else if !result.restored.isEmpty {
             self.scan.putBack(item)
             self.trashedThisSession = max(0, self.trashedThisSession - row.kilobytes)
         }
