@@ -188,7 +188,12 @@ extension Engine {
         tally: Tally,
     ) async -> CleanOutcome.Attempt {
         guard FileSystem.existsOrIsSymlink(path) else {
-            return .gone
+            // The script takes one it can't look at for gone, and says nothing.
+            guard config.explainsFailedRemovals, let reason = FileSystem.lookupFailure(path) else {
+                return .gone
+            }
+
+            return .failed(reason)
         }
 
         // The list holds resolved paths, so any change since the scan

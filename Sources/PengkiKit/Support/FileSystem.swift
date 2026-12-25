@@ -1,4 +1,5 @@
 import Darwin
+import System
 
 /// Thin wrappers over the POSIX calls the bash script relied on through `test`,
 /// `cd -P`, `basename`, `dirname` and globbing, so each check means exactly what
@@ -32,6 +33,18 @@ enum FileSystem {
     static func existsOrIsSymlink(_ path: String) -> Bool {
         var info = stat()
         return unsafe lstat(path, &info) == 0
+    }
+
+    /// Why nothing at `path` can be looked at, when that isn't because
+    /// nothing is there: such as a parent folder that can't be searched.
+    static func lookupFailure(_ path: String) -> Errno? {
+        var info = stat()
+        guard unsafe lstat(path, &info) != 0 else {
+            return nil
+        }
+
+        let reason = Errno(rawValue: errno)
+        return [.noSuchFileOrDirectory, .notDirectory].contains(reason) ? nil : reason
     }
 
     /// Modification time in seconds, of the path itself (`stat -f %m`).
