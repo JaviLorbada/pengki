@@ -185,7 +185,7 @@ The app adds its own:
 | The crunch of a bite | `CrunchPlaying` | `SystemCrunch`, through System Sound Services | `FakeCrunch`, which counts the plays |
 | Opening at login | `LoginItemRegistering` | `MainAppLoginItem`, `SMAppService.mainApp` | `FakeLoginItem`, which keeps what was asked |
 | Renaming the app's own file, and opening the renamed copy | `AppBundleMoving` | `InstalledAppBundle`: `FileManager`, and a shell that opens the renamed copy once this one quits, in the background (`open -g`) at login | `FakeAppBundle`, which moves folders in a temp folder and keeps the relaunches |
-| Linking the command line tool into `~/.local/bin` | `ToolLinking` | `LocalBinToolLink`, a link to the tool inside this copy of the app, replacing nothing that isn't its own | `FakeToolLink`, which keeps what was asked; `LocalBinToolLink`'s own tests link inside a temp home |
+| Linking the command line tool into `~/.local/bin` | `AppLinking` | `AppLink`, a link to the part inside this copy of the app, replacing nothing that isn't its own | `FakeAppLink`, which keeps what was asked; `AppLink`'s own tests link inside a temp home |
 
 ## The app
 

@@ -7,7 +7,7 @@ import Testing
 struct CommandLineToolViewModelTests {
     @Test
     func `Install links the tool, and Remove takes the link away`() {
-        let link = FakeToolLink()
+        let link = FakeAppLink()
         let tool = CommandLineToolViewModel(toolLink: link)
         tool.refresh()
         #expect(tool.status == .notLinked)
@@ -21,7 +21,7 @@ struct CommandLineToolViewModelTests {
 
     @Test
     func `a link changed outside the app shows once Settings reads it again`() {
-        let link = FakeToolLink()
+        let link = FakeAppLink()
         let tool = CommandLineToolViewModel(toolLink: link)
         tool.refresh()
 
@@ -32,7 +32,7 @@ struct CommandLineToolViewModelTests {
 
     @Test
     func `macOS refusing the change says why until the next one`() {
-        let link = FakeToolLink()
+        let link = FakeAppLink()
         link.refusal = NSError(domain: "", code: 1, userInfo: [NSLocalizedDescriptionKey: "Permission denied"])
         let tool = CommandLineToolViewModel(toolLink: link)
         tool.refresh()

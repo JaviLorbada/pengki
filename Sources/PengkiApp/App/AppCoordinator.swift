@@ -106,7 +106,7 @@ final class AppCoordinator {
         dockIcon: (any DockIconShowing)? = nil,
         activator: (any AppActivating)? = nil,
         loginItem: (any LoginItemRegistering)? = nil,
-        toolLink: (any ToolLinking)? = nil,
+        toolLink: (any AppLinking)? = nil,
         bundle: (any AppBundleMoving)? = nil,
         spaces: (any ActiveSpaceObserving)? = nil,
         trackpad: (any TrackpadTicking)? = nil,
@@ -180,7 +180,7 @@ final class AppCoordinator {
         let loginItem = loginItem ?? MainAppLoginItem()
         self.settings = SettingsViewModel(loginItem: loginItem)
         self.tool = CommandLineToolViewModel(
-            toolLink: toolLink ?? LocalBinToolLink(home: environment["HOME"] ?? NSHomeDirectory()),
+            toolLink: toolLink ?? AppLink(.tool, home: environment["HOME"] ?? NSHomeDirectory()),
         )
         self.rename = AppRenameModel(
             bundle: bundle ?? InstalledAppBundle(),

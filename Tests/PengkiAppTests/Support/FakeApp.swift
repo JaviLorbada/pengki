@@ -19,7 +19,7 @@ struct FakeApp {
     let dockIcon = FakeDockIcon()
     let activator = FakeActivator()
     let loginItem = FakeLoginItem()
-    let toolLink = FakeToolLink()
+    let toolLink = FakeAppLink()
     let links = RecordingLinkOpener()
     let finder = RecordingFileRevealer()
     let pasteboard = RecordingPasteboard()

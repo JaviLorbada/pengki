@@ -26,7 +26,7 @@ struct CommandLineSettingsView: View {
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(tool.status.note)
+                    Text(tool.status.note(for: .tool))
                         .settingsFooter()
                     if let error = tool.error {
                         SettingsErrorView(text: error)
