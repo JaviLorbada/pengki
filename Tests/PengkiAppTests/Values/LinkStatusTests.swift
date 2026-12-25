@@ -1,7 +1,7 @@
 import Testing
 @testable import PengkiApp
 
-@Suite("The command line tool's words")
+@Suite("The words for a link to the tool or the skill")
 struct LinkStatusTests {
     @Test
     func `a pengki that isn't this app's is named and left alone`() {
@@ -11,6 +11,13 @@ struct LinkStatusTests {
         """)
         let file = LinkStatus.taken(destination: nil).note(for: .tool)
         #expect(file.contains("already there, and isn't a link to this app, so"))
+    }
+
+    @Test
+    func `a coding agent's row names its own link and the skill`() {
+        #expect(LinkStatus.linked.note(for: .skill(for: .codex)) == """
+        ~/.agents/skills/pengki is a link to the skill inside this app, so the two update together.
+        """)
     }
 
     @Test

@@ -1,8 +1,9 @@
 import Foundation
 
 /// A link in the home folder to a part of this copy of the app, so the part
-/// updates with it: `~/.local/bin/pengki` for the command line tool. No admin
-/// password: the folders are the person's.
+/// updates with it: `~/.local/bin/pengki` for the command line tool, or the
+/// skill in a coding agent's skills folder. No admin password: the folders
+/// are the person's.
 ///
 /// Only a link to this very copy's part is its own, so Pengki and Pengki Dev
 /// never take each other's, and anything else under that name stays. One
