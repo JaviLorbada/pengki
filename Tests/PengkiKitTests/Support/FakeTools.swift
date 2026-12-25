@@ -202,9 +202,9 @@ struct LoggingGit: GitClient {
     let log: CallLog
     let live: LiveGitClient
 
-    func trackedFiles(in directory: String, named name: String) async -> String? {
+    func trackedFiles(in directory: String, named name: String, ignoring variables: [String]) async -> String? {
         self.log.record("git -C \(directory) ls-files -- \(name)")
-        return await self.live.trackedFiles(in: directory, named: name)
+        return await self.live.trackedFiles(in: directory, named: name, ignoring: variables)
     }
 
     func worktreeList(in directory: String) async -> String? {
@@ -237,7 +237,7 @@ struct FakeGit: GitClient {
     let log: CallLog
     let answer: @Sendable (String, String) async -> String?
 
-    func trackedFiles(in directory: String, named name: String) async -> String? {
+    func trackedFiles(in directory: String, named name: String, ignoring variables: [String]) async -> String? {
         self.log.record("git -C \(directory) ls-files -- \(name)")
         return await self.answer(directory, name)
     }

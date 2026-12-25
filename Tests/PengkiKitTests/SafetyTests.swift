@@ -211,7 +211,7 @@ struct ProcessRunnerTests {
         _ = await brew.cleanupDryRun()
         _ = await LiveXcodeDefaults(runner: runner).customDerivedDataLocation()
         _ = await LiveXcodeSelect(runner: runner).selectedDeveloperDirectory()
-        _ = await git.trackedFiles(in: "/Atlas", named: ".build")
+        _ = await git.trackedFiles(in: "/Atlas", named: ".build", ignoring: [])
         _ = await git.worktreeList(in: "/Atlas")
         _ = await git.status(in: "/Atlas")
         _ = await git.refsContainingHead(in: "/Atlas")
