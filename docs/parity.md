@@ -51,7 +51,9 @@ under the script's name it does what the script does:
   `.build` too (`outermostBuildFolders`).
 - **Keeps a build folder that holds a git repository**, with a warning; the
   clones SwiftPM makes in `checkouts` don't count. The script lists the
-  folder (`keepsFoldersWithRepositories`).
+  folder. A clean asks again, about this and about what git tracks, right
+  before each build folder goes; the script checks only the path again
+  (`keepsFoldersWithRepositories`).
 - **Tries a failed removal once more**, after the item's others, and warns
   only about a folder that failed twice. The script gives each folder one
   `rm -rf` (`retriesFailedRemovals`).

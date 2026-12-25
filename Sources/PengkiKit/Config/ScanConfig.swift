@@ -32,8 +32,9 @@ public struct ScanConfig: Sendable {
     /// script's `find`, which looks inside them.
     public var outermostBuildFolders: Bool
     /// Whether a build folder that holds a git repository is kept, with a
-    /// warning. Run under the original script's name the folders are the
-    /// script's, which lists them.
+    /// warning, and a clean asks git about each build folder again. Run
+    /// under the original script's name the folders are the script's, which
+    /// lists them and asks once.
     public var keepsFoldersWithRepositories: Bool
     /// Whether such a folder is listed with the item's, flagged in its
     /// `kept`, rather than left out with a warning: the app counts it, and

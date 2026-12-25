@@ -31,11 +31,13 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 ## Your code stays
 
 - **No build folder git tracks.** A scan lists one only when git can show that
-  your project tracks nothing in it. Any doubt leaves it out.
+  your project tracks nothing in it, and a clean asks again right before the
+  folder goes. Any doubt leaves it out.
 - **No repository inside, unasked.** A dependency you cloned into
   `node_modules` may hold work your project's repository can't see. The app
   puts a yellow warning on such a folder and asks before cleaning it, and
-  `pengki` keeps it. The clones SwiftPM and Xcode make of your packages don't
+  `pengki` keeps it. Both look again right before a folder goes, and one that
+  got a repository since the scan stays, with a warning. The clones SwiftPM and Xcode make of your packages don't
   count, since resolving the packages makes them again. If you've edited one in
   a `checkouts` folder, save your edits before cleaning.
 - **No worktree with unsaved work.** Pengki removes a git worktree only

@@ -21,7 +21,8 @@ public struct CleanOutcome: Sendable {
     public var item: Item
     public var mode: CleanMode
     public var removed: [Removed] = []
-    /// Paths left alone because they changed since the scan.
+    /// Paths left alone because they, or what git says of them, changed
+    /// since the scan.
     public var skipped: [String] = []
     /// Paths that could not be fully removed.
     public var failed: [String] = []
@@ -39,6 +40,8 @@ public struct CleanOutcome: Sendable {
         case gone
         /// Changed since the scan, so left alone.
         case skipped
+        /// A build folder git now has a reason to keep, as the warning says.
+        case kept(warning: String)
         case removed(Removed)
         case failed(Errno?)
 
@@ -67,6 +70,9 @@ public struct CleanOutcome: Sendable {
             self.warnings.append(
                 "Skipped \(policy.tilde(path)): it changed since the scan and may now lead outside your home folder.",
             )
+        case let .kept(warning):
+            self.skipped.append(path)
+            self.warnings.append(warning)
         case let .removed(removed):
             self.removed.append(removed)
         case let .failed(reason):
@@ -87,11 +93,12 @@ public struct CleanOutcome: Sendable {
 extension Engine {
     /// Cleans one scanned item. Every path is checked again with the policy
     /// right before it goes; one that no longer resolves to the same place is
-    /// skipped with a warning. With `retriesFailedRemovals`, each path that
-    /// couldn't go is tried once more after the others; the warnings stay in
-    /// the paths' order. Simulators go through `simctl delete unavailable`
-    /// and Homebrew through `brew cleanup` whatever the mode, since those
-    /// tools own their files.
+    /// skipped with a warning. So is a build folder that git tracks since the
+    /// scan, or that got a git repository since. With
+    /// `retriesFailedRemovals`, each path that couldn't go is tried once more
+    /// after the others; the warnings stay in the paths' order. Simulators go
+    /// through `simctl delete unavailable` and Homebrew through `brew
+    /// cleanup` whatever the mode, since those tools own their files.
     ///
     /// - Parameter progress: while deleting, the bytes removed so far across
     ///   the item's paths, several times a second, from any thread.
@@ -123,7 +130,7 @@ extension Engine {
         default:
             var attempts: [CleanOutcome.Attempt] = []
             for path in result.paths {
-                let attempt = await self.attempt(path, mode: mode, tally: tally)
+                let attempt = await self.attempt(path, of: result, mode: mode, tally: tally)
                 if case let .failed(reason) = attempt {
                     CleanLog().failed(path, of: result.item, mode: mode, reason: reason, try: 1)
                 }
@@ -149,7 +156,7 @@ extension Engine {
         tally: Tally,
     ) async {
         for (index, path) in result.paths.enumerated() where attempts[index].failed {
-            var attempt = await self.attempt(path, mode: mode, tally: tally)
+            var attempt = await self.attempt(path, of: result, mode: mode, tally: tally)
             // Deleting, a path gone now went with the first try's rest.
             if attempt == .gone, mode == .delete {
                 attempt = .removed(.init(original: path, trashed: nil))
@@ -160,6 +167,7 @@ extension Engine {
             case .removed:
                 CleanLog().recovered(path, of: result.item, mode: mode)
             case .gone,
+                 .kept,
                  .skipped:
                 break
             }
@@ -167,8 +175,13 @@ extension Engine {
         }
     }
 
-    /// One try at `path`, checked again with the policy first.
-    private func attempt(_ path: String, mode: CleanMode, tally: Tally) async -> CleanOutcome.Attempt {
+    /// One try at `path`, checked again with the policy and git first.
+    private func attempt(
+        _ path: String,
+        of result: ItemResult,
+        mode: CleanMode,
+        tally: Tally,
+    ) async -> CleanOutcome.Attempt {
         guard FileSystem.existsOrIsSymlink(path) else {
             return .gone
         }
@@ -177,6 +190,10 @@ extension Engine {
         // (like a folder swapped for a symlink) makes this check fail.
         guard policy.stillSafe(path) else {
             return .skipped
+        }
+
+        if let warning = await self.reasonToKeep(path, of: result) {
+            return .kept(warning: warning)
         }
 
         do {
@@ -195,6 +212,18 @@ extension Engine {
         } catch {
             return .failed(Errno(error))
         }
+    }
+
+    /// Why git keeps a build folder the scan listed, nil when it can go or
+    /// isn't one.
+    private func reasonToKeep(_ path: String, of result: ItemResult) async -> String? {
+        guard config.keepsFoldersWithRepositories,
+              let scanner = Scanners.scanner(for: result.item) as? ProjectBuildScanner
+        else {
+            return nil
+        }
+
+        return await scanner.reasonToKeep(path, of: result, config: config, git: tools.git, policy: policy)
     }
 
     /// Runs `work` on a GCD thread, so a delete that takes a minute doesn't

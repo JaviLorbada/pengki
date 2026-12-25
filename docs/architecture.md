@@ -57,11 +57,15 @@ commits. In a `.build` or an Xcode `build` folder, the clones SwiftPM makes
 as it resolves packages, and Xcode through it, don't count: each sits in a
 `checkouts` folder next to the `repositories` it was cloned from, at any
 depth, and resolving the packages clones it again. The search runs inside
-the measurer's walk, so no folder is walked twice. `pengki` leaves a kept
+the measurer's walk, so a scan walks no folder twice. `pengki` leaves a kept
 folder out with a warning; the app's scan lists it with the others, flagged
 in the result's `kept` (`ScanConfig.listsKeptFolders`), and warns at its row.
-Under the script's name there is no such check, as [parity.md](parity.md)
-says.
+A clean asks both questions again right before each build folder goes
+(`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and
+skips one with a new answer, with a warning. It doesn't search a folder the
+scan already flagged. The search is a walk of its own, about a second for
+250,000 files and folders. Under the script's name there is no repository
+search and no second question, as [parity.md](parity.md) says.
 
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's
@@ -416,7 +420,7 @@ sequenceDiagram
     Cleaning->>Engine: clean(result, mode)
     Engine-->>Cleaning: removed so far
     Cleaning->>Scan: cleaningProgress, apart from the rows: only its row, the inspector and the ring redraw, counting down
-    Cleaning->>Scan: finishCleaning(item, outcome)
+    Cleaning->>Scan: finishCleaning(item, outcome), or finishCleaningParts(item, left) if some folders were skipped
     Cleaning->>Marks: cleaned(item), no longer ticked, if something went
   end
   Cleaning->>Scan: endCleaning(warnings:), kept for the next launch
