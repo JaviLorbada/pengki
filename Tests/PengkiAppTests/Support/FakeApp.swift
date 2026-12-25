@@ -93,15 +93,20 @@ struct FakeApp {
     }
 
     /// The whole app with its Trash a folder in the temp folder and its Xcode
-    /// and Simulator `apps`, scanned once.
+    /// and Simulator `apps`, scanned once. `derivedData` is the location
+    /// chosen in Xcode, if one is.
     func scannedApp(
         apps: FakeDeveloperApps = FakeDeveloperApps(),
         projectFolders: String = "",
         files: (any FileSystemAccess)? = nil,
+        derivedData: String? = nil,
     ) async -> AppCoordinator {
         var tools = Tools.unavailable
         tools.trash = FolderTrash(folder: "\(self.home.root)/Trash")
         tools.runningApps = apps
+        if let derivedData {
+            tools.xcodeDefaults = FakeXcodeDefaults(location: derivedData)
+        }
         let app = self.coordinator(
             projectFolders: projectFolders,
             dependencies: files.map { Dependencies(tools: tools, files: $0) } ?? Dependencies(tools: tools),
