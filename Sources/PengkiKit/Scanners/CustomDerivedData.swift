@@ -10,8 +10,9 @@ struct CustomDerivedData {
     let unrecognized: [UnrecognizedFolder]
 
     /// The names Xcode's own build settings and frameworks give the caches
-    /// it keeps at the top of DerivedData.
-    private let sharedCaches: Set = [
+    /// it keeps at the top of DerivedData, or of the folder given to
+    /// `xcodebuild -derivedDataPath`.
+    private static let sharedCaches: Set = [
         CompilationCacheScanner.folderName,
         "ModuleCache.noindex",
         "SDKExplicitPrecompiledModules",
@@ -26,7 +27,7 @@ struct CustomDerivedData {
         var unrecognized: [UnrecognizedFolder] = []
         for name in entries {
             let entry = "\(folder)/\(name)"
-            let isXcodes = self.sharedCaches.contains(name) || Self.isBuildFolder(entry, files: context.files)
+            let isXcodes = Self.sharedCaches.contains(name) || Self.isBuildFolder(entry, files: context.files)
             guard context.policy.stillSafe(entry) else {
                 continue
             }
@@ -46,10 +47,15 @@ struct CustomDerivedData {
     /// Whether `entry` is a project's build folder. Its `info.plist` says so,
     /// but `xcodebuild -derivedDataPath .` leaves the same one in the
     /// project's own folder, so one that holds its workspace or a repository
-    /// isn't. Without one, its name and all it holds have to be Xcode's.
+    /// isn't. The file still names the old workspace once that folder is
+    /// renamed or copied, so its name or all it holds has to be Xcode's too.
+    /// Without the file, both do.
     private static func isBuildFolder(_ entry: String, files: any FileSystemAccess) -> Bool {
         guard let project = DerivedDataScanner.project(at: entry, kilobytes: 0, files: files) else {
             return self.hasXcodesName(entry) && self.holdsOnlyXcodes(entry, files: files)
+        }
+        guard self.hasXcodesName(entry) || self.holdsOnlyXcodes(entry, files: files) else {
+            return false
         }
 
         // Its parent's real path says as much once the workspace is gone.
@@ -72,9 +78,9 @@ struct CustomDerivedData {
     /// there. When Xcode only resolves packages or lists schemes, it leaves
     /// `Logs` and `SourcePackages`, and no `info.plist`.
     private static func holdsOnlyXcodes(_ entry: String, files: any FileSystemAccess) -> Bool {
-        let xcodes: Set = [
+        let xcodes = self.sharedCaches.union([
             "Build", "Index.noindex", "Logs", "SourcePackages", "TextIndex", "info.plist", "scm.plist",
-        ]
+        ])
         let names = files.childNames(entry).filter { $0 != ".DS_Store" }
         return !names.isEmpty && xcodes.isSuperset(of: names)
     }
