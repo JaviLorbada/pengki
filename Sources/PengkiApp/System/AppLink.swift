@@ -36,11 +36,11 @@ struct AppLink: AppLinking {
         if destination == self.target {
             return .linked
         }
-        return self.isLeftBehind(destination) ? .notLinked : .taken(destination: destination)
+        return self.isLeftBehind(destination) ? .leftBehind : .taken(destination: destination)
     }
 
     func link() throws {
-        guard self.status == .notLinked else {
+        guard self.status.canInstall else {
             return
         }
 

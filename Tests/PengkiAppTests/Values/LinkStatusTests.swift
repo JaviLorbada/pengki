@@ -13,9 +13,18 @@ struct LinkStatusTests {
         #expect(file.contains("already there, and isn't a link to this app, so"))
     }
 
+    @Test
+    func `a link the app left behind when it moved says so`() {
+        #expect(LinkStatus.leftBehind.note(for: .tool) == """
+        ~/.local/bin/pengki still points to where Pengki was before it moved. Install again to link it to the tool \
+        inside this app.
+        """)
+    }
+
     @Test(arguments: [LinkStatus.notInApp, .appNotInPlace, .linked, .taken(destination: nil)])
-    func `only a free name can be installed`(status: LinkStatus) {
+    func `only a free name, or a link the app left behind, can be installed`(status: LinkStatus) {
         #expect(LinkStatus.notLinked.canInstall)
+        #expect(LinkStatus.leftBehind.canInstall)
         #expect(!status.canInstall)
     }
 }

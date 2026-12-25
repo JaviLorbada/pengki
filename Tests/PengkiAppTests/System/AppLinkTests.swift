@@ -90,7 +90,7 @@ struct AppLinkTests {
         #expect(toolLink.status == .taken(destination: oldTool))
 
         try FileManager.default.removeItem(at: downloaded)
-        #expect(toolLink.status == .notLinked)
+        #expect(toolLink.status == .leftBehind)
         try toolLink.link()
         #expect(self.destination == tool)
     }
