@@ -103,6 +103,11 @@ struct PartsListView: View {
         if let breakdown = result.derivedData {
             return self.lines(breakdown)
         }
+        // Any other item shows here only what a clean took of it, to put back.
+        guard Self.listsFolders(self.result) else {
+            return []
+        }
+
         let folders = self.result
             .paths
             .filter { !self.result.keeps(.folder($0)) }

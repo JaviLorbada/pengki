@@ -105,6 +105,32 @@ struct CleaningFlowTests {
     }
 
     @Test
+    func `when one of an item's folders can't go, the inspector still puts back the other`() async throws {
+        let fake = FakeApp()
+        let went = fake.write(64, to: "Library/Caches/CocoaPods")
+        let stayed = fake.write(32, to: "Library/Caches/JetBrains/Toolbox/backup")
+        let app = await fake.scannedApp()
+        let before = try #require(app.scan.rows[.toolCaches]?.result)
+        // Nothing can leave Toolbox.
+        let parent = "\(fake.home.path)/Library/Caches/JetBrains/Toolbox"
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: parent)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent) }
+
+        await app.cleaning.requestClean([.toolCaches])
+        await Condition { app.cleaning.cleanNotice != nil }.met()
+        #expect(!FileManager.default.fileExists(atPath: went))
+        #expect(FileManager.default.fileExists(atPath: stayed))
+        #expect(app.scan.rows[.toolCaches]?.result?.paths.count == 1)
+        #expect(app.cleaning.trashedThisSession > 0 && app.cleaning.trashedThisSession < before.kilobytes)
+
+        app.overview.select(.toolCaches)
+        let inspector = AccessibilityTree(ItemInspectorView().environment(models: app), width: 320, height: 1400)
+        try #require(inspector.all.first { $0.label == "Put Back" }).press()
+        await Condition { app.scan.rows[.toolCaches]?.result == before && !app.scan.isCleaning }.met()
+        #expect(FileManager.default.fileExists(atPath: went))
+    }
+
+    @Test
     func `while deleting, the row counts down what is left and Scan Again waits`() async throws {
         let fake = FakeApp()
         fake.write(64, to: ".npm/_cacache")

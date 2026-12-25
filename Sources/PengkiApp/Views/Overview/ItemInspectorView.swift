@@ -55,8 +55,8 @@ struct ItemDetailsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Shown empty too after its parts went, to say so and put them back.
-            if let result = row.shownResult, row.wasMeasured || row.showsPrevious, PartsListView.lists(result),
-               !result.isEmpty || self.cleaning.lastPartsClean(of: item) != nil
+            if let result = row.shownResult, row.wasMeasured || row.showsPrevious,
+               (PartsListView.lists(result) && !result.isEmpty) || self.cleaning.lastPartsClean(of: item) != nil
             {
                 PartsListView(
                     result: result,
