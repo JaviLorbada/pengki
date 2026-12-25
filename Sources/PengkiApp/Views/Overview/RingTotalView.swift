@@ -2,7 +2,9 @@ import PengkiKit
 import SwiftUI
 
 /// The space to reclaim, in the ring's hole. A view of its own: while a
-/// clean deletes an item it counts down, and only this number redraws.
+/// clean deletes an item it counts down, and only this number redraws. It
+/// counts in place, and rolls once as the item ends: rolling digits are drawn
+/// on the CPU, every frame, and the window waits for the display each time.
 struct RingTotalView: View {
     @Environment(OverviewViewModel.self) private var overview
     let fontSize: CGFloat
@@ -15,6 +17,6 @@ struct RingTotalView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .contentTransition(.numericText(value: Double(kilobytes)))
-            .animation(Motion.animation(.easeInOut(duration: 0.4)), value: kilobytes)
+            .animation(Motion.animation(.easeInOut(duration: 0.4)), value: self.overview.settledKilobytes)
     }
 }
