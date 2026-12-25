@@ -1,6 +1,7 @@
 import Foundation
 
-/// Xcode's DerivedData, deleted as one folder, measured part by part.
+/// Xcode's DerivedData, deleted as one folder, measured part by part. In a
+/// custom location only what Xcode made goes, each folder on its own.
 public struct DerivedDataScanner: Scanner {
     public let item = Item.derivedData
 
@@ -11,7 +12,21 @@ public struct DerivedDataScanner: Scanner {
         if custom.hasPrefix("/") || custom.utf8.first == UInt8(ascii: "~") {
             return context.policy.expandTilde(custom)
         }
-        return "\(context.home)/Library/Developer/Xcode/DerivedData"
+        return self.defaultDirectory(in: context)
+    }
+
+    private func defaultDirectory(in context: ScanContext) -> String {
+        "\(context.home)/Library/Developer/Xcode/DerivedData"
+    }
+
+    /// What `folder`, resolved, holds when it is a custom location to clean
+    /// piece by piece; nil when the whole folder goes. A setting that names
+    /// the default folder is no custom location.
+    private func custom(_ folder: String, in context: ScanContext) -> CustomDerivedData? {
+        let isDefault = context.policy.safePath(self.defaultDirectory(in: context))?.bytesEqual(folder) ?? false
+        return isDefault || !context.config.keepsOthersInCustomDerivedData
+            ? nil
+            : CustomDerivedData(folder, in: context)
     }
 
     public func location(in context: ScanContext) async -> String {
@@ -19,22 +34,40 @@ public struct DerivedDataScanner: Scanner {
     }
 
     public func collect(in context: ScanContext) async -> [String] {
-        await context.existing([self.directory(in: context)])
+        guard let folder = await context.policy.safePath(self.directory(in: context)) else {
+            return []
+        }
+
+        return self.custom(folder, in: context)?.made ?? [folder]
     }
 
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
         let directory = await directory(in: context)
-        let paths = context.existing([directory])
         let location = context.policy.tilde(directory)
-        guard let folder = paths.first else {
+        guard let folder = context.policy.safePath(directory) else {
             return ItemResult(item: self.item, paths: [], kilobytes: 0, location: location)
         }
 
+        if let custom = self.custom(folder, in: context) {
+            if custom.holdsOthers {
+                context.warn(
+                    "Skipped everything else in \(location), your custom DerivedData location: "
+                        + "only what Xcode clearly made there is cleaned.",
+                )
+            }
+            let (breakdown, measured) = await Self.breakdown(of: custom.made, context: context, progress: progress)
+            var result = await self.result(custom.made, measured: measured, in: context)
+            result.derivedData = breakdown
+            return result
+        }
+
         // Measured entry by entry, once, for both the total and the breakdown.
-        let (breakdown, measured) = await Self.breakdown(of: folder, context: context, progress: progress)
+        // The glob `* .[!.]*`: every entry except names starting with "..".
+        let entries = context.files.childNames(folder).filter { !$0.hasPrefix("..") }.map { "\(folder)/\($0)" }
+        let (breakdown, measured) = await Self.breakdown(of: entries, context: context, progress: progress)
         return ItemResult(
             item: self.item,
-            paths: paths,
+            paths: [folder],
             kilobytes: breakdown.totalKilobytes,
             location: location,
             derivedData: breakdown,
@@ -43,30 +76,28 @@ public struct DerivedDataScanner: Scanner {
         )
     }
 
-    /// One part per entry in the folder: the shared compilation and module
+    /// One part per entry of DerivedData: the shared compilation and module
     /// caches, a project folder when its `info.plist` names a workspace, other
     /// otherwise. With it, each entry's measurement.
     static func breakdown(
-        of folder: String,
+        of entries: [String],
         context: ScanContext,
         progress: @escaping @Sendable (Int64) -> Void,
     ) async -> (DerivedDataBreakdown, [Measurement]) {
-        // The glob `* .[!.]*`: every entry except names starting with "..".
-        let names = context.files.childNames(folder).filter { !$0.hasPrefix("..") }
-        let measured = await context.measure(names.map { "\(folder)/\($0)" }, progress: progress)
+        let measured = await context.measure(entries, progress: progress)
 
         var result = DerivedDataBreakdown()
         var projects: [DerivedDataProject] = []
-        for (name, measurement) in zip(names, measured) {
+        for (entry, measurement) in zip(entries, measured) {
             let kilobytes = measurement.kilobytes
-            switch name {
+            switch FileSystem.basename(entry) {
             case CompilationCacheScanner.folderName:
                 result.compilationCacheKilobytes += kilobytes
             case "ModuleCache.noindex":
                 result.moduleCacheKilobytes += kilobytes
             default:
                 if let project = project(
-                    at: "\(folder)/\(name)",
+                    at: entry,
                     kilobytes: kilobytes,
                     lastModified: measurement.lastModified,
                     files: context.files,

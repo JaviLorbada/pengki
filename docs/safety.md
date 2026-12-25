@@ -38,6 +38,10 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   `pengki` keeps it. The clones SwiftPM and Xcode make of your packages don't
   count, since resolving the packages makes them again. If you've edited one in
   a `checkouts` folder, save your edits before cleaning.
+- **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
+  in any folder, even one with your projects in it. There Pengki cleans only
+  the build folders and shared caches Xcode clearly made, and a note says that
+  the rest stays. The default DerivedData folder goes whole.
 - **No worktree with unsaved work.** Pengki removes a git worktree only
   when you ask, with git's own `git worktree remove`. It must have no
   uncommitted changes, and a branch must hold every commit in it. The branch

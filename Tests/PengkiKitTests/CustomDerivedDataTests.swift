@@ -1,0 +1,127 @@
+import Testing
+@testable import PengkiKit
+
+@Suite("A custom DerivedData location with other things in it")
+struct CustomDerivedDataTests {
+    private let mac = FakeMac()
+    private var home: FakeHome {
+        self.mac.home
+    }
+
+    /// `Developer`, chosen as Xcode's location: two projects' build folders
+    /// and two shared caches beside a project's source.
+    init() {
+        self.mac.tools.customDerivedData = self.home.path("Developer")
+        for name in ["App", "Atlas"] {
+            self.home.makeDerivedData(
+                self.home.path("Developer/\(name)-abc"),
+                workspace: self.home.path("Workspace/\(name)/\(name).xcodeproj"),
+                lastAccessed: nil,
+            )
+        }
+        self.home.fill(self.home.path("Developer/ModuleCache.noindex"))
+        self.home.fill(self.home.path("Developer/SymbolCache.noindex"))
+        self.home.mkdir(self.home.path("Developer/MyApp/.git"))
+        self.home.write(self.home.path("Developer/MyApp/main.swift"), "print()\n")
+    }
+
+    private func scanned() async throws -> (Engine, ItemResult) {
+        let engine = try self.mac.engine(includeExtras: false)
+        return try (engine, #require(await engine.scan().collected().result(.derivedData)))
+    }
+
+    private func left() -> [String] {
+        FileSystem.childNames(self.home.path("Developer")).sortedBytewise()
+    }
+
+    @Test
+    func `a clean takes what Xcode made and leaves the source, and says so`() async {
+        let run = await self.mac.pengki(["--run", "--yes"])
+        #expect(run.status == 0)
+        #expect(self.left() == ["MyApp"])
+        #expect(self.home.isFile(self.home.path("Developer/MyApp/main.swift")))
+        #expect(run.standardError.contains("Skipped everything else in ~/Developer"))
+    }
+
+    @Test
+    func `the report and the JSON count only what a clean would free`() async throws {
+        self.home.writeZeros(self.home.path("Developer/MyApp/blob"), kilobytes: 4096)
+        let (engine, result) = try await self.scanned()
+        let developer = "\(engine.policy.homeReal)/Developer"
+        #expect(result.paths == ["App-abc", "Atlas-abc", "ModuleCache.noindex", "SymbolCache.noindex"]
+            .map { "\(developer)/\($0)" })
+        #expect(result.kilobytes > 0 && result.kilobytes < 4096)
+        #expect(result.derivedData?.totalKilobytes == result.kilobytes)
+        #expect(result.folderKilobytes?.values.reduce(0, +) == result.kilobytes)
+
+        let json = await self.mac.pengki(["--json"]).output
+        #expect(json.contains("\(developer)/App-abc\""))
+        #expect(json.contains("Skipped everything else in ~/Developer"))
+        #expect(!json.contains("MyApp"))
+    }
+
+    @Test(arguments: [
+        (ItemPart.moduleCache, "ModuleCache.noindex"),
+        (.other, "SymbolCache.noindex"),
+        (.compilationCache, ""),
+    ])
+    func `a shared part takes only its own folder, and Put Back returns it`(part: ItemPart, name: String) async throws {
+        let (engine, result) = try await self.scanned()
+        let before = self.left()
+
+        let outcome = await engine.clean([part], of: result, mode: .trash)
+        #expect(self.left() == before.filter { $0 != name })
+        let left = result.removing(outcome.cleaned)
+        #expect(left.paths == result.paths.filter { FileSystem.basename($0) != name })
+        #expect(left.derivedData?.totalKilobytes == left.kilobytes)
+
+        let putBack = await engine.putBack(outcome.outcome)
+        #expect(self.left() == before)
+        #expect(left.restoring(outcome.restored(by: putBack), from: result) == result)
+    }
+
+    @Test
+    func `one project goes on its own, and a folder that isn't Xcode's never does`() async throws {
+        let (engine, result) = try await self.scanned()
+        let app = try #require(result.paths.first)
+        let source = "\(FileSystem.dirname(app))/MyApp"
+
+        let outcome = await engine.clean([.folder(app), .folder(source)], of: result, mode: .delete)
+        #expect(outcome.cleaned == [.folder(app)])
+        #expect(self.left() == ["Atlas-abc", "ModuleCache.noindex", "MyApp", "SymbolCache.noindex"])
+        #expect(result.removing(outcome.cleaned).paths == Array(result.paths.dropFirst()))
+    }
+
+    @Test
+    func `source Xcode built into, a repository, a link and an unknown name all stay`() async {
+        let developer = self.home.path("Developer")
+        self.home.makeDerivedData("\(developer)/Here", workspace: "\(developer)/Here/Here.xcodeproj", lastAccessed: nil)
+        self.home.makeDerivedData("\(developer)/Package", workspace: "\(developer)/Package", lastAccessed: nil)
+        self.home.makeDerivedData("\(developer)/Clone", workspace: "/gone/Clone.xcodeproj", lastAccessed: nil)
+        self.home.touch("\(developer)/Clone/.git")
+        self.home.symlink("\(developer)/App-abc", at: "\(developer)/Linked")
+        self.home.fill("\(developer)/Logs.noindex")
+
+        let run = await self.mac.pengki(["--run", "--yes"])
+        #expect(run.status == 0)
+        #expect(self.left() == ["Clone", "Here", "Linked", "Logs.noindex", "MyApp", "Package"])
+    }
+
+    @Test(arguments: ["", "/"])
+    func `a setting that names the default folder cleans it whole`(suffix: String) async {
+        let folder = self.home.path(FakeHome.derivedData)
+        self.home.fill("\(folder)/Loose")
+        self.mac.tools.customDerivedData = folder + suffix
+
+        let run = await self.mac.pengki(["--run", "--yes"])
+        #expect(!self.home.exists(folder))
+        #expect(!run.standardError.contains("Skipped everything else"))
+    }
+
+    @Test
+    func `devclean removes the whole folder, as the script does`() async {
+        let run = await self.mac.devclean("--run", "--yes")
+        #expect(run.standardError.isEmpty)
+        #expect(!self.home.exists(self.home.path("Developer")))
+    }
+}

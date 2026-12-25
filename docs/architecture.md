@@ -43,7 +43,10 @@ touches.
 
 The compilation caches and package checkouts Xcode builds share under
 `~/Library/Caches` are items of their own. A cache inside the configured
-DerivedData folder counts with DerivedData.
+DerivedData folder counts with DerivedData. In a custom location, which may
+hold anything, `CustomDerivedData` picks what Xcode made: each of those
+folders is one of the item's paths, and package checkouts count as their own
+item.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved

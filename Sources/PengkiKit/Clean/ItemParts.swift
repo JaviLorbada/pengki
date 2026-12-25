@@ -108,22 +108,41 @@ extension ItemResult {
         return self.keptFolder(path) != nil
     }
 
+    /// The ones among `paths` that `part` is. None when DerivedData goes as
+    /// one folder, whose parts are inside it.
+    func folders(of part: ItemPart) -> [String] {
+        if case let .folder(path) = part {
+            return self.paths.filter { $0.bytesEqual(path) }
+        }
+        guard let derivedData, self.folderKilobytes != nil else {
+            return []
+        }
+
+        return self.paths.filter { path in
+            switch FileSystem.basename(path) {
+            case CompilationCacheScanner.folderName:
+                part == .compilationCache
+            case "ModuleCache.noindex":
+                part == .moduleCache
+            default:
+                part == .other && !derivedData.projects.contains { $0.folder.bytesEqual(path) }
+            }
+        }
+    }
+
     /// The result once `parts` are gone, so the numbers drop without a scan.
     public func removing(_ parts: Set<ItemPart>) -> ItemResult {
         var result = self
         result.kilobytes -= parts.reduce(0) { $0 + self.kilobytes(of: $1) }
-        if let derivedData {
-            result.derivedData = derivedData.removing(parts)
-        } else {
-            for case let .folder(path) in parts {
-                result.paths.removeAll { $0 == path }
-                result.folderKilobytes?[path] = nil
-                result.folderLastModified?[path] = nil
-                result.kept?.removeAll { $0.path.bytesEqual(path) }
-            }
-            if let changes = result.folderLastModified {
-                result.lastModified = changes.values.max()
-            }
+        result.derivedData = self.derivedData?.removing(parts)
+        for path in parts.flatMap(self.folders) {
+            result.paths.removeAll { $0.bytesEqual(path) }
+            result.folderKilobytes?[path] = nil
+            result.folderLastModified?[path] = nil
+            result.kept?.removeAll { $0.path.bytesEqual(path) }
+        }
+        if let changes = result.folderLastModified {
+            result.lastModified = changes.values.max()
         }
         return result
     }
@@ -134,21 +153,20 @@ extension ItemResult {
         result.kilobytes += parts.reduce(0) { $0 + before.kilobytes(of: $1) }
         if let derivedData, let original = before.derivedData {
             result.derivedData = derivedData.restoring(parts, from: original)
-        } else {
-            for case let .folder(path) in parts where before.paths.contains(path) && !result.paths.contains(path) {
-                result.paths.append(path)
-                result.folderKilobytes?[path] = before.folderKilobytes?[path]
-                result.folderLastModified?[path] = before.folderLastModified?[path]
-            }
-            if let changes = result.folderLastModified {
-                result.lastModified = changes.values.max()
-            }
-            result.paths = result.paths.sortedBytewise()
-            for case let .folder(path) in parts {
-                if let folder = before.keptFolder(path), result.keptFolder(path) == nil {
-                    let kept = (result.kept ?? []) + [folder]
-                    result.kept = kept.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
-                }
+        }
+        for path in parts.flatMap(before.folders) where !result.paths.contains(path) {
+            result.paths.append(path)
+            result.folderKilobytes?[path] = before.folderKilobytes?[path]
+            result.folderLastModified?[path] = before.folderLastModified?[path]
+        }
+        if let changes = result.folderLastModified {
+            result.lastModified = changes.values.max()
+        }
+        result.paths = result.paths.sortedBytewise()
+        for case let .folder(path) in parts {
+            if let folder = before.keptFolder(path), result.keptFolder(path) == nil {
+                let kept = (result.kept ?? []) + [folder]
+                result.kept = kept.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
             }
         }
         return result
@@ -188,7 +206,7 @@ extension Engine {
     /// Cleans some parts of a scanned item: some of its folders, or parts of
     /// DerivedData. Each part's folders go as a whole item's do, checked
     /// with the policy right before. A folder that isn't one of the item's,
-    /// or for DerivedData directly inside the scanned folder, is left alone.
+    /// or for DerivedData as one folder directly inside it, is left alone.
     public func clean(
         _ parts: Set<ItemPart>,
         of result: ItemResult,
@@ -207,24 +225,22 @@ extension Engine {
             return [:]
         }
 
-        let isDerivedData = result.item == .derivedData
+        // DerivedData as one folder has its parts inside it. Any other item,
+        // DerivedData in a custom location too, has them among its paths.
+        let isOneFolder = result.item == .derivedData && result.folderKilobytes == nil
         var paths: [ItemPart: [String]] = [:]
         for part in parts {
             switch part {
-            case let .folder(path) where isDerivedData:
-                paths[part] = FileSystem.dirname(path).bytesEqual(first) && !path.bytesEqual(first) ? [path] : []
+            case _ where !isOneFolder:
+                paths[part] = result.folders(of: part)
             case let .folder(path):
-                paths[part] = result.paths.contains { $0.bytesEqual(path) } ? [path] : []
-            case .compilationCache where isDerivedData:
+                paths[part] = FileSystem.dirname(path).bytesEqual(first) && !path.bytesEqual(first) ? [path] : []
+            case .compilationCache:
                 paths[part] = ["\(first)/\(CompilationCacheScanner.folderName)"]
-            case .moduleCache where isDerivedData:
+            case .moduleCache:
                 paths[part] = ["\(first)/ModuleCache.noindex"]
-            case .other where isDerivedData:
+            case .other:
                 paths[part] = DerivedDataScanner.otherEntries(of: first, files: dependencies.files)
-            case .compilationCache,
-                 .moduleCache,
-                 .other:
-                paths[part] = []
             }
         }
         return paths

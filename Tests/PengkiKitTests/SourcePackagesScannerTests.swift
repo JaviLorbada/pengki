@@ -45,8 +45,6 @@ struct SourcePackagesScannerTests {
     func `keeps shared package checkouts already counted by other items`() async throws {
         let mac = FakeMac()
         let home = mac.home
-        mac.tools.customDerivedData = home.path("Library/Caches/Acme")
-        self.fillCache(home.path("Library/Caches/Acme/SourcePackages"), in: home)
         self.fillCache(home.path("Library/Caches/org.swift.swiftpm/SourcePackages"), in: home)
         self.fillCache(home.path("Library/Caches/CocoaPods/SourcePackages"), in: home)
         self.fillCache(home.path("PackageCache/SourcePackages"), in: home)
@@ -54,9 +52,25 @@ struct SourcePackagesScannerTests {
 
         let events = try await mac.engine(includeExtras: false).scan().collected()
         #expect(events.result(.sourcePackages)?.paths == [])
-        #expect(events.result(.derivedData)?.paths.count == 1)
         #expect(events.result(.swiftpmCache)?.paths.count == 1)
         #expect(events.result(.toolCaches)?.paths.count == 1)
+    }
+
+    @Test
+    func `a custom DerivedData location counts its caches once, and leaves the checkouts to this item`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        let acme = home.path("Library/Caches/Acme")
+        mac.tools.customDerivedData = acme
+        self.fillCache("\(acme)/SourcePackages", in: home)
+        home.fill("\(acme)/CompilationCache.noindex")
+
+        let engine = try mac.engine(includeExtras: false)
+        let events = await engine.scan().collected()
+        let real = try #require(engine.policy.safePath(acme))
+        #expect(events.result(.derivedData)?.paths == ["\(real)/CompilationCache.noindex"])
+        #expect(events.result(.compilationCache)?.paths == [])
+        #expect(events.result(.sourcePackages)?.paths == ["\(real)/SourcePackages"])
     }
 
     @Test
