@@ -6,7 +6,7 @@
 - `Sources/PengkiApp`: the SwiftUI app: the window, Settings and the menu bar item. A folder per kind of piece: `App`, `Protocols`, `Intents`, `Models`, `ViewModels`, `Values`, `Views` (a folder per screen), `System`, `Debug`.
 - `Tests/PengkiKitTests`, `Tests/PengkiAppTests`: Swift Testing. The app's tests use the app's folders. Fixtures in `Tests/PengkiKitTests/Fixtures`.
 - `skills`: what a coding agent reads to ask `pengki` what takes up space. It only ever reports; a test holds it to that.
-- `.agents/skills`: how a job is done here, step by step, for a coding agent working on Pengki. Read the `SKILL.md` that fits before you start, such as `open-pull-request` before you push. None of it ships.
+- `.agents/skills`: how a job is done here, step by step, for a coding agent working on Pengki. Each has a link in `.claude/skills`, where Claude Code looks. Read the `SKILL.md` that fits before you start, such as `open-pull-request` before you push. None of it ships.
 - `Scripts`: packaging, lint, release, the parity checks, the benchmark and the debug captures.
 - `docs`: architecture, design, development, packaging, parity with the bash script, releasing.
 
