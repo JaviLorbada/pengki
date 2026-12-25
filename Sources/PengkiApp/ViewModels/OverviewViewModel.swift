@@ -134,7 +134,13 @@ final class OverviewViewModel {
     /// total reads it.
     var leftKilobytes: Int64 {
         let gone = self.going.map { $0.kilobytes - $0.leftKilobytes(removedBytes: self.removedBytes(of: $0)) } ?? 0
-        return self.scan.tally.reclaimableKilobytes - gone
+        return self.settledKilobytes - gone
+    }
+
+    /// The ring's total with the item a clean deletes still whole: it moves
+    /// as an item ends, not while one counts down.
+    var settledKilobytes: Int64 {
+        self.scan.tally.reclaimableKilobytes
     }
 
     /// The segments a clean eats, the one it deletes as far as it has got.
