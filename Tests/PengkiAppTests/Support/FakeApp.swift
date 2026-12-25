@@ -111,22 +111,24 @@ struct FakeApp {
         return app
     }
 
-    /// The whole app, never scanned; its last scan is kept in the home's own
-    /// file.
+    /// The whole app, never scanned.
     func scanningApp(dependencies: Dependencies = Dependencies(tools: .unavailable)) -> AppCoordinator {
-        self.coordinator(store: nil, dependencies: dependencies)
+        self.coordinator(dependencies: dependencies)
     }
 
     /// The whole app as a restart leaves it: a scan kept from the last
     /// launch, and none in this one.
     func relaunchedApp(lastScan: Date) throws -> AppCoordinator {
         let home = try #require(self.scanModel().policy?.homeReal)
-        try ScanStore.standard(home: home).save(SavedScan(date: lastScan, home: home, results: [], extras: nil))
-        return self.scanningApp()
+        let store = InMemoryScanStore()
+        try store.save(SavedScan(date: lastScan, home: home, results: [], extras: nil))
+        return self.coordinator(store: store)
     }
 
+    /// Its last scan is kept in memory: a scan the test doesn't wait for would
+    /// write the home's own file after the home is removed, and make it again.
     private func coordinator(
-        store: (any ScanMemoryStore)? = InMemoryScanStore(),
+        store: any ScanMemoryStore = InMemoryScanStore(),
         projectFolders: String = "",
         updater: (any AppUpdating)? = nil,
         dependencies: Dependencies = Dependencies(tools: .unavailable),
