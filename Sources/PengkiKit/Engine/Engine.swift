@@ -6,6 +6,10 @@ public struct Engine: Sendable {
     public let dependencies: Dependencies
     public let policy: PathPolicy
     public var measurer: SizeMeasurer
+    /// Whether this build may delete for good in this home. When it may not,
+    /// a clean moves to the Trash whatever its mode, and what can't go there
+    /// stays: the engine holds to it, so no caller can forget.
+    public let deletesForGood: Bool
     let signposts = Signposts()
 
     public var tools: Tools {
@@ -23,6 +27,7 @@ public struct Engine: Sendable {
         self.dependencies = dependencies
         self.policy = try PathPolicy.preflight(home: config.home, effectiveUserID: effectiveUserID)
         self.measurer = measurer
+        self.deletesForGood = !dependencies.protectedHome.covers(config.home)
     }
 
     /// With the real disk and clock and these tools; what most tests use.
@@ -162,7 +167,7 @@ public struct Engine: Sendable {
     /// the command the report shows. A scan never calls this; only an explicit
     /// request does. IDs that simctl could read as an option are refused.
     public func removeRuntime(_ runtime: SimulatorRuntime) async -> Bool {
-        guard !runtime.id.isEmpty, !runtime.id.hasPrefix("-") else {
+        guard self.deletesForGood, !runtime.id.isEmpty, !runtime.id.hasPrefix("-") else {
             return false
         }
 
@@ -174,7 +179,7 @@ public struct Engine: Sendable {
     public func perform(_ action: Simulator.Action, on simulator: Simulator) async -> Bool {
         let simctl = self.tools.simctl
         let set = simulator.deviceSet
-        guard let udid = UUID(uuidString: simulator.id),
+        guard self.deletesForGood, let udid = UUID(uuidString: simulator.id),
               let data = await simctl.devicesJSON(in: set),
               SimctlDeviceSets([set: SimctlDeviceList(data)])
                   .simulators(now: self.dependencies.clock.now())
@@ -206,7 +211,8 @@ public struct Engine: Sendable {
     /// the branch.
     public func removeWorktree(_ worktree: GitWorktree) async -> Bool {
         let git = self.tools.git
-        guard let real = self.policy.safePath(worktree.path), self.policy.safePath(worktree.repository) != nil,
+        guard self.deletesForGood, let real = self.policy.safePath(worktree.path),
+              self.policy.safePath(worktree.repository) != nil,
               let listing = await git.worktreeList(in: worktree.repository),
               let entry = GitWorktreeList(listing)
                   .linkedWorktrees

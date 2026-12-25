@@ -19,6 +19,7 @@ struct BuildIdentityTests {
         #expect(release.commitDescription == "506cc8c")
         #expect(release.statusNote == nil)
         let unpackaged = BuildIdentity(info: [:])
+        #expect(!unpackaged.isReleased && !unpackaged.isDevelopment)
         #expect(unpackaged.commit == nil && unpackaged.commitDescription == nil && unpackaged.statusNote == nil)
     }
 
@@ -37,6 +38,21 @@ struct BuildIdentityTests {
             #expect(released.formerAppName == "DevSweep")
             #expect(released.formerSupportFolder == "DevSweep")
         }
+    }
+
+    @Test
+    func `the tool knows which build it is from the app around it`() {
+        let home = FakeHome()
+        let plist = "<plist version=\"1.0\"><dict><key>PengkiDevelopment</key><true/></dict></plist>"
+        home.write(home.path("Pengki Dev.app/Contents/Info.plist"), plist)
+        home.write(home.path("Pengki.app/Contents/Info.plist"), plist.replacing("true", with: "false"))
+        let app = { (name: String) in
+            BuildIdentity(contents: URL(fileURLWithPath: home.path("\(name)/Contents")))
+        }
+        #expect(app("Pengki Dev.app").isDevelopment && !app("Pengki Dev.app").isReleased)
+        #expect(app("Pengki.app").isReleased && !app("Pengki.app").isDevelopment)
+        #expect(app("Gone.app") == BuildIdentity(info: [:]))
+        #expect(BuildIdentity(contents: nil) == BuildIdentity(info: [:]))
     }
 
     @Test

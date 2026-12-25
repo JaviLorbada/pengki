@@ -15,17 +15,21 @@ public struct Dependencies: Sendable {
     /// Walking the project folders.
     public var walker: any FolderWalking
     public var clock: any WallClock
+    /// The home folder this build deletes nothing for good in.
+    public var protectedHome: ProtectedHome
 
     public init(
         tools: Tools,
         files: any FileSystemAccess = LiveFileSystem(),
         walker: any FolderWalking = FolderTree(),
         clock: any WallClock = SystemClock(),
+        protectedHome: ProtectedHome = .current,
     ) {
         self.tools = tools
         self.files = files
         self.walker = walker
         self.clock = clock
+        self.protectedHome = protectedHome
     }
 
     /// The machine as it is, with tools found through the environment's `PATH`.
