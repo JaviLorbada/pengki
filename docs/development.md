@@ -27,6 +27,12 @@ brew install bats-core swiftformat swiftlint shellcheck actionlint
    what they print, their exit status, the tools they call and the folders
    left after `--run`.
 
+`make test FILTER=WorktreeTests` runs only the tests whose names match.
+
+With several checkouts at work on one Mac, `make`'s heavy commands take turns,
+two at a time, through `Scripts/turn.sh`; one that waits says what for.
+`PENGKI_TURNS=4 make test` allows four, and `PENGKI_TURNS=0` doesn't wait.
+
 `make acceptance DOTFILES=<dotfiles>` runs layers 2 and 3; `<dotfiles>` is
 the checkout's full path. `make check DOTFILES=<dotfiles>` runs all three and
 lint at the same time, after one build, and prints a line per check with what
