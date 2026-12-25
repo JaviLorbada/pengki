@@ -125,6 +125,7 @@ flowchart TB
     OverviewVM[OverviewViewModel]
     BitesVM[RingBitesViewModel]
     KeptVM[KeptFoldersViewModel]
+    UnrecognizedVM[UnrecognizedFoldersViewModel]
     XcodesVM[XcodesViewModel]
     RuntimesVM[RuntimesViewModel]
     SimulatorsVM[SimulatorsViewModel]
