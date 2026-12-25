@@ -40,7 +40,7 @@ a failed one said; `LOGS=<folder>` keeps their whole output. CI runs all three o
 job, the last two against the dotfiles commit pinned in
 `.github/workflows/ci.yml`, side by side even when the bats suite fails. The
 Parity check says how those two went. The job also builds debug and release
-with warnings as errors.
+with warnings as errors, the release build beside the parity checks.
 
 Both checks are skipped when there is nothing new to test: a pull request that
 changes only documents, scripts and workflows neither check uses, or a push
