@@ -35,6 +35,7 @@
 - `make build`, `make test` (Swift Testing, in parallel), `make lint` (strict), `make format`.
 - `make lint` enforces the house rules too (`custom_rules` in `.swiftlint.yml`): a `View` suffix under `Views`, no free functions, `Mutex` not `NSLock`, status colors by meaning, only the ring's total rolling its digits, and Swift Testing with backticked test names.
 - `make check DOTFILES=<dotfiles checkout>`: lint, the tests and the acceptance suite at once, a line per check and what failed. Use it before a pull request, rather than one after the other.
+- On a Mac with other sessions, build and test through `make`, or put `Scripts/turn.sh` before a heavy command of your own, such as `swift test --filter`: two run at a time, from any checkout, and the rest wait. `make test FILTER=WorktreeTests` runs some of the tests. A wait counts towards your tool's time limit, so run them in the background.
 - `make acceptance DOTFILES=<dotfiles checkout>`: the bash script's bats suite against the binary, then both side by side on a fake home.
 - `make app` packages `build/Pengki Dev.app`, a development build with its own name, icon, bundle id and data, so it runs beside the released app; `make release` zips the tool and the released app into `dist/`.
 - Never `sleep` to wait for a command you started: run a slow one in the background and carry on until it ends, or in the foreground when nothing else can be done.
