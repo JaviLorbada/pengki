@@ -1,0 +1,109 @@
+import Foundation
+import Testing
+@testable import PengkiKit
+
+@Suite("Cleaning a folder Xcode didn't make")
+struct UnrecognizedFolderCleanTests {
+    private let mac = FakeMac()
+    private var home: FakeHome {
+        self.mac.home
+    }
+
+    /// `Developer`, chosen as Xcode's location: a build folder beside a
+    /// project in git and a folder of notes.
+    init() {
+        self.mac.tools.customDerivedData = self.home.path("Developer")
+        self.home.makeDerivedData(
+            self.home.path("Developer/App-abc"),
+            workspace: self.home.path("Workspace/App/App.xcodeproj"),
+            lastAccessed: nil,
+        )
+        self.home.mkdir(self.home.path("Developer/MyApp/.git"))
+        self.home.fill(self.home.path("Developer/Notes/Old"))
+    }
+
+    private func scanned() async throws -> (Engine, ItemResult) {
+        let engine = try self.mac.engine(includeExtras: false)
+        return try (engine, #require(await engine.scan().collected().result(.derivedData)))
+    }
+
+    private func folder(_ name: String, in result: ItemResult) throws -> UnrecognizedFolder {
+        try #require(result.unrecognized?.first { FileSystem.basename($0.path) == name })
+    }
+
+    private func left() -> [String] {
+        FileSystem.childNames(self.home.path("Developer")).sortedBytewise()
+    }
+
+    @Test(arguments: ["MyApp", "Notes"])
+    func `it goes alone to the Trash, and Put Back returns it to its list only`(name: String) async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder(name, in: result)
+
+        let outcome = await engine.clean(folder, of: result)
+        #expect(self.left() == ["App-abc", "MyApp", "Notes"].filter { $0 != name })
+        #expect(outcome.removed.map(\.original) == [folder.path])
+        #expect(outcome.canPutBack)
+        #expect(outcome.warnings.isEmpty)
+
+        let after = result.removing(folder)
+        #expect(after.unrecognized == result.unrecognized?.filter { $0 != folder })
+        #expect(after.paths == result.paths)
+        #expect(after.kilobytes == result.kilobytes)
+
+        #expect(await engine.putBack(outcome).restored == [folder.path])
+        #expect(self.left() == ["App-abc", "MyApp", "Notes"])
+        #expect(after.restoring(folder) == result)
+        #expect(result.restoring(folder) == result)
+    }
+
+    @Test(arguments: ["Developer/App-abc", "Developer/Notes/Old", "Developer", "Workspace"])
+    func `a folder the scan didn't list stays`(path: String) async throws {
+        self.home.mkdir(self.home.path("Workspace"))
+        let (engine, result) = try await self.scanned()
+        let folder = UnrecognizedFolder(path: "\(engine.policy.homeReal)/\(path)", isRepository: false)
+
+        let outcome = await engine.clean(folder, of: result)
+        #expect(outcome.skipped == [folder.path])
+        #expect(outcome.removed.isEmpty)
+        #expect(self.home.isDirectory(self.home.path(path)))
+    }
+
+    @Test
+    func `one that turned into a link, or whose location did, stays`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        let notes = self.home.path("Developer/Notes")
+        try FileManager.default.moveItem(atPath: notes, toPath: self.home.path("Moved"))
+        self.home.symlink(self.home.path("Moved"), at: notes)
+        #expect(await engine.clean(folder, of: result).skipped == [folder.path])
+        #expect(self.home.isSymlink(notes))
+
+        let developer = self.home.path("Developer")
+        try FileManager.default.moveItem(atPath: developer, toPath: self.home.path("Elsewhere"))
+        self.home.symlink(self.home.path("Elsewhere"), at: developer)
+        let app = try self.folder("MyApp", in: result)
+        #expect(await engine.clean(app, of: result).skipped == [app.path])
+        #expect(self.home.isDirectory(self.home.path("Elsewhere/MyApp")))
+    }
+
+    @Test
+    func `one that became a git repository since the scan stays, and says so`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        self.home.mkdir(self.home.path("Developer/Notes/.git"))
+
+        let outcome = await engine.clean(folder, of: result)
+        #expect(outcome.skipped == [folder.path])
+        #expect(outcome.warnings.contains { $0.contains("became a git repository since the scan") })
+        #expect(self.left().contains("Notes"))
+    }
+
+    @Test
+    func `one already gone leaves nothing to do`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        try FileManager.default.removeItem(atPath: self.home.path("Developer/Notes"))
+        #expect(await engine.clean(folder, of: result).foundNothing)
+    }
+}

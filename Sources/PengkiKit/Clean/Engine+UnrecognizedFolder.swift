@@ -1,0 +1,29 @@
+extension Engine {
+    /// Moves to the Trash one of the folders in a custom DerivedData location
+    /// that Xcode didn't make, picked by itself. No other clean takes one.
+    /// There is no way to delete it for good, since building won't bring it
+    /// back. Right before it goes it is checked again: one that `result`
+    /// doesn't list, that isn't directly inside the scanned location any
+    /// more, or that became a git repository since the scan stays, with a
+    /// warning. `putBack` returns it, and `ItemResult.restoring` its place in
+    /// the list.
+    public func clean(_ folder: UnrecognizedFolder, of result: ItemResult) async -> CleanOutcome {
+        var outcome = CleanOutcome(item: result.item, mode: .trash)
+        let location = policy.safePath(policy.expandTilde(result.location))
+        guard result.unrecognized?.contains(folder) == true,
+              let location, FileSystem.dirname(folder.path).bytesEqual(location)
+        else {
+            outcome.record(.skipped, of: folder.path, policy: policy, saysWhy: true)
+            return outcome
+        }
+        guard folder.isRepository || !dependencies.files.exists("\(folder.path)/.git") else {
+            let warning = "Skipped \(policy.tilde(folder.path)): it became a git repository since the scan."
+            outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
+            return outcome
+        }
+
+        var alone = result
+        alone.paths = [folder.path]
+        return await self.clean(alone, mode: .trash)
+    }
+}
