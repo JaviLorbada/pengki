@@ -66,6 +66,9 @@ make_home() {
   fill "$dd/Long-abcdefghijklmnopqrstuvwxyz"
   plist "$dd/Long-abcdefghijklmnopqrstuvwxyz/info.plist" \
     "<key>WorkspacePath</key><string>$ws/AVeryLongProjectFolderName/AnEvenLongerProjectName.xcodeproj</string>"
+  # With no date of its own it shows the folder's, which has to be the same
+  # in two homes made on either side of midnight.
+  touch -t 202609100000 "$dd/Long-abcdefghijklmnopqrstuvwxyz"
 
   # Simulators, device caches, Device Support
   fill "$home/Library/Developer/CoreSimulator/Devices/F3062B90-F7DB-4DBF-A21D-9AF6BC6EC06D"
