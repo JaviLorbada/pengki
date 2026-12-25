@@ -40,17 +40,19 @@ private struct GeneralSettingsView: View {
         @Bindable var preferences = self.preferences
         @Bindable var ringBites = self.ringBites
         let settings = self.settings
+        let trash = self.cleaning.trashChoice
         Form {
             Section {
                 Toggle("Scan when \(ProductInfo.name) opens", isOn: $preferences.scanOnLaunch)
-                Picker("Cleaning", selection: $preferences.moveToTrash) {
+                Picker("Cleaning", selection: trash.isFixed ? .constant(true) : $preferences.moveToTrash) {
                     Text("Moves to the Trash").tag(true)
                     Text("Deletes for good, after asking").tag(false)
                 }
+                .disabled(trash.isFixed)
                 Toggle("Play a crunch with each bite while cleaning", isOn: $ringBites.crunches)
                     .help("At the Mac's alert volume. With Reduce Motion on, the ring has no bites to hear.")
             } footer: {
-                Text("The window's checkbox changes Cleaning for one session.")
+                Text(trash.note)
                     .settingsFooter()
             }
             Section {

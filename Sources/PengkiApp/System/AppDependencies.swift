@@ -5,7 +5,8 @@ extension Dependencies {
     /// `environment`'s `PATH`, and Xcode and Simulator as `runningApps`
     /// reports them, which in the app is the workspace. A debug build tried
     /// against a fake home trashes into the folder `PENGKI_TRASH_FOLDER`
-    /// names, so the real Trash stays as it is.
+    /// names, so the real Trash stays as it is. Only the app people download
+    /// deletes for good in the account's own home.
     init(app environment: [String: String], runningApps: any RunningAppsChecking) {
         var tools = Tools.live(environment: environment)
         tools.runningApps = runningApps
@@ -14,6 +15,6 @@ extension Dependencies {
             tools.trash = FolderTrash(folder: folder)
         }
         #endif
-        self.init(tools: tools)
+        self.init(tools: tools, protectedHome: .currentForApp)
     }
 }

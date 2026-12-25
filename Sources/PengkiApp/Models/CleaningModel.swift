@@ -11,8 +11,15 @@ import SwiftUI
 final class CleaningModel: Cleaning, CleaningTotals {
     /// Clean by moving to the Trash, so anything can be put back; off
     /// deletes for good. Starts as the preferences say; the overview's
-    /// toggle changes it for this session.
-    var moveToTrash: Bool
+    /// toggle changes it for this session. Always on where this build may
+    /// not delete for good, whatever was chosen or saved.
+    var moveToTrash: Bool {
+        get { self.choosesTrash || !self.scan.deletesForGood }
+        set { self.choosesTrash = newValue }
+    }
+
+    /// What was chosen, here or in the preferences.
+    private var choosesTrash: Bool
     /// A clean waiting on an answer, which the window asks.
     private(set) var pendingClean: PendingClean?
     /// What the window says after a clean that left something alone.
@@ -22,6 +29,8 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// Each item's last parts clean, which the inspector reports and can put
     /// back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
+    /// What the clean asked for can't take in this build, to say once it's done.
+    @ObservationIgnored private var stayed: [LeftAlone] = []
     private let scan: any ScanRows
     private let marks: any Marking
     private let apps: any RunningApps
@@ -30,7 +39,12 @@ final class CleaningModel: Cleaning, CleaningTotals {
         self.scan = scan
         self.marks = marks
         self.apps = apps
-        self.moveToTrash = moveToTrash
+        self.choosesTrash = moveToTrash
+    }
+
+    /// How the Trash toggle and Settings offer the choice.
+    var trashChoice: TrashChoice {
+        TrashChoice(isFixed: !self.scan.deletesForGood)
     }
 
     var isCleaning: Bool {
@@ -66,8 +80,12 @@ extension CleaningModel {
             return
         }
 
-        let items = items.filter { self.scan.rows[$0]?.isLive ?? false }
+        let live = items.filter { self.scan.rows[$0]?.isLive ?? false }
+        let items = live.filter { self.scan.deletesForGood || !$0.cleanedByItsTool }
+        self.stayed = live.filter { !items.contains($0) }
+            .map { LeftAlone(item: $0, lines: [ProtectedHome.skipped($0)]) }
         guard !items.isEmpty else {
+            self.show(.leftAlone(self.stayed))
             return
         }
 
@@ -217,7 +235,7 @@ extension CleaningModel {
         }
 
         let mode: CleanMode = self.moveToTrash ? .trash : .delete
-        var leftAlone: [LeftAlone] = []
+        var leftAlone = self.stayed
         var gone: [String] = []
 
         for item in items {

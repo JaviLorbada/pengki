@@ -45,7 +45,7 @@
 - Swift 6 strict concurrency and zero warnings. The dependencies are swift-argument-parser, for the tool, and Sparkle, which updates the app; ask before adding one.
 
 ## Safety rule
-- Never run the tool or the app in `--run` or any deleting mode against a real home folder. Report mode is fine.
+- Never run the tool or the app in `--run` or any deleting mode against a real home folder. Report mode is fine. A development build refuses (`ProtectedHome`); a release build of the tool doesn't.
 - Deletion is exercised only in tests, against a fake home in a temp folder, with fake tools, so simctl and brew never really run.
 - Never pass `--yes` outside tests.
 - Never delete, move or trash anything under `~/Library` by hand.
