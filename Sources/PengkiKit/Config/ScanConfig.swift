@@ -62,6 +62,10 @@ public struct ScanConfig: Sendable {
     /// where to allow access. Run under the original script's name it
     /// doesn't, as the script's `find`, whose errors go nowhere, doesn't.
     public var explainsGuardedFolders: Bool
+    /// Whether a custom DerivedData location keeps what Xcode didn't clearly
+    /// make there, with a warning. Run under the original script's name the
+    /// whole folder goes, as the script removes it.
+    public var keepsOthersInCustomDerivedData: Bool
     /// The environment the scan runs in. Git's variables, such as `GIT_DIR`,
     /// come from here.
     public var environment: [String: String]
@@ -83,6 +87,7 @@ public struct ScanConfig: Sendable {
         homebrewTimeLimit: Duration? = nil,
         projectSearchTimeLimit: Duration? = nil,
         explainsGuardedFolders: Bool = true,
+        keepsOthersInCustomDerivedData: Bool = true,
         environment: [String: String] = [:],
     ) {
         self.home = home
@@ -101,6 +106,7 @@ public struct ScanConfig: Sendable {
         self.homebrewTimeLimit = homebrewTimeLimit
         self.projectSearchTimeLimit = projectSearchTimeLimit
         self.explainsGuardedFolders = explainsGuardedFolders
+        self.keepsOthersInCustomDerivedData = keepsOthersInCustomDerivedData
         self.environment = environment
     }
 
@@ -135,6 +141,7 @@ public struct ScanConfig: Sendable {
             homebrewTimeLimit: command == .product ? .seconds(60) : nil,
             projectSearchTimeLimit: command == .product ? .seconds(60) : nil,
             explainsGuardedFolders: command == .product,
+            keepsOthersInCustomDerivedData: command == .product,
             environment: environment,
         )
     }

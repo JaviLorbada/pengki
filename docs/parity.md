@@ -62,6 +62,9 @@ under the script's name it does what the script does:
   waits as long as they take.
 - **Warns about a project folder macOS refused**, or one it gave up on. The
   script's `find` says nothing (`explainsGuardedFolders`).
+- **Cleans only what Xcode made in a custom DerivedData location**, and warns
+  that the rest stays. The script removes the whole folder
+  (`keepsOthersInCustomDerivedData`).
 
 As `pengki`, a row with nothing to show says unknown when it couldn't
 measure everything, where the script's says none: when Homebrew's dry run
