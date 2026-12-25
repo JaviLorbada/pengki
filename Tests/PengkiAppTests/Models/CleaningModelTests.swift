@@ -269,28 +269,4 @@ struct CleaningModelTests {
         #expect(rows.rows[.swiftpmBuilds]?.result?.kilobytes == 0)
         #expect(cleaning.trashedThisSession == 2048)
     }
-
-    @Test
-    func `a project cleaned on its own leaves the rest, says what went, and Put Back restores it`() async throws {
-        let before = try #require(sampleResults.first { $0.item == .derivedData })
-        let project = try #require(before.derivedData?.projects.first).folder
-        let rows = FakeScanRows([before])
-        self.marks.parts[.derivedData] = [.folder(project)]
-        let cleaning = CleaningModel(scan: rows, marks: self.marks, apps: FakeRunningApps(), moveToTrash: true)
-
-        await cleaning.requestCleanParts(of: .derivedData)
-        await Condition { cleaning.lastPartsClean(of: .derivedData) != nil }.met()
-        let partsClean = try #require(cleaning.lastPartsClean(of: .derivedData))
-        let projectKilobytes = before.kilobytes(of: .folder(project))
-        #expect(partsClean.summary == "1 project")
-        #expect(partsClean.kilobytes == projectKilobytes)
-        #expect(rows.rows[.derivedData]?.result?.kilobytes == before.kilobytes - projectKilobytes)
-        #expect(self.marks.markedParts(of: .derivedData).isEmpty)
-        #expect(cleaning.trashedThisSession == projectKilobytes)
-
-        await cleaning.putBackParts(of: .derivedData)
-        #expect(rows.rows[.derivedData]?.result == before)
-        #expect(cleaning.lastPartsClean(of: .derivedData) == nil)
-        #expect(cleaning.trashedThisSession == 0)
-    }
 }

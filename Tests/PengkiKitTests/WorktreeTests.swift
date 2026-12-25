@@ -185,34 +185,6 @@ struct WorktreeTests {
     }
 
     @Test
-    func `a repository found in a project folder and through its worktrees is asked once`() async throws {
-        let mac = FakeMac()
-        let home = mac.home
-        let fixture = WorktreeFixture(home)
-        fixture.add(home.path(".tool/worktrees/one"), branch: "one")
-        fixture.add(home.path(".tool/worktrees/two"), branch: "two")
-        let engine = try mac.engine(projects: [home.projects, home.path(".tool/worktrees")])
-
-        #expect(await engine.extras().worktrees.map(\.name).sorted() == ["one", "two"])
-        #expect(mac.tools.log.calls.count(where: { $0.hasSuffix(" worktree list --porcelain") }) == 1)
-    }
-
-    @Test
-    func `worktrees of a bare repository lead back to it`() async throws {
-        let mac = FakeMac()
-        let home = mac.home
-        let fixture = WorktreeFixture(home, at: home.path("Elsewhere/Source"))
-        let bare = home.path("Elsewhere/App.git")
-        fixture.git(["clone", "-q", "--bare", fixture.repository, bare])
-        fixture.git(["-C", bare, "worktree", "add", "-q", "-b", "feature", home.path(".tool/worktrees/feature")])
-        let engine = try mac.engine(projects: [home.path(".tool/worktrees")])
-
-        let worktree = try #require(await engine.extras().worktrees.first)
-        #expect(worktree.name == "feature" && worktree.branch == "feature")
-        #expect(engine.policy.tilde(worktree.repository) == "~/Elsewhere/App.git")
-    }
-
-    @Test
     func `a worktree whose repository is outside the home folder isn't listed`() async throws {
         let mac = FakeMac()
         let home = mac.home

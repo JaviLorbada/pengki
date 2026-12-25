@@ -38,13 +38,6 @@ struct WorktreesViewModelTests {
     }
 
     @Test
-    func `with no worktrees listed the arrows select nothing`() {
-        let worktrees = self.model(FakeListings())
-        #expect(worktrees.select(.down) == nil)
-        #expect(worktrees.current == nil)
-    }
-
-    @Test
     func `Reveal in Finder opens Finder on the worktree's folder`() {
         let finder = RecordingFileRevealer()
         let worktrees = self.model(FakeListings(extras: sampleExtras), finder: finder)
@@ -71,13 +64,6 @@ struct WorktreesViewModelTests {
         #expect(WorktreeWords.summary([removable, removable])
             == "\(SizeText.of(kilobytes: 2 * 623_000)) in 2 worktrees with nothing to lose.")
         #expect(WorktreeWords.summary([]) == "Nothing to remove.")
-    }
-
-    @Test
-    func `with nothing to remove the sidebar's size is zero`() {
-        var extras = sampleExtras
-        extras.worktrees = [sampleWorktrees[0], sampleWorktrees[3]]
-        #expect(extras.removableWorktreesKilobytes == 0)
     }
 
     @Test

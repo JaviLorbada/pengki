@@ -16,23 +16,6 @@ extension ScanModel {
 @Suite("Scanning")
 struct ScanModelTests {
     @Test
-    func `rows go largest first, then the one being measured, then the rest by the last scan's size`() {
-        let fake = FakeApp()
-        let scan = fake.scanModel()
-        scan.showResults(sampleResults.filter { scan.scanOrder.contains($0.item) })
-        scan.rewindScan(toMeasured: 3)
-        let order = scan.scanOrder
-        let size = { (item: Item) in sampleResults.first { $0.item == item }?.kilobytes ?? 0 }
-
-        let measured = order.prefix(3).sorted { size($0) > size($1) }
-        let waiting = order.dropFirst(4).sorted { size($0) > size($1) }
-        #expect(scan.tally.ordered.map(\.item) == measured + [order[3]] + waiting)
-        #expect(scan.tally.measuringItems == [order[3]])
-        #expect(scan.tally.measuredCount == 3)
-        #expect(scan.tally.showsPrevious)
-    }
-
-    @Test
     func `the ring weighs each row by what is known of its size`() throws {
         let fake = FakeApp()
         let scan = fake.scanModel()

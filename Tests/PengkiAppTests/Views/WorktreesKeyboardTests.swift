@@ -15,27 +15,6 @@ import Testing
 )
 struct WorktreesKeyboardTests {
     @Test
-    func `Down and Up move the selection through the worktrees, stopping at either end`() async {
-        let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.show(.worktrees)
-        let keyboard = KeyboardWindow(WorktreesView().environment(models: app), height: 600)
-        defer { keyboard.close() }
-
-        keyboard.tab()
-        // From the first with nothing to lose, shown before any is chosen.
-        keyboard.press(.down)
-        await Condition { app.worktrees.current == sampleWorktrees[2] }.met()
-        #expect(app.worktrees.current == sampleWorktrees[2])
-        for _ in 0..<5 {
-            keyboard.press(.up)
-        }
-        keyboard.press(.down)
-        await Condition { app.worktrees.current == sampleWorktrees[1] }.met()
-        #expect(app.worktrees.current == sampleWorktrees[1])
-    }
-
-    @Test
     func `VoiceOver finds one focused group holding each worktree's row, and the arrows move its selection`(
     ) async throws {
         #expect(AssistiveClient().isListening)

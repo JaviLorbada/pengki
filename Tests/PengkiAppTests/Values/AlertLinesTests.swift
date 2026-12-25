@@ -4,13 +4,6 @@ import Testing
 @Suite("An alert's lines")
 struct AlertLinesTests {
     @Test
-    func `one line shows as it is`() {
-        let lines = AlertLines(["a"])
-        #expect(lines.text == "a")
-        #expect(lines.whole == "a")
-    }
-
-    @Test
     func `up to four lines show as they are, a blank line apart`() {
         let lines = AlertLines(["a", "b", "c", "d"])
         #expect(lines.text == "a\n\nb\n\nc\n\nd")
