@@ -30,9 +30,12 @@ brew install bats-core swiftformat swiftlint shellcheck actionlint
 the checkout's full path. CI runs all three on one Mac, in the Build and test
 job, the last two against the dotfiles commit pinned in
 `.github/workflows/ci.yml`, side by side even when the bats suite fails. The
-Parity check says how those two went. A pull request that changes only
-documents skips both checks. The job also builds debug and release with
-warnings as errors.
+Parity check says how those two went. The job also builds debug and release
+with warnings as errors.
+
+Both checks are skipped when there is nothing new to test: a pull request that
+changes only documents, or a push to main whose code already passed, on main or
+in its pull request with the same files.
 
 CodeQL scans the Swift code weekly and on each push to main that changes it.
 When GitHub cancels a job of CI's or CodeQL's because no Mac was free,
