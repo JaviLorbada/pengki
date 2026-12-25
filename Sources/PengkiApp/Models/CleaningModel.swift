@@ -208,6 +208,12 @@ final class CleaningModel: Cleaning, CleaningTotals {
             self.scan.startCleaning(item, kilobytes: nil)
             let outcome = await self.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
             leftAlone.append(LeftAlone(item: item, lines: outcome.warnings))
+            // Some folders went and others were skipped: those stay on the row.
+            if let some = PartsCleanOutcome(outcome, of: result) {
+                self.finish(PartsClean(outcome: some, before: result), of: item)
+                self.marks.cleaned(item)
+                continue
+            }
             let removedSomething = !outcome.removed.isEmpty || outcome.toolSucceeded == true
             self.scan.finishCleaning(item, outcome: removedSomething ? outcome : nil)
             if removedSomething {
@@ -253,7 +259,13 @@ final class CleaningModel: Cleaning, CleaningTotals {
         let outcome = await self.countingDown(item) {
             await cleaner.clean(parts, of: result, mode: mode, progress: $0)
         }
-        let partsClean = PartsClean(outcome: outcome, before: result)
+        self.finish(PartsClean(outcome: outcome, before: result), of: item)
+        self.scan.endCleaning(warnings: outcome.outcome.warnings)
+        self.show(.leftAlone([LeftAlone(item: item, lines: outcome.outcome.warnings)]))
+    }
+
+    /// Takes the parts that went off `item`'s row and counts them.
+    private func finish(_ partsClean: PartsClean, of item: Item) {
         self.scan.finishCleaningParts(item, left: partsClean.left)
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { self.marks.cleaned(partsClean.parts, of: item) }
         if !partsClean.parts.isEmpty {
@@ -264,8 +276,6 @@ final class CleaningModel: Cleaning, CleaningTotals {
             }
             self.partsCleans[item] = partsClean
         }
-        self.scan.endCleaning(warnings: outcome.outcome.warnings)
-        self.show(.leftAlone([LeftAlone(item: item, lines: outcome.outcome.warnings)]))
     }
 
     /// Runs a clean with `item`'s row counting down as it reports. The
@@ -296,9 +306,11 @@ final class CleaningModel: Cleaning, CleaningTotals {
 
         self.cleanNotice = notice
     }
+}
 
-    // MARK: Put Back
+// MARK: Put Back
 
+extension CleaningModel {
     /// Moves what cleaning `item` put in the Trash back where it was. It
     /// takes the rows as a clean does, so it waits for none and none for it.
     func putBack(_ item: Item) async {

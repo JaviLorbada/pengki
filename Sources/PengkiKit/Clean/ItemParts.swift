@@ -179,6 +179,26 @@ public struct PartsCleanOutcome: Sendable {
     /// The folders each part was cleaned through.
     public var paths: [ItemPart: [String]]
 
+    init(outcome: CleanOutcome, paths: [ItemPart: [String]]) {
+        self.outcome = outcome
+        self.paths = paths
+    }
+
+    /// A clean of the whole of `result` that took some of its folders and
+    /// skipped others, folder by folder; nil when it skipped none, or took none.
+    public init?(_ outcome: CleanOutcome, of result: ItemResult) {
+        guard !outcome.removed.isEmpty, !outcome.skipped.isEmpty,
+              result.derivedData == nil, result.folderKilobytes != nil
+        else {
+            return nil
+        }
+
+        self.init(
+            outcome: outcome,
+            paths: Dictionary(result.paths.map { (.folder($0), [$0]) }) { first, _ in first },
+        )
+    }
+
     /// The parts that are gone: none of their folders failed or was skipped.
     /// A folder left alone for not being one of the item's had none to go.
     public var cleaned: Set<ItemPart> {
