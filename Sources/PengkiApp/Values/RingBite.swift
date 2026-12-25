@@ -38,17 +38,19 @@ struct RingBite: Identifiable {
     }
 
     /// The bites the clean has got to: the first as it starts, the last
-    /// once it has taken the item. A segment of one bite keeps it for then,
-    /// so it isn't gone before anything is.
+    /// once it has taken the item, not as soon as its progress is full,
+    /// since a cache that has grown since the scan is still being deleted
+    /// then. A segment of one bite keeps it for then, so it isn't gone
+    /// before anything is.
     func taken(innerRatio: Double) -> Int {
         let count = self.count(innerRatio: innerRatio)
-        guard self.eaten < 1 else {
+        guard self.eaten < 2 else {
             return count
         }
         guard count > 1 else {
             return 0
         }
 
-        return min(count, 1 + Int(max(0, self.eaten) * Double(count - 1)))
+        return min(count - 1, 1 + Int(max(0, self.eaten) * Double(count - 1)))
     }
 }

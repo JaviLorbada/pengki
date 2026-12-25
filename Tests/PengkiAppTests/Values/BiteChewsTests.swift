@@ -73,6 +73,21 @@ struct BiteChewsTests {
     }
 
     @Test
+    func `the last bite waits until the item is gone, then goes in within a moment`() {
+        let full = RingBite(item: .derivedData, start: 0, end: 0.25, eaten: 1)
+        let count = full.count(innerRatio: 0.75)
+        let chews = BiteChews().taking(full.taken(innerRatio: 0.75), at: 0)
+        #expect(chews.done(at: 5) == count - 1, "the progress is full, the item not gone")
+        let gone = full.eating(2).taken(innerRatio: 0.75)
+        let soon = chews.taking(gone, at: 0.1)
+        #expect(soon.times.count == count)
+        #expect(Array(soon.times.prefix(count - 1)) == chews.times, "the others don't move")
+        #expect((soon.times.last ?? 0) > (chews.times.last ?? 0))
+        #expect((soon.times.last ?? 1) <= 0.1 + 0.6)
+        #expect(chews.taking(gone, at: 5).times.last == 5, "long after, at once")
+    }
+
+    @Test
     func `a bite counts once it has gone in, and moves until its chunk has gone`() {
         let chews = BiteChews().taking(2, at: 0)
         #expect(chews.done(at: 0.1) == 1)
