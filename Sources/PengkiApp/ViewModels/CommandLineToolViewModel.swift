@@ -8,12 +8,12 @@ import Observation
 @MainActor
 @Observable
 final class CommandLineToolViewModel {
-    private(set) var status = ToolLinkStatus.noTool
+    private(set) var status = LinkStatus.notInApp
     /// Why macOS refused the last change, until the next one.
     private(set) var error: String?
-    @ObservationIgnored private let toolLink: any ToolLinking
+    @ObservationIgnored private let toolLink: any AppLinking
 
-    init(toolLink: any ToolLinking) {
+    init(toolLink: any AppLinking) {
         self.toolLink = toolLink
     }
 
