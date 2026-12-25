@@ -67,5 +67,23 @@
 - For anything a user would notice, a line in a file of its own, `changes/<what-changed>.md`, never in `CHANGELOG.md`; and README.md kept current.
 - Before asking for review, check the diff against the App architecture list, item by item.
 - Once CI is green, and before the maintainer looks, ask CodeRabbit for a review of any pull request that changes code, with the comment `@coderabbitai review`. Not for docs or tooling: it gives one review an hour.
-- When it changes what gets deleted, ask Codex too, with `@codex review`.
+- Codex reviews each pull request once it is ready, against the Code Review Rules below. When it changes what gets deleted, ask while it is still a draft, with `@codex review`.
 - Check that a finding is true before fixing it. Answer each one with the fix, or why there is none, and resolve its thread. After a fix, ask CodeRabbit to look again, and wait if the hour isn't up: only the maintainer dismisses a review.
+
+## Code Review Rules
+Pengki deletes files on people's Macs. Report what would go wrong for them, with the steps that show it. Leave style to `make lint`. Treat a wrong deletion as P0, and the rest of these as P1.
+
+### What gets deleted
+- Every path passes `PathPolicy`, and what kept it safe in the scan (git, a repository inside, Xcode closed) is asked again right before it goes.
+- An answer Pengki couldn't get, from a failed command, a time limit or an unreadable folder, keeps the folder and says so. It never counts as "nothing there".
+- What the app moved to the Trash can be put back, also when only part of an item went or a first Put Back failed.
+
+### Counts that lie
+- Sizes, counts and words say what really went: not a part shown as the whole, a skipped or missing folder counted as cleaned, an unknown size shown as zero, or full progress taken for done.
+
+### Main actor and concurrency
+- State read before an `await` may have changed after it, and an older scan or clean must not overwrite a newer one's result.
+- No slow work on the main actor, and no new `@unchecked Sendable` or `nonisolated(unsafe)` without a reason beside it.
+
+### Architecture
+- The change follows the App architecture list above, and `devclean`'s output stays the bash script's.
