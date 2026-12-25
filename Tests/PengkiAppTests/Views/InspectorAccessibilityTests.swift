@@ -49,9 +49,9 @@ struct InspectorAccessibilityTests {
     }
 
     @Test
-    func `folders Xcode didn't make are read one by one, the first 8 of many, and pressing reveals one`() throws {
+    func `folders Xcode didn't make are read one by one, the first 8 of many, and pressing ticks one`() throws {
         let folders = (10..<110).map { UnrecognizedFolder(path: "/w/App\($0)", isRepository: $0 == 10) }
-        let (_, tree) = self.inspector([ItemResult(
+        let (app, tree) = self.inspector([ItemResult(
             item: .derivedData,
             paths: [],
             kilobytes: 0,
@@ -60,9 +60,10 @@ struct InspectorAccessibilityTests {
         )])
         #expect(tree.all.contains { $0.role == "AXHeading" && $0.label == "Not made by Xcode" })
         let line = try #require(tree.all.first { $0.label == "App10" })
-        #expect(line.value == "Is a git repository, /w/App10")
+        #expect(line.value == "Is a git repository, /w/App10, not marked")
         line.press()
-        #expect(self.fake.finder.revealed == ["/w/App10"])
+        #expect(app.marks.markedFolders(of: .derivedData) == [folders[0]])
+        #expect(tree.all.contains { $0.label == "Clean 1 folder" })
 
         #expect(tree.all.count(where: { $0.label.hasPrefix("App") }) == 8)
         try #require(tree.all.first { $0.label == "and 92 more" }).press()

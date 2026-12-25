@@ -45,7 +45,10 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that
   the rest stays. The app lists the folders it leaves alone, under Not made by
-  Xcode. The default DerivedData folder goes whole.
+  Xcode. One goes only when you tick it there: marking DerivedData, or
+  everything, never ticks it. Pengki names it, says whether it is or holds a
+  git repository, or that it couldn't check, and moves it to the Trash even
+  when Settings says to delete for good. The default DerivedData folder goes whole.
 - **No worktree with unsaved work.** Pengki removes a git worktree only
   when you ask, with git's own `git worktree remove`. It must have no
   uncommitted changes, and a branch must hold every commit in it. The branch

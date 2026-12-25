@@ -31,7 +31,9 @@ window, or click Clean on a row to clean that whole item.
 - **See what isn't Xcode's.** If you moved DerivedData to a folder that holds
   other things, the inspector lists the folders Xcode didn't clearly make
   under Not made by Xcode, with a button to reveal each in Finder. Cleaning
-  DerivedData leaves them alone.
+  DerivedData leaves them alone. To clean one, tick it and press the
+  inspector's Clean: Pengki looks for git repositories in it, asks, and moves
+  it to the Trash, where Put Back can return it from.
 
 ## Also worth a look
 

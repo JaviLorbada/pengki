@@ -6,6 +6,7 @@ import Testing
 @Suite("Folders Xcode didn't make")
 struct UnrecognizedFoldersViewModelTests {
     private let finder = RecordingFileRevealer()
+    private let marks = FakeMarking()
     private let found = ItemResult(
         item: .derivedData,
         paths: [],
@@ -20,7 +21,7 @@ struct UnrecognizedFoldersViewModelTests {
     private func folders(_ row: ScanRow) -> UnrecognizedFoldersViewModel {
         let scan = FakeScanResults()
         scan.tally = Tally(order: [row.item], rows: [row.item: row])
-        return UnrecognizedFoldersViewModel(scan: scan, finder: self.finder)
+        return UnrecognizedFoldersViewModel(scan: scan, marks: self.marks, finder: self.finder)
     }
 
     @Test
@@ -47,5 +48,38 @@ struct UnrecognizedFoldersViewModelTests {
         let folders = self.folders(ScanRow(item: .derivedData, state: .measured, result: self.found))
         try folders.reveal(#require(folders.lines(of: .derivedData).first))
         #expect(self.finder.revealed == ["/Users/someone/Developer/atlas"])
+    }
+
+    @Test
+    func `only this scan's can be ticked, and not once DerivedData was cleaned`() {
+        let states: [(ScanRow, Bool)] = [
+            (ScanRow(item: .derivedData, state: .measured, result: self.found), true),
+            (ScanRow(item: .derivedData, state: .waiting, previous: self.found), false),
+            (ScanRow(item: .derivedData, state: .cleaned, result: self.found), false),
+        ]
+        for (row, shows) in states {
+            #expect(self.folders(row).showsTicks(for: .derivedData) == shows)
+        }
+        #expect(!self.folders(states[0].0).showsTicks(for: .nodeModules))
+    }
+
+    @Test
+    func `each has a tick of its own, and it waits while a scan or a clean runs`() throws {
+        let folders = self.folders(ScanRow(item: .derivedData, state: .measured, result: self.found))
+        let lines = folders.lines(of: .derivedData)
+        let atlas = try #require(lines.first)
+        #expect(lines.allSatisfy { !folders.isMarked($0, of: .derivedData) })
+
+        folders.toggle(atlas, of: .derivedData)
+        #expect(lines.map { folders.isMarked($0, of: .derivedData) } == [true, false])
+        #expect(self.marks.markedFolders(of: .derivedData) == [atlas.folder])
+        #expect(self.marks.markedParts(of: .derivedData).isEmpty)
+        folders.setMarked(atlas, of: .derivedData, false)
+        #expect(self.marks.markedFolders(of: .derivedData).isEmpty)
+
+        self.marks.canTickParts = false
+        #expect(!folders.canTick)
+        folders.toggle(atlas, of: .derivedData)
+        #expect(!folders.isMarked(atlas, of: .derivedData))
     }
 }

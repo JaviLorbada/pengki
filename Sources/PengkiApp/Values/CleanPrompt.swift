@@ -107,6 +107,14 @@ enum CleanPrompt {
         return parts.count == 1 ? "1 \(noun)" : "\(parts.count) \(noun)s"
     }
 
+    /// What the inspector's Clean takes: "2 projects, 3 GB", "1 folder" for
+    /// one Xcode didn't make, which has no size, or both with an "and".
+    static func tickedSummary(_ parts: Set<ItemPart>, kilobytes: Int64, folders: Int, in item: Item) -> String {
+        let own = parts.isEmpty ? nil : "\(self.partsSummary(parts, in: item)), \(SizeText.of(kilobytes: kilobytes))"
+        let others = folders == 0 ? nil : folders == 1 ? "1 folder" : "\(folders) folders"
+        return [own, others].compactMap(\.self).joined(separator: ", and ")
+    }
+
     /// The question about cleaning `parts` of `item`, worded ahead: by name
     /// up to three, by count past that, largest first.
     /// - Parameters:
