@@ -234,6 +234,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         withAnimation(Motion.animation()) { self.extras = fresh }
         self.isLoadingExtras = false
         self.isLoadingWorktrees = false
+        self.saveExtras()
         self.measureDiskSpace()
         return true
     }
@@ -384,6 +385,17 @@ extension ScanModel {
             agents: self.agents,
         )
         try? store.save(scan)
+    }
+
+    /// Keeps the extras, listed again after a removal, with the last scan
+    /// saved. The rows may not be measured yet, so the rest stays as saved.
+    private func saveExtras() {
+        guard let engine, let store, var saved = store.load(home: engine.policy.homeReal) else {
+            return
+        }
+
+        saved.extras = self.extras
+        try? store.save(saved)
     }
 }
 
