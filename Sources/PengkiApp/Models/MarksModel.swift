@@ -9,6 +9,8 @@ final class MarksModel: Marking {
     private(set) var marked: Set<Item> = []
     /// Parts of items ticked in the inspector, cleaned on their own.
     private(set) var partMarks: [Item: Set<ItemPart>] = [:]
+    /// Folders Xcode didn't make, each ticked by itself.
+    private var folderMarks: [Item: Set<UnrecognizedFolder>] = [:]
     private let scan: any ScanResults
 
     init(scan: any ScanResults) {
@@ -55,6 +57,7 @@ final class MarksModel: Marking {
     func reset() {
         self.marked = []
         self.partMarks = [:]
+        self.folderMarks = [:]
     }
 
     /// `item` was cleaned, so it can't be ticked any more.
@@ -94,5 +97,35 @@ final class MarksModel: Marking {
     /// `parts` of `item` were cleaned, so they can't be ticked any more.
     func cleaned(_ parts: Set<ItemPart>, of item: Item) {
         self.partMarks[item]?.subtract(parts)
+    }
+}
+
+// MARK: Folders Xcode didn't make
+
+extension MarksModel {
+    func markedFolders(of item: Item) -> Set<UnrecognizedFolder> {
+        self.folderMarks[item] ?? []
+    }
+
+    func setMarked(_ folder: UnrecognizedFolder, of item: Item, _ isMarked: Bool) {
+        if isMarked {
+            self.folderMarks[item, default: []].insert(folder)
+        } else {
+            self.folderMarks[item]?.remove(folder)
+        }
+    }
+
+    /// Ticks the folder, or unticks it. Waits, as a part does, while a scan
+    /// or a clean runs.
+    func toggle(_ folder: UnrecognizedFolder, of item: Item) {
+        guard self.canTickParts else {
+            return
+        }
+
+        self.setMarked(folder, of: item, !self.markedFolders(of: item).contains(folder))
+    }
+
+    func cleaned(_ folder: UnrecognizedFolder, of item: Item) {
+        self.folderMarks[item]?.remove(folder)
     }
 }
