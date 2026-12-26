@@ -58,6 +58,9 @@ captures never replace the bundle you open.
 - **The skill** a coding agent loads to ask `pengki` what takes up space,
   `skills/pengki/SKILL.md`, goes in `Contents/Resources/skills`. A test
   keeps its commands and fields to the ones the tool has.
+- **The crunches**, `Sounds`, five short recordings of about 25 KB each, go
+  in `Contents/Resources/Sounds`. `THIRD_PARTY_NOTICES.txt` says where they
+  come from.
 - **Updates**: only the app people download gets the feed in `version.env`,
   so a development build never offers to replace itself with a release.
   `FEED_URL=<url>` and `PUBLIC_KEY=<key>` give a development build a feed and
