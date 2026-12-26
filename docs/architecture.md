@@ -54,8 +54,9 @@ folder, that it is still a real one directly inside the scanned location, and
 that it didn't become a git repository since. Put Back returns it to
 `unrecognized`, never to the paths. That location can be any folder, Xcode's
 own in the Library too, so `ProtectedFolders` says which never go: anything
-in `~/Library` or in a hidden folder of the home folder; one that is or holds
-an Xcode archive, an Xcode, Android Studio, its SDK or an emulator; and one
+in `~/Library` or in a hidden folder of the home folder; one that is, holds or
+is inside an Xcode archive, an Xcode, Android Studio, its SDK or an emulator;
+one it can't look all through, since one of those could be there; and one
 that a repository above it tracks. The scan looks two levels down and marks
 them with a `FolderProtection`; the clean asks again, all the way down.
 

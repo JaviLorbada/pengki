@@ -5,11 +5,13 @@ public enum FolderProtection: String, Sendable, Codable {
     /// and tools keep their own: Archives, UserData, device support,
     /// provisioning profiles, simulators, a coding agent's history.
     case system
-    /// It is or holds an Xcode archive.
+    /// It is, holds or is inside an Xcode archive.
     case archives
-    /// It is an app, or holds an Xcode, an Android Studio, its SDK or an
-    /// emulator.
+    /// It is or is inside an app, an Android SDK or an emulator, or holds
+    /// an Xcode, an Android Studio, an SDK or an emulator.
     case tools
     /// A repository above it tracks files in it, or git couldn't say.
     case tracked
+    /// Part of it can't be read, so any of those could be in it.
+    case unreadable
 }
