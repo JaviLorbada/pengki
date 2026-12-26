@@ -39,14 +39,16 @@ struct ProtectedFolders {
         if let around {
             return around
         }
-        if let held = await self.held(in: folder, levels: levels) {
-            return held
-        }
 
         let untracked = await GitTracking.isUntracked(
             folder, environment: self.environment, git: self.git, policy: self.policy, warn: { _ in },
         )
-        return untracked ? nil : Reason(protection: .tracked, path: folder)
+        guard untracked else {
+            return Reason(protection: .tracked, path: folder)
+        }
+
+        // Last, so that what arrives while git answers is seen too.
+        return await self.held(in: folder, levels: levels)
     }
 
     /// Whether it is in `~/Library` or a hidden folder of the home folder, or
