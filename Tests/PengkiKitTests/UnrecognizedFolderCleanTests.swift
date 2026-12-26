@@ -173,9 +173,12 @@ struct UnrecognizedFolderCleanTests {
             warn: { _ in },
         )
         let scan = Task {
-            withUnsafeCurrentTask { unsafe $0?.cancel() }
+            while !Task.isCancelled {
+                await Task.yield()
+            }
             return await DerivedDataScanner().scan(in: context) { _ in }
         }
+        scan.cancel()
         _ = await scan.value
         #expect(asked.withLock { $0 } == 0)
     }
