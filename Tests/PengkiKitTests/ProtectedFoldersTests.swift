@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import PengkiKit
 
@@ -92,6 +93,44 @@ struct ProtectedFoldersTests {
         #expect(self.home.isDirectory(self.home.path("Developer/\(name)/\(inside)")))
     }
 
+    @Test(arguments: [
+        ("Backups/App.xcarchive", "dSYMs", FolderProtection.archives),
+        ("Backups/App.xcarchive/Products", "Applications", .archives),
+        ("Apps/Xcode-27.app/Contents", "Developer", .tools),
+        ("Apps/Tool.app/Contents", "Resources", .tools),
+        ("Emulators/Pixel_8.avd", "snapshots", .tools),
+        ("sdk", "platforms", .tools),
+        ("sdk/platforms", "android-37", .tools),
+    ])
+    func `what is inside an archive, an app or Android's SDK stays too`(
+        location: String,
+        name: String,
+        protection: FolderProtection,
+    ) async throws {
+        self.home.mkdir(self.home.path("sdk/platform-tools"))
+        self.home.fill(self.home.path("\(location)/\(name)"))
+        let (listed, outcome) = try await self.cleaned(name, in: location)
+        #expect(listed.protection == protection)
+        #expect(outcome.removed.isEmpty)
+        #expect(self.home.isDirectory(self.home.path("\(location)/\(name)")))
+    }
+
+    /// Something never cleaned could be in the part it can't read.
+    @Test(arguments: [("Work", FolderProtection.unreadable), ("Work/a/b/c", nil)])
+    func `a folder it can't look all through stays`(closed: String, protection: FolderProtection?) async throws {
+        let folder = self.home.path("Developer/\(closed)/Closed")
+        self.home.fill("\(folder)/App.xcarchive")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: folder)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder)
+        }
+
+        let (listed, outcome) = try await self.cleaned("Work", in: "Developer")
+        #expect(listed.protection == protection)
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
+    }
+
     @Test
     func `an archive deeper than the scan looks is found right before the clean`() async throws {
         let archive = self.home.path("Developer/Work/client/build/output/App.xcarchive")
@@ -116,6 +155,7 @@ struct ProtectedFoldersTests {
 
     @Test
     func `a project of your own, with an app it built, can go`() async throws {
+        self.home.mkdir(self.home.path("Developer/platform-tools"))
         self.home.fill(self.home.path("Developer/Atlas/build/Release/Atlas.app/Contents"))
         let (listed, outcome) = try await self.cleaned("Atlas", in: "Developer")
         #expect(listed.protection == nil)

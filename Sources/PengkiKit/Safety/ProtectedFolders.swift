@@ -1,4 +1,5 @@
 import Dispatch
+import System
 
 /// Tells which folders in a custom DerivedData location never go, even
 /// picked by themselves. That location can be any folder, `~/Library/Developer/Xcode`
@@ -23,6 +24,9 @@ struct ProtectedFolders {
         if self.isSystems(folder) {
             return Reason(protection: .system, path: folder)
         }
+        if let around = self.around(folder) {
+            return around
+        }
         if let held = await self.held(in: folder, levels: levels) {
             return held
         }
@@ -44,38 +48,61 @@ struct ProtectedFolders {
         return first.hasPrefix(".") || first.lowercased() == "library"
     }
 
-    /// The first thing in `folder` that never goes, itself included, from a
-    /// walk on a GCD thread, as the measurer's is.
+    /// The archive, app, SDK or emulator that `folder` is inside, when the
+    /// location is in one.
+    private func around(_ folder: String) -> Reason? {
+        var parent = FileSystem.dirname(folder)
+        while self.policy.isStrictlyInsideHome(parent) {
+            let name = FileSystem.basename(parent)
+            // Both, since someone can keep a `platform-tools` on its own.
+            let holdsSDK = ["platform-tools", "platforms"].allSatisfy { FileSystem.isDirectory("\(parent)/\($0)") }
+            if let protection = holdsSDK ? .tools : self.protection(ofFolderNamed: name, isApp: true) {
+                return Reason(protection: protection, path: parent)
+            }
+            parent = FileSystem.dirname(parent)
+        }
+        return nil
+    }
+
+    /// The first thing in `folder` that never goes, itself included, or what
+    /// can't be read in it when there is none, from a walk on a GCD thread,
+    /// as the measurer's is.
     private func held(in folder: String, levels: Int?) async -> Reason? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 var found: Reason?
+                var unreadable: Reason?
                 FileTree().walk(folder) { entry in
+                    // One already gone is nothing to keep.
+                    if [.unreadable, .error].contains(entry.kind), entry.error != .noSuchFileOrDirectory {
+                        unreadable = unreadable ?? Reason(protection: .unreadable, path: entry.path)
+                    }
                     guard entry.kind == .directory else {
                         return .proceed
                     }
 
-                    if let protection = self.protection(of: entry) {
+                    if let protection = self.protection(ofFolderNamed: entry.name, isApp: entry.level == 0) {
                         found = Reason(protection: protection, path: entry.path)
                         return .stop
                     }
                     return entry.level == levels ? .skipChildren : .proceed
                 }
-                continuation.resume(returning: found)
+                continuation.resume(returning: found ?? unreadable)
             }
         }
     }
 
-    /// What a folder's name says it is. An app in a project is most often
-    /// one it built, so only an Xcode or an Android Studio counts there.
-    private func protection(of entry: FileTree.Entry) -> FolderProtection? {
-        let name = entry.name.lowercased()
+    /// What a folder's name says it is.
+    /// - Parameter isApp: whether any app counts. One in a project is most
+    ///   often one it built, so only an Xcode or an Android Studio does there.
+    private func protection(ofFolderNamed name: String, isApp: Bool) -> FolderProtection? {
+        let name = name.lowercased()
         if name.hasSuffix(".xcarchive") {
             return .archives
         }
         if name.hasSuffix(".app") {
             let isTool = name.hasPrefix("xcode") || name.hasPrefix("android studio")
-            return isTool || entry.level == 0 ? .tools : nil
+            return isTool || isApp ? .tools : nil
         }
         // Every Android SDK has its `platform-tools`.
         return name.hasSuffix(".avd") || name == "platform-tools" ? .tools : nil
@@ -85,7 +112,10 @@ struct ProtectedFolders {
 extension ProtectedFolders.Reason {
     /// The warning when a clean leaves `folder` for it.
     func warning(_ folder: String, policy: PathPolicy) -> String {
-        let place = self.path.bytesEqual(folder) ? "" : ", and it holds \(policy.tilde(self.path))"
+        let shown = policy.tilde(self.path)
+        let place = self.path.bytesEqual(folder)
+            ? ""
+            : folder.hasBytePrefix("\(self.path)/") ? ", and it is inside \(shown)" : ", and it holds \(shown)"
         let why = switch self.protection {
         case .system:
             "Pengki never cleans your Library, or your home folder's hidden folders, from here."
@@ -95,6 +125,8 @@ extension ProtectedFolders.Reason {
             "Pengki never cleans apps, or Android's SDK and emulators\(place)."
         case .tracked:
             "git tracks files in it, or couldn't say."
+        case .unreadable:
+            "Pengki couldn't look all through it, and never cleans what it isn't sure about."
         }
         return "Skipped \(policy.tilde(folder)): \(why)"
     }
