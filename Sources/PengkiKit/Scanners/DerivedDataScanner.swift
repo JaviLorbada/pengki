@@ -88,10 +88,12 @@ public struct DerivedDataScanner: Scanner {
             environment: context.config.environment,
             git: context.tools.git,
         )
+        // All of them are directly in the location, so the same is around each.
+        let around = folders.first.flatMap { protected.around($0.path) }
         var marked: [UnrecognizedFolder] = []
         // A cancelled scan's result is dropped, so nothing reads a short list.
         for folder in folders where !Task.isCancelled {
-            let reason = await protected.reason(for: folder.path, levels: 2)
+            let reason = await protected.reason(for: folder.path, around: around, levels: 2)
             marked.append(UnrecognizedFolder(
                 path: folder.path,
                 isRepository: folder.isRepository,
