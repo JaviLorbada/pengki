@@ -327,4 +327,53 @@ extension CleaningModelTests {
         #expect(self.rows.cleaner.cleaned.isEmpty)
         #expect(cleaning.cleanNotice?.title == "Nothing was cleaned")
     }
+
+    /// A question to quit Xcode, and the rows a scan changed since.
+    private func quitQuestion(
+        changing item: Item,
+        apps: FakeRunningApps,
+    ) async throws -> (CleaningModel, PendingClean) {
+        let cleaning = CleaningModel(scan: self.rows, marks: self.marks, apps: apps, moveToTrash: true)
+        await cleaning.requestClean([.derivedData, .npmCache])
+        let asked = try #require(cleaning.pendingClean)
+        self.rows.rows[item]?.result = ItemResult(item, kilobytes: 4096)
+        return (cleaning, asked)
+    }
+
+    @Test
+    func `a scan since the question to quit Xcode: it stays open, and nothing goes to the Trash`() async throws {
+        let apps = FakeRunningApps([.xcode])
+        let (cleaning, asked) = try await self.quitQuestion(changing: .derivedData, apps: apps)
+        await cleaning.quitAppsAndClean(asked)
+        #expect(apps.askedToQuit.isEmpty)
+        #expect(cleaning.cleanNotice?.title == "Nothing was cleaned")
+        #expect(self.rows.cleansBegun == 0)
+    }
+
+    @Test
+    func `a scan that ends while Xcode quits leaves nothing cleaned either`() async throws {
+        let apps = FakeRunningApps([.xcode])
+        let cleaning = self.cleaning(apps: apps)
+        await cleaning.requestClean([.derivedData])
+        apps.onQuit = {
+            self.rows.rows[.derivedData]?.result = ItemResult(.derivedData, kilobytes: 4096)
+        }
+        try await cleaning.quitAppsAndClean(#require(cleaning.pendingClean))
+        #expect(apps.askedToQuit == [[.xcode]])
+        #expect(cleaning.cleanNotice?.title == "Nothing was cleaned")
+        #expect(self.rows.cleansBegun == 0)
+    }
+
+    @Test(arguments: [Item.derivedData, .npmCache])
+    func `Clean the Others cleans nothing only when a scan changed one of the others`(changed: Item) async throws {
+        let (cleaning, asked) = try await self.quitQuestion(changing: changed, apps: FakeRunningApps([.xcode]))
+        cleaning.cleanSkippingXcodeItems(asked)
+        if changed == .npmCache {
+            #expect(cleaning.cleanNotice?.title == "Nothing was cleaned")
+            #expect(self.rows.cleansBegun == 0)
+        } else {
+            await Condition { self.rows.rows[.npmCache]?.state == .cleaned }.met()
+            #expect(self.rows.cleaner.cleaned == [.npmCache])
+        }
+    }
 }

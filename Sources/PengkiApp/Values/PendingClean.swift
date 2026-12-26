@@ -75,10 +75,11 @@ struct PendingClean: Identifiable {
         self.others != nil
     }
 
-    /// Whether `rows` still hold what the question asked about. A scan since
-    /// then may have found what it never named.
-    func matches(_ rows: [Item: ScanRow]) -> Bool {
-        self.items.allSatisfy { rows[$0]?.result == self.asked[$0] }
+    /// Whether `rows` still hold what the question asked about, for all its
+    /// items or just `items`. A scan since then may have found what it never
+    /// named.
+    func matches(_ rows: [Item: ScanRow], for items: [Item]? = nil) -> Bool {
+        (items ?? self.items).allSatisfy { rows[$0]?.result == self.asked[$0] }
     }
 }
 

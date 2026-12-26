@@ -108,17 +108,33 @@ final class CleaningModel: Cleaning, CleaningTotals {
             return
         }
 
-        if await self.apps.quit(apps) {
-            self.confirmOrClean(pending.items, parts: pending.parts, afterAlert: true)
-        } else {
-            self.cleanNotice = .notQuit(apps)
+        // Nothing quits for a question a scan has outdated.
+        guard pending.matches(self.scan.rows) else {
+            self.show(.rowsTaken)
+            return
         }
+        guard await self.apps.quit(apps) else {
+            self.cleanNotice = .notQuit(apps)
+            return
+        }
+
+        // Quitting waits for unsaved work, and a scan can end meanwhile.
+        guard pending.matches(self.scan.rows) else {
+            self.show(.rowsTaken)
+            return
+        }
+
+        self.confirmOrClean(pending.items, parts: pending.parts, afterAlert: true)
     }
 
     /// Goes on with the items, or the parts, that don't need Xcode closed.
     func cleanSkippingXcodeItems(_ pending: PendingClean) {
         self.pendingClean = nil
         guard let others = pending.others else {
+            return
+        }
+        guard pending.matches(self.scan.rows, for: others.items) else {
+            self.show(.rowsTaken)
             return
         }
 
