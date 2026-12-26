@@ -148,14 +148,20 @@ struct RepositorySearch: Sendable {
 
     /// Whether git finds what is at `path`, called `own`, by `name`: most
     /// disks ignore the case of its letters, so the disk is asked when only
-    /// that differs.
+    /// that differs. On one that doesn't, `name` may be something else.
     private func isNamed(_ name: String, _ own: String, at path: String) -> Bool {
         guard own.utf8.count == name.utf8.count else {
             return false
         }
 
-        return own == name || own.lowercased() == name.lowercased()
-            && FileSystem.existsOrIsSymlink("\(FileSystem.dirname(path))/\(name)")
+        if own == name {
+            return true
+        }
+        guard own.lowercased() == name.lowercased(), let itself = FileID(path) else {
+            return false
+        }
+
+        return itself == FileID("\(FileSystem.dirname(path))/\(name)")
     }
 
     /// Whether `path`, below its repository's folder, sits in a `checkouts`
