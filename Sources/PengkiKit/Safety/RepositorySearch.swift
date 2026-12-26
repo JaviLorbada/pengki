@@ -93,7 +93,7 @@ struct RepositorySearch: Sendable {
     /// The repository `entry` is the `.git` of, when it counts: the folder
     /// holding it.
     func repository(at entry: FileTree.Entry, in folder: String) -> String? {
-        guard self.isNamed(".git", entry) else {
+        guard self.isNamed(".git", entry.name, at: entry.path) else {
             return nil
         }
 
@@ -107,13 +107,13 @@ struct RepositorySearch: Sendable {
     /// such as `api.git`, which has no `.git` but what one holds. A `.git`,
     /// and the submodules' folders in it, are part of the repository around it.
     private func bareRepository(at entry: FileTree.Entry, in folder: String) -> String? {
-        guard entry.kind == .other, self.isNamed("HEAD", entry) else {
+        guard entry.kind == .other, self.isNamed("HEAD", entry.name, at: entry.path) else {
             return nil
         }
 
         let repository = FileSystem.dirname(entry.path)
         guard FileSystem.isDirectory("\(repository)/objects"), FileSystem.isDirectory("\(repository)/refs"),
-              !"\(repository)/".dropFirst(folder.count).lowercased().contains("/.git/")
+              !self.isInGit(repository, in: folder)
         else {
             return nil
         }
@@ -123,15 +123,28 @@ struct RepositorySearch: Sendable {
         return isPackageClone ? nil : repository
     }
 
-    /// Whether git finds `entry` by `name`: most disks ignore the case of
-    /// its letters, so the disk is asked when only that differs.
-    private func isNamed(_ name: String, _ entry: FileTree.Entry) -> Bool {
-        guard entry.name.utf8.count == name.utf8.count else {
+    /// Whether `path` is a `.git` inside `folder`, or in one.
+    private func isInGit(_ path: String, in folder: String) -> Bool {
+        var current = path
+        while current.hasBytePrefix("\(folder)/") {
+            if self.isNamed(".git", FileSystem.basename(current), at: current) {
+                return true
+            }
+            current = FileSystem.dirname(current)
+        }
+        return false
+    }
+
+    /// Whether git finds what is at `path`, called `own`, by `name`: most
+    /// disks ignore the case of its letters, so the disk is asked when only
+    /// that differs.
+    private func isNamed(_ name: String, _ own: String, at path: String) -> Bool {
+        guard own.utf8.count == name.utf8.count else {
             return false
         }
 
-        return entry.name == name || entry.name.lowercased() == name.lowercased()
-            && FileSystem.existsOrIsSymlink("\(FileSystem.dirname(entry.path))/\(name)")
+        return own == name || own.lowercased() == name.lowercased()
+            && FileSystem.existsOrIsSymlink("\(FileSystem.dirname(path))/\(name)")
     }
 
     /// Whether `path`, below its repository's folder, sits in a `checkouts`
