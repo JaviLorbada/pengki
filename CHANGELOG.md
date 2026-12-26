@@ -21,7 +21,8 @@ update window leaves out.
 
 ### 🧹 Also in this release
 
-- 🛟 A project Xcode starts building while "Other" is being cleaned stays.
+- 🛟 Each folder in "Other" is checked again right before it goes. One that has
+  become a project's build folder since the scan stays.
 - 🐞 When only some of the folders in "Other" can be cleaned, those now count as
   cleaned, and the ones moved to the Trash can be put back.
 - 🐞 A loose file beside those folders stays, and no longer counts as cleaned.
