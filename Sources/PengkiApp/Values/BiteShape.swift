@@ -6,7 +6,9 @@ import SwiftUI
 /// gaps between them with rounded corners. The bites eat it clockwise from
 /// its start, each right across the ring with three tooth marks
 /// (`BiteProfile`) and a little different from the last (`BiteNoise`); the
-/// last takes all that is left.
+/// last takes all that is left. When the clean takes only the start of a
+/// segment, the last leaves a rim with its tooth marks on the rest, which
+/// the chart draws.
 struct BiteShape {
     /// The bites the whole segment takes.
     let count: Int
@@ -14,6 +16,7 @@ struct BiteShape {
     private let outer: Double
     private let inner: Double
     private let to: Double
+    /// From the segment's end to where its shape does; below 0, it reaches over the rest.
     private let clearance: Double
     /// Each bite's cut edge, from the hole to the rim, as angles clockwise
     /// from the top and distances from the center; first the segment's start.
@@ -24,8 +27,9 @@ struct BiteShape {
     /// The segment of `bite` in a ring filling `rect`, whose hole is
     /// `innerRatio` of it across and whose segments stand `gap` apart,
     /// `inset` inside its edges as the chart rounds its corners: fill it,
-    /// then stroke it twice `inset` wide.
-    init(bite: RingBite, in rect: CGRect, innerRatio: Double, inset: Double, gap: Double) {
+    /// then stroke it twice `inset` wide. `joinsRest` covers the gap to the
+    /// rest of a segment that goes only in part, so the two look like one.
+    init(bite: RingBite, in rect: CGRect, innerRatio: Double, inset: Double, gap: Double, joinsRest: Bool = false) {
         let radius = min(rect.width, rect.height) / 2
         let thickness = radius * (1 - innerRatio)
         let outer = radius - inset
@@ -39,25 +43,28 @@ struct BiteShape {
         self.outer = outer
         self.inner = inner
         self.to = to
-        self.clearance = clearance
+        // Past the rest's own gap and rounded corners.
+        self.clearance = bite.isPart && joinsRest ? -(gap / 2 + 2 * inset) : clearance
 
         let first = from + asin(min(1, clearance / outer))
         let last = to - asin(min(1, clearance / outer))
         // The rim the bites go along, in the ring's thickness.
         let length = max(0, last - first) * radius / thickness
         let profile = BiteProfile()
+        // The last of a part's bites stops where its deepest tooth reaches the rest.
+        let eaten = bite.isPart ? max(length * 0.6, length - 0.35) : length
         let steps = self.steps
         var fronts = [[
             (angle: from + asin(min(1, clearance / inner)), distance: inner),
             (angle: first, distance: outer),
         ]]
-        for index in 1..<count {
+        for index in 1..<(bite.isPart ? count + 1 : count) {
             let noise = BiteNoise(item: bite.item, bite: index)
             let teeth = 0.85 + 0.35 * noise.value(0)
             let arch = 0.8 + 0.4 * noise.value(1)
             let tilt = (noise.value(3) - 0.5) * 0.3
             // How far along the rim from the start the bite's middle reaches.
-            let reach = Double(index) * length / Double(count) + (noise.value(2) - 0.5) * 0.25
+            let reach = Double(index) * eaten / Double(count) + (noise.value(2) - 0.5) * 0.25
             fronts.append((0...steps).map { step in
                 let across = Double(step) / Double(steps)
                 let distance = inner + (outer - inner) * across
@@ -71,9 +78,9 @@ struct BiteShape {
     }
 
     /// What is left after `bites` of them: the whole segment before the
-    /// first, nothing after the last.
+    /// first, and nothing after the last, unless the rest stays.
     func food(after bites: Int) -> Path {
-        guard bites >= 0, bites < self.count else {
+        guard bites >= 0, bites < self.fronts.count else {
             return Path()
         }
 
@@ -92,7 +99,7 @@ struct BiteShape {
         guard bite >= 1, bite <= self.count else {
             return Path()
         }
-        guard bite < self.count else {
+        guard bite < self.fronts.count else {
             return self.food(after: bite - 1)
         }
 
@@ -114,7 +121,7 @@ struct BiteShape {
             return []
         }
 
-        return self.fronts[min(bite, self.count - 1)].map(self.point)
+        return self.fronts[min(bite, self.fronts.count - 1)].map(self.point)
     }
 
     /// Straight out from the ring's center through `point`.
@@ -124,9 +131,9 @@ struct BiteShape {
     }
 
     /// The edge bite `bite` leaves on what is left, from the hole to the
-    /// rim; none for the last, which leaves nothing.
+    /// rim; none for the last when it leaves nothing.
     func edge(_ bite: Int) -> [CGPoint] {
-        guard bite >= 1, bite < self.count else {
+        guard bite >= 1, bite < self.fronts.count else {
             return []
         }
 

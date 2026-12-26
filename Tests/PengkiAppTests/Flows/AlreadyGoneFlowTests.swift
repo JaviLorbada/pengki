@@ -44,6 +44,7 @@ struct AlreadyGoneFlowTests {
         await Condition { app.scan.rows[.toolCaches]?.state == .cleaned && !app.scan.isCleaning }.met()
         #expect(app.scan.rows[.toolCaches]?.kilobytes == kilobytes)
         #expect(app.cleaning.trashedThisSession == kilobytes)
+        #expect(app.scan.rows[.toolCaches]?.share?.isWhole == true, "nothing stays, so the ring eats all of it")
         #expect(app.cleaning.cleanNotice == nil, "the rest was cleaned, so there's nothing to say")
 
         await app.cleaning.putBack(.toolCaches)

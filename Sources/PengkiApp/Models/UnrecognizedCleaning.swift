@@ -81,7 +81,7 @@ final class UnrecognizedCleaning {
             return
         }
 
-        self.scan.finishCleaningParts(item, left: gone.reduce(result) { $0.removing($1) })
+        self.scan.finishCleaningParts(item, left: gone.reduce(result) { $0.removing($1) }, took: 0)
         for folder in gone {
             self.marks.cleaned(folder, of: item)
         }
@@ -121,7 +121,7 @@ final class UnrecognizedCleaning {
                 self.marks.cleaned(folder, of: item)
             }
         }
-        self.scan.finishCleaningParts(item, left: left)
+        self.scan.finishCleaningParts(item, left: left, took: 0)
         if !taken.isEmpty {
             // Beside those an earlier clean took, which can still come back.
             self.cleans[item] = UnrecognizedClean(taken: (self.cleans[item]?.taken ?? []) + taken)

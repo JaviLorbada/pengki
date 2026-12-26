@@ -27,6 +27,9 @@ struct RingBitesView: View {
                 )
                 .transition(.identity)
                 .animation(Motion.bite, value: bite.eaten)
+                // Tooth marks on the rest of a segment go as the ring starts to close up over them.
+                .opacity(bite.isPart && !self.overview.isCleaning ? 0 : 1)
+                .animation(Motion.healing, value: self.overview.isCleaning)
             }
         }
         .allowsHitTesting(false)

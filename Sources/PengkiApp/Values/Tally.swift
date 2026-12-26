@@ -112,12 +112,14 @@ struct Tally {
     /// the ring closes up; `keepingCleaned` keeps it while it still
     /// fades.
     func chartWeight(_ row: ScanRow, keepingCleaned: Bool = false) -> Double {
+        if let share = row.share, self.isCleaning || keepingCleaned {
+            return Double(max(share.before, 0))
+        }
         switch row.state {
-        case .cleaned where !(row.takenWhole && (self.isCleaning || keepingCleaned)):
+        case .cleaned:
             return 0
         case .measured,
-             .cleaning,
-             .cleaned:
+             .cleaning:
             return Double(max(row.kilobytes, 0))
         case .notMeasured:
             return 0
@@ -141,26 +143,43 @@ extension Tally {
     /// How far a clean has eaten the row's segment (`RingBite.eaten`): not
     /// at all while it deletes it, as `OverviewViewModel.ringBites` feeds
     /// in how far it has got, and nil while the ring draws it as it is, as
-    /// it does an item the clean couldn't take.
+    /// it does an item the clean couldn't take anything of.
     func eaten(_ row: ScanRow) -> Double? {
+        guard let share = row.share else {
+            return nil
+        }
+
         switch row.state {
-        case .cleaning where row.takenWhole:
-            0
-        case .cleaned where row.takenWhole:
-            2
+        case .cleaning:
+            return 0
+        case .cleaned:
+            return 2
+        case .measured where share.taking > 0:
+            return 2
         default:
-            nil
+            return nil
         }
     }
 
-    /// The segments a clean eats, where the ring had them as it began.
+    /// The segments a clean eats, where the ring had them as it began, or
+    /// the start of one it takes only parts of.
     var ringBites: [RingBite] {
         let rows = Family.allCases.flatMap { $0.items.compactMap { self.byItem[$0] } }
         let shares = ChartScale.shares(rows.map { self.chartWeight($0, keepingCleaned: true) })
         var start = 0.0
         return zip(rows, shares).compactMap { row, share in
             defer { start += share }
-            return self.eaten(row).map { RingBite(item: row.item, start: start, end: start + share, eaten: $0) }
+            guard let eaten = self.eaten(row), let taken = row.share else {
+                return nil
+            }
+
+            return RingBite(
+                item: row.item,
+                start: start,
+                end: start + taken.portion(of: share),
+                eaten: eaten,
+                isPart: !taken.isWhole,
+            )
         }
     }
 }
