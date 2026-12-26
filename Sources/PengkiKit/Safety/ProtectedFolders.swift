@@ -92,7 +92,7 @@ struct ProtectedFolders {
                         found = Reason(protection: protection, path: entry.path)
                         return .stop
                     }
-                    if entry.level > 0, self.sdkParts.contains(entry.name) {
+                    if entry.level > 0, self.sdkParts.contains(entry.name.lowercased()) {
                         let parent = FileSystem.dirname(entry.path)
                         guard foldersWithAnSDKPart.insert(parent).inserted else {
                             found = Reason(protection: .tools, path: parent)

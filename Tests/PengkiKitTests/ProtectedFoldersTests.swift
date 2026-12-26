@@ -137,6 +137,15 @@ struct ProtectedFoldersTests {
         #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
     }
 
+    @Test
+    func `an SDK is known whatever the letter case of its parts`() async throws {
+        self.home.fill(self.home.path("Developer/Work/a/b/sdk/Build-Tools/37.0.0"))
+        self.home.fill(self.home.path("Developer/Work/a/b/sdk/Platforms/android-37"))
+        let (_, outcome) = try await self.cleaned("Work", in: "Developer")
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.warnings.contains { $0.contains("Android") })
+    }
+
     @Test(arguments: [("android", FolderProtection.tools), ("Work", nil)])
     func `an SDK is known by any two of its parts, however deep`(name: String, listed: FolderProtection?) async throws {
         let sdk = self.home.path("Developer/\(name == "Work" ? "Work/a/b/sdk" : name)")
