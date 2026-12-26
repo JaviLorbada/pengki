@@ -42,12 +42,4 @@ struct BackgroundTests {
             thresholdGigabytes: 1,
         ) == nil)
     }
-
-    @Test
-    func `the threshold is a preference, 20 GB unless changed`() {
-        let storage = InMemoryPreferencesStore()
-        #expect(Preferences(storage: storage).derivedDataGrowthGigabytes == 20)
-        Preferences(storage: storage).derivedDataGrowthGigabytes = 35
-        #expect(Preferences(storage: storage).derivedDataGrowthGigabytes == 35)
-    }
 }

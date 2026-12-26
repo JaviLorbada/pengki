@@ -134,10 +134,14 @@ struct ScanTests {
     }
 
     @Test
-    func `only pengki gives Homebrew's dry run a time limit`() {
+    func `only pengki gives Homebrew's dry run and the project search a time limit`() {
         let environment = FakeHome().environment
-        #expect(ScanConfig.fromEnvironment(environment, command: .product).homebrewTimeLimit == .seconds(60))
-        #expect(ScanConfig.fromEnvironment(environment, command: .original).homebrewTimeLimit == nil)
+        let pengki = ScanConfig.fromEnvironment(environment, command: .product)
+        #expect(pengki.homebrewTimeLimit == .seconds(60))
+        #expect(pengki.projectSearchTimeLimit == .seconds(60))
+        let devclean = ScanConfig.fromEnvironment(environment, command: .original)
+        #expect(devclean.homebrewTimeLimit == nil)
+        #expect(devclean.projectSearchTimeLimit == nil)
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -163,13 +167,6 @@ struct ScanTests {
             "The search didn't finish: \(homeReal)/Stuck took too long to read. If macOS asked for access to it, "
                 + "allow it in System Settings > Privacy & Security > Files & Folders.",
         ))
-    }
-
-    @Test
-    func `only pengki gives the project search a time limit`() {
-        let environment = FakeHome().environment
-        #expect(ScanConfig.fromEnvironment(environment, command: .product).projectSearchTimeLimit == .seconds(60))
-        #expect(ScanConfig.fromEnvironment(environment, command: .original).projectSearchTimeLimit == nil)
     }
 
     @Test

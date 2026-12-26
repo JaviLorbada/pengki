@@ -69,7 +69,7 @@ struct KeptFoldersViewModelTests {
     }
 
     @Test
-    func `ticking one marks its folder to clean, and waits while parts can't be ticked`() throws {
+    func `its box and Space tick a folder to clean and untick it, and wait while parts can't be ticked`() throws {
         let (kept, _) = self.kept(ScanRow(item: .cargoBuilds, state: .measured, result: self.found))
         let line = try #require(kept.lines(of: .cargoBuilds).first)
         #expect(kept.canTick)
@@ -81,20 +81,13 @@ struct KeptFoldersViewModelTests {
         kept.setMarked(line, of: .cargoBuilds, false)
         #expect(self.marks.markedParts(of: .cargoBuilds).isEmpty)
 
-        self.marks.canTickParts = false
-        #expect(!kept.canTick)
-    }
-
-    @Test
-    func `toggling one ticks it, unticks it, and waits while parts can't be ticked`() throws {
-        let (kept, _) = self.kept(ScanRow(item: .cargoBuilds, state: .measured, result: self.found))
-        let line = try #require(kept.lines(of: .cargoBuilds).first)
         kept.toggle(line, of: .cargoBuilds)
         #expect(kept.isMarked(line, of: .cargoBuilds))
         kept.toggle(line, of: .cargoBuilds)
         #expect(!kept.isMarked(line, of: .cargoBuilds))
 
         self.marks.canTickParts = false
+        #expect(!kept.canTick)
         kept.toggle(line, of: .cargoBuilds)
         #expect(!kept.isMarked(line, of: .cargoBuilds))
     }

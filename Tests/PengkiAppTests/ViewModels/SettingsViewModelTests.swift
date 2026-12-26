@@ -7,7 +7,7 @@ import Testing
 @Suite("Settings")
 struct SettingsViewModelTests {
     @Test
-    func `Open at login is off until macOS says the app is registered`() {
+    func `Open at login shows what macOS says, each time Settings reads it`() {
         let loginItem = FakeLoginItem()
         let settings = SettingsViewModel(loginItem: loginItem)
         settings.refresh()
@@ -16,6 +16,11 @@ struct SettingsViewModelTests {
         loginItem.status = .enabled
         settings.refresh()
         #expect(settings.opensAtLogin)
+        #expect(!settings.needsApproval)
+
+        loginItem.status = .notRegistered
+        settings.refresh()
+        #expect(!settings.opensAtLogin, "removed in System Settings")
         #expect(!settings.needsApproval)
     }
 
@@ -45,20 +50,6 @@ struct SettingsViewModelTests {
 
         settings.openLoginItems()
         #expect(loginItem.openedLoginItems == 1)
-    }
-
-    @Test
-    func `a login item removed in System Settings shows off once Settings reads it again`() {
-        let loginItem = FakeLoginItem()
-        loginItem.status = .enabled
-        let settings = SettingsViewModel(loginItem: loginItem)
-        settings.refresh()
-        #expect(settings.opensAtLogin)
-
-        loginItem.status = .notRegistered
-        settings.refresh()
-        #expect(!settings.opensAtLogin)
-        #expect(!settings.needsApproval)
     }
 
     @Test

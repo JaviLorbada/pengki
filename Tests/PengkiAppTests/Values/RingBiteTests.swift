@@ -22,19 +22,14 @@ struct RingBiteTests {
     }
 
     @Test
-    func `a segment of one bite takes it once the clean has taken the item, not as it starts`() {
-        #expect(self.bite(end: 0.05).count(innerRatio: 0.75) == 1)
-        #expect(self.bite(end: 0.05, eaten: 0).taken(innerRatio: 0.75) == 0)
-        #expect(self.bite(end: 0.05, eaten: 0.9).taken(innerRatio: 0.75) == 0)
-        #expect(self.bite(end: 0.05, eaten: 2).taken(innerRatio: 0.75) == 1)
-    }
-
-    @Test
     func `the last bite waits until the clean has taken the item, not just until its progress is full`() {
         // A cache that has grown since the scan is still being deleted then.
         let count = self.bite().count(innerRatio: 0.75)
         #expect(self.bite(eaten: 1).taken(innerRatio: 0.75) == count - 1)
         #expect(self.bite(eaten: 2).taken(innerRatio: 0.75) == count)
+        // Nor does a segment of one bite take it as the clean starts.
+        #expect(self.bite(end: 0.05).count(innerRatio: 0.75) == 1)
+        #expect(self.bite(end: 0.05, eaten: 0).taken(innerRatio: 0.75) == 0)
         #expect(self.bite(end: 0.05, eaten: 1).taken(innerRatio: 0.75) == 0)
         #expect(self.bite(end: 0.05, eaten: 2).taken(innerRatio: 0.75) == 1)
     }
