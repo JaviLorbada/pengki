@@ -78,15 +78,19 @@ struct CleanTests {
         #expect(!home.exists(home.path(".npm/_cacache/file")))
     }
 
-    @Test
-    func `put back leaves another folder that took its place in the Trash`() async throws {
+    /// Whether or not Pengki could tell, right after the move, which one it was.
+    @Test(arguments: [true, false])
+    func `put back leaves another folder that took its place in the Trash`(isKnown: Bool) async throws {
         let mac = FakeMac()
         let home = mac.home
         home.fill(home.path(".npm/_cacache"))
         let engine = try mac.engine()
-        let outcome = try await engine.clean(self.scanned(.npmCache, engine), mode: .trash)
+        var outcome = try await engine.clean(self.scanned(.npmCache, engine), mode: .trash)
         // The Trash was emptied, and a folder with the same name went there.
         let trashed = try #require(outcome.removed.first?.trashed)
+        if !isKnown {
+            outcome.removed[0].trashedID = nil
+        }
         try FileManager.default.removeItem(atPath: trashed)
         home.write("\(trashed)/theirs", "theirs\n")
 

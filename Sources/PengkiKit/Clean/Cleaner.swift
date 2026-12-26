@@ -17,7 +17,8 @@ public struct CleanOutcome: Sendable {
         /// Where it is now, for `.trash`; nil when it was deleted.
         public var trashed: String?
         /// Which folder that is, as another can take its path once the
-        /// Trash is emptied.
+        /// Trash is emptied; nil when it couldn't be read, and then it is
+        /// never put back.
         var trashedID: FileID?
     }
 
@@ -286,7 +287,7 @@ extension Engine {
             let parentIntact = FileSystem.physicalDirectory(parent)
                 .map { $0.bytesEqual(parent) && policy.isInsideOrHome($0) } ?? false
             guard parentIntact, !FileSystem.existsOrIsSymlink(removed.original),
-                  let inTrash = FileID(trashed), inTrash == removed.trashedID ?? inTrash
+                  let known = removed.trashedID, FileID(trashed) == known
             else {
                 result.failed.append(removed.original)
                 continue
