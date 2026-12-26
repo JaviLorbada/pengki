@@ -43,6 +43,6 @@ extension Engine {
         var alone = result
         alone.paths = [folder.path]
         // A second try would come after these checks, without them.
-        return await self.clean(alone, rest: [], triesAgain: false, mode: .trash, progress: nil)
+        return await self.clean(alone, others: OtherFolders(), triesAgain: false, mode: .trash, progress: nil)
     }
 }

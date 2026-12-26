@@ -105,6 +105,24 @@ struct OtherFoldersTests {
         #expect(self.home.exists("\(large)/info.plist"))
     }
 
+    @Test(arguments: [true, false])
+    func `a folder made again under the same name while Other is cleaned stays`(goneBefore: Bool) async throws {
+        let (engine, result, large, small) = try await self.scanned()
+        if goneBefore {
+            try FileManager.default.removeItem(atPath: large)
+        }
+
+        // `small` goes first. The new folder is a project's, before Xcode
+        // writes its info.plist.
+        let outcome = await engine.clean([.other], of: result, mode: .delete) { [home] _ in
+            try? FileManager.default.removeItem(atPath: large)
+            home.fill("\(large)/Build")
+        }
+        #expect(outcome.cleaned == [.folder(small)])
+        #expect(outcome.outcome.skipped == [large])
+        #expect(self.home.exists("\(large)/Build"))
+    }
+
     @Test
     func `a folder made since the scan stays`() async throws {
         let (engine, result, large, small) = try await self.scanned()
