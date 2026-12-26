@@ -49,26 +49,35 @@ struct UnrecognizedNote {
             + "Xcode didn't make \(them), and building doesn't bring \(them) back."
     }
 
-    /// "Atlas is a git repository. Work holds one, client/api. Their edits
-    /// and commits go too."; empty without any.
+    /// "Atlas is a git repository. Work holds 2 git repositories, api and
+    /// web. Their edits and commits go too."; empty without any. Those
+    /// inside count instead when they are more than a sentence names.
     private var repositories: String {
         let are = self.folders.filter(\.isRepository)
-        let hold = self.folders.filter { !$0.isRepository && !$0.repositoriesInside.isEmpty }
+        let hold = self.folders.filter { !$0.repositoriesInside.isEmpty }
+        let inside = hold.reduce(0) { $0 + $1.repositoriesInside.count }
+        guard !are.isEmpty || !hold.isEmpty else {
+            return ""
+        }
+
         var sentences: [String] = []
         if !are.isEmpty {
             sentences.append("\(self.names(are)) \(are.count == 1 ? "is a git repository" : "are git repositories").")
         }
-        if hold.count == 1 {
-            sentences.append("\(hold[0].name) holds a git repository, \(hold[0].repositoriesInside[0]).")
-        } else if hold.count > 1 {
-            sentences.append("\(self.names(hold)) each hold a git repository.")
+        if inside > self.most {
+            sentences.append("\(self.names(hold)) \(hold.count == 1 ? "holds" : "hold") \(inside) git repositories.")
+        } else {
+            sentences += hold.map(self.holding)
         }
-        guard !sentences.isEmpty else {
-            return ""
-        }
-
-        sentences.append("\(are.count + hold.count == 1 ? "Its" : "Their") edits and commits go too.")
+        sentences.append("\(are.count + inside == 1 ? "Its" : "Their") edits and commits go too.")
         return sentences.joined(separator: " ")
+    }
+
+    /// "Work holds 2 git repositories, api and web."
+    private func holding(_ folder: CheckedFolder) -> String {
+        let inside = folder.repositoriesInside
+        let many = inside.count == 1 ? "a git repository" : "\(inside.count) git repositories"
+        return "\(folder.name) \(folder.isRepository ? "also " : "")holds \(many), \(CleanPrompt.names(inside))."
     }
 
     /// "Locked stays, since Pengki can't read all of it."; empty when all go.
