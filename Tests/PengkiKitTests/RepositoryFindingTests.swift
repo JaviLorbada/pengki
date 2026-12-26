@@ -15,15 +15,21 @@ struct RepositoryFindingTests {
     }
 
     @Test
-    func `the folder itself, one deeper inside, or none`() async throws {
+    func `the folder itself, every one deeper inside, or none`() async throws {
         self.home.mkdir(self.home.path("Developer/App/.git"))
+        self.home.mkdir(self.home.path("Developer/Fork/.git"))
+        self.home.mkdir(self.home.path("Developer/Fork/a/vendor/.git"))
+        self.home.mkdir(self.home.path("Developer/Work/client/web/.git"))
         self.home.mkdir(self.home.path("Developer/Work/client/api/.git"))
+        self.home.mkdir(self.home.path("Developer/Work/client/api/sdk/.git"))
         self.home.write(self.home.path("Developer/Linked/tree/.git"), "gitdir: /elsewhere\n")
         self.home.fill(self.home.path("Developer/Notes/Old"))
 
-        #expect(try await self.find(in: "App") == .isRepository)
-        #expect(try await self.find(in: "Work") == .holds("client/api"))
-        #expect(try await self.find(in: "Linked") == .holds("tree"))
+        #expect(try await self.find(in: "App") == .found(itself: true, inside: []))
+        #expect(try await self.find(in: "Fork") == .found(itself: true, inside: ["a/vendor"]))
+        #expect(try await self.find(in: "Work")
+            == .found(itself: false, inside: ["client/api", "client/api/sdk", "client/web"]))
+        #expect(try await self.find(in: "Linked") == .found(itself: false, inside: ["tree"]))
         #expect(try await self.find(in: "Notes") == .notFound)
     }
 
@@ -38,6 +44,7 @@ struct RepositoryFindingTests {
     func `a folder it can't read, or that is gone, leaves it unknown`() async throws {
         let locked = self.home.path("Developer/Notes/locked")
         self.home.fill(locked)
+        self.home.mkdir(self.home.path("Developer/Notes/client/.git"))
         unsafe chmod(locked, 0)
         defer { unsafe chmod(locked, 0o755) }
         #expect(try await self.find(in: "Notes") == .unknown)

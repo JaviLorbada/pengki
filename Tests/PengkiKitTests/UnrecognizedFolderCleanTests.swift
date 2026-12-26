@@ -36,7 +36,7 @@ struct UnrecognizedFolderCleanTests {
         FileSystem.childNames(self.home.path("Developer")).sortedBytewise()
     }
 
-    @Test(arguments: [("MyApp", RepositoryFinding.isRepository), ("Notes", .notFound)])
+    @Test(arguments: [("MyApp", RepositoryFinding.found(itself: true, inside: [])), ("Notes", .notFound)])
     func `it goes alone to the Trash, and Put Back returns it to its list only`(
         name: String,
         told: RepositoryFinding,
@@ -102,7 +102,7 @@ struct UnrecognizedFolderCleanTests {
         try FileManager.default.moveItem(atPath: developer, toPath: self.home.path("Elsewhere"))
         self.home.symlink(self.home.path("Elsewhere"), at: developer)
         let app = try self.folder("MyApp", in: result)
-        #expect(await engine.clean(app, of: result, told: .isRepository).skipped == [app.path])
+        #expect(await engine.clean(app, of: result, told: .found(itself: true, inside: [])).skipped == [app.path])
         #expect(self.home.isDirectory(self.home.path("Elsewhere/MyApp")))
     }
 
@@ -185,12 +185,26 @@ struct UnrecognizedFolderCleanTests {
         #expect(self.left().contains("Notes"))
     }
 
-    @Test(arguments: [RepositoryFinding.isRepository, .holds("Old/client")])
-    func `one goes when the question told of a repository`(told: RepositoryFinding) async throws {
+    @Test
+    func `one the question told of doesn't let another go that turned up beside it`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        self.home.mkdir(self.home.path("Developer/Notes/Old/client/.git"))
+        let told = await engine.repository(in: folder)
+        self.home.mkdir(self.home.path("Developer/Notes/Old/server/.git"))
+
+        let outcome = await engine.clean(folder, of: result, told: told)
+        #expect(outcome.skipped == [folder.path])
+        #expect(outcome.warnings.contains { $0.contains("since Pengki asked, Old/server.") })
+        #expect(self.left().contains("Notes"))
+    }
+
+    @Test(arguments: [RepositoryFinding.found(itself: true, inside: []), .found(itself: false, inside: ["Old/client"])])
+    func `one goes when the question told of its repository`(told: RepositoryFinding) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         self.home.mkdir(self.home.path(
-            told == .isRepository
+            told == .found(itself: true, inside: [])
                 ? "Developer/Notes/.git"
                 : "Developer/Notes/Old/client/.git",
         ))
