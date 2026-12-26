@@ -66,6 +66,10 @@ struct RepositorySearch: Sendable {
             return .proceed
         }
         _ = await walk.wait(within: nil)
+        guard !Task.isCancelled else {
+            return .unknown
+        }
+
         return seen.withLock { seen in
             seen.all && seen.finished ? self.finding(seen.repositories, in: folder) : .unknown
         }
