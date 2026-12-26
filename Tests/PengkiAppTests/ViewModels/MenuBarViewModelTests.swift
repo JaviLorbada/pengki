@@ -6,7 +6,7 @@ import Testing
 @Suite("Menu bar panel")
 struct MenuBarViewModelTests {
     @Test
-    func `Scan Now starts a scan, and says so while it runs`() {
+    func `Scan Now starts a scan, says so while it runs, and waits when the window couldn't scan either`() {
         let scan = FakeScanning()
         let menuBar = MenuBarViewModel(scan: scan, updates: FakeUpdateChecking(), app: FakeActivator())
         #expect(menuBar.scanTitle == "Scan Now")
@@ -19,16 +19,12 @@ struct MenuBarViewModelTests {
         #expect(!menuBar.canScanNow)
         menuBar.scanNow()
         #expect(scan.scans == 1, "a scan already runs")
-    }
 
-    @Test
-    func `Scan Now respects the shared scan lock`() {
-        let scan = FakeScanning()
-        let menuBar = MenuBarViewModel(scan: scan, updates: FakeUpdateChecking(), app: FakeActivator())
+        scan.isScanning = false
         scan.canScanOrStop = false
         #expect(!menuBar.canScanNow)
         menuBar.scanNow()
-        #expect(scan.scans == 0)
+        #expect(scan.scans == 1)
     }
 
     @Test

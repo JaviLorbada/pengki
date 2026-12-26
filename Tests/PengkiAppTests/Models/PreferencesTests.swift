@@ -18,6 +18,7 @@ struct PreferencesTests {
         #expect(preferences.usesDefaultProjectFolders)
         #expect(preferences.skippedItems.isEmpty)
         #expect(preferences.staleDays == 30)
+        #expect(preferences.derivedDataGrowthGigabytes == 20)
         #expect(preferences.moveToTrash)
         #expect(!preferences.bitesCrunch)
         #expect(preferences.scanOnLaunch)
@@ -38,6 +39,7 @@ struct PreferencesTests {
         preferences.projectFolders = ["~/Code"]
         preferences.skippedItems = [.homebrew, .npmCache]
         preferences.staleDays = 90
+        preferences.derivedDataGrowthGigabytes = 35
         preferences.moveToTrash = false
         preferences.bitesCrunch = true
         preferences.scanOnLaunch = false
@@ -49,6 +51,7 @@ struct PreferencesTests {
         #expect(again.projectFolders == ["~/Code"])
         #expect(again.skippedItems == [.homebrew, .npmCache])
         #expect(again.staleDays == 90)
+        #expect(again.derivedDataGrowthGigabytes == 35)
         #expect(!again.moveToTrash)
         #expect(again.bitesCrunch)
         #expect(!again.scanOnLaunch)

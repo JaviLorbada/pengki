@@ -20,14 +20,9 @@ struct RingAccessibilityTests {
     }
 
     @Test
-    func `the ring is one group, named for the reclaimable space`() throws {
-        let (_, ring) = try self.ring()
-        #expect(ring.role == "AXGroup")
-    }
-
-    @Test
-    func `the ring says the reclaimable space with its size`() throws {
+    func `the ring is one group that says the reclaimable space with its size`() throws {
         let (app, ring) = try self.ring()
+        #expect(ring.role == "AXGroup")
         #expect(ring.label == "Reclaimable space, \(SizeText.of(kilobytes: app.scan.tally.reclaimableKilobytes))")
     }
 
