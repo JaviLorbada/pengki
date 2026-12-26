@@ -79,6 +79,19 @@ struct BiteCrumbs {
         }
     }
 
+    /// Draws them `age` seconds after the bite, in shades of `color`.
+    func draw(at age: Double, color: Color, in context: GraphicsContext) {
+        for crumb in self.crumbs(at: age) where crumb.opacity > 0 {
+            var piece = context
+            piece.opacity = crumb.opacity
+            let tone = crumb.shade < 0 ? Color.black : Color.white
+            piece.fill(
+                Path { $0.addLines(crumb.corners) },
+                with: .color(color.mix(with: tone, by: abs(crumb.shade))),
+            )
+        }
+    }
+
     /// The point `fraction` of the way along the edge.
     private func point(along fraction: Double) -> CGPoint {
         let lengths = zip(self.edge, self.edge.dropFirst()).map { hypot($1.x - $0.x, $1.y - $0.y) }
