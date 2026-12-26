@@ -84,6 +84,11 @@ struct RepositoryFindingTests {
         let ignoresCase = FileSystem.exists(self.home.path("Developer/Notes/.git"))
         #expect(try await self.find(in: "Notes")
             == .found(itself: ignoresCase, inside: ignoresCase ? [] : [".GIT/backup.git"]))
+
+        // Nor with a real `.git` next to it.
+        self.home.mkdir(self.home.path("Developer/Notes/.git"))
+        #expect(try await self.find(in: "Notes")
+            == .found(itself: true, inside: ignoresCase ? [] : [".GIT/backup.git"]))
     }
 
     @Test
