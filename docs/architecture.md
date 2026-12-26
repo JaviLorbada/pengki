@@ -422,13 +422,13 @@ sequenceDiagram
   end
   Cleaning->>Scan: beginCleaning()
   Scan-->>Cleaning: the Engine, as a Cleaner, or nil while a scan runs
-  loop each item
-    opt the item needs Xcode closed
-      Cleaning->>Apps: refresh(), skipped if Xcode or Simulator opened since
-    end
+  Cleaning->>Apps: refresh(), as Xcode or Simulator may have opened since
+  loop each item, skipped if it needs them closed and one is open
+    Cleaning->>Scan: startCleaning(item)
     Cleaning->>Engine: clean(result, mode)
     Engine-->>Cleaning: removed so far
     Cleaning->>Scan: cleaningProgress, apart from the rows: only its row, the inspector and the ring redraw, counting down in place
+    Cleaning->>Apps: refresh(), for the next item: nothing waits between this one's end and its start, so the window draws both at once
     Cleaning->>Scan: finishCleaning(item, outcome), or finishCleaningParts(item, left) if some folders stayed: the ring's total rolls
     Cleaning->>Marks: cleaned(item), no longer ticked, if something went
   end

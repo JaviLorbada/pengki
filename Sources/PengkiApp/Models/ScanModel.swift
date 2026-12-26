@@ -428,12 +428,12 @@ extension ScanModel {
     }
 
     /// `item`'s row starts cleaning; `kilobytes` is what it will take, when
-    /// only parts of it go.
+    /// only parts of it go. In one change, and moving as the end of the item
+    /// before it does: SwiftUI draws the window once for both only when
+    /// their animations are the same.
     func startCleaning(_ item: Item, kilobytes: Int64? = nil) {
-        withAnimation(Motion.animation(.easeInOut(duration: 0.25))) {
-            self.rows[item]?.state = .cleaning
-            self.rows[item]?.cleaningKilobytes = kilobytes
-            self.rows[item]?.takenWhole = kilobytes == nil
+        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
+            self.rows[item] = self.rows[item]?.startingClean(of: kilobytes)
         }
     }
 

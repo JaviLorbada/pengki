@@ -192,21 +192,22 @@ final class CleaningModel: Cleaning, CleaningTotals {
         let mode: CleanMode = self.moveToTrash ? .trash : .delete
         var leftAlone: [LeftAlone] = []
 
+        // Xcode may have been opened since the question was asked.
+        await self.apps.refresh()
         for item in items {
             guard let row = self.scan.rows[item], row.isLive, let result = row.result else {
                 continue
             }
 
-            // Xcode may have been opened since the question was asked.
-            if item.needsXcodeClosed {
-                await self.apps.refresh()
-                if !self.apps.running.isEmpty {
-                    leftAlone.append(LeftAlone(item: item, lines: ["Skipped \(item.name): \(self.apps.sentence)"]))
-                    continue
-                }
+            if item.needsXcodeClosed, !self.apps.running.isEmpty {
+                leftAlone.append(LeftAlone(item: item, lines: ["Skipped \(item.name): \(self.apps.sentence)"]))
+                continue
             }
             self.scan.startCleaning(item, kilobytes: nil)
             let outcome = await self.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
+            // Or while this item went. Nothing waits from here to the next
+            // item's start, so the window draws this end and that start once.
+            await self.apps.refresh()
             leftAlone.append(LeftAlone(item: item, lines: outcome.warnings))
             // Some folders went and others didn't: those stay on the row.
             if let some = PartsCleanOutcome(outcome, of: result) {
