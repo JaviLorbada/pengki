@@ -188,7 +188,11 @@ extension CleaningModel {
         folders: [CheckedFolder] = [],
         afterAlert: Bool = false,
     ) {
-        if !folders.isEmpty || self.needsConfirmation(items, parts: parts) {
+        // With nothing it can take, there is no question: it says why they stay.
+        if let item = items.first, parts.isEmpty, !folders.isEmpty, folders.allSatisfy(\.stays) {
+            let lines = folders.map { $0.skipped(at: self.scan.tilde($0.folder.path)) }
+            self.show(.leftAlone([LeftAlone(item: item, lines: lines)]))
+        } else if !folders.isEmpty || self.needsConfirmation(items, parts: parts) {
             Task {
                 if afterAlert {
                     try? await Task.sleep(for: .milliseconds(300))
@@ -462,13 +466,9 @@ extension CleaningModel {
         self.check = check
         let checked = await check.value
         self.check = nil
-        guard !check.isCancelled, !self.scan.isScanning, !self.isCleaning,
-              self.marks.markedFolders(of: item) == marked
-        else {
-            return nil
-        }
-
-        return checked
+        let stands = !check.isCancelled && !self.scan.isScanning && !self.isCleaning
+            && self.marks.markedFolders(of: item) == marked
+        return stands ? checked : nil
     }
 
     /// Moves `folders` to the Trash, one by one, and takes each that went
