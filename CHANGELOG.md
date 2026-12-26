@@ -8,6 +8,32 @@ version's notes from its section. A section can end with a Before and after
 table of its pull requests' screenshots, which the release page shows and the
 update window leaves out.
 
+## 0.13.1
+
+### ✨ Highlights
+
+- 🛟 **New folders in "Other" stay.** Cleaning "Other" in DerivedData leaves
+  the folders made there since the last scan. In 0.13.0 it could take them too,
+  even a project's build folder.
+- 🐞 **The update window opens in front.** Check for Updates… in the menu bar
+  item's panel closes the panel and brings the window up, instead of leaving it
+  behind your other apps.
+
+### 🧹 Also in this release
+
+- 🛟 A project Xcode starts building while "Other" is being cleaned stays.
+- 🐞 When only some of the folders in "Other" can be cleaned, those now count as
+  cleaned, and the ones moved to the Trash can be put back.
+- 🐞 A loose file beside those folders stays, and no longer counts as cleaned.
+- 🐞 Settings says what DerivedData's growth is measured from: the last scan or
+  clean.
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| The growth setting | <img width="400" alt="Before: Settings says growth is measured since the scan before" src="https://github.com/user-attachments/assets/724f4380-a70d-4c88-b114-f5067f0109fe" /> | <img width="400" alt="After: Settings says growth is measured from the last scan or clean" src="https://github.com/user-attachments/assets/fa4d6522-0996-42a8-a6c8-3f05d9be63dc" /> |
+
 ## 0.13.0
 
 ### ✨ Highlights
