@@ -60,11 +60,10 @@ struct SystemCrunchTests {
                 frameCapacity: AVAudioFrameCount(file.length),
             ))
             try file.read(into: buffer)
-            let channel = try #require(unsafe buffer.floatChannelData)
-            self.samples = unsafe Array(UnsafeBufferPointer(
-                start: channel[0],
-                count: Int(buffer.frameLength),
-            ))
+            let samples = unsafe buffer.floatChannelData.map { channels in
+                unsafe Array(UnsafeBufferPointer(start: channels[0], count: Int(buffer.frameLength)))
+            }
+            self.samples = try #require(samples)
             self.rate = file.processingFormat.sampleRate
         }
     }
