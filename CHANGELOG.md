@@ -43,6 +43,10 @@ update window leaves out.
 - 🛟 The inspector lists the folders Xcode didn't make in your own DerivedData
   folder: where each one is, whether it's a git repository, and a button to
   reveal it in Finder.
+- 🛟 A project you once built into its own folder stays there too, even renamed
+  or copied.
+- 🛟 If a new scan changes what a clean was asking about, your answer cleans
+  nothing, and Pengki says so.
 - 🛟 Pengki checks each build folder with git again right before cleaning it.
   If git started to track it, or a repository landed inside, it stays, and
   Pengki says why.
@@ -70,8 +74,13 @@ update window leaves out.
 - 🐞 With Open at login, the daily scan carries on by itself after a restart.
 - 🐞 When some of an item's folders can't be cleaned, they stay on its row, and
   only what went counts as cleaned.
-- 🐞 Cleaning an item whose folders were already gone leaves it empty, instead
-  of bringing back its old size.
+- 🐞 Cleaning an item whose folders were already gone, such as ones you deleted
+  in Finder, says so and leaves it empty, instead of bringing back its old
+  size. If only some were gone, only what Pengki took counts as cleaned.
+- 🐞 When Put Back can return only some of an item's folders, only those go back
+  on its row. The others still count as cleaned, and keep Put Back.
+- 🐞 Put Back no longer brings back another folder that has the same name in the
+  Trash.
 - 🐞 "Other" in DerivedData counts as cleaned, and can be put back, even with a
   loose file such as `.DS_Store` beside its folders. Loose files stay.
 - 🐞 A worktree, runtime or simulator you removed no longer comes back the next
@@ -101,6 +110,7 @@ update window leaves out.
 | A git repository that landed in node_modules after the scan | <img width="400" alt="Before: the row says all 34 MB are in the Trash, repository included" src="https://github.com/user-attachments/assets/404b7d93-c9a1-429d-b060-c1fb554a70be" /> | <img width="400" alt="After: the row keeps the folder with the repository, 3 MB" src="https://github.com/user-attachments/assets/95a1b83d-b520-47a1-8b12-fa2c0b522edb" /> |
 | The message after that clean | None | <img width="260" alt="Some things were left alone: it skipped dashboard's node_modules, since it holds a git repository, chart-kit" src="https://github.com/user-attachments/assets/2727d1fd-f371-4eb5-8394-2b5ba764c15e" /> |
 | After a clean that couldn't take one of two folders | <img width="400" alt="Before: the row says all 84 MB are in the Trash, and nothing is left to reclaim" src="https://github.com/user-attachments/assets/451e22f2-8946-4190-a9ef-85d064cc92fc" /> | <img width="400" alt="After: the row keeps the folder that stayed, 34 MB, with Clean" src="https://github.com/user-attachments/assets/4ba8f7c6-e859-464d-9306-0b4fcf274391" /> |
+| Cleaning an item whose folders were already gone | None | <img width="260" alt="Some things were already gone: npm cache, so there was nothing to clean" src="https://github.com/user-attachments/assets/6125e193-4262-43af-a5eb-9fed3588a8a4" /> |
 | An item's folders, in the inspector | <img width="312" alt="Before: Reveal in Finder is a link that opens every folder, and long paths are cut in the middle" src="https://github.com/user-attachments/assets/65c0948e-1bbe-41a3-90c7-fec606d96463" /> | <img width="312" alt="After: Reveal in Finder is a menu of the folders, and each path shows whole" src="https://github.com/user-attachments/assets/1206481b-a80d-43a5-93b8-e7fbae626560" /> |
 | A worktree without a commit for months | <img width="400" alt="Before: fix-login says committed 2026-09-14, in plain words" src="https://github.com/user-attachments/assets/c37cd4d2-b8d8-44f6-a2c9-c276cee11025" /> | <img width="400" alt="After: fix-login has an orange flag, 98 days unchanged" src="https://github.com/user-attachments/assets/db22236f-9071-4660-8c9e-27e7c809970b" /> |
 | A simulator never used | <img width="400" alt="Before: the iPad Pro 13-inch is gray and says never used" src="https://github.com/user-attachments/assets/737cba87-d66e-4cbc-ac45-f745f762d8f0" /> | <img width="400" alt="After: it has an orange never used flag and says made 2026-09-14" src="https://github.com/user-attachments/assets/9c47f5bc-0018-4f95-80aa-8a25877b3cb3" /> |
