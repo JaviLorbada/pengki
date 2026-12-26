@@ -121,10 +121,13 @@ extension Engine {
     }
 
     /// The same, where `rest` are the paths cleaned as DerivedData's other
-    /// folders: one that is a project's right before it goes stays.
+    /// folders: one that is a project's right before it goes stays. Without
+    /// `triesAgain`, a path that couldn't go isn't tried once more, for a
+    /// caller whose own checks came before the first try.
     func clean(
         _ result: ItemResult,
         rest: Set<String>,
+        triesAgain: Bool = true,
         mode: CleanMode,
         progress: (@Sendable (Int64) -> Void)?,
     ) async -> CleanOutcome {
@@ -157,7 +160,7 @@ extension Engine {
                 }
                 attempts.append(attempt)
             }
-            if config.retriesFailedRemovals {
+            if triesAgain, config.retriesFailedRemovals {
                 await self.retry(&attempts, of: result, rest: rest, mode: mode, tally: tally)
             }
             for (path, attempt) in zip(result.paths, attempts) {
