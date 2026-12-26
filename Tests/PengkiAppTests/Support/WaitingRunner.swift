@@ -9,6 +9,8 @@ import PengkiKit
 final class WaitingRunner: ProcessRunning {
     /// Every tool asked for, as its command line.
     private(set) var started: [String] = []
+    /// The priority of the task that asked for each.
+    private(set) var priorities: [TaskPriority] = []
     /// The ones that ended because their task was cancelled.
     private(set) var stopped: [String] = []
 
@@ -26,6 +28,7 @@ final class WaitingRunner: ProcessRunning {
     ) async -> ProcessOutput? {
         let command = ([name] + arguments).joined(separator: " ")
         self.started.append(command)
+        self.priorities.append(Task.currentPriority)
         guard stopsWhenCancelled else {
             return nil
         }

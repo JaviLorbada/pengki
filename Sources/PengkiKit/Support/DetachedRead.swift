@@ -4,6 +4,7 @@ import Synchronization
 /// A read of a few files on a thread of its own, and the task waiting for it.
 /// One that never returns can't be interrupted, so cancelling the task ends
 /// the wait instead, as it does for a `DetachedWalk`: only the thread is lost.
+/// The thread takes the task's priority.
 final class DetachedRead<Value: Sendable>: Sendable {
     private struct State {
         /// Whether the read has ended, or no one waits for it any more.
@@ -36,7 +37,7 @@ final class DetachedRead<Value: Sendable>: Sendable {
                 let thread = Thread {
                     self.end(self.read())
                 }
-                thread.qualityOfService = .userInitiated
+                thread.qualityOfService = WorkQuality().foundation
                 thread.start()
             }
         } onCancel: {

@@ -96,7 +96,15 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
 
     // MARK: Scanning
 
+    /// A scan someone asked for.
     func scan() {
+        self.scan(.interactive)
+    }
+
+    /// Scans as `options` say: the coordinator's daily scan is `.daily`, and
+    /// keeps its low priority, even once the window is open, until another
+    /// scan replaces it.
+    func scan(_ options: ScanOptions) {
         guard !self.isScanning, !self.isCleaning, !self.isRemovingListing else {
             return
         }
@@ -138,7 +146,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         let number = self.latestScan
         self.scanTask = Task {
             // Events a replaced scan had already sent still arrive after it's cancelled.
-            for await event in engine.scan(.interactive) where number == self.latestScan {
+            for await event in engine.scan(options) where number == self.latestScan {
                 self.apply(event)
             }
             guard number == self.latestScan else {

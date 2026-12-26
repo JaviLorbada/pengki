@@ -26,6 +26,16 @@ count up as they go, then Homebrew and the project folder searches
 start, so the Xcode versions, runtimes and simulators come within a second or
 two, and the worktrees once the walk through the project folders ends.
 
+The app's daily scan (`ScanOptions.daily`) is the same run at utility
+priority, macOS's class for work no one is waiting for, so whatever else the
+Mac is doing goes first. A Swift task hands its priority down to the tasks it
+starts, but not to a queue, a thread or a tool, so each walk and each tool asks
+`WorkQuality` for it as it starts. A tool passes it on to what it starts, as
+brew does to git. Opening the window while the daily scan measures its items
+shows that scan, at the priority it has. Once they are measured, a scan
+someone asks for, or the window's at launch, replaces what is left of it, at
+the usual priority.
+
 `pengki` writes those events as they come, in `Report`'s words. With `--json`
 it writes one `JSONReport`, a value whose fields
 [the guide](guide.md#for-scripts-and-coding-agents) explains, once the scan

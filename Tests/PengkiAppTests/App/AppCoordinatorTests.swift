@@ -229,4 +229,30 @@ struct AppCoordinatorTests {
         app.tick(now: now)
         #expect(!app.scan.isScanning)
     }
+
+    @Test
+    func `the daily scan runs at a low priority to its end, and a scan asked for after it doesn't`() async throws {
+        let fake = FakeApp()
+        let runner = WaitingRunner()
+        var tools = Tools.unavailable
+        tools.brew = LiveBrewClient(runner: runner)
+        let now = Date()
+        let app = try fake.relaunchedApp(
+            lastScan: now.addingTimeInterval(-25 * 3600),
+            dependencies: Dependencies(tools: tools),
+        )
+        app.tick(now: now)
+        await Condition { !runner.started.isEmpty }.met()
+        // What opening the window or Scan does meanwhile: the same scan carries on.
+        app.scan.scan()
+        #expect(app.scan.isScanning)
+        #expect(runner.priorities == [.utility])
+
+        app.scan.stopScan()
+        await Condition { !app.scan.isScanTaskRunning }.met()
+        app.scan.scan()
+        await Condition { runner.started.count == 2 }.met()
+        #expect(runner.priorities == [.utility, .userInitiated])
+        app.scan.stopScan()
+    }
 }
