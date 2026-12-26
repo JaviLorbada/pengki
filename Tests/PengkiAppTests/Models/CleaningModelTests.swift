@@ -376,4 +376,61 @@ extension CleaningModelTests {
             #expect(self.rows.cleaner.cleaned == [.npmCache])
         }
     }
+
+    /// A clean of DerivedData's compilation cache, which needs Xcode closed,
+    /// with `onCheck` run as it checks that once more, right before it cleans.
+    private func cleanCache(
+        _ rows: FakeScanRows,
+        moveToTrash: Bool,
+        onCheck: @escaping (FakeRunningApps) -> Void,
+    ) async throws -> CleaningModel {
+        let apps = FakeRunningApps()
+        let cleaning = CleaningModel(scan: rows, marks: self.marks, apps: apps, moveToTrash: moveToTrash)
+        self.marks.parts[.derivedData] = [.compilationCache]
+        var checks = 0
+        apps.onRefresh = {
+            checks += 1
+            if checks == 2 {
+                onCheck(apps)
+            }
+        }
+        await cleaning.requestCleanParts(of: .derivedData)
+        if !moveToTrash {
+            await Condition { cleaning.pendingClean != nil }.met()
+            try await cleaning.confirmClean(#require(cleaning.pendingClean))
+        }
+        await Condition { checks == 2 && !rows.isCleaning }.met()
+        return cleaning
+    }
+
+    @Test(arguments: [false, true])
+    func `no scan can start while a clean of parts checks that Xcode is closed`(moveToTrash: Bool) async throws {
+        let before = try #require(sampleResults.first { $0.item == .derivedData })
+        let rows = FakeScanRows([before])
+        var scanned = false
+        let cleaning = try await self.cleanCache(rows, moveToTrash: moveToTrash) { _ in
+            // As the real one, a scan waits for a clean to end.
+            guard !rows.isCleaning else {
+                return
+            }
+
+            scanned = true
+            rows.rows[.derivedData]?.result = ItemResult(.derivedData, kilobytes: 4096)
+        }
+        #expect(!scanned)
+        #expect(rows.rows[.derivedData]?.result == before.removing([.compilationCache]))
+        #expect(cleaning.cleanNotice == nil)
+    }
+
+    @Test
+    func `Xcode opened after the question about parts: nothing goes, and a scan can start again`() async throws {
+        let before = try #require(sampleResults.first { $0.item == .derivedData })
+        let rows = FakeScanRows([before])
+        let cleaning = try await self.cleanCache(rows, moveToTrash: false) { apps in
+            apps.running = [.xcode]
+        }
+        #expect(cleaning.cleanNotice?.title == "Nothing was cleaned")
+        #expect(rows.rows[.derivedData]?.result == before)
+        #expect(!rows.isCleaning)
+    }
 }
