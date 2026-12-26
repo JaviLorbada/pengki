@@ -40,13 +40,16 @@ struct RepositoryFolder {
             && self.hasHead
     }
 
-    /// Whether `HEAD` names a branch or, detached, a commit.
+    /// Whether `HEAD` names a branch or, detached, a commit, from its first
+    /// character, as git reads it. A symlink isn't read: git goes by where it
+    /// points, not by what is there.
     private var hasHead: Bool {
-        guard let data = FileManager.default.contents(atPath: "\(self.gitFolder)/HEAD") else {
+        let path = "\(self.gitFolder)/HEAD"
+        guard !FileSystem.isSymlink(path), let data = FileManager.default.contents(atPath: path) else {
             return false
         }
 
-        let head = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines)
+        let head = String(decoding: data, as: UTF8.self).prefix { !$0.isNewline }
         return head.hasPrefix("ref: refs/") || ([40, 64].contains(head.utf8.count) && head.allSatisfy(\.isHexDigit))
     }
 }
