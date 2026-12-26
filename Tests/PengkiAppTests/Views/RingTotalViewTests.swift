@@ -66,4 +66,14 @@ struct RingTotalViewTests {
         self.scan.tally = Self.tally(.cleaned)
         #expect(total.picture() != self.atRest(), "still on its way there")
     }
+
+    @Test
+    func `the roll is over in well under a second`() async throws {
+        let total = self.total(of: self.scan)
+        _ = total.picture()
+        self.scan.tally = Self.tally(.cleaned)
+        _ = total.picture()
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(total.picture() == self.atRest(), "at its usual pace a roll takes 0.95 s")
+    }
 }
