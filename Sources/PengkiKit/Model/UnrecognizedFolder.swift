@@ -7,9 +7,13 @@ public struct UnrecognizedFolder: Sendable, Equatable, Codable {
     public let path: String
     /// Whether it is a git repository.
     public let isRepository: Bool
+    /// Why Pengki never cleans it, even picked by itself; nil when it can go,
+    /// and in scans saved before.
+    public let protection: FolderProtection?
 
-    public init(path: String, isRepository: Bool) {
+    public init(path: String, isRepository: Bool, protection: FolderProtection? = nil) {
         self.path = path
         self.isRepository = isRepository
+        self.protection = protection
     }
 }
