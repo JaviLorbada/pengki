@@ -34,7 +34,10 @@ struct RingBitesViewTests {
 
     /// How much of the ring's square the bites cover as it first shows, from 0 to 1.
     private func covered() throws -> Double {
-        let image = try #require(ImageRenderer(content: self.bites).cgImage)
+        // On a ground too faint to count: a view that draws nothing at all
+        // can come back as the last picture another test drew.
+        let content = self.bites.background(.black.opacity(0.02))
+        let image = try #require(ImageRenderer(content: content).cgImage)
         let bitmap = NSBitmapImageRep(cgImage: image)
         let points = (0..<image.width).flatMap { x in (0..<image.height).map { (x, $0) } }
         let drawn = points.count { (bitmap.colorAt(x: $0.0, y: $0.1)?.alphaComponent ?? 0) > 0.1 }
@@ -44,6 +47,14 @@ struct RingBitesViewTests {
     @Test
     func `a ring that comes back after a clean draws nothing of what the clean took`() throws {
         self.scan.tally = Tally(ordered: [ScanRow(.derivedData, .cleaned, kilobytes: 100, takenWhole: true)])
+        #expect(try self.covered() == 0)
+    }
+
+    @Test
+    func `a ring that comes back after a clean of parts draws nothing over what stayed`() throws {
+        let left = ItemResult(.derivedData, kilobytes: 60)
+        let row = ScanRow(.derivedData, .measured, kilobytes: 100).startingClean(of: 40)
+        self.scan.tally = Tally(ordered: [row.finishingParts(left: left, took: 40)])
         #expect(try self.covered() == 0)
     }
 

@@ -4,7 +4,8 @@ import SwiftUI
 /// it, drawn over the chart, which leaves the segment out meanwhile: bite
 /// by bite, each tearing off a chunk and knocking off crumbs, in one Canvas
 /// that only redraws while something moves. With Reduce Motion, it fades
-/// instead, and nothing is felt or heard.
+/// instead, and nothing is felt or heard. When only parts go, the chart
+/// draws the rest of the segment.
 struct RingBiteView: View {
     let bite: RingBite
     let color: Color
@@ -91,15 +92,17 @@ struct RingBiteView: View {
         let ring = CGRect(x: 0, y: 0, width: size.width, height: size.height).insetBy(dx: self.margin, dy: self.margin)
         let shape = self.shape(in: ring)
         let flesh = GraphicsContext.Shading.color(self.color)
-        let done = self.chews.done(at: now)
+        // A part that couldn't go leaves fewer bites than have gone in.
+        let done = min(self.chews.done(at: now), shape.count)
+        let food = shape.food(after: done)
 
         // What is left, its fresh cut in shadow, jolting as a chunk tears off.
-        if done < shape.count {
+        if !food.isEmpty {
             var left = context
             let edge = shape.edge(done)
             let jolt = edge.isEmpty ? .zero : self.chews.jolt(at: now, toward: shape.outward(at: edge[edge.count / 2]))
             left.translateBy(x: jolt.width, y: jolt.height)
-            self.fill(shape.food(after: done), with: flesh, in: &left)
+            self.fill(food, with: flesh, in: &left)
             if !edge.isEmpty {
                 left.blendMode = .sourceAtop
                 for (width, shadow) in [(7.0, 0.12), (2.5, 0.3)] {
@@ -171,7 +174,15 @@ struct RingBiteView: View {
     }
 
     private func shape(in rect: CGRect) -> BiteShape {
-        BiteShape(bite: self.bite, in: rect, innerRatio: self.innerRatio, inset: self.corner, gap: self.gap)
+        BiteShape(
+            bite: self.bite,
+            in: rect,
+            innerRatio: self.innerRatio,
+            inset: self.corner,
+            gap: self.gap,
+            // Dimmed, the two would show through each other where they overlap.
+            joinsRest: self.alpha == 1,
+        )
     }
 
     /// Filled, then drawn over with a line twice the corner wide, it has the

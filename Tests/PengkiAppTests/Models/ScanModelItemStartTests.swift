@@ -31,7 +31,7 @@ struct ScanModelItemStartTests {
         let row = try #require(self.scan.rows[item])
         #expect(row.state == .cleaning)
         #expect(row.cleaningKilobytes == 5)
-        #expect(!row.takenWhole)
+        #expect(row.share?.isWhole == false)
     }
 
     @Test

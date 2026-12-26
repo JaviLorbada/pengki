@@ -439,7 +439,8 @@ sequenceDiagram
   end
 ```
 
-While an item goes, the ring eats its segment bite by bite. `RingBite` says
+While an item goes, the ring eats its segment bite by bite, or the share of it
+that the ticked folders take, which `CleanShare` works out. `RingBite` says
 how many bites the clean has got to, `BiteShape` cuts them in points,
 `BiteChews` times them, `BiteCrumbs` drops the crumbs, and `RingBiteView`
 draws it all. [design.md](design.md#a-cleans-bites) says how a bite feels and

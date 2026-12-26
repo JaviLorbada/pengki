@@ -231,6 +231,11 @@ enum Motion {
     static var closing: Animation {
         self.reduced ? .linear(duration: 0.01).delay(0.4) : .easeInOut(duration: 0.6).delay(0.9)
     }
+
+    /// How the tooth marks on what stays of a segment go, as the ring starts to close up.
+    static var healing: Animation {
+        self.reduced ? self.closing : .linear(duration: 0.1).delay(0.9)
+    }
 }
 
 extension Color {

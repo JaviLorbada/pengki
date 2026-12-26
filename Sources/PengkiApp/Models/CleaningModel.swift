@@ -217,7 +217,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
             }
             // Something else removed them since the scan: nothing is left, and nothing counts.
             if outcome.foundNothing {
-                self.scan.finishCleaningParts(item, left: result.removing(Set(result.parts)))
+                self.scan.finishCleaningParts(item, left: result.removing(Set(result.parts)), took: 0)
                 self.marks.cleaned(item)
                 continue
             }
@@ -273,7 +273,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
 
     /// Takes the parts that went off `item`'s row and counts them.
     private func finish(_ partsClean: PartsClean, of item: Item) {
-        self.scan.finishCleaningParts(item, left: partsClean.left)
+        self.scan.finishCleaningParts(item, left: partsClean.left, took: partsClean.kilobytes)
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { self.marks.cleaned(partsClean.listed, of: item) }
         if !partsClean.parts.isEmpty {
             if partsClean.canPutBack {

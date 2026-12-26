@@ -143,6 +143,11 @@ final class OverviewViewModel {
         self.scan.tally.reclaimableKilobytes
     }
 
+    /// A clean runs, and the ring keeps its segments in place.
+    var isCleaning: Bool {
+        self.scan.isCleaning
+    }
+
     /// The segments a clean eats, the one it deletes as far as it has got.
     /// Kept out of `Tally` like `leftKilobytes`: only the bites read it.
     var ringBites: [RingBite] {

@@ -58,6 +58,25 @@ struct BiteShapeTests {
     }
 
     @Test
+    func `the last bite of a part leaves its tooth marks on the rest`() {
+        let part = BiteShape(
+            bite: RingBite(item: .derivedData, start: 0, end: 0.125, eaten: 2, isPart: true),
+            in: CGRect(x: 0, y: 0, width: 200, height: 200),
+            innerRatio: 0.75,
+            inset: 2,
+            gap: 1.6,
+            joinsRest: true,
+        )
+        let rim = part.food(after: part.count)
+        #expect(!rim.contains(self.point(0.06, 88)), "eaten")
+        #expect(rim.contains(self.point(0.128, 88)), "over the gap to the rest")
+        #expect(!rim.contains(self.point(0.15, 88)), "the chart draws the rest")
+        #expect(!part.edge(part.count).isEmpty)
+        #expect(self.area(part.chunk(part.count)) > 0)
+        #expect(part.food(after: part.count + 1).isEmpty)
+    }
+
+    @Test
     func `chunks fly away from the ring`() {
         let away = self.shape.outward(at: self.point(0.25, 90))
         #expect(abs(away.dx - 1) < 0.001)
