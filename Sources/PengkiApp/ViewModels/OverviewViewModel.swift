@@ -152,12 +152,22 @@ final class OverviewViewModel {
     /// Kept out of `Tally` like `leftKilobytes`: only the bites read it.
     var ringBites: [RingBite] {
         let bites = self.scan.tally.ringBites
-        guard let going = self.going else {
-            return bites
-        }
+        return self.going.map { going in
+            bites.map { $0.item == going.item ? $0.eating(self.progress(of: going)) : $0 }
+        } ?? bites
+    }
 
-        let progress = going.cleaningProgress(removedBytes: self.removedBytes(of: going)) ?? 0
-        return bites.map { $0.item == going.item ? $0.eating(progress) : $0 }
+    /// The blocks a clean eats, in the same way.
+    var blockBites: [BlockBite] {
+        let bites = self.scan.tally.blockBites
+        return self.going.map { going in
+            bites.map { $0.item == going.item ? $0.eating(self.progress(of: going)) : $0 }
+        } ?? bites
+    }
+
+    /// How far a clean has got with the row it deletes, up to 1.
+    private func progress(of row: ScanRow) -> Double {
+        row.cleaningProgress(removedBytes: self.removedBytes(of: row)) ?? 0
     }
 
     /// The row a clean is deleting.
