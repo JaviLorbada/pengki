@@ -118,10 +118,13 @@ extension ItemResult {
 
     /// The result without the parts whose folders were all among `gone`.
     public func removing(gone: [String]) -> ItemResult {
-        self.removing(Set(self.parts.filter { part in
-            let folders = self.folders(of: part)
-            return !folders.isEmpty && folders.allSatisfy(gone.contains)
-        }))
+        self.removing(Set(self.parts.filter { self.isGone($0, among: gone) }))
+    }
+
+    /// Whether all of `part`'s folders are among `gone`.
+    public func isGone(_ part: ItemPart, among gone: [String]) -> Bool {
+        let folders = self.folders(of: part)
+        return !folders.isEmpty && folders.allSatisfy { folder in gone.contains { $0.bytesEqual(folder) } }
     }
 
     /// The kept folder at `path`.

@@ -89,4 +89,44 @@ struct AlreadyGoneFlowTests {
         #expect(app.marks.markedParts(of: .nodeModules).isEmpty)
         #expect(app.cleaning.trashedThisSession == 0)
     }
+
+    @Test
+    func `cleaning a whole item unticks its folders that were already gone, and not one that stayed`() async throws {
+        let projects = "\(self.fake.home.path)/Workspace"
+        for name in ["web", "docs", "site"] {
+            self.fake.write(64, to: "Workspace/\(name)/node_modules/react")
+            FileManager.default.createFile(atPath: "\(projects)/\(name)/package.json", contents: Data())
+        }
+        let app = await self.fake.scannedApp(projectFolders: projects)
+        let before = try #require(app.scan.rows[.nodeModules]?.result)
+        let part = { (name: String) in
+            try ItemPart.folder(#require(before.paths.first { $0.hasSuffix("/\(name)/node_modules") }))
+        }
+        let (web, site) = try (part("web"), part("site"))
+        app.marks.setMarked(web, of: .nodeModules, true)
+        app.marks.setMarked(site, of: .nodeModules, true)
+        try FileManager.default.removeItem(atPath: "\(projects)/web/node_modules")
+        // Nothing can leave site.
+        let locked = "\(projects)/site"
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked) }
+
+        await app.cleaning.requestClean([.nodeModules])
+        await Condition { app.cleaning.cleanNotice != nil }.met()
+        #expect(try app.scan.rows[.nodeModules]?.result == before.removing([web, part("docs")]))
+        #expect(app.marks.markedParts(of: .nodeModules) == [site])
+    }
+
+    @Test
+    func `nothing stays ticked in an item that was all gone`() async throws {
+        let project = self.fake.write(64, to: "Library/Developer/Xcode/DerivedData/Atlas-abc")
+        let app = await self.fake.scannedApp()
+        app.marks.setMarked(.other, of: .derivedData, true)
+        try FileManager.default.removeItem(atPath: URL(fileURLWithPath: project).deletingLastPathComponent().path)
+
+        await app.cleaning.requestClean([.derivedData])
+        await Condition { app.cleaning.cleanNotice != nil }.met()
+        #expect(app.scan.rows[.derivedData]?.kilobytes == 0)
+        #expect(app.marks.markedParts(of: .derivedData).isEmpty)
+    }
 }
