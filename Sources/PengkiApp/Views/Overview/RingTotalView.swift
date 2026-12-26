@@ -19,6 +19,9 @@ struct RingTotalView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .contentTransition(.numericText(value: Double(kilobytes)))
-            .animation(Motion.animation(.easeInOut(duration: 0.4).speed(2)), value: self.overview.settledKilobytes)
+            .animation(
+                self.overview.isCountingDown ? nil : Motion.animation(.easeInOut(duration: 0.4).speed(2)),
+                value: kilobytes,
+            )
     }
 }

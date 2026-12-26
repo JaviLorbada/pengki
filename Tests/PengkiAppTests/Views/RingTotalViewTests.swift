@@ -67,12 +67,25 @@ struct RingTotalViewTests {
         #expect(total.picture() != self.atRest(), "still on its way there")
     }
 
-    @Test
-    func `the roll is over in well under a second`() async throws {
+    /// `ScanModel` ends an item inside an animation of its own, at the pace
+    /// the digits must not take.
+    @Test(
+        .enabled("Reduce Motion is off: with it on, nothing rolls") {
+            await MainActor.run { !Motion.reduced }
+        },
+        arguments: [ScanRow.State.cleaned, .measured],
+    )
+    func `the roll is over in well under a second, whether the item went or a delete failed`(
+        end: ScanRow.State,
+    ) async throws {
         let total = self.total(of: self.scan)
+        self.scan.removed = [.derivedData: 120_000 * 1024]
         _ = total.picture()
-        self.scan.tally = Self.tally(.cleaned)
-        _ = total.picture()
+        withAnimation(.easeInOut(duration: 0.4)) {
+            self.scan.removed = [:]
+            self.scan.tally = Self.tally(end)
+        }
+        #expect(total.picture() != self.atRest(), "still on its way there")
         try await Task.sleep(for: .milliseconds(700))
         #expect(total.picture() == self.atRest(), "at its usual pace a roll takes 0.95 s")
     }
