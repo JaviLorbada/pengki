@@ -137,6 +137,15 @@ struct ProtectedFoldersTests {
         #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
     }
 
+    @Test(arguments: ["emulator", "ndk"])
+    func `an SDK with little more than an emulator or an NDK is one too`(part: String) async throws {
+        self.home.fill(self.home.path("Developer/sdk/\(part)/Inside"))
+        self.home.fill(self.home.path("Developer/sdk/platforms/android-37"))
+        let (listed, outcome) = try await self.cleaned("sdk", in: "Developer")
+        #expect(listed.protection == .tools)
+        #expect(outcome.removed.isEmpty)
+    }
+
     /// Someone short of space can keep a part on another disk, there or not.
     @Test(arguments: [("Work", "Work/a/b/sdk", true), ("Work", "Work/a/b/sdk", false), ("platforms", "", false)])
     func `an SDK is known by a part that links to another disk too`(
