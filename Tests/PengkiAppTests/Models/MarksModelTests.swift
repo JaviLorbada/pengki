@@ -87,4 +87,33 @@ struct MarksModelTests {
         marks.toggle(.compilationCache, of: .derivedData)
         #expect(marks.markedParts(of: .derivedData).isEmpty)
     }
+
+    @Test
+    func `a folder Xcode didn't make is ticked only by its own tick, and a new scan unticks it`() {
+        let marks = MarksModel(scan: self.scan)
+        let folder = UnrecognizedFolder(path: "/w/Notes", isRepository: false)
+        marks.markAll()
+        marks.setMarked(.derivedData, true)
+        marks.setMarked(.other, of: .derivedData, true)
+        #expect(marks.markedFolders(of: .derivedData).isEmpty)
+
+        marks.toggle(folder, of: .derivedData)
+        #expect(marks.markedFolders(of: .derivedData) == [folder])
+        #expect(marks.markedParts(of: .derivedData) == [.other])
+        marks.toggle(folder, of: .derivedData)
+        #expect(marks.markedFolders(of: .derivedData).isEmpty)
+
+        marks.setMarked(folder, of: .derivedData, true)
+        marks.reset()
+        #expect(marks.markedFolders(of: .derivedData).isEmpty)
+    }
+
+    @Test
+    func `a folder Pengki never cleans is never ticked`() {
+        let marks = MarksModel(scan: self.scan)
+        let archives = UnrecognizedFolder(path: "/w/Archives", isRepository: false, protection: .archives)
+        marks.toggle(archives, of: .derivedData)
+        marks.setMarked(archives, of: .derivedData, true)
+        #expect(marks.markedFolders(of: .derivedData).isEmpty)
+    }
 }

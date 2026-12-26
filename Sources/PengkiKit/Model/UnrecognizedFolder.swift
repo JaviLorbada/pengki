@@ -2,7 +2,7 @@
 /// make, most often someone's own project. It isn't among its item's `paths`
 /// and counts in no size, so cleaning the item, or any part of it, never
 /// takes it. Only `Engine.clean(_:of:)` does, one folder at a time.
-public struct UnrecognizedFolder: Sendable, Equatable, Codable {
+public struct UnrecognizedFolder: Sendable, Hashable, Codable {
     /// The folder, resolved.
     public let path: String
     /// Whether it is a git repository.

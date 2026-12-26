@@ -9,13 +9,37 @@ enum CleanPrompt {
         case let .quitApps(apps):
             "Quit \(self.names(apps.map(\.rawValue)))?"
         case .confirm:
-            moveToTrash ? "Clean \(size)?" : "Delete \(size) for good?"
+            if let folders = UnrecognizedNote(folders: pending.folders).subject {
+                self.title(for: pending, size: size, folders: folders, moveToTrash: moveToTrash)
+            } else {
+                moveToTrash ? "Clean \(size)?" : "Delete \(size) for good?"
+            }
+        }
+    }
+
+    /// The title when folders Xcode didn't make go too, or on their own:
+    /// they have no size, since a scan doesn't measure them.
+    private static func title(for pending: PendingClean, size: String, folders: String, moveToTrash: Bool) -> String {
+        if pending.parts.isEmpty {
+            "Move \(folders) to the Trash?"
+        } else if moveToTrash {
+            "Clean \(size) and \(folders)?"
+        } else {
+            "Delete \(size) for good, and move \(folders) to the Trash?"
         }
     }
 
     static func message(for pending: PendingClean, moveToTrash: Bool) -> String {
-        if !pending.parts.isEmpty {
-            return self.partsMessage(for: pending, moveToTrash: moveToTrash)
+        if !pending.takesWholeItems {
+            var messages: [String] = []
+            if !pending.parts.isEmpty {
+                messages.append(self.partsMessage(for: pending, moveToTrash: moveToTrash))
+            }
+            if case .confirm = pending.stage, !pending.folders.isEmpty {
+                let othersAreDeleted = pending.deletes(moveToTrash: moveToTrash)
+                messages.append(UnrecognizedNote(folders: pending.folders).text(othersAreDeleted: othersAreDeleted))
+            }
+            return messages.joined(separator: "\n\n")
         }
         switch pending.stage {
         case let .quitApps(apps):
@@ -91,13 +115,14 @@ enum CleanPrompt {
     ///   - xcodeOpen: whether Xcode is open, which may have the project open.
     static func partsQuestion(
         _ parts: Set<ItemPart>,
+        folders: [CheckedFolder] = [],
         of item: Item,
         in result: ItemResult?,
         xcodeOpen: Bool,
         stage: PendingClean.Stage,
     ) -> PendingClean {
         guard let result else {
-            return PendingClean(items: [item], stage: stage, parts: parts)
+            return PendingClean(items: [item], stage: stage, parts: parts, folders: folders)
         }
 
         let sorted = parts.sorted { a, b in
@@ -112,6 +137,7 @@ enum CleanPrompt {
             asked: [item: result],
             kilobytes: parts.reduce(0) { $0 + result.kilobytes(of: $1) },
             parts: parts,
+            folders: folders,
             partsSubject: subject.text,
             partsPlural: subject.plural,
             blockedPartNames: sorted.filter { $0.needsXcodeClosed(in: item) }.map { $0.sentenceName(in: result) },

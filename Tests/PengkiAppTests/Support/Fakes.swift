@@ -178,42 +178,6 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
     }
 }
 
-/// What is ticked, as a test sets it.
-@MainActor
-final class FakeMarking: Marking {
-    var parts: [Item: Set<ItemPart>] = [:]
-    var canTickParts = true
-    private(set) var cleanedItems: [Item] = []
-
-    func markedParts(of item: Item) -> Set<ItemPart> {
-        self.parts[item] ?? []
-    }
-
-    func setMarked(_ part: ItemPart, of item: Item, _ isMarked: Bool) {
-        if isMarked {
-            self.parts[item, default: []].insert(part)
-        } else {
-            self.parts[item]?.remove(part)
-        }
-    }
-
-    func toggle(_ part: ItemPart, of item: Item) {
-        guard self.canTickParts else {
-            return
-        }
-
-        self.setMarked(part, of: item, !self.markedParts(of: item).contains(part))
-    }
-
-    func cleaned(_ item: Item) {
-        self.cleanedItems.append(item)
-    }
-
-    func cleaned(_ parts: Set<ItemPart>, of item: Item) {
-        self.parts[item]?.subtract(parts)
-    }
-}
-
 /// The scan as Scan Now sees it, as a test sets it. Starting one counts it,
 /// and nothing is scanned.
 @MainActor

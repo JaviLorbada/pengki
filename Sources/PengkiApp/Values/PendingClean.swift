@@ -18,6 +18,8 @@ struct PendingClean: Identifiable {
     let kilobytes: Int64
     /// Parts of the item to clean instead of the whole of it.
     let parts: Set<ItemPart>
+    /// Folders Xcode didn't make to clean too, or on their own.
+    let folders: [CheckedFolder]
     /// What the question calls those parts: "DerivedData for Atlas",
     /// "App-1/.build and App-2/.build", "5 .build folders".
     let partsSubject: String
@@ -39,6 +41,7 @@ struct PendingClean: Identifiable {
         asked: [Item: ItemResult] = [:],
         kilobytes: Int64 = 0,
         parts: Set<ItemPart> = [],
+        folders: [CheckedFolder] = [],
         partsSubject: String = "",
         partsPlural: Bool = false,
         blockedPartNames: [String] = [],
@@ -51,6 +54,7 @@ struct PendingClean: Identifiable {
         self.asked = asked
         self.kilobytes = kilobytes
         self.parts = parts
+        self.folders = folders
         self.partsSubject = partsSubject
         self.partsPlural = partsPlural
         self.blockedPartNames = blockedPartNames
@@ -60,14 +64,26 @@ struct PendingClean: Identifiable {
     }
 
     /// What of it can be cleaned with Xcode and Simulator open: some of the
-    /// items, or some of the parts; nil when none of it can.
+    /// items, or some of the parts and the folders Xcode didn't make; nil
+    /// when none of it can.
     var others: (items: [Item], parts: Set<ItemPart>)? {
-        if let item = self.items.first, !self.parts.isEmpty {
+        if let item = self.items.first, !self.takesWholeItems {
             let parts = self.parts.filter { !$0.needsXcodeClosed(in: item) }
-            return parts.isEmpty ? nil : (self.items, parts)
+            return parts.isEmpty && self.folders.allSatisfy(\.stays) ? nil : (self.items, parts)
         }
         let items = self.items.filter { !$0.needsXcodeClosed }
         return items.isEmpty ? nil : (items, [])
+    }
+
+    /// Whether it cleans the items whole, rather than what was ticked in one.
+    var takesWholeItems: Bool {
+        self.parts.isEmpty && self.folders.isEmpty
+    }
+
+    /// Whether some of it is deleted for good, not moved to the Trash, where
+    /// folders Xcode didn't make always go.
+    func deletes(moveToTrash: Bool) -> Bool {
+        !moveToTrash && (self.takesWholeItems || !self.parts.isEmpty)
     }
 
     /// Whether some of it can be cleaned with Xcode and Simulator open.
