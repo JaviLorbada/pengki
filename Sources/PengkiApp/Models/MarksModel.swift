@@ -107,8 +107,9 @@ extension MarksModel {
         self.folderMarks[item] ?? []
     }
 
+    /// One Pengki never cleans is never ticked.
     func setMarked(_ folder: UnrecognizedFolder, of item: Item, _ isMarked: Bool) {
-        if isMarked {
+        if isMarked, folder.protection == nil {
             self.folderMarks[item, default: []].insert(folder)
         } else {
             self.folderMarks[item]?.remove(folder)
