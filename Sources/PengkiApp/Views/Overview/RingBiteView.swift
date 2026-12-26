@@ -15,11 +15,8 @@ struct RingBiteView: View {
     let gap: CGFloat
     /// Told of each bite as it goes in.
     private let bites: RingBitesViewModel
-    @Environment(\.appearsActive) private var isInFront
-    @State private var chews: BiteChews
-    @State private var isMoving = false
-    /// Room around the ring for the chunks to fly and the crumbs to fall in.
-    private let margin = 56.0
+    /// The bites already in as it came on screen.
+    private let chews: BiteChews
     /// Rounded as the chart rounds its segments' corners.
     private let corner = 2.0
 
@@ -40,7 +37,7 @@ struct RingBiteView: View {
         self.innerRatio = innerRatio
         self.gap = gap
         self.bites = bites
-        self._chews = State(initialValue: BiteChews(bite, innerRatio: innerRatio, ringWasThere: ringWasThere))
+        self.chews = BiteChews(bite, innerRatio: innerRatio, ringWasThere: ringWasThere)
     }
 
     var body: some View {
@@ -63,44 +60,32 @@ struct RingBiteView: View {
     }
 
     private var biting: some View {
-        TimelineView(.animation(paused: !self.isMoving)) { timeline in
-            let now = self.chews.drawing(at: timeline.date.timeIntervalSinceReferenceDate, isMoving: self.isMoving)
-            Canvas { context, size in
-                self.draw(at: now, in: &context, size: size)
-            }
-            // As the frame that shows the bite is drawn, so what is felt can't drift from what is seen.
-            .onChange(of: self.chews.done(at: now)) { before, done in
-                if done > before {
-                    self.bites.wentIn(at: now, isInFront: self.isInFront)
-                }
-            }
-        }
-        .padding(-self.margin)
-        .onChange(of: self.bite.taken(innerRatio: self.innerRatio), initial: true) { _, taken in
-            self.chews = self.chews.taking(taken, at: Date.now.timeIntervalSinceReferenceDate)
-            self.isMoving = true
-        }
-        .task(id: self.chews.settled) {
-            try? await Task.sleep(for: .seconds(max(0, self.chews.settled - Date.now.timeIntervalSinceReferenceDate)))
-            if !Task.isCancelled, self.chews.settled <= Date.now.timeIntervalSinceReferenceDate {
-                self.isMoving = false
-            }
-        }
+        ChewingView(
+            taken: self.bite.taken(innerRatio: self.innerRatio),
+            chews: self.chews,
+            bites: self.bites,
+            draw: self.draw,
+        )
     }
 
-    private func draw(at now: TimeInterval, in context: inout GraphicsContext, size: CGSize) {
-        let ring = CGRect(x: 0, y: 0, width: size.width, height: size.height).insetBy(dx: self.margin, dy: self.margin)
+    private func draw(
+        _ chews: BiteChews,
+        at now: TimeInterval,
+        in context: inout GraphicsContext,
+        ring: CGRect,
+        room: CGRect,
+    ) {
         let shape = self.shape(in: ring)
         let flesh = GraphicsContext.Shading.color(self.color)
         // A part that couldn't go leaves fewer bites than have gone in.
-        let done = min(self.chews.done(at: now), shape.count)
+        let done = min(chews.done(at: now), shape.count)
         let food = shape.food(after: done)
 
         // What is left, its fresh cut in shadow, jolting as a chunk tears off.
         if !food.isEmpty {
             var left = context
             let edge = shape.edge(done)
-            let jolt = edge.isEmpty ? .zero : self.chews.jolt(at: now, toward: shape.outward(at: edge[edge.count / 2]))
+            let jolt = edge.isEmpty ? .zero : chews.jolt(at: now, toward: shape.outward(at: edge[edge.count / 2]))
             left.translateBy(x: jolt.width, y: jolt.height)
             self.fill(food, with: flesh, in: &left)
             if !edge.isEmpty {
@@ -116,11 +101,11 @@ struct RingBiteView: View {
         }
 
         // The chunks, carried off with their cuts in shadow, and the crumbs.
-        for bite in self.chews.moving(at: now) {
+        for bite in chews.moving(at: now) {
             let noise = BiteNoise(item: self.bite.item, bite: bite)
             let chunk = shape.chunk(bite)
             let origin = CGPoint(x: chunk.boundingRect.midX, y: chunk.boundingRect.midY)
-            if let flight = self.chews.flight(
+            if let flight = chews.flight(
                 of: bite,
                 at: now,
                 from: origin,
@@ -129,7 +114,7 @@ struct RingBiteView: View {
             ) {
                 self.carry(chunk, of: bite, in: shape, flight: flight, context: context)
             }
-            guard let age = self.chews.age(of: bite, at: now) else {
+            guard let age = chews.age(of: bite, at: now) else {
                 continue
             }
 
@@ -137,17 +122,9 @@ struct RingBiteView: View {
                 edge: shape.crumbEdge(bite),
                 center: shape.center,
                 noise: noise,
-                room: CGRect(origin: .zero, size: size),
+                room: room,
             )
-            for crumb in crumbs.crumbs(at: age) where crumb.opacity > 0 {
-                var piece = context
-                piece.opacity = crumb.opacity
-                let tone = crumb.shade < 0 ? Color.black : Color.white
-                piece.fill(
-                    Path { $0.addLines(crumb.corners) },
-                    with: .color(self.color.mix(with: tone, by: abs(crumb.shade))),
-                )
-            }
+            crumbs.draw(at: age, color: self.color, in: context)
         }
     }
 
