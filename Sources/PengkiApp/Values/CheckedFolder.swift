@@ -18,6 +18,11 @@ struct CheckedFolder {
         self.repository == .unknown
     }
 
+    /// Why it was left alone, when it stays. `place` is where it is, with a `~`.
+    func skipped(at place: String) -> String {
+        "Skipped \(place): Pengki can't read all of it, so it can't tell what would go."
+    }
+
     var isRepository: Bool {
         if case .found(itself: true, _) = self.repository {
             true
