@@ -37,6 +37,20 @@ struct PartsClean {
         current.restoring(self.outcome.restored(by: putBack), from: self.before)
     }
 
+    /// This clean and `earlier`, of the same item since the same scan, as one,
+    /// so what either put in the Trash can come back. One that can't be put
+    /// back takes no other's place.
+    func including(_ earlier: PartsClean?) -> PartsClean {
+        guard let earlier, earlier.canPutBack else {
+            return self
+        }
+        guard self.canPutBack else {
+            return earlier
+        }
+
+        return PartsClean(outcome: self.outcome.including(earlier.outcome), before: earlier.before)
+    }
+
     /// The clean without what `putBack` brought back; nil when all came back.
     func left(after putBack: PutBackOutcome) -> PartsClean? {
         self.outcome.left(after: putBack).map { PartsClean(outcome: $0, before: self.before) }

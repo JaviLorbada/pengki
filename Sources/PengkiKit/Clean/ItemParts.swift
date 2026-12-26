@@ -295,6 +295,16 @@ public struct PartsCleanOutcome: Sendable {
         left.paths = self.paths.filter { !restored.contains($0.key) }
         return left
     }
+
+    /// This clean with what `earlier`, of the same item, still has in the
+    /// Trash, to put back at once.
+    public func including(_ earlier: PartsCleanOutcome) -> PartsCleanOutcome {
+        let cleaned = earlier.cleaned
+        var both = self
+        both.outcome.removed = earlier.outcome.removed + self.outcome.removed
+        both.paths.merge(earlier.paths.filter { cleaned.contains($0.key) }) { own, _ in own }
+        return both
+    }
 }
 
 extension Engine {
