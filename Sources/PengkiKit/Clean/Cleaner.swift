@@ -16,6 +16,9 @@ public struct CleanOutcome: Sendable {
         public var original: String
         /// Where it is now, for `.trash`; nil when it was deleted.
         public var trashed: String?
+        /// Which folder that is, as another can take its path once the
+        /// Trash is emptied.
+        var trashedID: FileID?
     }
 
     public var item: Item
@@ -217,7 +220,8 @@ extension Engine {
                 }
                 return .removed(.init(original: path, trashed: nil))
             case .trash:
-                return try .removed(.init(original: path, trashed: tools.trash.trash(path)))
+                let trashed = try tools.trash.trash(path)
+                return .removed(.init(original: path, trashed: trashed, trashedID: FileID(trashed)))
             }
         } catch {
             return .failed(Errno(error))
@@ -247,8 +251,8 @@ extension Engine {
     }
 
     /// Moves what a Trash clean removed back where it was. A folder is put
-    /// back only when nothing has taken its place and its parent still
-    /// resolves to the same folder inside home.
+    /// back only when nothing has taken its place, here or in the Trash, and
+    /// its parent still resolves to the same folder inside home.
     public func putBack(_ outcome: CleanOutcome) async -> PutBackOutcome {
         var result = PutBackOutcome()
         for removed in outcome.removed {
@@ -260,7 +264,7 @@ extension Engine {
             let parentIntact = FileSystem.physicalDirectory(parent)
                 .map { $0.bytesEqual(parent) && policy.isInsideOrHome($0) } ?? false
             guard parentIntact, !FileSystem.existsOrIsSymlink(removed.original),
-                  FileSystem.existsOrIsSymlink(trashed)
+                  let inTrash = FileID(trashed), inTrash == removed.trashedID ?? inTrash
             else {
                 result.failed.append(removed.original)
                 continue
