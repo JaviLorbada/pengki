@@ -10,25 +10,36 @@ struct PackageClones: Sendable {
     private let checkouts = "checkouts"
     private let clones = "repositories"
 
-    /// Whether the `.git` at `path` is a package's: its checkout's own, or a
-    /// submodule's, which is a file. A folder deeper inside is a repository
-    /// someone made there.
+    /// Whether the `.git` at `path` is a package's: the folder of its own
+    /// checkout, or the file of one of its submodules. Any other in there,
+    /// such as a linked worktree's, is a repository someone made.
     func isCheckout(_ path: String) -> Bool {
         var checkout = FileSystem.dirname(path)
         if self.isPackage(checkout) {
-            return true
-        }
-        guard !FileSystem.isDirectory(path) else {
-            return false
+            return FileSystem.isDirectory(path) && !FileSystem.isSymlink(path)
         }
 
         while checkout.hasBytePrefix("\(self.folder)/") {
             checkout = FileSystem.dirname(checkout)
             if self.isPackage(checkout) {
-                return true
+                return self.isSubmodule(path, of: checkout)
             }
         }
         return false
+    }
+
+    /// Whether git keeps what the `.git` file at `path` names with the
+    /// submodules of `checkout`. A worktree of a submodule is kept there
+    /// too, with a `commondir` that leads to the submodule.
+    private func isSubmodule(_ path: String, of checkout: String) -> Bool {
+        guard let file = GitFile(path),
+              let gitFolder = FileSystem.physicalDirectory(file.gitFolder),
+              let modules = FileSystem.physicalDirectory("\(checkout)/.git/modules")
+        else {
+            return false
+        }
+
+        return gitFolder.hasBytePrefix("\(modules)/") && !FileSystem.existsOrIsSymlink("\(gitFolder)/commondir")
     }
 
     /// Whether `checkout` is in `checkouts`, with its clone next to that.
