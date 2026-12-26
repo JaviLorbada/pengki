@@ -23,15 +23,20 @@
 - A status takes its color from `StatusColor`, by what it means (`docs/design.md`, Status colors); a view never names a hue. A better color changes there, for every screen.
 - A view takes from the environment only the models it reads; rows, cells and ring segments take values.
 - A view holds no logic and calls no AppKit or system API. It binds, calls its models' methods and uses SwiftUI's own environment actions (`openWindow`, `openSettings`); anything else goes through its view model.
-- State is `private(set)`. Only what a view binds stays settable (the screen, the chart, the Trash toggle, an open sheet); everything else changes through a method named for what it does.
+- Only what a view binds is settable (the screen, the chart, the Trash toggle, an open sheet); other state changes through a method named for what it does.
 - New state goes in the model that owns it. No model grows into the app: past SwiftLint's limits, it splits.
 - A new file goes in its kind's folder; a new screen gets a folder under `Views`, its view model goes in `ViewModels`, and its tests in the same folders under `Tests`.
-- Under `Sources/PengkiApp/Views`, give types that directly conform to `View` a `View` suffix, including private helpers. When a file is named after a view, keep the filename and type name in sync.
+- Under `Sources/PengkiApp/Views`, give types that directly conform to `View` a `View` suffix, including private helpers.
 - Each model and view model has its own test file, named after it, that builds it with fakes for the protocols it takes (`Tests/PengkiAppTests/Support/Fakes.swift`). Only the coordinator's tests, the end-to-end tests in `Flows` and the view tests build the whole app.
 
 ## Apple's APIs
 - Before using an Apple API, read its current documentation, and for anything a person sees, the Human Interface Guidelines.
 - Follow what the current SDK recommends over older patterns.
+
+## Swift
+- `let` unless it must change, then `private(set) var`. Private unless something else uses it.
+- One type per file, named after it. No new `static` unless there is no other way.
+- Bodies of `if`, `guard` and `Task` go on their own lines.
 
 ## Build, test, lint
 - `make build`, `make test` (Swift Testing, in parallel), `make lint` (strict), `make format`.
@@ -40,8 +45,8 @@
 - On a Mac with other sessions, build and test through `make`, or put `Scripts/turn.sh` before a heavy command of your own, such as `swift test --filter`: two run at a time, from any checkout, and the rest wait. `make test FILTER=WorktreeTests` runs some of the tests. A wait counts towards your tool's time limit, so run them in the background.
 - `make acceptance DOTFILES=<dotfiles checkout>`: the bash script's bats suite against the binary, then both side by side on a fake home.
 - `make app` packages `build/Pengki Dev.app`, a development build with its own name, icon, bundle id and data, so it runs beside the released app; `make release` zips the tool and the released app into `dist/`.
-- When your work is on main, delete the temporary files you made outside the repository, and only those. `make tidy` says which worktrees can go.
-- Never `sleep` to wait for a command you started: run a slow one in the background and carry on until it ends, or in the foreground when nothing else can be done.
+- When your work is on main, delete your temporary files outside the repository, and only those. `make tidy` says which worktrees can go.
+- Never `sleep` to wait for a command you started: run it in the background and carry on, or in the foreground when nothing else can be done.
 - Swift 6 strict concurrency and zero warnings. The dependencies are swift-argument-parser, for the tool, and Sparkle, which updates the app; ask before adding one.
 
 ## Safety rule
@@ -49,11 +54,15 @@
 - Deletion is exercised only in tests, against a fake home in a temp folder, with fake tools, so simctl and brew never really run.
 - Never pass `--yes` outside tests.
 - Never delete, move or trash anything under `~/Library` by hand.
+- Never start the released app. Open Pengki Dev by its full path.
+- Open no window, capture or recording while someone may be at the Mac, without their yes.
+- Nothing that asks for an administrator password, and don't drive System Settings.
 
 ## Commits
 - The smallest set of atomic commits that tells the change's story: each one reviewable idea, and each leaves the repository building with its tests passing.
 - A short, self-explanatory subject in the imperative. A body only when the diff doesn't make the reason clear.
-- Changes land through pull requests that pass CI. Push a branch and open a draft when it is ready to read; marking it ready, merging and tags wait for the maintainer's word.
+- No co-author or "Generated with" lines, whatever your tool suggests. No names of people or employers.
+- Changes land through pull requests that pass CI. Open drafts freely; marking one ready, merging and tags wait for the maintainer's word.
 
 ## Tests
 - Swift Testing, with backticked sentence names: ``@Test func `skips folders git tracks`()``.
@@ -63,14 +72,13 @@
 - Tests passing isn't seeing it work. Before saying a change a person can notice works, follow `.agents/skills/verify-pengki/SKILL.md`: use it on a fake home and leave proof.
 
 ## Pull requests
-- One at a time, and small: under about 300 lines with its tests, and one change a person can notice.
-- What changed and why, a "How to try it" of a few steps, and the commands run: `make check` and `Scripts/check_branch.sh`.
-- Screenshots for window changes, from `WIDTH=1280 Scripts/snapshot.sh`, and for menu bar changes, from `Scripts/snapshot.sh <folder> menubar-light`, before and after.
+- Small: under about 300 lines with its tests, and one change a person can notice. Stacks are fine.
+- `.agents/skills/open-pull-request/SKILL.md` has the steps: checks, description, pictures and reviews.
 - For anything a user would notice, a line in a file of its own, `changes/<what-changed>.md`, never in `CHANGELOG.md`; and README.md kept current.
-- Before asking for review, check the diff against the App architecture list, item by item.
-- Once CI is green, and before the maintainer looks, ask CodeRabbit for a review of any pull request that changes code, with the comment `@coderabbitai review`. Not for docs or tooling: it gives one review an hour.
-- Codex reviews each pull request once it is ready, against the Code Review Rules below. When it changes what gets deleted, ask while it is still a draft, with `@codex review`.
-- Check that a finding is true before fixing it. Answer each one with the fix, or why there is none, and resolve its thread. After a fix, ask CodeRabbit to look again, and wait if the hour isn't up: only the maintainer dismisses a review.
+- CodeRabbit reviews code, not docs or tooling, when asked once CI is green: one review an hour. Codex reviews each pull request once it is ready, against the Code Review Rules below; when it changes what gets deleted, ask on the draft.
+- Check that a finding is true before fixing it, in a new commit. Answer each one with the fix, or why there is none, and resolve its thread. Only the maintainer dismisses a review.
+- Rebase or force-push only your own branch.
+- Say the maintainer approved something only if they did.
 
 ## Code Review Rules
 Pengki deletes files on people's Macs. Report what would go wrong for them, with the steps that show it. Leave style to `make lint`. Treat a wrong deletion as P0, and the rest of these as P1.
