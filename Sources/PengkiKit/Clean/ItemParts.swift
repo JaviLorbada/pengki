@@ -76,7 +76,7 @@ extension DerivedDataBreakdown {
                     result.projects.append(project)
                 } else if let kilobytes = original.otherFolders?[folder], result.otherFolders?[folder] == nil {
                     result.otherKilobytes += kilobytes
-                    result.otherFolders?[folder] = kilobytes
+                    result.otherFolders = (result.otherFolders ?? [:]).merging([folder: kilobytes]) { _, new in new }
                 }
             case .other:
                 result.otherKilobytes = original.otherKilobytes

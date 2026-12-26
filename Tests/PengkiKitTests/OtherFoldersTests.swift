@@ -88,6 +88,15 @@ struct OtherFoldersTests {
     }
 
     @Test
+    func `a folder put back after all of DerivedData was gone counts, and can go again`() async throws {
+        let (_, result, large, _) = try await self.scanned()
+        let restored = result.emptied.restoring([.folder(large)], from: result)
+        #expect(restored.kilobytes == result.kilobytes(of: .folder(large)))
+        #expect(restored.kilobytes(of: .folder(large)) == restored.kilobytes)
+        #expect(restored.removing([.folder(large)]).kilobytes == 0)
+    }
+
+    @Test
     func `a scan saved before the folders were kept still loads, and Other is all of the rest`() throws {
         let json = #"""
         { "compilationCacheKilobytes": 1, "moduleCacheKilobytes": 2, "otherKilobytes": 3, "projects": [] }
