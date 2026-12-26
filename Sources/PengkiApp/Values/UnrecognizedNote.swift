@@ -1,21 +1,38 @@
 import PengkiKit
 
-/// What a clean's question says of the folders Xcode didn't make that it
-/// takes: each by name, that they go to the Trash and don't come back by
-/// building, and which are or hold a git repository.
+/// What a clean's question says of the folders Xcode didn't make: each it
+/// takes by name, that they go to the Trash and don't come back by building,
+/// and which are or hold a git repository; and which stay all the same.
 struct UnrecognizedNote {
-    let folders: [CheckedFolder]
+    /// Those the clean takes.
+    private let folders: [CheckedFolder]
+    private let staying: [CheckedFolder]
     /// The most a sentence names, so the alert fits the screen.
     private let most = 8
 
-    /// "Notes" for one, "3 folders" for more.
-    var subject: String {
-        self.folders.count == 1 ? self.folders[0].name : "\(self.folders.count) folders"
+    init(folders: [CheckedFolder]) {
+        self.folders = folders.filter { !$0.stays }
+        self.staying = folders.filter(\.stays)
+    }
+
+    /// "Notes" for one the clean takes, "3 folders" for more; nil for none.
+    var subject: String? {
+        self.folders.isEmpty ? nil : self.folders.count == 1 ? self.folders[0].name : "\(self.folders.count) folders"
     }
 
     /// - Parameter othersAreDeleted: the rest of the clean is deleted for
     ///   good, so it says these still go to the Trash.
     func text(othersAreDeleted: Bool) -> String {
+        [self.going(othersAreDeleted: othersAreDeleted), self.repositories, self.kept]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    private func going(othersAreDeleted: Bool) -> String {
+        guard !self.folders.isEmpty else {
+            return ""
+        }
+
         let one = self.folders.count == 1
         let go = switch (one, othersAreDeleted) {
         case (true, false):
@@ -27,14 +44,9 @@ struct UnrecognizedNote {
         case (false, true):
             "still go"
         }
-        return [
-            "\(self.names(self.folders)) \(go) to the Trash, so \(one ? "it" : "they") can be put back.",
-            "Xcode didn't make \(one ? "it" : "them"), and building doesn't bring \(one ? "it" : "them") back.",
-            self.repositories,
-            self.unchecked,
-        ]
-        .filter { !$0.isEmpty }
-        .joined(separator: " ")
+        let them = one ? "it" : "them"
+        return "\(self.names(self.folders)) \(go) to the Trash, so \(one ? "it" : "they") can be put back. "
+            + "Xcode didn't make \(them), and building doesn't bring \(them) back."
     }
 
     /// "Atlas is a git repository. Work holds one, client/api. Their edits
@@ -59,9 +71,16 @@ struct UnrecognizedNote {
         return sentences.joined(separator: " ")
     }
 
-    private var unchecked: String {
-        let unknown = self.folders.filter { $0.repository == .unknown }
-        return unknown.isEmpty ? "" : "Pengki couldn't check all of \(self.names(unknown)) for git repositories."
+    /// "Locked stays, since Pengki can't read all of it."; empty when all go.
+    private var kept: String {
+        switch self.staying.count {
+        case 0:
+            ""
+        case 1:
+            "\(self.staying[0].name) stays, since Pengki can't read all of it."
+        default:
+            "\(self.names(self.staying)) stay, since Pengki can't read all of them."
+        }
     }
 
     /// "A, B and C"; past the most, "A, B, ... and 4 more".

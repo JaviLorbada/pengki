@@ -12,6 +12,12 @@ struct CheckedFolder {
         URL(fileURLWithPath: self.folder.path).lastPathComponent
     }
 
+    /// Whether the clean leaves it, whatever the answer: Pengki couldn't read
+    /// all of it, so it can't say what would go.
+    var stays: Bool {
+        self.repository == .unknown
+    }
+
     var isRepository: Bool {
         if case .found(itself: true, _) = self.repository {
             true

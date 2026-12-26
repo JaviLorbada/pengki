@@ -9,15 +9,10 @@ enum CleanPrompt {
         case let .quitApps(apps):
             "Quit \(self.names(apps.map(\.rawValue)))?"
         case .confirm:
-            if pending.folders.isEmpty {
-                moveToTrash ? "Clean \(size)?" : "Delete \(size) for good?"
+            if let folders = UnrecognizedNote(folders: pending.folders).subject {
+                self.title(for: pending, size: size, folders: folders, moveToTrash: moveToTrash)
             } else {
-                self.title(
-                    for: pending,
-                    size: size,
-                    folders: UnrecognizedNote(folders: pending.folders).subject,
-                    moveToTrash: moveToTrash,
-                )
+                moveToTrash ? "Clean \(size)?" : "Delete \(size) for good?"
             }
         }
     }
