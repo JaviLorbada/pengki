@@ -1,8 +1,8 @@
 #if DEBUG
 import AppKit
 
-/// Driving the window for a debug launch: scrolling, resizing, clicks,
-/// key presses, and capturing it or its parts into files.
+/// Driving the window for a debug launch: scrolling, resizing, clicks, and
+/// capturing it or its parts into files.
 extension DebugLaunch {
     /// Scrolls the center panel, the widest scroll view in the window, down
     /// from where it rests, as a scroll wheel would: no further than the end
@@ -200,31 +200,6 @@ extension DebugLaunch {
         NSApplication.shared.sendAction(toggle, to: nil, from: nil)
         await self.waitForSidebar(in: split, hidden: false)
         return "sidebar width while hiding: " + samples.joined(separator: " ")
-    }
-
-    /// Presses the first element labeled `label`, searching the window's
-    /// accessibility tree the way VoiceOver sees it.
-    @MainActor
-    static func press(_ label: String, in window: NSWindow) -> Bool {
-        var queue: [Any] = [window]
-        var visited = 0
-        while !queue.isEmpty, visited < 20000 {
-            let element = queue.removeFirst()
-            visited += 1
-            guard let element = element as? any NSAccessibilityElementProtocol & NSObjectProtocol else {
-                continue
-            }
-
-            let object = element as AnyObject
-            let title = object.accessibilityLabel?() ?? object.accessibilityTitle?()
-            if title == label, object.accessibilityPerformPress?() == true {
-                return true
-            }
-            if let children = object.accessibilityChildren?() {
-                queue.append(contentsOf: children)
-            }
-        }
-        return false
     }
 
     /// Draws the window as the window server composites it, glass included,
