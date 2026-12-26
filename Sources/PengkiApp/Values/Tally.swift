@@ -161,6 +161,17 @@ extension Tally {
         }
     }
 
+    /// What the clean that runs, or ran last, takes of a row's segment that
+    /// is `weight` of the ring, when only parts of it go: none of it once that
+    /// clean has ended, and nil when it eats the row whole or not at all.
+    func eatenWeight(of row: ScanRow, in weight: Double) -> Double? {
+        guard let share = row.share, !share.isWhole, self.eaten(row) != nil else {
+            return nil
+        }
+
+        return self.isCleaning ? share.portion(of: weight) : 0
+    }
+
     /// The segments a clean eats, where the ring had them as it began, or
     /// the start of one it takes only parts of.
     var ringBites: [RingBite] {

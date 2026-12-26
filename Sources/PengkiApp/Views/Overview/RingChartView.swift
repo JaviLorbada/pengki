@@ -141,7 +141,7 @@ struct RingChartView: View {
                 }
 
                 let weight = shares[item] ?? 0
-                let eaten = self.eatenWeight(of: row, in: weight)
+                let eaten = self.scan.tally.eatenWeight(of: row, in: weight)
                 let segment = RingView.Segment(
                     id: item.rawValue,
                     weight: weight - (eaten ?? 0),
@@ -152,16 +152,6 @@ struct RingChartView: View {
                     + [segment]
             }
         }
-    }
-
-    /// What the clean that runs, or ran last, takes of a row's segment when
-    /// only parts of it go; none of it once that clean has ended.
-    private func eatenWeight(of row: ScanRow, in weight: Double) -> Double? {
-        guard let share = row.share, !share.isWhole, self.scan.tally.eaten(row) != nil else {
-            return nil
-        }
-
-        return self.scan.isCleaning ? share.portion(of: weight) : 0
     }
 
     /// Each family as the sum of its items' shares, so it spans exactly its
