@@ -137,6 +137,18 @@ struct ProtectedFoldersTests {
         #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
     }
 
+    @Test(arguments: [("android", FolderProtection.tools), ("Work", nil)])
+    func `an SDK is known by any two of its parts, however deep`(name: String, listed: FolderProtection?) async throws {
+        let sdk = self.home.path("Developer/\(name == "Work" ? "Work/a/b/sdk" : name)")
+        self.home.fill("\(sdk)/build-tools/37.0.0")
+        self.home.fill("\(sdk)/platforms/android-37")
+        let (folder, outcome) = try await self.cleaned(name, in: "Developer")
+        #expect(folder.protection == listed)
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.warnings.contains { $0.contains("Android") })
+        #expect(self.home.isDirectory("\(sdk)/platforms/android-37"))
+    }
+
     @Test
     func `an archive deeper than the scan looks is found right before the clean`() async throws {
         let archive = self.home.path("Developer/Work/client/build/output/App.xcarchive")
@@ -162,6 +174,8 @@ struct ProtectedFoldersTests {
     @Test
     func `a project of your own, with an app it built, can go`() async throws {
         self.home.mkdir(self.home.path("Developer/platform-tools"))
+        self.home.mkdir(self.home.path("Developer/Atlas/platforms/ios"))
+        self.home.mkdir(self.home.path("Developer/Atlas/licenses"))
         self.home.fill(self.home.path("Developer/Atlas/build/Release/Atlas.app/Contents"))
         let (listed, outcome) = try await self.cleaned("Atlas", in: "Developer")
         #expect(listed.protection == nil)
