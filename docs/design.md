@@ -102,6 +102,11 @@ scrolling, pulse, and slide to their place by size once measured.
 
 ## A clean's bites
 
+A clean eats the share of the segment that goes: all of it, or as much as the
+ticked folders take, and at least one bite, however small they are. What
+stays keeps its color, with the last bite's tooth marks on it until the ring
+closes up. A folder that couldn't go, or was already gone, takes no bite.
+
 Each bite is felt as a light tick on a Force Touch trackpad, as the frame
 that shows it is drawn: the generic pattern, since the others mean an
 alignment or a level of pressure. Bites that catch up with a fast clean go

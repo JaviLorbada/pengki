@@ -85,7 +85,7 @@ struct TallyTests {
         let rows = [
             ScanRow(.derivedData, .cleaning, kilobytes: 100, takenWhole: true),
             ScanRow(.npmCache, .cleaned, kilobytes: 40, takenWhole: true),
-            ScanRow(.homebrew, .measured, kilobytes: 30, takenWhole: true),
+            ScanRow(.homebrew, .measured, kilobytes: 30),
             ScanRow(.swiftpmCache, .measured, kilobytes: 20),
         ]
         let cleaning = Tally(ordered: rows, isCleaning: true).ringBites
@@ -96,6 +96,39 @@ struct TallyTests {
         let during = Tally(ordered: Array(rows.dropFirst()), isCleaning: true).ringBites
         #expect(done.map(\.item) == [.npmCache], "drawn by the chart again")
         #expect(done.map(\.start) == during.filter { $0.item == .npmCache }.map(\.start))
+    }
+
+    @Test
+    func `a clean of parts eats their share of the segment, and the rest stays`() throws {
+        let row = ScanRow(.derivedData, .measured, kilobytes: 100)
+        let other = ScanRow(.npmCache, .measured, kilobytes: 100)
+        let going = row.startingClean(of: 25)
+        let during = try #require(Tally(ordered: [going, other], isCleaning: true).ringBites.first)
+        #expect(during.isPart)
+        #expect(during.eaten == 0)
+        #expect(abs(during.end - 0.125) < 0.001, "a quarter of its half of the ring")
+
+        // Only some of them could go: the bites take what went, in the place it had.
+        let done = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 80), took: 20)
+        let cleaning = Tally(ordered: [done, other], isCleaning: true)
+        #expect(cleaning.chartWeight(done) == 100, "its place is kept until the clean ends")
+        let over = Tally(ordered: [done, other])
+        #expect(over.chartWeight(done) == 80)
+        for tally in [cleaning, over] {
+            let bite = try #require(tally.ringBites.first)
+            #expect(bite.eaten == 2)
+            #expect(abs(bite.end - 0.1) < 0.001)
+        }
+    }
+
+    @Test
+    func `parts that couldn't go, or were already gone, take no bite`() {
+        let going = ScanRow(.derivedData, .measured, kilobytes: 100).startingClean(of: 25)
+        let failed = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 100), took: 0)
+        let gone = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 75), took: 0)
+        #expect(Tally(ordered: [failed], isCleaning: true).ringBites.isEmpty)
+        #expect(Tally(ordered: [gone], isCleaning: true).ringBites.isEmpty)
+        #expect(Tally(ordered: [gone]).chartWeight(gone) == 75)
     }
 
     @Test

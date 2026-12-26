@@ -8,7 +8,7 @@ extension ScanRow {
     init(_ item: Item, _ state: State, kilobytes: Int64, previous: Int64? = nil, takenWhole: Bool = false) {
         self.init(item: item)
         self.state = state
-        self.takenWhole = takenWhole
+        self.share = takenWhole ? CleanShare(before: kilobytes, taking: kilobytes) : nil
         let result = { (kilobytes: Int64) in
             ItemResult(
                 item: item,

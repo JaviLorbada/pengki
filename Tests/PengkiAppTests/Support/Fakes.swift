@@ -49,6 +49,8 @@ final class FakeScanRows: ScanRows {
     private(set) var warnings: [String] = []
     /// What a delete has removed so far, by item, apart from the rows as in `ScanModel`.
     private(set) var removed: [Item: Int64] = [:]
+    /// What the last clean of parts of an item said it took, by item.
+    private(set) var took: [Item: Int64] = [:]
     let cleaner: FakeCleaner
 
     init(_ results: [ItemResult], cleaner: FakeCleaner = FakeCleaner()) {
@@ -86,11 +88,10 @@ final class FakeScanRows: ScanRows {
         self.rows[item]?.outcome = outcome
     }
 
-    func finishCleaningParts(_ item: Item, left: ItemResult) {
+    func finishCleaningParts(_ item: Item, left: ItemResult, took: Int64) {
         self.removed[item] = nil
-        self.rows[item]?.result = left
-        self.rows[item]?.state = .measured
-        self.rows[item]?.cleaningKilobytes = nil
+        self.took[item] = took
+        self.rows[item] = self.rows[item]?.finishingParts(left: left, took: took)
     }
 
     func putBack(_ item: Item) {

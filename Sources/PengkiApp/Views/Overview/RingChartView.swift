@@ -135,14 +135,33 @@ struct RingChartView: View {
     /// Items grouped by family, in palette order so segments keep their places.
     private func outerSegments(_ shares: [Item: Double]) -> [RingView.Segment] {
         Family.allCases.flatMap { family in
-            family.items.compactMap { item -> RingView.Segment? in
+            family.items.flatMap { item -> [RingView.Segment] in
                 guard let row = scan.rows[item] else {
-                    return nil
+                    return []
                 }
 
-                return RingView.Segment(id: item.rawValue, weight: shares[item] ?? 0, color: self.color(for: row))
+                let weight = shares[item] ?? 0
+                let eaten = self.eatenWeight(of: row, in: weight)
+                let segment = RingView.Segment(
+                    id: item.rawValue,
+                    weight: weight - (eaten ?? 0),
+                    color: self.color(for: row),
+                )
+                // Its own place for what the bites are drawn on, which closes up once the clean ends.
+                return (eaten.map { [RingView.Segment(id: "\(item.rawValue) eaten", weight: $0, color: .clear)] } ?? [])
+                    + [segment]
             }
         }
+    }
+
+    /// What the clean that runs, or ran last, takes of a row's segment when
+    /// only parts of it go; none of it once that clean has ended.
+    private func eatenWeight(of row: ScanRow, in weight: Double) -> Double? {
+        guard let share = row.share, !share.isWhole, self.scan.tally.eaten(row) != nil else {
+            return nil
+        }
+
+        return self.scan.isCleaning ? share.portion(of: weight) : 0
     }
 
     /// Each family as the sum of its items' shares, so it spans exactly its
@@ -180,13 +199,13 @@ struct RingChartView: View {
              .measuring,
              .notMeasured:
             return self.contrast.placeholder
-        case .cleaning where row.takenWhole,
+        case .cleaning where row.share?.isWhole ?? true,
+             .measured where row.share?.isWhole ?? false,
              .cleaned:
-            // Drawn over the chart, fading, while a clean takes it, then gone.
+            // Drawn over the chart while a clean takes it, then gone.
             return .clear
-        case .cleaning:
-            return self.contrast.cleaned
-        case .measured:
+        case .cleaning,
+             .measured:
             if self.overview.isShown(row.item) {
                 return Palette.color(row.item)
             }

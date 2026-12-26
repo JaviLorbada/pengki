@@ -25,8 +25,9 @@ protocol ScanRows: AnyObject {
     func cleaningProgress(_ item: Item, removedBytes: Int64)
     /// The whole of `item` went, with `outcome`; nil when nothing was removed.
     func finishCleaning(_ item: Item, outcome: CleanOutcome?)
-    /// Parts of `item` went, and `left` is what remains of it.
-    func finishCleaningParts(_ item: Item, left: ItemResult)
+    /// Parts of `item` went, and `left` is what remains of it. `took` is the
+    /// size of what the clean removed, without what was already gone.
+    func finishCleaningParts(_ item: Item, left: ItemResult, took: Int64)
     /// What cleaning `item` moved to the Trash came back.
     func putBack(_ item: Item)
     /// Parts of `item` came back from the Trash, and it is `whole` again.

@@ -404,7 +404,7 @@ extension ScanModelTests {
 @Suite("Rows a clean takes whole")
 struct ScanTakenWholeTests {
     @Test
-    func `a whole clean takes its rows whole, a parts clean doesn't, and the next clean starts afresh`() throws {
+    func `a clean of parts takes only their share of the row, and the next clean starts afresh`() throws {
         let fake = FakeApp()
         let scan = fake.scanModel()
         scan.showResults(sampleResults.filter { scan.scanOrder.contains($0.item) })
@@ -413,12 +413,13 @@ struct ScanTakenWholeTests {
         #expect(scan.beginCleaning() != nil)
         scan.startCleaning(whole)
         scan.startCleaning(parts, kilobytes: 5)
-        #expect(try #require(scan.rows[whole]).takenWhole)
-        #expect(try !#require(scan.rows[parts]).takenWhole)
+        #expect(try #require(scan.rows[whole]?.share).isWhole)
+        #expect(try #require(scan.rows[parts]?.share).taking == 5)
         scan.finishCleaning(whole, outcome: nil)
+        #expect(try #require(scan.rows[whole]).share == nil, "nothing went")
         scan.endCleaning(warnings: [])
         #expect(scan.beginCleaning() != nil)
-        #expect(scan.rows.values.allSatisfy { !$0.takenWhole })
+        #expect(scan.rows.values.allSatisfy { $0.share == nil })
         scan.endCleaning(warnings: [])
     }
 }
