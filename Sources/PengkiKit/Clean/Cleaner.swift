@@ -45,7 +45,7 @@ public struct CleanOutcome: Sendable {
         case gone
         /// Changed since the scan, so left alone.
         case skipped
-        /// A build folder git now has a reason to keep, as the warning says.
+        /// A folder there is now a reason to keep, as the warning says.
         case kept(warning: String)
         case removed(Removed)
         case failed(Errno?)
@@ -117,6 +117,17 @@ extension Engine {
         mode: CleanMode,
         progress: (@Sendable (Int64) -> Void)? = nil,
     ) async -> CleanOutcome {
+        await self.clean(result, rest: [], mode: mode, progress: progress)
+    }
+
+    /// The same, where `rest` are the paths cleaned as DerivedData's other
+    /// folders: one that is a project's right before it goes stays.
+    func clean(
+        _ result: ItemResult,
+        rest: Set<String>,
+        mode: CleanMode,
+        progress: (@Sendable (Int64) -> Void)?,
+    ) async -> CleanOutcome {
         let interval = signposts.clean(result.item, mode: mode)
         defer {
             interval.end()
@@ -140,14 +151,14 @@ extension Engine {
         default:
             var attempts: [CleanOutcome.Attempt] = []
             for path in result.paths {
-                let attempt = await self.attempt(path, of: result, mode: mode, tally: tally)
+                let attempt = await self.attempt(path, of: result, rest: rest, mode: mode, tally: tally)
                 if case let .failed(reason) = attempt {
                     CleanLog().failed(path, of: result.item, mode: mode, reason: reason, try: 1)
                 }
                 attempts.append(attempt)
             }
             if config.retriesFailedRemovals {
-                await self.retry(&attempts, of: result, mode: mode, tally: tally)
+                await self.retry(&attempts, of: result, rest: rest, mode: mode, tally: tally)
             }
             for (path, attempt) in zip(result.paths, attempts) {
                 outcome.record(attempt, of: path, policy: policy, saysWhy: config.explainsFailedRemovals)
@@ -162,11 +173,12 @@ extension Engine {
     private func retry(
         _ attempts: inout [CleanOutcome.Attempt],
         of result: ItemResult,
+        rest: Set<String>,
         mode: CleanMode,
         tally: Tally,
     ) async {
         for (index, path) in result.paths.enumerated() where attempts[index].failed {
-            var attempt = await self.attempt(path, of: result, mode: mode, tally: tally)
+            var attempt = await self.attempt(path, of: result, rest: rest, mode: mode, tally: tally)
             // Deleting, a path gone now went with the first try's rest.
             if attempt == .gone, mode == .delete {
                 attempt = .removed(.init(original: path, trashed: nil))
@@ -189,6 +201,7 @@ extension Engine {
     private func attempt(
         _ path: String,
         of result: ItemResult,
+        rest: Set<String>,
         mode: CleanMode,
         tally: Tally,
     ) async -> CleanOutcome.Attempt {
@@ -205,6 +218,10 @@ extension Engine {
         // (like a folder swapped for a symlink) makes this check fail.
         guard policy.stillSafe(path) else {
             return .skipped
+        }
+
+        if rest.contains(path), DerivedDataScanner.project(at: path, kilobytes: 0, files: dependencies.files) != nil {
+            return .kept(warning: "Skipped \(policy.tilde(path)): it's a project's build folder now.")
         }
 
         if let warning = await self.reasonToKeep(path, of: result) {
