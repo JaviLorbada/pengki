@@ -146,6 +146,21 @@ struct CleaningModelUnrecognizedTests {
     }
 
     @Test
+    func `cleaning another keeps the first one's Put Back`() async throws {
+        let rows = self.rows()
+        let cleaning = self.cleaning(rows)
+        for folder in [self.notes, self.atlas] {
+            self.marks.folders = [.derivedData: [folder]]
+            try await cleaning.confirmClean(self.asked(cleaning))
+        }
+        #expect(cleaning.unrecognizedCleans[.derivedData]?.summary == "2 folders")
+
+        await cleaning.putBackFolders(of: .derivedData)
+        #expect(rows.rows[.derivedData]?.result?.unrecognized == [self.atlas, self.notes])
+        #expect(cleaning.unrecognizedCleans.isEmpty)
+    }
+
+    @Test
     func `with only one Pengki can't read all of, it says why and asks nothing`() async throws {
         let rows = self.rows()
         rows.repositories[self.notes.path] = .unknown

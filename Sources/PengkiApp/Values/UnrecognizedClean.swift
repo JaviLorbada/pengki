@@ -1,7 +1,7 @@
 import PengkiKit
 
-/// Folders Xcode didn't make that a clean moved to the Trash, which the
-/// inspector reports and can put back.
+/// Folders Xcode didn't make that cleans moved to the Trash since the scan,
+/// which the inspector reports and can put back.
 struct UnrecognizedClean {
     /// Each folder with the clean that took it.
     let taken: [(folder: UnrecognizedFolder, outcome: CleanOutcome)]
