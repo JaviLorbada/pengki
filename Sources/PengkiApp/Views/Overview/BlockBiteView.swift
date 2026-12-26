@@ -13,6 +13,8 @@ struct BlockBiteView: View {
     let chews: BiteChews
     /// Told of each bite as it goes in.
     let bites: RingBitesViewModel
+    /// Once it has a size, so at another one it doesn't start over.
+    @State private var hasSize = false
     /// Where the chunks fly and what is left jolts: out of the bitten corner.
     private let away = CGVector(dx: -0.65, dy: -0.76)
 
@@ -20,14 +22,21 @@ struct BlockBiteView: View {
         if Motion.reduced {
             self.fading
         } else {
-            // The bites that fit depend on the block's size.
+            // The bites that fit depend on the block's size. At a new one, those
+            // the clean has got to are in already: none goes in, or is felt, twice.
             GeometryReader { proxy in
+                let taken = self.bite.taken(of: self.shape(in: proxy.frame(in: .local)).count)
                 ChewingView(
-                    taken: self.bite.taken(of: self.shape(in: proxy.frame(in: .local)).count),
-                    chews: self.chews,
+                    taken: taken,
+                    chews: self.hasSize ? BiteChews(alreadyIn: taken) : self.chews,
                     bites: self.bites,
                     draw: self.draw,
                 )
+                .id([proxy.size.width, proxy.size.height])
+                .transition(.identity)
+            }
+            .onAppear {
+                self.hasSize = true
             }
         }
     }
