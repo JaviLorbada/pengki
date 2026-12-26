@@ -18,7 +18,9 @@ struct ProtectedFolders {
     /// What an Android SDK has at its top. Which ones depends on what was
     /// installed, so any two say it is one; someone can keep a
     /// `platform-tools` on its own.
-    private let sdkParts: Set = ["build-tools", "cmdline-tools", "platform-tools", "platforms", "system-images"]
+    private let sdkParts: Set = [
+        "build-tools", "cmdline-tools", "emulator", "ndk", "platform-tools", "platforms", "system-images",
+    ]
 
     /// Why `folder`, resolved, stays; nil when it can go.
     /// - Parameter levels: how deep to look for what is never cleaned. Two
