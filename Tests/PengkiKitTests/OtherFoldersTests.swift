@@ -122,6 +122,43 @@ struct OtherFoldersTests {
     }
 
     @Test
+    func `a folder gone while Other is listed is told once, and a project in its place stays`() async throws {
+        let (_, result, large, small) = try await self.scanned()
+        let files = FlakyFileSystem { path in
+            if path == large {
+                try? FileManager.default.removeItem(atPath: large)
+            }
+        }
+        let engine = try self.mac.engine(files: files)
+
+        // `small` goes first: the project appears before the clean gets to `large`.
+        let outcome = await engine.clean([.other], of: result, mode: .delete) { [home] _ in
+            home.makeDerivedData(large, workspace: home.path("Workspace/New/New.xcodeproj"), lastAccessed: nil)
+        }
+        #expect(outcome.cleaned == [.folder(small)])
+        #expect(outcome.outcome.gone == [large])
+        #expect(self.home.exists("\(large)/info.plist"))
+    }
+
+    @Test
+    func `a folder that can be looked at again while Other is cleaned stays`() async throws {
+        var (engine, result, _, small) = try await self.scanned()
+        // Outside DerivedData, so it can be locked while the others go.
+        let workspace = try #require(FileSystem.physicalDirectory(self.home.path("Workspace")))
+        let locked = "\(workspace)/Locked"
+        self.home.fill("\(locked)/Old")
+        result.derivedData?.otherFolders?["\(locked)/Old"] = 1
+        unsafe chmod(locked, 0o000)
+
+        let outcome = await engine.clean([.other], of: result, mode: .delete) { _ in
+            unsafe chmod(locked, 0o755)
+        }
+        #expect(outcome.cleaned.contains(.folder(small)))
+        #expect(outcome.outcome.failed == ["\(locked)/Old"])
+        #expect(self.home.exists("\(locked)/Old"))
+    }
+
+    @Test
     func `a folder put back after all of DerivedData was gone counts, and can go again`() async throws {
         let (_, result, large, _) = try await self.scanned()
         let restored = result.emptied.restoring([.folder(large)], from: result)

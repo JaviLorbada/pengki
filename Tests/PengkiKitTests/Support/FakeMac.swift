@@ -13,12 +13,13 @@ struct FakeMac {
     }
 
     /// An engine for the fake home, or for `projects` in place of its
-    /// Workspace.
+    /// Workspace. `files` stands in for the disk when given.
     func engine(
         skipped: Set<Item> = [],
         includeExtras: Bool = true,
         listsKeptFolders: Bool = false,
         projects: [String]? = nil,
+        files: any FileSystemAccess = LiveFileSystem(),
     ) throws -> Engine {
         var config = ScanConfig.fromEnvironment(self.home.environment, skipped: skipped, includeExtras: includeExtras)
         config.environment = self.home.environment
@@ -26,7 +27,11 @@ struct FakeMac {
         if let projects {
             config.projectDirectories = projects
         }
-        return try Engine(config: config, tools: self.tools.tools, measurer: SizeMeasurer(progressInterval: 2))
+        return try Engine(
+            config: config,
+            dependencies: Dependencies(tools: self.tools.tools, files: files),
+            measurer: SizeMeasurer(progressInterval: 2),
+        )
     }
 
     /// Runs the command line session as the original script, devclean,

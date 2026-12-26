@@ -5,16 +5,19 @@ import System
 
 /// The disk as it is, except that removing a path in `failing` throws its
 /// errno the first `times` tries, as when something holds it up for a
-/// moment. Every try is written down.
+/// moment. Every try is written down. `onLook` runs after each path is
+/// checked for a link, for a test to change the disk between two looks.
 final class FlakyFileSystem: FileSystemAccess {
     let tries = Mutex<[String]>([])
     private let failing: [String: Errno]
     private let times: Int
+    private let onLook: @Sendable (String) -> Void
     private let disk = LiveFileSystem()
 
-    init(failing: [String: Errno], times: Int = 1) {
+    init(failing: [String: Errno] = [:], times: Int = 1, onLook: @escaping @Sendable (String) -> Void = { _ in }) {
         self.failing = failing
         self.times = times
+        self.onLook = onLook
     }
 
     func childNames(_ directory: String) -> [String] {
@@ -26,7 +29,10 @@ final class FlakyFileSystem: FileSystemAccess {
     }
 
     func isSymlink(_ path: String) -> Bool {
-        self.disk.isSymlink(path)
+        defer {
+            self.onLook(path)
+        }
+        return self.disk.isSymlink(path)
     }
 
     func exists(_ path: String) -> Bool {

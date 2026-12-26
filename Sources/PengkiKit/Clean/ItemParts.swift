@@ -309,13 +309,18 @@ extension Engine {
         progress: (@Sendable (Int64) -> Void)? = nil,
     ) async -> PartsCleanOutcome {
         var paths = self.paths(of: parts, in: result)
+        let missing = parts.contains(.other) ? self.missingOtherFolders(of: result) : [:]
         var partial = result
-        partial.paths = paths.values.flatMap(\.self).sortedBytewise()
-        let gone = parts.contains(.other) ? self.goneOtherFolders(of: result) : []
+        partial.paths = paths.values.flatMap(\.self).filter { missing[$0] == nil }.sortedBytewise()
         var outcome = await self.clean(partial, mode: mode, progress: progress)
         // Only told, never cleaned: by now a project may be in one's place.
-        outcome.gone += gone
-        for folder in gone {
+        for folder in missing.keys.sortedBytewise() {
+            outcome.record(
+                missing[folder, default: .gone],
+                of: folder,
+                policy: policy,
+                saysWhy: config.explainsFailedRemovals,
+            )
             paths[.folder(folder)] = [folder]
         }
         return PartsCleanOutcome(outcome: outcome, paths: paths)
@@ -334,7 +339,7 @@ extension Engine {
             switch part {
             case .other:
                 let folders = isOneFolder
-                    ? self.otherFolders(of: result, in: first)
+                    ? DerivedDataScanner.otherEntries(of: first, files: dependencies.files)
                     : result.folders(of: .other)
                 for folder in folders {
                     paths[.folder(folder)] = [folder]
@@ -352,24 +357,18 @@ extension Engine {
         return paths
     }
 
-    /// The folders the rest of DerivedData goes through when it is one
-    /// `folder`: those in it now, and those the scan measured that can't be
-    /// looked at, which the clean says why it left.
-    private func otherFolders(of result: ItemResult, in folder: String) -> [String] {
-        let unreadable = (result.derivedData?.otherFolders ?? [:]).keys.filter { FileSystem.lookupFailure($0) != nil }
-        return DerivedDataScanner.otherEntries(of: folder, files: dependencies.files) + unreadable
-    }
-
     /// The folders the scan measured in the rest of DerivedData, when it is
-    /// one folder, that are gone since.
-    private func goneOtherFolders(of result: ItemResult) -> [String] {
+    /// one folder, that a clean can't find now: gone since, or failed for why
+    /// they can't be looked at.
+    private func missingOtherFolders(of result: ItemResult) -> [String: CleanOutcome.Attempt] {
         guard result.folderKilobytes == nil else {
-            return []
+            return [:]
         }
 
         return (result.derivedData?.otherFolders ?? [:])
-            .keys
-            .filter { !FileSystem.existsOrIsSymlink($0) && FileSystem.lookupFailure($0) == nil }
-            .sortedBytewise()
+            .filter { !FileSystem.existsOrIsSymlink($0.key) }
+            .reduce(into: [:]) { missing, folder in
+                missing[folder.key] = FileSystem.lookupFailure(folder.key).map { .failed($0) } ?? .gone
+            }
     }
 }
