@@ -143,6 +143,12 @@ final class OverviewViewModel {
         self.scan.tally.reclaimableKilobytes
     }
 
+    /// Whether the total is counting down with the item a clean deletes,
+    /// rather than whole again once it ends, gone or not.
+    var isCountingDown: Bool {
+        self.leftKilobytes != self.settledKilobytes
+    }
+
     /// The segments a clean eats, the one it deletes as far as it has got.
     /// Kept out of `Tally` like `leftKilobytes`: only the bites read it.
     var ringBites: [RingBite] {
