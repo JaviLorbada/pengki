@@ -324,13 +324,14 @@ extension Engine {
         // DerivedData as one folder has its parts inside it. Any other item,
         // DerivedData in a custom location too, has them among its paths.
         let isOneFolder = result.item == .derivedData && result.folderKilobytes == nil
+        let isInside = { (path: String) in FileSystem.dirname(path).bytesEqual(first) && !path.bytesEqual(first) }
         var paths: [ItemPart: [String]] = [:]
         for part in parts {
             switch part {
             case .other:
                 // Only what the scan measured: a folder made since may be a
                 // project's, before Xcode writes the file that says so.
-                let measured = result.derivedData?.otherFolders.map { Array($0.keys) }
+                let measured = result.derivedData?.otherFolders?.keys.filter { isInside($0) }
                     ?? DerivedDataScanner.otherEntries(of: first, files: dependencies.files)
                 for folder in isOneFolder ? measured : result.folders(of: .other) {
                     paths[.folder(folder)] = [folder]
@@ -338,7 +339,7 @@ extension Engine {
             case _ where !isOneFolder:
                 paths[part] = result.folders(of: part)
             case let .folder(path):
-                paths[part] = FileSystem.dirname(path).bytesEqual(first) && !path.bytesEqual(first) ? [path] : []
+                paths[part] = isInside(path) ? [path] : []
             case .compilationCache:
                 paths[part] = ["\(first)/\(CompilationCacheScanner.folderName)"]
             case .moduleCache:
