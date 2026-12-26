@@ -1,0 +1,37 @@
+import Testing
+@testable import PengkiApp
+
+@Suite("The words for a link to the tool or the skill")
+struct LinkStatusTests {
+    @Test
+    func `a pengki that isn't this app's is named and left alone`() {
+        #expect(LinkStatus.taken(destination: "/opt/pengki").note(for: .tool) == """
+        ~/.local/bin/pengki is already there, a link to /opt/pengki, so Pengki leaves it alone. To use the tool \
+        in this app, move that one away first.
+        """)
+        let file = LinkStatus.taken(destination: nil).note(for: .tool)
+        #expect(file.contains("already there, and isn't a link to this app, so"))
+    }
+
+    @Test
+    func `a coding agent's row names its own link and the skill`() {
+        #expect(LinkStatus.linked.note(for: .skill(for: .codex)) == """
+        ~/.agents/skills/pengki is a link to the skill inside this app, so the two update together.
+        """)
+    }
+
+    @Test
+    func `a link the app left behind when it moved says so`() {
+        #expect(LinkStatus.leftBehind.note(for: .tool) == """
+        ~/.local/bin/pengki still points to where Pengki was before it moved. Install again to link it to the tool \
+        inside this app.
+        """)
+    }
+
+    @Test(arguments: [LinkStatus.notInApp, .appNotInPlace, .linked, .taken(destination: nil)])
+    func `only a free name, or a link the app left behind, can be installed`(status: LinkStatus) {
+        #expect(LinkStatus.notLinked.canInstall)
+        #expect(LinkStatus.leftBehind.canInstall)
+        #expect(!status.canInstall)
+    }
+}

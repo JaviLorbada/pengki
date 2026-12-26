@@ -231,16 +231,17 @@ Otherwise it is 0, whatever the scan couldn't measure.
 
 Claude Code and Codex can ask Pengki what takes up space. The app carries a
 skill that has them run `pengki --json`, tell you what could go, and leave the
-cleaning to you: it never runs `--run` or passes `--yes`. Link it into each
-agent's skills folder, so it updates with the app:
+cleaning to you: it never runs `--run` or passes `--yes`.
 
-```bash
-skill=/Applications/Pengki.app/Contents/Resources/skills/pengki
-mkdir -p ~/.claude/skills && ln -s "$skill" ~/.claude/skills/pengki   # Claude Code
-mkdir -p ~/.agents/skills && ln -s "$skill" ~/.agents/skills/pengki   # Codex
-```
+Settings > Command Line lists the agents on your Mac under Coding agents,
+each with Install. It links the skill into the agent's skills folder,
+`~/.claude/skills/pengki` for Claude Code and `~/.agents/skills/pengki` for
+Codex, so it updates with the app. As with the tool, it leaves alone a
+`pengki` that's already there and isn't the app's, and Pengki Dev never takes
+Pengki's link. If you move the app, the tab says the link points to where it
+was, and Install links it again.
 
-The skill runs `pengki`, so install that first, in Settings > Command Line.
+The skill runs `pengki`, so install that too, in the same tab.
 
 ## Install and update
 
@@ -307,4 +308,4 @@ way `du` does.
    or run `Scripts/install-cli.sh --uninstall` if you linked it from a
    checkout.
 4. Remove the skill's links, `~/.claude/skills/pengki` and
-   `~/.agents/skills/pengki`, if you made them.
+   `~/.agents/skills/pengki`, if Settings installed them.

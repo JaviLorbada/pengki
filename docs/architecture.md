@@ -185,7 +185,8 @@ The app adds its own:
 | The crunch of a bite | `CrunchPlaying` | `SystemCrunch`, through System Sound Services | `FakeCrunch`, which counts the plays |
 | Opening at login | `LoginItemRegistering` | `MainAppLoginItem`, `SMAppService.mainApp` | `FakeLoginItem`, which keeps what was asked |
 | Renaming the app's own file, and opening the renamed copy | `AppBundleMoving` | `InstalledAppBundle`: `FileManager`, and a shell that opens the renamed copy once this one quits, in the background (`open -g`) at login | `FakeAppBundle`, which moves folders in a temp folder and keeps the relaunches |
-| Linking the command line tool into `~/.local/bin` | `ToolLinking` | `LocalBinToolLink`, a link to the tool inside this copy of the app, replacing nothing that isn't its own | `FakeToolLink`, which keeps what was asked; `LocalBinToolLink`'s own tests link inside a temp home |
+| Linking the command line tool into `~/.local/bin`, or the skill into a coding agent's skills folder | `AppLinking` | `AppLink`, a link to the part inside this copy of the app, replacing nothing that isn't its own | `FakeAppLink`, which keeps what was asked; `AppLink`'s own tests link inside a temp home |
+| Finding the coding agents on this Mac | `SkillLinking` | `AgentSkillLinks`: an agent whose own folder is in the home folder, and an `AppLink` to the skill for each | `FakeSkillLinks`, the agents a test names, with a `FakeAppLink` each |
 
 ## The app
 
@@ -291,7 +292,7 @@ bringing the app forward, and opening at login.
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `MenuBarViewModel` | An update that waits, Scan Now's title and whether it can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
-| `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, read again whenever Settings shows; installing and removing it, and why a change failed. | Settings > Command Line |
+| `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
 | `ScanModel` | The rows, one per item, and the scan that fills them; the listings, the free space, the last scan kept for the next launch. Only it changes the rows. Scanning, cleaning and removing a listing each require the others to be idle. Scan Again while the listings still load replaces the scan: what is left of the old one is cancelled, and only the latest scan changes the model. | Every screen, the menu bar, `CleaningModel` |
 | `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts |
