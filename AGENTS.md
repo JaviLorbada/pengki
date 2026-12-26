@@ -5,6 +5,7 @@
 - `Sources/pengki`: the command line tool. Run under the original script's name, `devclean`, its output is the bash script's, byte for byte.
 - `Sources/PengkiApp`: the SwiftUI app: the window, Settings and the menu bar item. A folder per kind of piece: `App`, `Protocols`, `Intents`, `Models`, `ViewModels`, `Values`, `Views` (a folder per screen), `System`, `Debug`.
 - `Tests/PengkiKitTests`, `Tests/PengkiAppTests`: Swift Testing. The app's tests use the app's folders. Fixtures in `Tests/PengkiKitTests/Fixtures`.
+- `Sounds`: the crunch of a bite, in five takes, which the app carries.
 - `skills`: what a coding agent reads to ask `pengki` what takes up space. It only ever reports; a test holds it to that.
 - `.agents/skills`: how a job is done here, step by step, for a coding agent working on Pengki. Each has a link in `.claude/skills`, where Claude Code looks. Read the `SKILL.md` that fits before you start, such as `open-pull-request` before you push. None of it ships.
 - `Scripts`: packaging, lint, release, the parity checks, the benchmark and the debug captures.

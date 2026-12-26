@@ -109,8 +109,9 @@ Click and haptic feedback in System Settings, and is felt only by a finger
 resting on the trackpad.
 
 A crunch can go with each tick, by the same rules. It is off until Settings
-turns it on, since a sound reaches everyone in the room. `Crunch` works it
-out, in five takes so a run of bites doesn't repeat itself, as loud as
-macOS's quieter alert sounds, and macOS plays it as a sound effect: at the
-alert volume, over whatever else plays, and silent with "Play user
+turns it on, since a sound reaches everyone in the room. It is a person
+biting a crisp, recorded, in five takes so a run of bites doesn't repeat
+itself, as loud as macOS's quieter alert sounds. Each starts right with the
+bite, so it is heard as the bite is seen. macOS plays it as a sound effect:
+at the alert volume, over whatever else plays, and silent with "Play user
 interface sound effects" off in System Settings.

@@ -100,6 +100,8 @@ install_name_tool -add_rpath @executable_path/../Frameworks "$executable"
 cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.txt" "$app/Contents/Resources/"
 # What a coding agent reads to ask the command line tool about space.
 cp -R "$root/skills" "$app/Contents/Resources/"
+# The crunch of a bite, in five takes.
+cp -R "$root/Sounds" "$app/Contents/Resources/"
 
 # Which build this is, so a bundle can say what it was built from: the
 # commit, whether the tree had uncommitted changes, whether it is signed for
