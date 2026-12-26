@@ -83,12 +83,14 @@ jobs:
               ':(exclude,glob)changes/*.md' ':(exclude)AGENTS.md' \
               ':(exclude)CHANGELOG.md' ':(exclude)CONTRIBUTING.md' \
               ':(exclude)SECURITY.md' ':(exclude).coderabbit.yaml' \
+              ':(exclude).agents' ':(exclude).claude' \
               ':(exclude).github/pull_request_template.md' \
               ':(exclude).github/dependabot.yml' \
               ':(exclude).github/workflows/codeql.yml' \
               ':(exclude).github/workflows/release.yml' \
               ':(exclude).github/workflows/rerun.yml' \
               ':(exclude)Scripts/appcast.sh' ':(exclude)Scripts/benchmark.sh' \
+              ':(exclude)Scripts/check_branch.sh' \
               ':(exclude)Scripts/open_app.sh' ':(exclude)Scripts/release_notes.sh' \
               ':(exclude)Scripts/snapshot.sh' ':(exclude)Scripts/try_update.sh'
           }
