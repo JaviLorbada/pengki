@@ -79,8 +79,8 @@ downloaded. No update window opens on its own.
   without its window, and the daily scans carry on.
 
 Settings also has your project folders, items to skip, when something counts
-as unused, whether to clean to the Trash, a crunch with each bite the ring
-takes, scanning on opening, and installing the command line tool.
+as unused, whether to clean to the Trash, a crunch with each bite
+taken out of the chart, scanning on opening, and installing the command line tool.
 
 ## Shortcuts
 

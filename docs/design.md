@@ -107,12 +107,17 @@ ticked folders take, and at least one bite, however small they are. What
 stays keeps its color, with the last bite's tooth marks on it until the ring
 closes up. A folder that couldn't go, or was already gone, takes no bite.
 
+In the blocks, the bites are mouthfuls from the top left corner in, about
+eleven for a big block and one for a small one. The block's label goes as
+they start, since that is where it is, and every block keeps its place until
+the clean ends; then the rest close up as the ring does.
+
 Each bite is felt as a light tick on a Force Touch trackpad, as the frame
 that shows it is drawn: the generic pattern, since the others mean an
 alignment or a level of pressure. Bites that catch up with a fast clean go
 in faster than a hand can tell apart, so they are felt as a few ticks
 rather than a buzz. A tick always has a bite to explain it: there is none
-with Reduce Motion on, which fades the segment instead, none while the ring
+with Reduce Motion on, which fades what goes instead, none while the chart
 is off screen, and none while another app or window is in front, where it
 would come from nowhere. It has no setting of its own, as it follows Force
 Click and haptic feedback in System Settings, and is felt only by a finger

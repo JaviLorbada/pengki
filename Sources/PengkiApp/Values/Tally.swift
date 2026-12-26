@@ -1,3 +1,4 @@
+import CoreGraphics
 import PengkiKit
 
 /// What the window lists, sums and draws, worked out from the rows alone:
@@ -180,6 +181,43 @@ extension Tally {
                 eaten: eaten,
                 isPart: !taken.isWhole,
             )
+        }
+    }
+}
+
+// MARK: The blocks
+
+extension Tally {
+    /// Each item's block in a treemap of `size` points, largest first, small
+    /// ones drawn larger so they stay visible (`ChartScale`). As in the
+    /// ring, what a clean took keeps its place until that clean ends, and
+    /// `keepingCleaned` keeps it after.
+    func blockCells(in size: CGSize, keepingCleaned: Bool = false) -> [Treemap.Cell<Item>] {
+        let blocks = self.ordered.compactMap { row -> (id: Item, weight: Double)? in
+            if row.share != nil, self.isCleaning || keepingCleaned {
+                return (id: row.item, weight: self.chartWeight(row, keepingCleaned: true))
+            }
+            guard row.isLive || row.isCounting || (row.showsPrevious && row.shownKilobytes > 0) else {
+                return nil
+            }
+
+            return (id: row.item, weight: Double(row.shownKilobytes))
+        }
+        // An item that lost a part keeps the place of the size it had.
+        let isEaten = self.rows.contains { $0.share != nil }
+        let placed = isEaten ? blocks.sorted { $0.weight > $1.weight } : blocks
+        let shares = ChartScale.shares(placed.map(\.weight))
+        return Treemap.squarify(zip(placed, shares).map { (id: $0.id, weight: $1) }, in: size)
+    }
+
+    /// The blocks a clean eats, whole or in part.
+    var blockBites: [BlockBite] {
+        self.rows.compactMap { row in
+            guard let eaten = self.eaten(row), let share = row.share else {
+                return nil
+            }
+
+            return BlockBite(item: row.item, portion: share.fraction, eaten: eaten)
         }
     }
 }

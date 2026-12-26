@@ -88,13 +88,15 @@ struct OverviewViewModelTests {
     }
 
     @Test
-    func `the ring eats what a clean deletes as far as it has got`() {
+    func `the ring and the blocks eat what a clean deletes as far as it has got`() {
         let going = ScanRow(.derivedData, .cleaning, kilobytes: 100, takenWhole: true)
         let taken = ScanRow(.npmCache, .cleaned, kilobytes: 40, takenWhole: true)
         self.scan.tally = Tally(ordered: [going, taken], isCleaning: true)
         self.scan.removed = [.derivedData: 50 * 1024]
         let eaten = Dictionary(uniqueKeysWithValues: self.overview.ringBites.map { ($0.item, $0.eaten) })
         #expect(eaten == [.derivedData: 0.5, .npmCache: 2])
+        let blocks = Dictionary(uniqueKeysWithValues: self.overview.blockBites.map { ($0.item, $0.eaten) })
+        #expect(blocks == eaten)
     }
 
     @Test
