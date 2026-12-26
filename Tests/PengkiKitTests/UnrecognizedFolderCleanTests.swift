@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import PengkiKit
 
@@ -127,6 +128,21 @@ struct UnrecognizedFolderCleanTests {
         let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result)
         #expect(outcome.skipped == [folder.path])
         #expect(self.home.isDirectory(folder.path))
+    }
+
+    @Test
+    func `one that can't go is tried once, as only the first try is checked`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        let tries = Mutex<[String]>([])
+        var tools = engine.tools
+        tools.trash = RefusingTrash { path in
+            tries.withLock { $0.append(path) }
+        }
+
+        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result)
+        #expect(outcome.failed == [folder.path])
+        #expect(tries.withLock { $0 } == [folder.path])
     }
 
     @Test

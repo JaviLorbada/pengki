@@ -42,7 +42,8 @@ extension Engine {
 
         var alone = result
         alone.paths = [folder.path]
-        return await self.clean(alone, mode: .trash)
+        // A second try would come after these checks, without them.
+        return await self.clean(alone, rest: [], triesAgain: false, mode: .trash, progress: nil)
     }
 
     /// Whether git keeps a repository in `folder`: in a `.git`, one that links
