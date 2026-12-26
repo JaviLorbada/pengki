@@ -64,6 +64,21 @@ struct ScanPriorityTests {
         #expect(measured == quality)
     }
 
+    @Test(arguments: [
+        (TaskPriority.utility, DispatchQoS.QoSClass.utility),
+        (.userInitiated, .userInitiated),
+    ])
+    func `a read on a thread of its own has a low priority only for a low priority task`(
+        priority: TaskPriority,
+        quality: DispatchQoS.QoSClass,
+    ) async {
+        let read = await self.run(at: priority) {
+            await DetachedRead { DispatchQoS.QoSClass(rawValue: qos_class_self()) }.value()
+        }
+
+        #expect(read == quality)
+    }
+
     /// A thread's priority doesn't reach the tool it starts, so this asks the
     /// tool. macOS runs a process at 31 unless told otherwise, and at 20 at
     /// most at utility. GitHub's Macs run every process of a job that low, so
