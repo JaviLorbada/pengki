@@ -19,13 +19,10 @@ import PengkiKit
 /// - `PENGKI_SELECT=swiftpm-builds` selects an item, a runtime by its id,
 ///   or an Xcode by its folder's name, such as `Xcode-26.4.app`.
 /// - `PENGKI_CHART=blocks|ring` picks the overview's chart, as the toggle
-///   in its header does. Pressing that toggle by its label finds nothing,
-///   since the accessibility tree is empty while VoiceOver is off.
+///   in its header does.
 /// - `PENGKI_SCROLL=200` scrolls the center panel down that many points.
-/// - `PENGKI_PRESS=label` then presses the control with that accessibility
-///   label, as VoiceOver would.
 /// - `PENGKI_PERFORM=View/Blocks` then chooses that menu item, as a click or
-///   its shortcut would (the app menu is `Pengki/...`), and says which
+///   its shortcut would (the app menu is `Pengki Dev/...`), and says which
 ///   windows are open after it and what it changed. A window it opens is
 ///   the one `PENGKI_CAPTURE` captures.
 /// - `PENGKI_CLICK=1100,40;600,40` then clicks each point, in points from
@@ -33,6 +30,8 @@ import PengkiKit
 ///   pointer doesn't move). It says which view the window found under each,
 ///   whether that is in the content or the title bar, whether a drag there
 ///   would move the window, and what changed.
+/// - `PENGKI_STEPS=click:Clean;key:down` last clicks and types in the window
+///   the way a person would, each step pictured: see `WindowSteps`.
 /// - `PENGKI_SIDEBAR_TIMING=1` then hides the sidebar, as its toolbar
 ///   button does, and traces the sidebar column's width every few
 ///   milliseconds while it animates, then shows it again.
@@ -85,6 +84,14 @@ enum DebugLaunch {
         await self.resizeInTurn(environment)
         if let window = self.mainWindow {
             await self.waitForSteadyDrawing(of: window)
+        }
+        if let steps = environment["PENGKI_STEPS"], !steps.isEmpty, let window = self.mainWindow {
+            await WindowSteps(
+                steps: steps.split(separator: ";"),
+                window: window,
+                app: app,
+                capture: environment["PENGKI_CAPTURE"] ?? "",
+            ).run()
         }
         if let tab = environment["PENGKI_SETTINGS"], !tab.isEmpty {
             await self.captureSettings(
@@ -222,10 +229,6 @@ enum DebugLaunch {
         // Each step below starts once the window is steady: SwiftUI animates
         // the chart, the selection and the inspector, and AppKit the sidebar,
         // without saying when they end.
-        if let label = environment["PENGKI_PRESS"], !label.isEmpty, let window = mainWindow {
-            await self.waitForSteadyDrawing(of: window)
-            self.trace(self.press(label, in: window) ? "pressed \(label)" : "found nothing labeled \(label)")
-        }
         if let path = environment["PENGKI_PERFORM"], !path.isEmpty {
             let before = Set(NSApplication.shared.windows.filter(\.isVisible).map(ObjectIdentifier.init))
             // Done once it returns: a window the item opens is up by then.

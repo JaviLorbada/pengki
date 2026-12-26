@@ -61,6 +61,22 @@
 #   `open`, which goes by the bundle id and can start another copy, even on
 #   the real home. ACTIVE=1 is for when nothing can activate it, as while
 #   the screen is locked.
+#
+#   For a change, seen working (.agents/skills/verify-pengki says when):
+#   SETUP=file runs that bash script in each fresh fake home first, with
+#   HOME the fake home and STUBS the fake tools' folder, to add what the
+#   change is about. STEPS="click:Clean;key:down", with WIDTH, clicks and
+#   types in the window, writes a picture after each step, and its trace.
+#   TOOL="--run --skip homebrew" runs the command line tool with those
+#   arguments, or none with TOOL="", instead of opening the app, in a
+#   terminal, and answers its question with ANSWER, y otherwise. SETUP, STEPS
+#   and TOOL all write <screen>-files.txt: what went from the fake home, what
+#   is new, what changed, and how much stayed. APP=path uses that debug build
+#   instead of building this checkout's, to compare with one from before.
+#
+# The app and the tool can write only in this run's temp folder and the
+# output folder: macOS refuses them anything else, the real home and its
+# Trash included.
 
 set -euo pipefail
 
@@ -71,11 +87,33 @@ screens=("${@:-overview}")
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 
-app="$("$root/Scripts/package_app.sh" debug)"
+case " ${TOOL:-} " in
+  *" --yes "* | *" -y "*) echo "snapshot.sh: leave --yes out of TOOL; the question is answered as a person would" >&2; exit 2 ;;
+esac
+setup="${SETUP:+$(realpath "$SETUP")}"
+[[ -z "${STEPS:-}" || -n "${WIDTH:-}" ]] || { echo "snapshot.sh: STEPS needs the real window: give WIDTH too" >&2; exit 2; }
+
+app="${APP:-$("$root/Scripts/package_app.sh" debug)}"
+# Only a debug build takes the fake Trash and the steps.
+id="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info.plist")"
+[[ "$id" == *.debug ]] || { echo "snapshot.sh: $app isn't a debug build" >&2; exit 2; }
 # Resolved, /private/var rather than /var, so the fake home matches the
 # paths the scan finds under it and the window shows them with a ~.
 work="$(cd "$(mktemp -d)" && pwd -P)"
-trap 'rm -rf "$work"' EXIT
+# A SETUP may have made a folder read-only.
+trap 'chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"' EXIT
+
+# Before a command, keeps it from writing anywhere but this run's temp folder,
+# the output folder and macOS's own cache folder.
+guard=(sandbox-exec -D work="$work" -D out="$out" -D cache="$(cd "$(getconf DARWIN_USER_CACHE_DIR)" && pwd -P)" -p '(version 1)
+  (allow default)
+  (deny file-write*)
+  (allow file-write* (subpath (param "work")) (subpath (param "out")) (subpath (param "cache")) (subpath "/dev"))')
+# shellcheck disable=SC2016 # $1 is for the inner shell.
+if [[ "$("${guard[@]}" /bin/bash -c '[[ -w "$1" ]] || echo refused' - "$HOME")" != refused ]]; then
+  echo "snapshot.sh: this Mac doesn't keep the app out of $HOME, so it wasn't started" >&2
+  exit 1
+fi
 
 # A copy that looks released: signed for release, which drops the status
 # line's "Built from" note, named Pengki, with its icon. The build in
@@ -393,6 +431,75 @@ printf '#!/bin/bash\nexit 1\n' > "$stubs/defaults"
 printf '#!/bin/bash\necho "$HOME/Applications/Xcode.app/Contents/Developer"\n' > "$stubs/xcode-select"
 chmod +x "$stubs"/*
 
+# files <folder>: everything in it, a line each: path, kind and size.
+files() {
+  (cd "$1" && find . -mindepth 1 -exec stat -f '%HT%t%z%t%N' {} + | sed $'s/\t\\.\\//\t/' \
+    | awk -F '\t' -v OFS='\t' '$1 == "Directory" { $2 = 0 } { print $3, $1, $2 }' | LC_ALL=C sort)
+}
+
+# changes <before> <after>: what files says differently: what went, and what
+# stayed beside it, what is new, each folder once for all in it, what changed,
+# and how many files stayed.
+changes() {
+  LC_ALL=C awk -F '\t' '
+    function name(path) { sub(/.*\//, "", path); return path }
+    function parent(path) { return sub(/\/[^\/]*$/, "", path) ? path : "~" }
+    # The highest folder over path that is gone or new too: not in other.
+    function top(path, other,   up) {
+      while ((up = parent(path)) != "~" && !(up in other)) path = up
+      return path
+    }
+    function add(list, path) {
+      if (!((list, path) in files)) { files[list, path] = 0; paths[list, ++count[list]] = path }
+      if ($2 != "Directory") { files[list, path]++; bytes[list, path] += $3 }
+    }
+    function show(list,   i, path) {
+      printf "%s: %s\n", list, count[list] ? count[list] : "nothing"
+      for (i = 1; i <= count[list]; i++) {
+        path = paths[list, i]
+        printf "  %s  (%d files, %.1f MB)", path, files[list, path], bytes[list, path] / 1000000
+        if (list == "Gone" && kept[parent(path)]) printf ", stayed beside it:%s", kept[parent(path)]
+        print ""
+      }
+    }
+    pass == 1 { before[$1] = $2 FS $3 }
+    pass == 2 {
+      after[$1] = 1
+      if (!($1 in before)) { add("New", top($1, before)); next }
+      if (before[$1] != $2 FS $3) changed[++changes] = $1
+      else if ($2 != "Directory") stayed++
+      kept[parent($1)] = kept[parent($1)] " " name($1)
+    }
+    pass == 3 && !($1 in after) { add("Gone", top($1, after)) }
+    END {
+      show("Gone")
+      show("New")
+      printf "Changed: %s\n", changes ? changes : "nothing"
+      for (i = 1; i <= changes; i++) print "  " changed[i]
+      printf "Stayed: %d files\n", stayed
+    }' pass=1 "$1" pass=2 "$2" pass=3 "$1"
+}
+
+# tool <home> <argument...>: pengki on that fake home, in a terminal, with its
+# question answered, and no variable from this shell.
+tool() {
+  local home="$1"
+  shift
+  "${guard[@]}" env -i HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" TERM=dumb NO_COLOR=1 \
+    PENGKI_APPLICATIONS_DIRS="$home/Applications" \
+    expect -f - "${ANSWER:-y}" "$app/Contents/Helpers/pengki" "$@" <<'EOF'
+set timeout 120
+set answer [lindex $argv 0]
+spawn -noecho {*}[lrange $argv 1 end]
+expect {
+  {\[y/N\] } { send "$answer\r"; exp_continue }
+  timeout { puts "no answer in 120 seconds"; exit 1 }
+  eof
+}
+exit [lindex [wait] 3]
+EOF
+}
+
 for screen in "${screens[@]}"; do
   appearance=dark
   name="$screen"
@@ -402,6 +509,21 @@ for screen in "${screens[@]}"; do
   # Every screen gets its own fresh home: cleaning changes it.
   home="$work/home-$name"
   make_home "$home"
+  recorded=""
+  if [[ -n "$setup${STEPS:-}${TOOL+tool}" ]]; then
+    recorded=1
+    [[ -z "$setup" ]] || (cd "$home" && HOME="$home" STUBS="$stubs" "${guard[@]}" bash -e "$setup")
+    files "$home" > "$work/before.txt"
+  fi
+  if [[ -n "${TOOL+tool}" ]]; then
+    status=0
+    read -ra arguments <<< "$TOOL"
+    tool "$home" ${arguments[@]+"${arguments[@]}"} | tr -d '\r' > "$out/$name.txt" || status=$?
+    files "$home" > "$work/after.txt"
+    { echo "pengki $TOOL (exit $status)"; changes "$work/before.txt" "$work/after.txt"; } > "$out/$name-files.txt"
+    printf '%s\n' "$out/$name.txt" "$out/$name-files.txt"
+    continue
+  fi
   select=""
   [[ "$screen" == runtimes || "$screen" == remove-runtime ]] && select="4C1F2B8E-0D3A-4F6B-9C21-7E5A1B2C3DA2"
   log=/dev/null
@@ -409,25 +531,29 @@ for screen in "${screens[@]}"; do
     name="$name-$WIDTH"
     # The app's trace, which says when the scan is done.
     log="${CAPTURE_LOG:-$work/$name.log}"
-    HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" PENGKI_APPLICATIONS_DIRS="$home/Applications" \
+    [[ -z "${STEPS:-}" ]] || log="$out/$name-steps.txt"
+    # Never an earlier run's pictures.
+    rm -f "$out/$name.png" "$out/$name"-[0-9]*.png
+    HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" PENGKI_TRASH_FOLDER="$work/trash-$name" \
+      PENGKI_APPLICATIONS_DIRS="$home/Applications" \
       PENGKI_CAPTURE="$out/$name.png" PENGKI_SCREEN="$screen" PENGKI_APPEARANCE="$appearance" \
       PENGKI_SELECT="${SELECT:-$select}" PENGKI_ACTIVE="${ACTIVE:-}" PENGKI_CHART="${CHART:-}" PENGKI_SCROLL="${SCROLL:-}" \
-      PENGKI_PRESS="${PRESS:-}" PENGKI_PERFORM="${PERFORM:-}" PENGKI_SETTINGS="${SETTINGS:-}" PENGKI_HEIGHT="${HEIGHT:-}" PENGKI_MENU="${MENU:-}" \
+      PENGKI_STEPS="${STEPS:-}" PENGKI_PERFORM="${PERFORM:-}" PENGKI_SETTINGS="${SETTINGS:-}" PENGKI_HEIGHT="${HEIGHT:-}" PENGKI_MENU="${MENU:-}" \
       PENGKI_CLICK="${CLICK:-}" PENGKI_THEN_WIDTHS="${THEN_WIDTHS:-}" PENGKI_PROBE="${PROBE:+$out/$name.txt}" \
       PENGKI_SIDEBAR_TIMING="${SIDEBAR_TIMING:-}" PENGKI_SIDEBAR_WIDTH="${SIDEBAR_WIDTH:-}" PENGKI_SIDEBAR="${SIDEBAR:-}" \
       PENGKI_UPDATE="${UPDATE:-}" \
-      "$app/Contents/MacOS/Pengki" "${defaults_args[@]}" -"NSWindow Frame main" "100 200 $WIDTH ${HEIGHT:-860} 0 0 2560 1409 " >/dev/null 2>"$log" &
+      "${guard[@]}" "$app/Contents/MacOS/Pengki" "${defaults_args[@]}" -"NSWindow Frame main" "100 200 $WIDTH ${HEIGHT:-860} 0 0 2560 1409 " >/dev/null 2>"$log" &
   else
     HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" PENGKI_TRASH_FOLDER="$work/trash-$name" \
       PENGKI_APPLICATIONS_DIRS="$home/Applications" \
       PENGKI_SNAPSHOT="$out/$name.png" PENGKI_SNAPSHOT_SCREEN="$screen" \
       PENGKI_SNAPSHOT_APPEARANCE="$appearance" PENGKI_SNAPSHOT_SELECT="${SELECT:-$select}" \
       PENGKI_SNAPSHOT_WIDTH="${SNAPSHOT_WIDTH:-}" PENGKI_UPDATE="${UPDATE:-}" \
-      "$app/Contents/MacOS/Pengki" "${defaults_args[@]}" >/dev/null 2>&1 &
+      "${guard[@]}" "$app/Contents/MacOS/Pengki" "${defaults_args[@]}" >/dev/null 2>&1 &
   fi
   pid=$!
   activated=""
-  for _ in $(seq 1 120); do
+  for _ in $(seq 1 240); do
     kill -0 "$pid" 2>/dev/null || break
     if [[ -z "$activated" && "$log" != /dev/null ]] && grep -q "scan done" "$log" 2>/dev/null \
       && activate "$pid"; then
@@ -437,6 +563,14 @@ for screen in "${screens[@]}"; do
   done
   kill "$pid" 2>/dev/null || true
   [[ -f "$out/$name.png" ]] && echo "$out/$name.png" || echo "snapshot.sh: no image for $name" >&2
+  if [[ -n "$recorded" ]]; then
+    files "$home" > "$work/after.txt"
+    {
+      changes "$work/before.txt" "$work/after.txt"
+      [[ ! -d "$work/trash-$name" ]] || { echo "In the fake Trash:"; find "$work/trash-$name" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort | sed 's/^/  /'; }
+    } > "$out/$name-files.txt"
+    echo "$out/$name-files.txt"
+  fi
   if [[ -d "$work/trash-$name" ]]; then
     echo "  in the fake Trash after $name: $(find "$work/trash-$name" -mindepth 1 -maxdepth 1 -exec basename {} \; | sort | tr '\n' ',' | sed 's/,$//')" >&2
   fi
