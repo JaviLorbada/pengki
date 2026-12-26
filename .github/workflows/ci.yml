@@ -22,9 +22,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # The whole history, for the last step, which reads commits.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: actionlint
         run: docker run --rm -v "$PWD:/work" -w /work rhysd/actionlint:1.7.12
       - name: SwiftFormat
@@ -33,6 +35,18 @@ jobs:
         run: docker run --rm -v "$PWD:/work" -w /work ghcr.io/realm/swiftlint:0.65.1 swiftlint --strict --no-cache
       - name: ShellCheck
         run: docker run --rm -v "$PWD:/work" -w /work koalaman/shellcheck:v0.12.0 Scripts/*.sh
+      # The pull request's own commits, not the merge the steps above check,
+      # read by the script as it is after that merge. Last, because it moves
+      # the checkout.
+      - name: How the branch is written
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cp Scripts/check_branch.sh "$RUNNER_TEMP"
+          git switch --quiet --detach "$HEAD"
+          "$RUNNER_TEMP/check_branch.sh" "origin/$BASE"
 
   changes:
     name: What there is to test

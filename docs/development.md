@@ -92,8 +92,10 @@ The `custom_rules` in `.swiftlint.yml` hold the house rules AGENTS.md states.
 Each warning says what to do instead.
 
 `Scripts/check_branch.sh` reads a branch's commits for what no build or test
-sees: how they are written, their size, the change file, the diagrams, and what
-the pull request's description needs. The steps from there are in
+sees: how they are written, paths of someone's home and keys in any of them,
+their size, the change file, the diagrams, and what the pull request's
+description needs. CI's Lint job runs it on every pull request, where a FAIL
+stops it and a note doesn't. The steps from there are in
 [open-pull-request](../.agents/skills/open-pull-request/SKILL.md).
 
 `make analyze` finds unused imports and declarations with SwiftLint's
