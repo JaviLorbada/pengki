@@ -130,21 +130,20 @@ struct OtherFoldersTests {
     }
 
     @Test
-    func `a project in a folder that can be looked at again while Other is cleaned stays`() async throws {
-        var (engine, result, _, small) = try await self.scanned()
-        // Outside DerivedData, so it can be locked while the others go.
-        let workspace = try #require(FileSystem.physicalDirectory(self.home.path("Workspace")))
-        let locked = "\(workspace)/Locked"
-        self.home.makeDerivedData("\(locked)/Old", workspace: "\(workspace)/New/New.xcodeproj", lastAccessed: nil)
-        result.derivedData?.otherFolders?["\(locked)/Old"] = 1
-        unsafe chmod(locked, 0o000)
-
-        let outcome = await engine.clean([.other], of: result, mode: .delete) { _ in
-            unsafe chmod(locked, 0o755)
+    func `a folder that isn't directly in DerivedData stays, whatever the result says`() async throws {
+        var (engine, result, large, small) = try await self.scanned()
+        let folder = FileSystem.dirname(large)
+        let others = [
+            self.home.fill("\(FileSystem.dirname(folder))/Elsewhere"),
+            self.home.fill("\(folder)/Atlas-abc/Build"),
+        ]
+        for other in others {
+            result.derivedData?.otherFolders?[other] = 1
         }
-        #expect(outcome.cleaned.contains(.folder(small)))
-        #expect(outcome.outcome.skipped == ["\(locked)/Old"])
-        #expect(self.home.exists("\(locked)/Old/info.plist"))
+
+        let outcome = await engine.clean([.other], of: result, mode: .delete)
+        #expect(outcome.cleaned == [.folder(large), .folder(small)])
+        #expect(others.allSatisfy(self.home.exists))
     }
 
     @Test
