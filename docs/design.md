@@ -83,10 +83,12 @@ way round. With Reduce Motion on, nothing moves: what a clean takes fades
 out of the ring instead of being eaten.
 
 Only the ring's total rolls its digits, and during a clean only as each item
-ends: while an item is deleted, the total counts down in place. Every other
-number changes at once, even while the bar or the row beside it moves:
-rolling digits are drawn on the CPU, every frame, and with one in each row
-and panel they were the largest part of what a clean drew.
+ends: while an item is deleted, the total counts down in place. The roll is
+over in 0.43 seconds: it runs at twice its pace, as digits left to their own
+take 0.95 whatever the duration says. Every other number changes at once,
+even while the bar or the row beside it moves: rolling digits are drawn on
+the CPU, every frame, and with one in each row and panel they were the
+largest part of what a clean drew.
 
 ## The scan
 
