@@ -87,11 +87,20 @@ struct UnrecognizedFolderCleanTests {
         #expect(self.home.isDirectory(self.home.path("Elsewhere/MyApp")))
     }
 
-    @Test
-    func `one that became a git repository since the scan stays, and says so`() async throws {
+    /// The three shapes a repository takes: with a `.git`, with a link to one
+    /// on a disk that's missing, and bare.
+    @Test(arguments: ["folder", "link", "bare"])
+    func `one that became a git repository since the scan stays, and says so`(shape: String) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
-        self.home.mkdir(self.home.path("Developer/Notes/.git"))
+        switch shape {
+        case "folder":
+            self.home.mkdir("\(folder.path)/.git")
+        case "link":
+            self.home.symlink("/Volumes/Gone/Notes.git", at: "\(folder.path)/.git")
+        default:
+            self.home.git(["init", "-q", "--bare", folder.path])
+        }
 
         let outcome = await engine.clean(folder, of: result)
         #expect(outcome.skipped == [folder.path])
@@ -104,6 +113,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         try FileManager.default.removeItem(atPath: self.home.path("Developer/Notes"))
-        #expect(await engine.clean(folder, of: result).foundNothing)
+        let outcome = await engine.clean(folder, of: result)
+        #expect(outcome.foundNothing)
     }
 }
