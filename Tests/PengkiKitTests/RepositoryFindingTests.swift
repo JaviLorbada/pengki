@@ -174,6 +174,20 @@ struct RepositoryFindingTests {
     }
 
     @Test
+    func `stopping it leaves it unknown, also once it has looked at everything`() async {
+        let walker = HeldWalk()
+        defer { walker.letGo() }
+        let folder = self.home.path("Developer/App")
+        self.home.mkdir(folder)
+        let search = Task {
+            await RepositorySearch().find(in: folder, walker: walker)
+        }
+        await walker.waitForEnd()
+        search.cancel()
+        #expect(await search.value == .unknown)
+    }
+
+    @Test
     func `stopping it doesn't wait for a read that never returns`() async {
         let folder = self.home.path("Developer/Shared")
         let walker = StuckWalk(stuck: folder)
