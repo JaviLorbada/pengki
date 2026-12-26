@@ -11,35 +11,73 @@ import Testing
 @MainActor
 @Suite("Window layout")
 struct LayoutTests {
-    @Test
-    func `the Xcode versions screen fits the narrowest center column`() {
+    /// Each listing's screen, and the width it needs.
+    nonisolated static let screens: [(screen: Screen, width: @MainActor @Sendable (AppCoordinator) -> CGFloat)] = [
+        (.xcodeVersions, { XcodesContentView().minimumSize(in: $0).width }),
+        (.simulatorRuntimes, { RuntimesContentView().minimumSize(in: $0).width }),
+        (.simulators, { SimulatorsContentView().minimumSize(in: $0).width }),
+        (.worktrees, { WorktreesContentView().minimumSize(in: $0).width }),
+        (.androidStudios, { AndroidStudiosContentView().minimumSize(in: $0).width }),
+        (.androidSDK, { AndroidSDKContentView().minimumSize(in: $0).width }),
+        (.gradleCaches, { GradleCachesContentView().minimumSize(in: $0).width }),
+    ]
+
+    @Test(arguments: screens)
+    func `each listing's screen fits the narrowest center column`(
+        _ listing: (screen: Screen, width: @MainActor @Sendable (AppCoordinator) -> CGFloat),
+    ) {
         let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .xcodeVersions
-        let size = XcodesContentView().minimumSize(in: app)
-        #expect(size.width <= WindowLayout.centerMinimumWidth, "needs \(size.width) points")
+        let width = listing.width(self.app(fake, on: listing.screen))
+        #expect(width <= WindowLayout.centerMinimumWidth, "needs \(width) points")
     }
 
-    @Test
-    func `the Xcode inspector never asks the window for more height`() {
+    /// Each screen, and the height its inspector needs, whatever is selected.
+    nonisolated static let inspectors: [(screen: Screen, height: @MainActor @Sendable (AppCoordinator) -> CGFloat)] = [
+        (.overview, { app in
+            app.showResults(sampleResults)
+            app.overview.select(.derivedData)
+            return ItemInspectorView().minimumSize(in: app).height
+        }),
+        (.xcodeVersions, { XcodeInspectorView().minimumSize(in: $0).height }),
+        (.simulatorRuntimes, { app in
+            app.runtimes.select(sampleExtras.runtimes[1])
+            return RuntimeInspectorView().minimumSize(in: app).height
+        }),
+        (.simulators, { app in
+            app.simulators.select(sampleSimulators[3])
+            return SimulatorInspectorView().minimumSize(in: app).height
+        }),
+        (.worktrees, { app in
+            let heights = sampleWorktrees.map { worktree in
+                app.worktrees.select(worktree)
+                return WorktreeInspectorView().minimumSize(in: app).height
+            }
+            return heights.max() ?? .infinity
+        }),
+        (.androidStudios, { AndroidInspectorView().minimumSize(in: $0).height }),
+        (.androidSDK, { AndroidInspectorView().minimumSize(in: $0).height }),
+        (.gradleCaches, { AndroidInspectorView().minimumSize(in: $0).height }),
+    ]
+
+    @Test(arguments: inspectors)
+    func `no inspector asks the window for more height`(
+        _ inspector: (screen: Screen, height: @MainActor @Sendable (AppCoordinator) -> CGFloat),
+    ) {
         let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .xcodeVersions
-        let size = XcodeInspectorView().minimumSize(in: app)
-        #expect(size.height <= WindowLayout.minimumHeight, "needs \(size.height) points")
+        let height = inspector.height(self.app(fake, on: inspector.screen))
+        #expect(height <= WindowLayout.minimumHeight, "needs \(height) points")
+    }
+
+    /// The app on `screen`, with something in every listing.
+    private func app(_ fake: FakeApp, on screen: Screen) -> AppCoordinator {
+        let app = fake.app()
+        app.scan.showListings(extras: sampleExtras, android: sampleAndroid)
+        app.window.screen = screen
+        return app
     }
 }
 
 extension LayoutTests {
-    @Test
-    func `the Simulators screen fits the narrowest center column`() {
-        let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .simulators
-        let size = SimulatorsContentView().minimumSize(in: app)
-        #expect(size.width <= WindowLayout.centerMinimumWidth, "needs \(size.width) points")
-    }
-
     @Test
     func `a simulator row takes only values, with no model in its environment`() {
         let row = SimulatorRowView(
@@ -69,37 +107,6 @@ extension LayoutTests {
             #expect(inspector.sizeThatFits(in: CGSize(width: 300, height: 600)).height > 0)
         }
     }
-
-    @Test
-    func `the simulator inspector never asks the window for more height`() {
-        let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .simulators
-        app.simulators.select(sampleSimulators[3])
-        let size = SimulatorInspectorView().minimumSize(in: app)
-        #expect(size.height <= WindowLayout.minimumHeight, "needs \(size.height) points")
-    }
-}
-
-extension LayoutTests {
-    @Test
-    func `the Simulator runtimes screen fits the narrowest center column`() {
-        let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .simulatorRuntimes
-        let size = RuntimesContentView().minimumSize(in: app)
-        #expect(size.width <= WindowLayout.centerMinimumWidth, "needs \(size.width) points")
-    }
-
-    @Test
-    func `the runtime inspector never asks the window for more height`() {
-        let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .simulatorRuntimes
-        app.runtimes.select(sampleExtras.runtimes[1])
-        let size = RuntimeInspectorView().minimumSize(in: app)
-        #expect(size.height <= WindowLayout.minimumHeight, "needs \(size.height) points")
-    }
 }
 
 extension LayoutTests {
@@ -115,16 +122,6 @@ extension LayoutTests {
         }
         let footer = OverviewFooterView().padding(.horizontal, 22).minimumSize(in: app)
         #expect(footer.width <= WindowLayout.centerMinimumWidth, "the footer needs \(footer.width) points")
-    }
-
-    @Test
-    func `the item inspector never asks the window for more height`() {
-        let fake = FakeApp()
-        let app = fake.app()
-        app.showResults(sampleResults)
-        app.overview.select(.derivedData)
-        let size = ItemInspectorView().minimumSize(in: app)
-        #expect(size.height <= WindowLayout.minimumHeight, "needs \(size.height) points")
     }
 
     @Test
@@ -189,54 +186,5 @@ extension LayoutTests {
         #expect(RingChartView.diameter(forWidth: 100) == 150)
         #expect(!ItemsCardView.showsBar(forWidth: WindowLayout.centerMinimumWidth))
         #expect(ItemsCardView.showsBar(forWidth: 900))
-    }
-}
-
-extension LayoutTests {
-    @Test
-    func `the worktrees screen fits the narrowest center column`() {
-        let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .worktrees
-        let size = WorktreesContentView().minimumSize(in: app)
-        #expect(size.width <= WindowLayout.centerMinimumWidth, "needs \(size.width) points")
-    }
-
-    @Test
-    func `the worktree inspector never asks the window for more height`() {
-        let fake = FakeApp()
-        let app = fake.app(extras: sampleExtras)
-        app.window.screen = .worktrees
-        for worktree in sampleWorktrees {
-            app.worktrees.select(worktree)
-            let size = WorktreeInspectorView().minimumSize(in: app)
-            #expect(size.height <= WindowLayout.minimumHeight, "\(worktree.name) needs \(size.height) points")
-        }
-    }
-
-    @Test
-    func `the Android Studio screens fit the narrowest center column`() {
-        let fake = FakeApp()
-        let app = fake.app()
-        app.scan.showListings(extras: nil, android: sampleAndroid)
-        for (screen, size) in [
-            (Screen.androidStudios, AndroidStudiosContentView().minimumSize(in: app)),
-            (.androidSDK, AndroidSDKContentView().minimumSize(in: app)),
-            (.gradleCaches, GradleCachesContentView().minimumSize(in: app)),
-        ] {
-            #expect(size.width <= WindowLayout.centerMinimumWidth, "\(screen) needs \(size.width) points")
-        }
-    }
-
-    @Test
-    func `the Android inspector never asks the window for more height`() {
-        let fake = FakeApp()
-        let app = fake.app()
-        app.scan.showListings(extras: nil, android: sampleAndroid)
-        for screen in [Screen.androidStudios, .androidSDK, .gradleCaches] {
-            app.window.screen = screen
-            let size = AndroidInspectorView().minimumSize(in: app)
-            #expect(size.height <= WindowLayout.minimumHeight, "\(screen) needs \(size.height) points")
-        }
     }
 }
