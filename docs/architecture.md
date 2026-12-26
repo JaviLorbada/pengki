@@ -89,10 +89,12 @@ project's repository ignores the folder and can't see that clone's edits or
 commits. In a `.build` or an Xcode `build` folder, the clones SwiftPM makes
 as it resolves packages, and Xcode through it, don't count: each sits in a
 `checkouts` folder next to the `repositories` it was cloned from, at any
-depth, and resolving the packages clones it again. The search runs inside
-the measurer's walk, so a scan walks no folder twice. `pengki` leaves a kept
-folder out with a warning; the app's scan lists it with the others, flagged
-in the result's `kept` (`ScanConfig.listsKeptFolders`), and warns at its row.
+depth, and resolving the packages clones it again. `PackageClones` tells
+them from what someone made in one, such as a worktree, which counts. The
+search runs inside the measurer's walk, so a scan walks no folder twice.
+`pengki` leaves a kept folder out with a warning; the app's scan lists it
+with the others, flagged in the result's `kept`
+(`ScanConfig.listsKeptFolders`), and warns at its row.
 A clean asks both questions again right before each build folder goes
 (`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and
 skips one with a new answer, with a warning. It doesn't search a folder the

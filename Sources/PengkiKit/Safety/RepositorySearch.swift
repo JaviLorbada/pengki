@@ -12,7 +12,8 @@ struct RepositorySearch: Sendable {
     /// `repositories` it was cloned from, wherever the build put the pair:
     /// in `.build`, in SourceKit-LSP's `.build/index-build`, or in the
     /// `SourcePackages` of any folder Xcode builds into. Resolving the
-    /// packages clones them again at the commits `Package.resolved` pins.
+    /// packages clones them again at the commits `Package.resolved` pins, but
+    /// not what someone made in one, such as a worktree: that counts.
     let skipsPackageClones: Bool
 
     init(skipsPackageClones: Bool = false) {
@@ -96,7 +97,7 @@ struct RepositorySearch: Sendable {
             return nil
         }
 
-        if self.skipsPackageClones, self.isInPackageClone(entry.path, in: folder) {
+        if self.skipsPackageClones, PackageClones(folder: folder).isCheckout(entry.path) {
             return nil
         }
         return FileSystem.dirname(entry.path)
@@ -159,21 +160,5 @@ struct RepositorySearch: Sendable {
         }
 
         return itself == FileID("\(FileSystem.dirname(path))/\(name)")
-    }
-
-    /// Whether `path`, below its repository's folder, sits in a `checkouts`
-    /// folder inside `folder` that has `repositories` next to it.
-    private func isInPackageClone(_ path: String, in folder: String) -> Bool {
-        var current = FileSystem.dirname(FileSystem.dirname(path))
-        while current.hasBytePrefix("\(folder)/") {
-            let parent = FileSystem.dirname(current)
-            if FileSystem.basename(current).bytesEqual("checkouts"),
-               FileSystem.isDirectory("\(parent)/repositories")
-            {
-                return true
-            }
-            current = parent
-        }
-        return false
     }
 }

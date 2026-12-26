@@ -38,9 +38,10 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   `node_modules` may hold work your project's repository can't see. The app
   puts a yellow warning on such a folder and asks before cleaning it, and
   `pengki` keeps it. Both look again right before a folder goes, and one that
-  got a repository since the scan stays, with a warning. The clones SwiftPM and Xcode make of your packages don't
-  count, since resolving the packages makes them again. If you've edited one in
-  a `checkouts` folder, save your edits before cleaning.
+  got a repository since the scan stays, with a warning. The clones SwiftPM and
+  Xcode make of your packages don't count, since resolving the packages makes
+  them again, but a worktree you made in one does. If you've edited one in a
+  `checkouts` folder, save your edits before cleaning.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that

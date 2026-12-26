@@ -93,17 +93,21 @@ struct RepositorySearchTests {
         for project in ["Resolved", "Edited"] {
             home.touch("\(p)/\(project)/Package.swift")
             home.fill("\(p)/\(project)/.build/checkouts/swift-nio/.git")
-            home.write("\(p)/\(project)/.build/checkouts/swift-nio/Vendor/zlib/.git", "gitdir: ../../.git/modules\n")
-            home.touch("\(p)/\(project)/.build/repositories/swift-nio-1a2b3c/HEAD")
+            home.mkdir("\(p)/\(project)/.build/checkouts/swift-nio/.git/modules/zlib")
+            home.write(
+                "\(p)/\(project)/.build/checkouts/swift-nio/Vendor/zlib/.git",
+                "gitdir: ../../.git/modules/zlib\n",
+            )
+            home.makeBareRepository("\(p)/\(project)/.build/repositories/swift-nio-1a2b3c4d")
             // SourceKit-LSP's background index is another SwiftPM build, with its own clones.
             home.fill("\(p)/\(project)/.build/index-build/checkouts/swift-nio/.git")
-            home.touch("\(p)/\(project)/.build/index-build/repositories/swift-nio-1a2b3c/HEAD")
+            home.makeBareRepository("\(p)/\(project)/.build/index-build/repositories/swift-nio-1a2b3c4d")
         }
         home.fill("\(p)/Edited/.build/debug/checkouts/Clone/.git")
         home.mkdir("\(p)/Xcode/App.xcodeproj")
         home.fillXcodeBuild("\(p)/Xcode/build")
         home.fill("\(p)/Xcode/build/SourcePackages/checkouts/swift-nio/.git")
-        home.touch("\(p)/Xcode/build/SourcePackages/repositories/swift-nio-1a2b3c/HEAD")
+        home.makeBareRepository("\(p)/Xcode/build/SourcePackages/repositories/swift-nio-1a2b3c4d")
 
         let engine = try mac.engine(includeExtras: false)
         let events = await engine.scan().collected()
@@ -125,7 +129,7 @@ struct RepositorySearchTests {
             home.touch("\(p)/\(project)/Package.swift")
             home.fill("\(p)/\(project)/.build/DerivedData")
             home.fill("\(p)/\(project)/.build/SourcePackages/checkouts/SignIn/.git")
-            home.touch("\(p)/\(project)/.build/SourcePackages/repositories/SignIn-1a2b3c/HEAD")
+            home.makeBareRepository("\(p)/\(project)/.build/SourcePackages/repositories/SignIn-1a2b3c4d")
         }
         home.write("\(p)/Worktree/.build/worktrees/before/.git", "gitdir: /elsewhere\n")
 
@@ -154,8 +158,9 @@ struct RepositorySearchTests {
         ]
         for folder in clones {
             home.fill("\(p)/\(folder)/checkouts/SignIn/.git")
-            home.write("\(p)/\(folder)/checkouts/SignIn/Vendor/zlib/.git", "gitdir: ../../.git/modules\n")
-            home.touch("\(p)/\(folder)/repositories/SignIn-1a2b3c/HEAD")
+            home.mkdir("\(p)/\(folder)/checkouts/SignIn/.git/modules/zlib")
+            home.write("\(p)/\(folder)/checkouts/SignIn/Vendor/zlib/.git", "gitdir: ../../.git/modules/zlib\n")
+            home.makeBareRepository("\(p)/\(folder)/repositories/SignIn-1a2b3c4d")
         }
 
         let engine = try mac.engine(includeExtras: false)
@@ -192,6 +197,35 @@ struct RepositorySearchTests {
         let projects = try "\(PathPolicy(home: home.home).homeReal)/Workspace"
         #expect(terminal.standardError.contains(
             "Skipped \(projects)/Cloned/node_modules: it holds a git repository, dependency.\n",
+        ))
+    }
+
+    @Test
+    func `pengki --run keeps a build folder whose package checkout holds a worktree`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        let p = home.projects
+        let checkout = "\(p)/App/.build/checkouts/parser"
+        home.touch("\(p)/App/Package.swift")
+        home.fill("\(checkout)/.git/worktrees/fork")
+        home.makeBareRepository("\(p)/App/.build/repositories/parser-09d89c53")
+        home.write("\(checkout)/fork/.git", "gitdir: \(checkout)/.git/worktrees/fork\n")
+        home.touch("\(checkout)/fork/Unsaved.swift")
+
+        let terminal = BufferTerminal()
+        let status = await CommandLineSession.run(
+            CommandLineOptions(run: true, yes: true, skip: "homebrew,simulators"),
+            environment: home.environment,
+            tools: mac.tools.tools,
+            terminal: terminal,
+            command: .product,
+        )
+
+        #expect(status == 0)
+        #expect(home.isFile("\(checkout)/fork/Unsaved.swift"))
+        let projects = try "\(PathPolicy(home: home.home).homeReal)/Workspace"
+        #expect(terminal.standardError.contains(
+            "Skipped \(projects)/App/.build: it holds a git repository, checkouts/parser/fork.\n",
         ))
     }
 
