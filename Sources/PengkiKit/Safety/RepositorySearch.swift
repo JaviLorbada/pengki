@@ -54,7 +54,10 @@ struct RepositorySearch: Sendable {
                             sawAll = false
                         }
                         // A folder comes again after its children.
-                        if entry.kind != .directoryPost, let repository = self.repository(at: entry, in: folder) {
+                        if entry.kind != .directoryPost,
+                           let repository = self.repository(at: entry, in: folder)
+                           ?? self.bareRepository(at: entry, in: folder)
+                        {
                             found.append(repository)
                         }
                         return .proceed
@@ -94,14 +97,37 @@ struct RepositorySearch: Sendable {
         return FileSystem.dirname(entry.path)
     }
 
+    /// The bare repository `entry` is the `HEAD` of, when it counts: a folder
+    /// such as `api.git`, which has no `.git` but what one holds. A `.git`,
+    /// and the submodules' folders in it, are part of the repository around it.
+    private func bareRepository(at entry: FileTree.Entry, in folder: String) -> String? {
+        let repository = FileSystem.dirname(entry.path)
+        guard entry.name == "HEAD", entry.kind == .other,
+              FileSystem.isDirectory("\(repository)/objects"), FileSystem.isDirectory("\(repository)/refs"),
+              !"\(repository)/".dropFirst(folder.count).contains("/.git/")
+        else {
+            return nil
+        }
+
+        let isPackageClone = self.skipsPackageClones
+            && self.isInPackageClone(entry.path, in: folder, named: "repositories", nextTo: "checkouts")
+        return isPackageClone ? nil : repository
+    }
+
     /// Whether `path`, below its repository's folder, sits in a `checkouts`
-    /// folder inside `folder` that has `repositories` next to it.
-    private func isInPackageClone(_ path: String, in folder: String) -> Bool {
+    /// folder inside `folder` that has `repositories` next to it, or, for the
+    /// bare ones those are cloned from, the other way around.
+    private func isInPackageClone(
+        _ path: String,
+        in folder: String,
+        named name: String = "checkouts",
+        nextTo other: String = "repositories",
+    ) -> Bool {
         var current = FileSystem.dirname(FileSystem.dirname(path))
         while current.hasBytePrefix("\(folder)/") {
             let parent = FileSystem.dirname(current)
-            if FileSystem.basename(current).bytesEqual("checkouts"),
-               FileSystem.isDirectory("\(parent)/repositories")
+            if FileSystem.basename(current).bytesEqual(name),
+               FileSystem.isDirectory("\(parent)/\(other)")
             {
                 return true
             }

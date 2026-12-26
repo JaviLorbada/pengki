@@ -107,10 +107,11 @@ struct UnrecognizedFolderCleanTests {
     }
 
     /// The shapes a repository takes: with a `.git`, with a link to one on a
-    /// disk that's missing, and further inside.
+    /// disk that's missing, bare, and further inside.
     @Test(arguments: [
         ("folder", "became a git repository"),
         ("link", "became a git repository"),
+        ("bare", "became a git repository"),
         ("inside", "Old/client"),
     ])
     func `one where a git repository turned up since the question stays, and says so`(
@@ -125,6 +126,8 @@ struct UnrecognizedFolderCleanTests {
             self.home.mkdir("\(folder.path)/.git")
         case "link":
             self.home.symlink("/Volumes/Gone/Notes.git", at: "\(folder.path)/.git")
+        case "bare":
+            self.home.git(["init", "-q", "--bare", folder.path])
         default:
             self.home.mkdir("\(folder.path)/Old/client/.git")
         }
