@@ -167,6 +167,9 @@ struct CustomDerivedDataTests {
         self.home.fill("\(developer)/Mine-\(hash)/Logs")
         self.home.touch("\(developer)/Mine-\(hash)/notes.md")
         self.home.touch("\(developer)/Empty-\(hash)/.DS_Store")
+        // Xcode keeps its shared caches beside a project's folder, not in it.
+        self.home.fill("\(developer)/Caches-\(hash)/Logs")
+        self.home.fill("\(developer)/Caches-\(hash)/ModuleCache.noindex")
         let others = [
             "Short-\(hash.dropLast())",
             "Long-\(hash)c",
@@ -185,7 +188,7 @@ struct CustomDerivedDataTests {
 
         let run = await self.mac.pengki(["--run", "--yes"])
         #expect(run.status == 0)
-        #expect(self.left() == (others + ["Empty-\(hash)", "Mine-\(hash)", "MyApp"]).sortedBytewise())
+        #expect(self.left() == (others + ["Caches-\(hash)", "Empty-\(hash)", "Mine-\(hash)", "MyApp"]).sortedBytewise())
     }
 
     @Test(arguments: ["", "/"])
