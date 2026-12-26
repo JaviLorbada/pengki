@@ -42,6 +42,9 @@ struct SystemCrunchTests {
             let start = try #require(take.samples.prefix(Int(0.005 * take.rate)).map(abs).max())
             #expect(start > peak / 10)
             #expect((0.4...0.75).contains(peak))
+            // The peak is one moment; how loud it sounds is closer to its average.
+            let average = (take.samples.reduce(0) { $0 + $1 * $1 } / Float(take.samples.count)).squareRoot()
+            #expect((0.02...0.04).contains(average))
         }
     }
 
