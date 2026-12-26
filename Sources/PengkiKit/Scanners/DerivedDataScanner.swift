@@ -89,7 +89,8 @@ public struct DerivedDataScanner: Scanner {
             git: context.tools.git,
         )
         var marked: [UnrecognizedFolder] = []
-        for folder in folders {
+        // A cancelled scan's result is dropped, so nothing reads a short list.
+        for folder in folders where !Task.isCancelled {
             let reason = await protected.reason(for: folder.path, levels: 2)
             marked.append(UnrecognizedFolder(
                 path: folder.path,

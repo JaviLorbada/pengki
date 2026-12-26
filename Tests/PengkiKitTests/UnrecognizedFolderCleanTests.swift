@@ -153,4 +153,29 @@ struct UnrecognizedFolderCleanTests {
         let outcome = await engine.clean(folder, of: result)
         #expect(outcome.foundNothing)
     }
+
+    @Test
+    func `a cancelled scan checks no more folders`() async throws {
+        let (engine, _) = try await self.scanned()
+        let asked = Mutex(0)
+        self.home.mkdir(self.home.path("Developer/.git"))
+        var tools = engine.tools
+        tools.git = HookedGit {
+            asked.withLock { $0 += 1 }
+        }
+        let context = ScanContext(
+            config: engine.config,
+            policy: engine.policy,
+            dependencies: Dependencies(tools: tools),
+            roots: [],
+            measurer: engine.measurer,
+            warn: { _ in },
+        )
+        let scan = Task {
+            withUnsafeCurrentTask { unsafe $0?.cancel() }
+            return await DerivedDataScanner().scan(in: context) { _ in }
+        }
+        _ = await scan.value
+        #expect(asked.withLock { $0 } == 0)
+    }
 }
