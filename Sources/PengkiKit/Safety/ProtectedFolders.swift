@@ -93,8 +93,14 @@ struct ProtectedFolders {
             DispatchQueue.global(qos: .userInitiated).async {
                 var found: Reason?
                 var unreadable: Reason?
+                var finished = false
                 var sdkParts: [String: String] = [:]
                 FileTree().walk(folder) { entry in
+                    // The folder itself comes again last, unless the walk
+                    // couldn't start or broke off.
+                    if entry.level == 0, entry.kind != .directory {
+                        finished = true
+                    }
                     // One already gone is nothing to keep.
                     if [.unreadable, .error].contains(entry.kind), entry.error != .noSuchFileOrDirectory {
                         unreadable = unreadable ?? Reason(protection: .unreadable, path: entry.path)
@@ -118,6 +124,9 @@ struct ProtectedFolders {
                         }
                     }
                     return entry.level == levels ? .skipChildren : .proceed
+                }
+                if !finished {
+                    unreadable = unreadable ?? Reason(protection: .unreadable, path: folder)
                 }
                 continuation.resume(returning: found ?? unreadable)
             }
