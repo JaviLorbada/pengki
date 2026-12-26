@@ -16,7 +16,7 @@ struct WorktreeScanner: ListingScanner {
             if Task.isCancelled {
                 break
             }
-            guard RepositoryFolder(path: repository).mayHaveLinkedWorktrees(environment: context.config.environment),
+            guard await self.mayHaveWorktrees(repository, in: context),
                   let listing = await context.tools.git.worktreeList(in: repository)
             else {
                 continue
@@ -36,6 +36,16 @@ struct WorktreeScanner: ListingScanner {
             }
         }
         return worktrees.sorted { $0.kilobytes > $1.kilobytes }
+    }
+
+    /// Whether to ask git about a repository. Its files are read on a thread
+    /// of their own, so that cancelling the scan ends it even while one can't
+    /// be read, as it ends git. No once the scan is cancelled.
+    private func mayHaveWorktrees(_ repository: String, in context: ScanContext) async -> Bool {
+        let environment = context.config.environment
+        return await DetachedRead {
+            RepositoryFolder(path: repository).mayHaveLinkedWorktrees(environment: environment)
+        }.value() ?? false
     }
 
     /// The repositories to ask git about, each once, root by root, from
