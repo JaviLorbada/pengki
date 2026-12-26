@@ -19,8 +19,8 @@ final class CleaningModel: Cleaning, CleaningTotals {
     private(set) var cleanNotice: CleanNotice?
     private(set) var trashedThisSession: Int64 = 0
     private(set) var deletedThisSession: Int64 = 0
-    /// Each item's last parts clean, which the inspector reports and can put
-    /// back from the Trash.
+    /// What parts cleans took from each item since the scan, which the
+    /// inspector reports and can put back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
     private let scan: any ScanRows
     private let marks: any Marking
@@ -261,8 +261,8 @@ extension CleaningModel {
             self.scan.finishCleaning(item, outcome: removedSomething ? outcome : nil)
             if removedSomething {
                 withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { self.marks.cleaned(item) }
-                // What a parts clean put in the Trash went with the rest.
-                self.partsCleans[item] = nil
+                // What a parts clean put in the Trash can follow the rest back.
+                self.partsCleans[item] = self.partsCleans[item].flatMap { $0.canPutBack ? $0 : nil }
                 if outcome.canPutBack {
                     self.trashedThisSession += result.kilobytes
                 } else {
@@ -325,7 +325,7 @@ extension CleaningModel {
             } else {
                 self.deletedThisSession += partsClean.kilobytes
             }
-            self.partsCleans[item] = partsClean
+            self.partsCleans[item] = partsClean.including(self.partsCleans[item])
         }
     }
 
@@ -378,7 +378,8 @@ extension CleaningModel {
             let back = clean.restoring(result, into: clean.left)
             self.scan.finishCleaningParts(item, left: back)
             self.trashedThisSession = max(0, self.trashedThisSession - (back.kilobytes - clean.left.kilobytes))
-            self.partsCleans[item] = clean.left(after: result)
+            let earlier = self.partsCleans[item]
+            self.partsCleans[item] = clean.left(after: result)?.including(earlier) ?? earlier
         } else if !result.restored.isEmpty {
             self.scan.putBack(item)
             self.trashedThisSession = max(0, self.trashedThisSession - row.kilobytes)
@@ -387,7 +388,7 @@ extension CleaningModel {
         self.show(.notPutBack(result.failed.map(self.scan.tilde)))
     }
 
-    /// Moves what the last parts clean of `item` put in the Trash back where it was.
+    /// Moves what parts cleans of `item` put in the Trash since the scan back where it was.
     func putBackParts(of item: Item) async {
         guard let partsClean = self.partsCleans[item], partsClean.canPutBack, let result = self.scan.rows[item]?.result,
               let cleaner = self.scan.beginCleaning()

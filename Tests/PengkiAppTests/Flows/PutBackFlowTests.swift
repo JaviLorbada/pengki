@@ -1,0 +1,105 @@
+import Foundation
+import PengkiKit
+import Testing
+@testable import PengkiApp
+
+/// Put Back after several cleans of one item since the scan, with the real
+/// models on a fake home.
+@MainActor
+@Suite("Put Back after several cleans, end to end")
+struct PutBackFlowTests {
+    private let fake = FakeApp()
+
+    /// Two node_modules folders, by path.
+    private func scanned() async throws -> (AppCoordinator, before: ItemResult, folders: [String]) {
+        for project in ["api", "web"] {
+            self.fake.write(64, to: "Workspace/\(project)/node_modules")
+            FileManager.default.createFile(
+                atPath: "\(self.fake.home.path)/Workspace/\(project)/package.json",
+                contents: Data(),
+            )
+        }
+        let app = await self.fake.scannedApp(projectFolders: "\(self.fake.home.path)/Workspace")
+        let before = try #require(app.scan.rows[.nodeModules]?.result)
+        try #require(before.paths.count == 2)
+        return (app, before, before.paths)
+    }
+
+    private func clean(_ folder: String, in app: AppCoordinator) async {
+        app.marks.setMarked(.folder(folder), of: .nodeModules, true)
+        await app.cleaning.requestCleanParts(of: .nodeModules)
+        // Deleting for good asks first.
+        await Condition { app.cleaning.pendingClean != nil || app.marks.markedParts(of: .nodeModules).isEmpty }.met()
+        if let pending = app.cleaning.pendingClean {
+            await app.cleaning.confirmClean(pending)
+        }
+        await Condition { app.marks.markedParts(of: .nodeModules).isEmpty && !app.scan.isCleaning }.met()
+    }
+
+    private func exist(_ folders: [String]) -> [Bool] {
+        folders.map { FileManager.default.fileExists(atPath: $0) }
+    }
+
+    @Test
+    func `what each clean put in the Trash is told together and comes back together`() async throws {
+        let (app, before, folders) = try await self.scanned()
+        await self.clean(folders[0], in: app)
+        await self.clean(folders[1], in: app)
+        #expect(self.exist(folders) == [false, false])
+        #expect(app.cleaning.lastPartsClean(of: .nodeModules)?.summary == "2 folders")
+        #expect(app.cleaning.lastPartsClean(of: .nodeModules)?.kilobytes == before.kilobytes)
+
+        await app.cleaning.putBackParts(of: .nodeModules)
+        #expect(self.exist(folders) == [true, true])
+        #expect(app.scan.rows[.nodeModules]?.result == before)
+        #expect(app.cleaning.trashedThisSession == 0)
+        #expect(app.cleaning.lastPartsClean(of: .nodeModules) == nil)
+    }
+
+    @Test
+    func `a clean that deletes for good leaves an earlier one to put back`() async throws {
+        let (app, _, folders) = try await self.scanned()
+        await self.clean(folders[0], in: app)
+        app.cleaning.moveToTrash = false
+        await self.clean(folders[1], in: app)
+        #expect(self.exist(folders) == [false, false])
+
+        await app.cleaning.putBackParts(of: .nodeModules)
+        #expect(self.exist(folders) == [true, false])
+        #expect(app.scan.rows[.nodeModules]?.result?.paths == [folders[0]])
+    }
+
+    @Test
+    func `a folder cleaned before the rest of its item can come back after the rest does`() async throws {
+        let (app, before, folders) = try await self.scanned()
+        await self.clean(folders[0], in: app)
+        await app.cleaning.requestClean([.nodeModules])
+        await Condition { app.scan.rows[.nodeModules]?.state == .cleaned && !app.scan.isCleaning }.met()
+
+        await app.cleaning.putBack(.nodeModules)
+        #expect(self.exist(folders) == [false, true])
+        await app.cleaning.putBackParts(of: .nodeModules)
+        #expect(self.exist(folders) == [true, true])
+        #expect(app.scan.rows[.nodeModules]?.result == before)
+    }
+
+    @Test
+    func `a folder that couldn't go at first counts once it does, and both come back`() async throws {
+        let (app, before, folders) = try await self.scanned()
+        // A folder no one can write to can't move to another one.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folders[0])
+        for folder in folders {
+            app.marks.setMarked(.folder(folder), of: .nodeModules, true)
+        }
+        await app.cleaning.requestCleanParts(of: .nodeModules)
+        await Condition { app.cleaning.cleanNotice != nil }.met()
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folders[0])
+        #expect(self.exist(folders) == [true, false])
+
+        await self.clean(folders[0], in: app)
+        #expect(app.cleaning.lastPartsClean(of: .nodeModules)?.summary == "2 folders")
+        await app.cleaning.putBackParts(of: .nodeModules)
+        #expect(self.exist(folders) == [true, true])
+        #expect(app.scan.rows[.nodeModules]?.result == before)
+    }
+}
