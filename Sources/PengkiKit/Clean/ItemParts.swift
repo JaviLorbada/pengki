@@ -311,8 +311,8 @@ extension Engine {
         let paths = self.paths(of: parts, in: result)
         var partial = result
         partial.paths = paths.values.flatMap(\.self).sortedBytewise()
-        let rest = Set(paths.filter { result.listed($0.key) == .other }.values.flatMap(\.self))
-        let outcome = await self.clean(partial, rest: rest, mode: mode, progress: progress)
+        let others = Set(paths.filter { result.listed($0.key) == .other }.values.flatMap(\.self))
+        let outcome = await self.clean(partial, others: OtherFolders(others), mode: mode, progress: progress)
         return PartsCleanOutcome(outcome: outcome, paths: paths)
     }
 

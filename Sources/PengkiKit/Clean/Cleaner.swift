@@ -117,16 +117,16 @@ extension Engine {
         mode: CleanMode,
         progress: (@Sendable (Int64) -> Void)? = nil,
     ) async -> CleanOutcome {
-        await self.clean(result, rest: [], mode: mode, progress: progress)
+        await self.clean(result, others: OtherFolders(), mode: mode, progress: progress)
     }
 
-    /// The same, where `rest` are the paths cleaned as DerivedData's other
-    /// folders: one that is a project's right before it goes stays. Without
+    /// The same, where `others` are the paths cleaned as DerivedData's other
+    /// folders, each looked at again right before it goes. Without
     /// `triesAgain`, a path that couldn't go isn't tried once more, for a
     /// caller whose own checks came before the first try.
     func clean(
         _ result: ItemResult,
-        rest: Set<String>,
+        others: OtherFolders,
         triesAgain: Bool = true,
         mode: CleanMode,
         progress: (@Sendable (Int64) -> Void)?,
@@ -154,14 +154,14 @@ extension Engine {
         default:
             var attempts: [CleanOutcome.Attempt] = []
             for path in result.paths {
-                let attempt = await self.attempt(path, of: result, rest: rest, mode: mode, tally: tally)
+                let attempt = await self.attempt(path, of: result, others: others, mode: mode, tally: tally)
                 if case let .failed(reason) = attempt {
                     CleanLog().failed(path, of: result.item, mode: mode, reason: reason, try: 1)
                 }
                 attempts.append(attempt)
             }
             if triesAgain, config.retriesFailedRemovals {
-                await self.retry(&attempts, of: result, rest: rest, mode: mode, tally: tally)
+                await self.retry(&attempts, of: result, others: others, mode: mode, tally: tally)
             }
             for (path, attempt) in zip(result.paths, attempts) {
                 outcome.record(attempt, of: path, policy: policy, saysWhy: config.explainsFailedRemovals)
@@ -176,12 +176,12 @@ extension Engine {
     private func retry(
         _ attempts: inout [CleanOutcome.Attempt],
         of result: ItemResult,
-        rest: Set<String>,
+        others: OtherFolders,
         mode: CleanMode,
         tally: Tally,
     ) async {
         for (index, path) in result.paths.enumerated() where attempts[index].failed {
-            var attempt = await self.attempt(path, of: result, rest: rest, mode: mode, tally: tally)
+            var attempt = await self.attempt(path, of: result, others: others, mode: mode, tally: tally)
             // Deleting, a path gone now went with the first try's rest.
             if attempt == .gone, mode == .delete {
                 attempt = .removed(.init(original: path, trashed: nil))
@@ -204,7 +204,7 @@ extension Engine {
     private func attempt(
         _ path: String,
         of result: ItemResult,
-        rest: Set<String>,
+        others: OtherFolders,
         mode: CleanMode,
         tally: Tally,
     ) async -> CleanOutcome.Attempt {
@@ -223,8 +223,8 @@ extension Engine {
             return .skipped
         }
 
-        if rest.contains(path), DerivedDataScanner.project(at: path, kilobytes: 0, files: dependencies.files) != nil {
-            return .kept(warning: "Skipped \(policy.tilde(path)): it's a project's build folder now.")
+        if let warning = others.reasonToKeep(path, files: dependencies.files, policy: policy) {
+            return .kept(warning: warning)
         }
 
         if let warning = await self.reasonToKeep(path, of: result) {
