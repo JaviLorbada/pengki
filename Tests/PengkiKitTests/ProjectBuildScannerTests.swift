@@ -111,13 +111,13 @@ struct ProjectBuildScannerTests {
             home.writeZeros("\(p)/\(project)/node_modules/blob", kilobytes: 64)
         }
         // Git answers for the second folder once a size has come in, or
-        // after ten seconds.
+        // after a minute: with the other tests running it can take seconds.
         let asked = Mutex(0)
         let counted = Mutex(false)
         let answeredSecond = Mutex(false)
         mac.tools.gitAnswer = { _, _ in
             if asked.withLock({ $0 += 1; return $0 }) == 2 {
-                let deadline = ContinuousClock.now + .seconds(10)
+                let deadline = ContinuousClock.now + .seconds(60)
                 while !counted.withLock({ $0 }), ContinuousClock.now < deadline {
                     try? await Task.sleep(for: .milliseconds(10))
                 }
