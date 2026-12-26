@@ -54,14 +54,20 @@ struct ProtectedFolders {
         var parent = FileSystem.dirname(folder)
         while self.policy.isStrictlyInsideHome(parent) {
             let name = FileSystem.basename(parent)
-            // Both, since someone can keep a `platform-tools` on its own.
-            let holdsSDK = ["platform-tools", "platforms"].allSatisfy { FileSystem.isDirectory("\(parent)/\($0)") }
-            if let protection = holdsSDK ? .tools : self.protection(ofFolderNamed: name, isApp: true) {
+            if let protection = self.isSDK(parent) ? .tools : self.protection(ofFolderNamed: name, isApp: true) {
                 return Reason(protection: protection, path: parent)
             }
             parent = FileSystem.dirname(parent)
         }
         return nil
+    }
+
+    /// Whether it is an Android SDK. Which parts one has depends on what was
+    /// installed, so any two say so; someone can keep a `platform-tools` on
+    /// its own.
+    private func isSDK(_ folder: String) -> Bool {
+        let parts = ["build-tools", "cmdline-tools", "licenses", "platform-tools", "platforms", "system-images"]
+        return parts.count { FileSystem.isDirectory("\(folder)/\($0)") } > 1
     }
 
     /// The first thing in `folder` that never goes, itself included, or what
@@ -104,8 +110,9 @@ struct ProtectedFolders {
             let isTool = name.hasPrefix("xcode") || name.hasPrefix("android studio")
             return isTool || isApp ? .tools : nil
         }
-        // Every Android SDK has its `platform-tools`.
-        return name.hasSuffix(".avd") || name == "platform-tools" ? .tools : nil
+        // Android's own names, one of which every SDK has.
+        let isSDKPart = ["cmdline-tools", "platform-tools", "system-images"].contains(name)
+        return name.hasSuffix(".avd") || isSDKPart ? .tools : nil
     }
 }
 

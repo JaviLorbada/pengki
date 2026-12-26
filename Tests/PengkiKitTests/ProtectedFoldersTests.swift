@@ -78,6 +78,8 @@ struct ProtectedFoldersTests {
         ("Tool.app", "Contents", .tools),
         ("Apps", "Android Studio.app/Contents", .tools),
         ("sdk", "platform-tools", .tools),
+        ("sdk", "cmdline-tools", .tools),
+        ("sdk", "system-images", .tools),
         ("Emulators", "Pixel_8.avd", .tools),
     ])
     func `Xcode Archives, Xcodes and Android's tools stay outside the Library too`(
@@ -101,6 +103,8 @@ struct ProtectedFoldersTests {
         ("Emulators/Pixel_8.avd", "snapshots", .tools),
         ("sdk", "platforms", .tools),
         ("sdk/platforms", "android-37", .tools),
+        ("new-sdk", "cmdline-tools", .tools),
+        ("new-sdk", "licenses", .tools),
     ])
     func `what is inside an archive, an app or Android's SDK stays too`(
         location: String,
@@ -108,6 +112,8 @@ struct ProtectedFoldersTests {
         protection: FolderProtection,
     ) async throws {
         self.home.mkdir(self.home.path("sdk/platform-tools"))
+        self.home.mkdir(self.home.path("new-sdk/platform-tools"))
+        self.home.mkdir(self.home.path("new-sdk/cmdline-tools"))
         self.home.fill(self.home.path("\(location)/\(name)"))
         let (listed, outcome) = try await self.cleaned(name, in: location)
         #expect(listed.protection == protection)
