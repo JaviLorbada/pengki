@@ -61,6 +61,14 @@ extension FileSystemAccess {
     func globNames(_ directory: String) -> [String] {
         childNames(directory).filter { !$0.hasPrefix(".") }.sortedBytewise()
     }
+
+    /// Whether git keeps a repository in `folder`: in a `.git`, one that links
+    /// to a disk that's missing too, or in the folder itself, as a bare one.
+    func isRepository(_ folder: String) -> Bool {
+        let git = "\(folder)/.git"
+        return exists(git) || isSymlink(git)
+            || ["HEAD", "objects", "refs"].allSatisfy { exists("\(folder)/\($0)") }
+    }
 }
 
 /// The disk, through POSIX and FileManager.

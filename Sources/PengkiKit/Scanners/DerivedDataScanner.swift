@@ -59,7 +59,7 @@ public struct DerivedDataScanner: Scanner {
             var result = await self.result(
                 custom.made,
                 measured: measured,
-                unrecognized: custom.unrecognized,
+                unrecognized: self.marked(custom.unrecognized, in: context),
                 in: context,
             )
             result.derivedData = breakdown
@@ -79,6 +79,28 @@ public struct DerivedDataScanner: Scanner {
             sizeKnown: measured.allSatisfy(\.readable),
             lastModified: measured.compactMap(\.lastModified).max(),
         )
+    }
+
+    /// `folders`, each with why it is never cleaned, if it isn't.
+    private func marked(_ folders: [UnrecognizedFolder], in context: ScanContext) async -> [UnrecognizedFolder] {
+        let protected = ProtectedFolders(
+            policy: context.policy,
+            environment: context.config.environment,
+            git: context.tools.git,
+        )
+        // All of them are directly in the location, so the same is around each.
+        let around = folders.first.flatMap { protected.around($0.path) }
+        var marked: [UnrecognizedFolder] = []
+        // A cancelled scan's result is dropped, so nothing reads a short list.
+        for folder in folders where !Task.isCancelled {
+            let reason = await protected.reason(for: folder.path, around: around, levels: 2)
+            marked.append(UnrecognizedFolder(
+                path: folder.path,
+                isRepository: folder.isRepository,
+                protection: reason?.protection,
+            ))
+        }
+        return marked
     }
 
     /// One part per entry of DerivedData: the shared compilation and module

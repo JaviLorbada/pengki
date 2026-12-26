@@ -26,7 +26,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     /// What a custom DerivedData location holds that Xcode didn't clearly
     /// make, never among `paths`. Nil for anything else, and in scans saved
     /// before.
-    public let unrecognized: [UnrecognizedFolder]?
+    public internal(set) var unrecognized: [UnrecognizedFolder]?
     /// When anything in its folders last changed. Nil for Homebrew, which
     /// has no folders, and in scans saved before.
     public internal(set) var lastModified: Date?
