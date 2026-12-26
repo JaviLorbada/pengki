@@ -67,10 +67,14 @@ struct ProtectedFolders {
     }
 
     private func isSDK(_ folder: String) -> Bool {
-        self.sdkParts.count {
-            let part = "\(folder)/\($0)"
-            return FileSystem.isDirectory(part) || FileSystem.isSymlink(part)
-        } > 1
+        // The usual names too, for a folder that can be opened but not listed.
+        let names = self.sdkParts.union(FileSystem.childNames(folder))
+        let parts = names.filter { name in
+            let part = "\(folder)/\(name)"
+            return self.sdkParts.contains(name.lowercased())
+                && (FileSystem.isDirectory(part) || FileSystem.isSymlink(part))
+        }
+        return Set(parts.map { $0.lowercased() }).count > 1
     }
 
     /// The first thing in `folder` that never goes, itself included, or what

@@ -157,11 +157,13 @@ struct ProtectedFoldersTests {
         #expect(self.home.isDirectory("\(sdk)/platforms/android-37"))
     }
 
-    @Test
-    func `an SDK is known whatever the letter case of its parts`() async throws {
-        self.home.fill(self.home.path("Developer/Work/a/b/sdk/Build-Tools/37.0.0"))
-        self.home.fill(self.home.path("Developer/Work/a/b/sdk/Platforms/android-37"))
-        let (_, outcome) = try await self.cleaned("Work", in: "Developer")
+    /// Around a folder it only matters on a case-sensitive disk; any other
+    /// finds the part by either name.
+    @Test(arguments: [("Work", "Work/a/b/sdk"), ("Platforms", "")])
+    func `an SDK is known whatever the letter case of its parts`(name: String, sdk: String) async throws {
+        self.home.fill(self.home.path("Developer/\(sdk)/Build-Tools/37.0.0"))
+        self.home.fill(self.home.path("Developer/\(sdk)/Platforms/android-37"))
+        let (_, outcome) = try await self.cleaned(name, in: "Developer")
         #expect(outcome.removed.isEmpty)
         #expect(outcome.warnings.contains { $0.contains("Android") })
     }
