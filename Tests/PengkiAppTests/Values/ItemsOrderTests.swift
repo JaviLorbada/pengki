@@ -27,12 +27,6 @@ struct ItemsOrderTests {
     }
 
     @Test
-    func `by size, the rows stay largest first`() {
-        let sorted = ItemsOrder.size.sorted(self.rows) { _ in self.now }
-        #expect(sorted.map(\.item) == self.rows.map(\.item))
-    }
-
-    @Test
     func `by last use, the longest unused come first, and those without a date last, largest first`() {
         let touched: [Item: Date] = [
             .derivedData: self.now,

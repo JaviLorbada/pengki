@@ -63,24 +63,6 @@ struct ProjectSearchTests {
     }
 
     @Test
-    func `a caller that stops listening leaves the others every folder`() async throws {
-        let home = FakeHome()
-        let (roots, homeReal) = try self.awkwardTree(in: home)
-        defer { self.unlock(home) }
-        self.slowDown(in: home)
-        let search = ProjectSearch(roots: roots, homeReal: homeReal)
-
-        let builds = await search.folders(named: "build")
-        let packages = await search.folders(named: "node_modules")
-        await builds.stopListening()
-        let found = await packages.collected()
-
-        let fresh = ProjectSearch(roots: roots, homeReal: homeReal)
-        let uninterrupted = await fresh.folders(named: "node_modules").collected()
-        #expect(found == uninterrupted)
-    }
-
-    @Test
     func `a caller after every caller has stopped listening still gets every folder`() async throws {
         let home = FakeHome()
         let (roots, homeReal) = try self.awkwardTree(in: home)

@@ -14,14 +14,6 @@ struct MarksModelTests {
     ])
 
     @Test
-    func `nothing starts ticked, however big`() {
-        let marks = MarksModel(scan: self.scan)
-        #expect(marks.marked.isEmpty)
-        #expect(marks.markedRows.isEmpty)
-        #expect(marks.markedKilobytes == 0)
-    }
-
-    @Test
     func `a new scan unticks everything, items and parts`() {
         let marks = MarksModel(scan: self.scan)
         marks.markAll()

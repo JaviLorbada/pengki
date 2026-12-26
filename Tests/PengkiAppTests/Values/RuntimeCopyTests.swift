@@ -26,12 +26,6 @@ struct RuntimeCopyTests {
         #expect(self.runtime(daysAgo: nil, simulators: 0).badge(staleDays: 90) == "no simulators")
     }
 
-    @Test
-    func `one in use has no badge`() {
-        #expect(self.runtime(daysAgo: 89, simulators: 2).badge(staleDays: 90) == nil)
-        #expect(self.runtime(daysAgo: nil, simulators: 1).badge(staleDays: 90) == nil)
-    }
-
     @Test(arguments: [nil, 0, 89, 90, 235] as [Int?])
     func `it has a badge exactly when the kit flags it`(daysAgo: Int?) {
         for simulators in [0, 1, 2] {

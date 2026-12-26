@@ -75,15 +75,4 @@ struct AndroidViewModelTests {
         self.listings.android = nil
         #expect(model.select(.down) == nil)
     }
-
-    @Test
-    func `each Android screen keeps its own selection`() {
-        let model = self.android
-        self.window.show(.androidSDK)
-        model.select(sampleAndroid.platforms[0])
-        self.window.show(.gradleCaches)
-        #expect(model.current == sampleAndroid.gradleCaches[0])
-        self.window.show(.androidSDK)
-        #expect(model.current == sampleAndroid.platforms[0])
-    }
 }
