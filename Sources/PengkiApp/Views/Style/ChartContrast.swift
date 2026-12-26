@@ -54,6 +54,11 @@ struct ChartContrast {
         self.increasedContrast ? 1.5 : 1
     }
 
+    /// A block's fill.
+    func blockFill(_ item: Item, selected: Bool) -> Color {
+        Palette.color(item).opacity(selected ? 0.55 : 0.3)
+    }
+
     /// A block's edge: its hue, fainter unless selected; with Increase
     /// Contrast a deeper shade of it, selected or not.
     func blockEdge(_ item: Item, selected: Bool) -> Color {
