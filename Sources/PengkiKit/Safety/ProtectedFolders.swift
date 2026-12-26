@@ -27,10 +27,16 @@ struct ProtectedFolders {
     ///   find Xcode's `Archives/<date>/<name>.xcarchive`, for a scan; nil
     ///   looks all the way, right before a clean.
     func reason(for folder: String, levels: Int?) async -> Reason? {
+        await self.reason(for: folder, around: self.around(folder), levels: levels)
+    }
+
+    /// The same, where `around` is what the folder is inside, looked for once
+    /// for all the folders beside it.
+    func reason(for folder: String, around: Reason?, levels: Int?) async -> Reason? {
         if self.isSystems(folder) {
             return Reason(protection: .system, path: folder)
         }
-        if let around = self.around(folder) {
+        if let around {
             return around
         }
         if let held = await self.held(in: folder, levels: levels) {
@@ -56,7 +62,7 @@ struct ProtectedFolders {
 
     /// The archive, app, SDK or emulator that `folder` is inside, when the
     /// location is in one.
-    private func around(_ folder: String) -> Reason? {
+    func around(_ folder: String) -> Reason? {
         var parent = FileSystem.dirname(folder)
         while self.policy.isStrictlyInsideHome(parent) {
             let name = FileSystem.basename(parent)
