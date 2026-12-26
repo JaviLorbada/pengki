@@ -15,6 +15,10 @@ struct ProtectedFolders {
     let policy: PathPolicy
     let environment: [String: String]
     let git: any GitClient
+    /// What an Android SDK has at its top. Which ones depends on what was
+    /// installed, so any two say it is one; someone can keep a
+    /// `platform-tools` on its own.
+    private let sdkParts: Set = ["build-tools", "cmdline-tools", "platform-tools", "platforms", "system-images"]
 
     /// Why `folder`, resolved, stays; nil when it can go.
     /// - Parameter levels: how deep to look for what is never cleaned. Two
@@ -62,12 +66,8 @@ struct ProtectedFolders {
         return nil
     }
 
-    /// Whether it is an Android SDK. Which parts one has depends on what was
-    /// installed, so any two say so; someone can keep a `platform-tools` on
-    /// its own.
     private func isSDK(_ folder: String) -> Bool {
-        let parts = ["build-tools", "cmdline-tools", "licenses", "platform-tools", "platforms", "system-images"]
-        return parts.count { FileSystem.isDirectory("\(folder)/\($0)") } > 1
+        self.sdkParts.count { FileSystem.isDirectory("\(folder)/\($0)") } > 1
     }
 
     /// The first thing in `folder` that never goes, itself included, or what
@@ -78,6 +78,7 @@ struct ProtectedFolders {
             DispatchQueue.global(qos: .userInitiated).async {
                 var found: Reason?
                 var unreadable: Reason?
+                var foldersWithAnSDKPart: Set<String> = []
                 FileTree().walk(folder) { entry in
                     // One already gone is nothing to keep.
                     if [.unreadable, .error].contains(entry.kind), entry.error != .noSuchFileOrDirectory {
@@ -90,6 +91,13 @@ struct ProtectedFolders {
                     if let protection = self.protection(ofFolderNamed: entry.name, isApp: entry.level == 0) {
                         found = Reason(protection: protection, path: entry.path)
                         return .stop
+                    }
+                    if entry.level > 0, self.sdkParts.contains(entry.name) {
+                        let parent = FileSystem.dirname(entry.path)
+                        guard foldersWithAnSDKPart.insert(parent).inserted else {
+                            found = Reason(protection: .tools, path: parent)
+                            return .stop
+                        }
                     }
                     return entry.level == levels ? .skipChildren : .proceed
                 }
@@ -110,7 +118,7 @@ struct ProtectedFolders {
             let isTool = name.hasPrefix("xcode") || name.hasPrefix("android studio")
             return isTool || isApp ? .tools : nil
         }
-        // Android's own names, one of which every SDK has.
+        // Android's own names, so one is enough.
         let isSDKPart = ["cmdline-tools", "platform-tools", "system-images"].contains(name)
         return name.hasSuffix(".avd") || isSDKPart ? .tools : nil
     }
