@@ -57,20 +57,33 @@ struct RepositoryFindingTests {
     }
 
     /// Most disks ignore the case of a name, and git finds its files through
-    /// them.
+    /// them. On any other, these aren't git's.
     @Test
     func `one is found whatever the letter case of its names`() async throws {
         self.home.write(self.home.path("Developer/Linked/.GIT"), "gitdir: /elsewhere\n")
         self.home.write(self.home.path("Developer/Linked/tree/.Git"), "gitdir: /elsewhere\n")
-        #expect(try await self.find(in: "Linked") == .found(itself: true, inside: ["tree"]))
+        let ignoresCase = FileSystem.exists(self.home.path("Developer/Linked/.git"))
+        #expect(try await self.find(in: "Linked")
+            == (ignoresCase ? .found(itself: true, inside: ["tree"]) : .notFound))
 
         self.makeBare("Developer/App/.GIT")
-        #expect(try await self.find(in: "App") == .found(itself: true, inside: []))
+        #expect(try await self.find(in: "App")
+            == .found(itself: ignoresCase, inside: ignoresCase ? [] : [".GIT"]))
 
         self.home.write(self.home.path("Developer/api.git/head"), "ref: refs/heads/main\n")
         self.home.mkdir(self.home.path("Developer/api.git/objects"))
         self.home.mkdir(self.home.path("Developer/api.git/refs"))
-        #expect(try await self.find(in: "api.git") == .found(itself: true, inside: []))
+        #expect(try await self.find(in: "api.git")
+            == (ignoresCase ? .found(itself: true, inside: []) : .notFound))
+    }
+
+    /// On a case-sensitive disk `.GIT` is a folder like any other.
+    @Test
+    func `a bare one in a folder that git doesn't take for its own counts`() async throws {
+        self.makeBare("Developer/Notes/.GIT/backup.git")
+        let ignoresCase = FileSystem.exists(self.home.path("Developer/Notes/.git"))
+        #expect(try await self.find(in: "Notes")
+            == .found(itself: ignoresCase, inside: ignoresCase ? [] : [".GIT/backup.git"]))
     }
 
     @Test
