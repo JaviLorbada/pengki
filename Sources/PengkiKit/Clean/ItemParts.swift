@@ -308,10 +308,16 @@ extension Engine {
         mode: CleanMode,
         progress: (@Sendable (Int64) -> Void)? = nil,
     ) async -> PartsCleanOutcome {
-        let paths = self.paths(of: parts, in: result)
+        var paths = self.paths(of: parts, in: result)
         var partial = result
         partial.paths = paths.values.flatMap(\.self).sortedBytewise()
-        let outcome = await self.clean(partial, mode: mode, progress: progress)
+        let gone = parts.contains(.other) ? self.goneOtherFolders(of: result) : []
+        var outcome = await self.clean(partial, mode: mode, progress: progress)
+        // Only told, never cleaned: by now a project may be in one's place.
+        outcome.gone += gone
+        for folder in gone {
+            paths[.folder(folder)] = [folder]
+        }
         return PartsCleanOutcome(outcome: outcome, paths: paths)
     }
 
@@ -347,10 +353,23 @@ extension Engine {
     }
 
     /// The folders the rest of DerivedData goes through when it is one
-    /// `folder`: those in it now, and those the scan measured that are gone.
+    /// `folder`: those in it now, and those the scan measured that can't be
+    /// looked at, which the clean says why it left.
     private func otherFolders(of result: ItemResult, in folder: String) -> [String] {
-        let files = dependencies.files
-        let gone = (result.derivedData?.otherFolders ?? [:]).keys.filter { !files.exists($0) }
-        return DerivedDataScanner.otherEntries(of: folder, files: files) + gone
+        let unreadable = (result.derivedData?.otherFolders ?? [:]).keys.filter { FileSystem.lookupFailure($0) != nil }
+        return DerivedDataScanner.otherEntries(of: folder, files: dependencies.files) + unreadable
+    }
+
+    /// The folders the scan measured in the rest of DerivedData, when it is
+    /// one folder, that are gone since.
+    private func goneOtherFolders(of result: ItemResult) -> [String] {
+        guard result.folderKilobytes == nil else {
+            return []
+        }
+
+        return (result.derivedData?.otherFolders ?? [:])
+            .keys
+            .filter { !FileSystem.existsOrIsSymlink($0) && FileSystem.lookupFailure($0) == nil }
+            .sortedBytewise()
     }
 }
