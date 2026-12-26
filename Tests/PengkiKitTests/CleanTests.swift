@@ -79,6 +79,24 @@ struct CleanTests {
     }
 
     @Test
+    func `put back leaves another folder that took its place in the Trash`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        home.fill(home.path(".npm/_cacache"))
+        let engine = try mac.engine()
+        let outcome = try await engine.clean(self.scanned(.npmCache, engine), mode: .trash)
+        // The Trash was emptied, and a folder with the same name went there.
+        let trashed = try #require(outcome.removed.first?.trashed)
+        try FileManager.default.removeItem(atPath: trashed)
+        home.write("\(trashed)/theirs", "theirs\n")
+
+        let putBack = await engine.putBack(outcome)
+        #expect(putBack.restored.isEmpty)
+        #expect(putBack.failed == outcome.removed.map(\.original))
+        #expect(home.isFile("\(trashed)/theirs"))
+    }
+
+    @Test
     func `put back refuses when the parent now leads outside home`() async throws {
         let mac = FakeMac()
         let home = mac.home

@@ -153,15 +153,10 @@ public struct SizeMeasurer: Sendable {
 
         /// A file's blocks, or none when another of its hard links counted them.
         mutating func blocks(of status: stat) -> Int64 {
-            if status.st_nlink > 1, !self.seen.insert(FileID(device: status.st_dev, inode: status.st_ino)).inserted {
+            if status.st_nlink > 1, !self.seen.insert(FileID(status)).inserted {
                 return 0
             }
             return Int64(status.st_blocks)
         }
-    }
-
-    private struct FileID: Hashable {
-        let device: dev_t
-        let inode: ino_t
     }
 }
