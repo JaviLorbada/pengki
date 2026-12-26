@@ -43,11 +43,29 @@ struct UnrecognizedNoteTests {
             + "put back. Xcode didn't make them, and building doesn't bring them back. Atlas is a git repository. "
             + "Work holds a git repository, client/api. Their edits and commits go too. Locked stays, "
             + "since Pengki can't read all of it.")
-        let several = UnrecognizedNote(folders: [
-            self.folder("A", .found(itself: false, inside: ["x"])),
-            self.folder("B", .found(itself: false, inside: ["y"])),
+    }
+
+    @Test
+    func `it names every repository a folder holds, or counts those past eight`() {
+        let inside = (1...8).map { "r\($0)" }
+        let named = UnrecognizedNote(folders: [
+            self.folder("Fork", .found(itself: true, inside: ["vendor"])),
+            self.folder("Work", .found(itself: false, inside: Array(inside.prefix(7)))),
         ])
-        #expect(several.text(othersAreDeleted: false).contains("A and B each hold a git repository. Their edits"))
+        #expect(named.text(othersAreDeleted: false).hasSuffix(
+            "Fork is a git repository. Fork also holds a git "
+                + "repository, vendor. Work holds 7 git repositories, r1, r2, r3, r4, r5, r6 and r7. Their edits "
+                + "and commits go too.",
+        ))
+
+        let counted = UnrecognizedNote(folders: [
+            self.folder("Fork", .found(itself: true, inside: ["vendor"])),
+            self.folder("Work", .found(itself: false, inside: inside)),
+        ])
+        #expect(counted.text(othersAreDeleted: false).hasSuffix(
+            "Fork is a git repository. Fork and Work hold 9 git "
+                + "repositories. Their edits and commits go too.",
+        ))
     }
 
     @Test
