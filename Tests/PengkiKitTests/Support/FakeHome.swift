@@ -95,6 +95,13 @@ final class FakeHome: @unchecked Sendable {
         self.setModified(folder, date)
     }
 
+    /// Creates what git takes for a bare repository, as SwiftPM's clones are.
+    func makeBareRepository(_ path: String) {
+        self.write("\(path)/HEAD", "ref: refs/heads/main\n")
+        self.mkdir("\(path)/objects")
+        self.mkdir("\(path)/refs")
+    }
+
     /// Creates a build folder with the output xcodebuild leaves behind.
     func fillXcodeBuild(_ path: String) {
         self.fill("\(path)/App.build")
