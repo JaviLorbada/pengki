@@ -87,7 +87,7 @@ struct RepositorySearch: Sendable {
     /// The repository `entry` is the `.git` of, when it counts: the folder
     /// holding it.
     func repository(at entry: FileTree.Entry, in folder: String) -> String? {
-        guard entry.name == ".git" else {
+        guard self.isNamed(".git", entry) else {
             return nil
         }
 
@@ -101,10 +101,13 @@ struct RepositorySearch: Sendable {
     /// such as `api.git`, which has no `.git` but what one holds. A `.git`,
     /// and the submodules' folders in it, are part of the repository around it.
     private func bareRepository(at entry: FileTree.Entry, in folder: String) -> String? {
+        guard entry.kind == .other, self.isNamed("HEAD", entry) else {
+            return nil
+        }
+
         let repository = FileSystem.dirname(entry.path)
-        guard entry.name == "HEAD", entry.kind == .other,
-              FileSystem.isDirectory("\(repository)/objects"), FileSystem.isDirectory("\(repository)/refs"),
-              !"\(repository)/".dropFirst(folder.count).contains("/.git/")
+        guard FileSystem.isDirectory("\(repository)/objects"), FileSystem.isDirectory("\(repository)/refs"),
+              !"\(repository)/".dropFirst(folder.count).lowercased().contains("/.git/")
         else {
             return nil
         }
@@ -112,6 +115,17 @@ struct RepositorySearch: Sendable {
         let isPackageClone = self.skipsPackageClones
             && self.isInPackageClone(entry.path, in: folder, named: "repositories", nextTo: "checkouts")
         return isPackageClone ? nil : repository
+    }
+
+    /// Whether git finds `entry` by `name`: most disks ignore the case of
+    /// its letters, so the disk is asked when only that differs.
+    private func isNamed(_ name: String, _ entry: FileTree.Entry) -> Bool {
+        guard entry.name.utf8.count == name.utf8.count else {
+            return false
+        }
+
+        return entry.name == name || entry.name.lowercased() == name.lowercased()
+            && FileSystem.existsOrIsSymlink("\(FileSystem.dirname(entry.path))/\(name)")
     }
 
     /// Whether `path`, below its repository's folder, sits in a `checkouts`
