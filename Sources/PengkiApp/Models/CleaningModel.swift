@@ -266,11 +266,13 @@ extension CleaningModel {
     }
 
     private func performClean(_ parts: Set<ItemPart>, of item: Item) async {
-        guard !self.scan.isScanning, !self.isCleaning else {
+        // Before anything waits, so no scan can change the row meanwhile.
+        guard let cleaner = self.scan.beginCleaning() else {
             self.show(.rowsTaken)
             return
         }
         guard let row = self.scan.rows[item], row.isLive, let result = row.result else {
+            self.scan.endCleaning(warnings: [])
             return
         }
 
@@ -278,13 +280,10 @@ extension CleaningModel {
         if parts.contains(where: { $0.needsXcodeClosed(in: item) }) {
             await self.apps.refresh()
             if !self.apps.running.isEmpty {
+                self.scan.endCleaning(warnings: [])
                 self.cleanNotice = .appsOpen(self.apps.running)
                 return
             }
-        }
-        guard let cleaner = self.scan.beginCleaning() else {
-            self.show(.rowsTaken)
-            return
         }
 
         let mode: CleanMode = self.moveToTrash ? .trash : .delete
