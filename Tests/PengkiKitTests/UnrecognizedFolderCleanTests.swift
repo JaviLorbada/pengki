@@ -174,10 +174,19 @@ struct UnrecognizedFolderCleanTests {
         #expect(tries.withLock { $0 } == [folder.path])
     }
 
-    @Test(arguments: [RepositoryFinding.isRepository, .holds("Old/client"), .unknown])
-    func `one goes when the question told of a repository, or that it couldn't check`(
-        told: RepositoryFinding,
-    ) async throws {
+    @Test
+    func `one the question couldn't look all through stays, even once it can be read`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+
+        let outcome = await engine.clean(folder, of: result, told: .unknown)
+        #expect(outcome.skipped == [folder.path])
+        #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
+        #expect(self.left().contains("Notes"))
+    }
+
+    @Test(arguments: [RepositoryFinding.isRepository, .holds("Old/client")])
+    func `one goes when the question told of a repository`(told: RepositoryFinding) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         self.home.mkdir(self.home.path(

@@ -9,7 +9,7 @@ extension Engine {
     /// replaced during these checks stays, with a warning. `putBack` returns
     /// it, and `ItemResult.restoring` its place in the list.
     /// - Parameter told: what `repository(in:)` found, as the question said
-    ///   it. One told of can go, and so can a folder it couldn't check.
+    ///   it. One told of can go; a folder it couldn't look all through stays.
     public func clean(
         _ folder: UnrecognizedFolder,
         of result: ItemResult,
@@ -32,9 +32,7 @@ extension Engine {
             return outcome
         }
         // One already gone can't be searched, and is nothing to keep.
-        if told == .notFound, dependencies.files.exists(folder.path),
-           let news = await self.repository(in: folder).news
-        {
+        if dependencies.files.exists(folder.path), let news = await self.news(of: folder, since: told) {
             let warning = "Skipped \(policy.tilde(folder.path)): \(news)"
             outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
             return outcome
@@ -52,6 +50,19 @@ extension Engine {
         // A second try would come after these checks, without them.
         return await self.clean(alone, rest: [], triesAgain: false, mode: .trash, progress: nil)
     }
+
+    /// Why `folder` stays after the question said `told`; nil when it can go.
+    private func news(of folder: UnrecognizedFolder, since told: RepositoryFinding) async -> String? {
+        switch told {
+        case .notFound:
+            await self.repository(in: folder).news
+        case .isRepository,
+             .holds:
+            nil
+        case .unknown:
+            told.news
+        }
+    }
 }
 
 extension RepositoryFinding {
@@ -66,7 +77,7 @@ extension RepositoryFinding {
         case let .holds(repository):
             "a git repository turned up in it since Pengki asked, \(repository)."
         case .unknown:
-            "Pengki couldn't look all through it for git repositories again."
+            "Pengki couldn't look all through it for git repositories."
         }
     }
 }
