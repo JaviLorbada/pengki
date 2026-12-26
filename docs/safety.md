@@ -48,7 +48,12 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   Xcode. One goes only when you tick it there: marking DerivedData, or
   everything, never ticks it. Pengki names it, says whether it is or holds a
   git repository, or that it couldn't check, and moves it to the Trash even
-  when Settings says to delete for good. The default DerivedData folder goes whole.
+  when Settings says to delete for good. It looks again right before, and a
+  folder where a repository turned up since stays. Some never get a tick,
+  wherever that folder is: anything in your Library or in a hidden folder of
+  your home folder, one that is or holds Xcode Archives, an Xcode or Android's
+  tools, one that a git repository above it tracks, and one Pengki can't look
+  all through. The default DerivedData folder goes whole.
 - **No worktree with unsaved work.** Pengki removes a git worktree only
   when you ask, with git's own `git worktree remove`. It must have no
   uncommitted changes, and a branch must hold every commit in it. The branch

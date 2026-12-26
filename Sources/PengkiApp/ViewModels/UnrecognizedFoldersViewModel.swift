@@ -17,6 +17,8 @@ final class UnrecognizedFoldersViewModel {
         let place: String
         /// "Is a git repository"; nil when it isn't one.
         let note: String?
+        /// Why it has no tick; nil when it can go.
+        let kept: String?
         /// Whether the last scan listed it, and this one hasn't yet.
         let isFromLastScan: Bool
 
@@ -52,15 +54,17 @@ final class UnrecognizedFoldersViewModel {
                     name: URL(fileURLWithPath: folder.path).lastPathComponent,
                     place: self.scan.tilde(folder.path),
                     note: folder.isRepository ? "Is a git repository" : nil,
+                    kept: folder.protection?.reason,
                     isFromLastScan: row.showsPrevious,
                 )
             }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Whether `item`'s folders can be ticked: this scan's, not the last one's.
-    func showsTicks(for item: Item) -> Bool {
-        guard let row = self.row(of: item) else {
+    /// Whether the folder has a tick: this scan's, not the last one's, and
+    /// never one Pengki never cleans.
+    func showsTick(_ line: Line, of item: Item) -> Bool {
+        guard line.kept == nil, let row = self.row(of: item) else {
             return false
         }
 
@@ -83,7 +87,7 @@ final class UnrecognizedFoldersViewModel {
     /// Space on a folder's line: ticks it, or unticks it, waiting, as its
     /// box does, while a scan or a clean runs. Reveals it when it has no box.
     func press(_ line: Line, of item: Item) {
-        if self.showsTicks(for: item) {
+        if self.showsTick(line, of: item) {
             self.marks.toggle(line.folder, of: item)
         } else {
             self.reveal(line)

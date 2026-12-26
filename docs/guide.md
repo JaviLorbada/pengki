@@ -33,7 +33,8 @@ window, or click Clean on a row to clean that whole item.
   under Not made by Xcode, with a button to reveal each in Finder. Cleaning
   DerivedData leaves them alone. To clean one, tick it and press the
   inspector's Clean: Pengki looks for git repositories in it, asks, and moves
-  it to the Trash, where Put Back can return it from.
+  it to the Trash, where Put Back can return it from. One that Pengki never
+  cleans, like Xcode's Archives, says why and has no tick.
 
 ## Also worth a look
 

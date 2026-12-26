@@ -58,9 +58,10 @@ struct UnrecognizedFoldersViewModelTests {
             (ScanRow(item: .derivedData, state: .cleaned, result: self.found), false),
         ]
         for (row, shows) in states {
-            #expect(self.folders(row).showsTicks(for: .derivedData) == shows)
+            let folders = self.folders(row)
+            let ticks = folders.lines(of: .derivedData).map { folders.showsTick($0, of: .derivedData) }
+            #expect(ticks == [shows, shows])
         }
-        #expect(!self.folders(states[0].0).showsTicks(for: .nodeModules))
     }
 
     @Test
@@ -95,5 +96,26 @@ struct UnrecognizedFoldersViewModelTests {
         }
         #expect(self.finder.revealed == Array(repeating: "/Users/someone/Developer/atlas", count: 2))
         #expect(self.marks.markedFolders(of: .derivedData).isEmpty)
+    }
+
+    @Test(arguments: [FolderProtection.system, .archives, .tools, .tracked, .unreadable])
+    func `one Pengki never cleans says why, has no tick, and pressing it reveals it`(
+        protection: FolderProtection,
+    ) throws {
+        let archives = UnrecognizedFolder(path: "/w/Archives", isRepository: false, protection: protection)
+        let found = ItemResult(
+            item: .derivedData,
+            paths: [],
+            kilobytes: 0,
+            location: "/w",
+            unrecognized: [archives],
+        )
+        let folders = self.folders(ScanRow(item: .derivedData, state: .measured, result: found))
+        let line = try #require(folders.lines(of: .derivedData).first)
+        #expect(line.kept?.hasSuffix("so Pengki never cleans it") == true)
+        #expect(!folders.showsTick(line, of: .derivedData))
+        folders.press(line, of: .derivedData)
+        #expect(self.marks.markedFolders(of: .derivedData).isEmpty)
+        #expect(self.finder.revealed == ["/w/Archives"])
     }
 }
