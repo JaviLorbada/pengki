@@ -1,12 +1,11 @@
-/// Whether a folder is, or holds, a git repository, asked before a clean
-/// that would take its edits and commits too.
+/// Which git repositories a folder is or holds, asked before a clean that
+/// would take their edits and commits too.
 public enum RepositoryFinding: Sendable, Equatable {
     case notFound
-    /// The folder itself is one.
-    case isRepository
-    /// One sits inside, at this path below the folder: the first found.
-    case holds(String)
-    /// The search was stopped, or couldn't read all of the folder, before it
-    /// found one.
+    /// Every one: whether the folder is one itself, and those inside it, by
+    /// their paths below it, sorted.
+    case found(itself: Bool, inside: [String])
+    /// The search was stopped, or couldn't read all of the folder, so there
+    /// may be one it didn't see.
     case unknown
 }

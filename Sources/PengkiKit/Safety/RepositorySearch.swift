@@ -35,15 +35,15 @@ struct RepositorySearch: Sendable {
         }
     }
 
-    /// What a search of `folder` finds, for a question rather than a rule.
-    /// Cancelling the task stops it, and it says when it couldn't read
-    /// everything: either way it can't tell there is none.
+    /// Every repository in `folder` that counts, for a question that names
+    /// them. Cancelling the task stops it, and it says when it couldn't read
+    /// everything: either way it can't tell there are no others.
     func find(in folder: String) async -> RepositoryFinding {
         let stop = Mutex(false)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
-                    var found: String?
+                    var found: [String] = []
                     var sawAll = true
                     FileTree().walk(folder) { entry in
                         if stop.withLock({ $0 }) {
@@ -53,10 +53,13 @@ struct RepositorySearch: Sendable {
                         if entry.kind == .unreadable || entry.kind == .error {
                             sawAll = false
                         }
-                        found = self.repository(at: entry, in: folder)
-                        return found == nil ? .proceed : .stop
+                        // A folder comes again after its children.
+                        if entry.kind != .directoryPost, let repository = self.repository(at: entry, in: folder) {
+                            found.append(repository)
+                        }
+                        return .proceed
                     }
-                    continuation.resume(returning: self.finding(found, in: folder, sawAll: sawAll))
+                    continuation.resume(returning: sawAll ? self.finding(found, in: folder) : .unknown)
                 }
             }
         } onCancel: {
@@ -64,14 +67,18 @@ struct RepositorySearch: Sendable {
         }
     }
 
-    private func finding(_ repository: String?, in folder: String, sawAll: Bool) -> RepositoryFinding {
-        guard let repository else {
-            return sawAll ? .notFound : .unknown
+    private func finding(_ repositories: [String], in folder: String) -> RepositoryFinding {
+        guard !repositories.isEmpty else {
+            return .notFound
         }
 
-        return repository.bytesEqual(folder)
-            ? .isRepository
-            : .holds(String(decoding: repository.utf8.dropFirst(folder.utf8.count + 1), as: UTF8.self))
+        let inside = repositories.filter { !$0.bytesEqual(folder) }
+        return .found(
+            itself: inside.count < repositories.count,
+            inside: inside
+                .map { String(decoding: $0.utf8.dropFirst(folder.utf8.count + 1), as: UTF8.self) }
+                .sortedBytewise(),
+        )
     }
 
     /// The repository `entry` is the `.git` of, when it counts: the folder
