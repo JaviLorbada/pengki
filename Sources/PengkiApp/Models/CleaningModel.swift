@@ -22,7 +22,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// Each item's last parts clean, which the inspector reports and can put
     /// back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
-    /// Each item's last clean of folders Xcode didn't make, to put back.
+    /// The folders Xcode didn't make cleaned since the scan, to put back.
     private(set) var unrecognizedCleans: [Item: UnrecognizedClean] = [:]
     /// The search of ticked folders for git repositories, before the question.
     private var check: Task<[CheckedFolder], Never>?
@@ -494,13 +494,15 @@ extension CleaningModel {
             }
         }
         if !taken.isEmpty {
-            self.unrecognizedCleans[item] = UnrecognizedClean(taken: taken)
+            // Beside those an earlier clean took, which can still come back.
+            let before = self.unrecognizedCleans[item]?.taken ?? []
+            self.unrecognizedCleans[item] = UnrecognizedClean(taken: before + taken)
         }
         return warnings
     }
 
-    /// Moves the folders the last clean of `item` took back where they were,
-    /// and onto its list. One that can't come back can be tried again.
+    /// Moves the folders cleaned from `item` since the scan back where they
+    /// were, and onto its list. One that can't come back can be tried again.
     func putBackFolders(of item: Item) async {
         guard let clean = self.unrecognizedCleans[item], let cleaner = self.scan.beginCleaning() else {
             return
