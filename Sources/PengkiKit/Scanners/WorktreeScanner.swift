@@ -111,17 +111,13 @@ struct WorktreeScanner: ListingScanner {
     /// folder. That is `<repository>/.git`, or the repository itself when it
     /// is bare. Nil for any other `.git` file, a submodule's for one.
     func repository(ofWorktree folder: String) -> String? {
-        guard let line = self.firstLine(of: "\(folder)/.git"), line.hasPrefix("gitdir: ") else {
+        guard let gitFolder = GitFile("\(folder)/.git")?.gitFolder,
+              FileSystem.basename(FileSystem.dirname(gitFolder)) == "worktrees"
+        else {
             return nil
         }
 
-        let named = String(line.dropFirst("gitdir: ".count))
-        let gitFolder = named.hasPrefix("/") ? named : "\(folder)/\(named)"
-        guard FileSystem.basename(FileSystem.dirname(gitFolder)) == "worktrees" else {
-            return nil
-        }
-
-        let common = self.firstLine(of: "\(gitFolder)/commondir")
+        let common = FileSystem.firstLine(of: "\(gitFolder)/commondir")
             .map { $0.hasPrefix("/") ? $0 : "\(gitFolder)/\($0)" }
             ?? FileSystem.dirname(FileSystem.dirname(gitFolder))
         guard let real = FileSystem.physicalDirectory(common) else {
@@ -129,20 +125,6 @@ struct WorktreeScanner: ListingScanner {
         }
 
         return FileSystem.basename(real) == ".git" ? FileSystem.dirname(real) : real
-    }
-
-    /// A file's first line, without its line ending.
-    private func firstLine(of path: String) -> String? {
-        guard FileSystem.isRegularFile(path), !FileSystem.isSymlink(path),
-              let data = FileManager.default.contents(atPath: path),
-              let text = String(data: data, encoding: .utf8)
-        else {
-            return nil
-        }
-
-        return text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
-            .first
-            .map { String($0.hasSuffix("\r") ? $0.dropLast() : $0) }
     }
 
     /// A path under the resolved home folder, as git gives paths, from the
