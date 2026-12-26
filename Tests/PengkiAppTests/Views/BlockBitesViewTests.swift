@@ -66,4 +66,39 @@ struct BlockBitesViewTests {
         await Condition { self.trackpad.ticks > 0 }.met()
         _ = drawn
     }
+
+    @Test(.enabled("Reduce Motion is off: with it on, the block fades and has no bites") {
+        await MainActor.run { !Motion.reduced }
+    })
+    func `a block that has gone stays gone when the window is resized, and nothing is felt`() async {
+        let window = ResizedBlocks()
+        let drawn = DrawnView(window.showing(self.blocks), width: 900, height: 500)
+        _ = self.scan.beginCleaning()
+        self.scan.startCleaning(.derivedData, kilobytes: nil)
+        self.scan.finishCleaning(.derivedData, outcome: CleanOutcome(item: .derivedData, mode: .delete))
+        self.scan.endCleaning(warnings: [])
+        await Condition { self.trackpad.ticks > 0 }.met()
+        // Bites the clean got ahead by all go in within less than this.
+        try? await Task.sleep(for: .seconds(1.5))
+        let ticks = self.trackpad.ticks
+
+        // It would take more mouthfuls at that size.
+        window.size = CGSize(width: 900, height: 500)
+        try? await Task.sleep(for: .seconds(1.5))
+        #expect(self.trackpad.ticks == ticks)
+        _ = drawn
+    }
+}
+
+/// The room the blocks have in the window, which a test changes.
+@MainActor
+@Observable
+private final class ResizedBlocks {
+    var size = CGSize(width: 260, height: 90)
+
+    func showing(_ blocks: some View) -> some View {
+        GeometryReader { _ in
+            blocks.frame(width: self.size.width, height: self.size.height)
+        }
+    }
 }
