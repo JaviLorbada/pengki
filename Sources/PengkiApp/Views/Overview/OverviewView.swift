@@ -113,12 +113,13 @@ struct OverviewFooterView: View {
     private func bar(wide: Bool) -> some View {
         @Bindable var cleaning = self.cleaning
         return HStack(spacing: 14) {
-            Toggle(wide ? "Move to Trash, so anything can be put back" : "Move to Trash", isOn: $cleaning.moveToTrash)
+            Toggle(cleaning.trashChoice.title(wide: wide), isOn: $cleaning.moveToTrash)
                 .toggleStyle(.checkbox)
                 .font(.callout)
                 .foregroundStyle(.muted)
                 .lineLimit(1)
-                .help("Off deletes for good, after asking")
+                .disabled(cleaning.trashChoice.isFixed)
+                .help(cleaning.trashChoice.help)
             Spacer(minLength: 0)
             Text(
                 self.marks.markedRows.isEmpty

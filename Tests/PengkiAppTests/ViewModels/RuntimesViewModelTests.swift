@@ -75,6 +75,28 @@ struct RuntimesViewModelTests {
     }
 
     @Test
+    func `where a development build deletes nothing for good, no listing can remove, and each says why`() async {
+        let listings = FakeListings(extras: sampleExtras)
+        listings.deletesForGood = false
+        let model = RuntimesViewModel(scan: listings, preferences: self.preferences)
+        let runtime = sampleExtras.runtimes[1]
+        #expect(model.removalBlock == "A development build deletes nothing for good in your own home folder.")
+        model.askToRemove(runtime)
+        #expect(model.removal.pending == nil)
+        await model.remove(runtime)
+        #expect(listings.askedToRemove.isEmpty)
+
+        let worktrees = WorktreesViewModel(
+            scan: listings,
+            preferences: self.preferences,
+            finder: RecordingFileRevealer(),
+        )
+        #expect(worktrees.removalBlock == model.removalBlock)
+        let simulators = SimulatorsViewModel(scan: listings, preferences: self.preferences, apps: FakeRunningApps())
+        #expect(simulators.deleteAllBlock == model.removalBlock)
+    }
+
+    @Test
     func `Remove waits for a scan to finish, and says so`() async {
         let listings = FakeListings(extras: sampleExtras)
         let model = RuntimesViewModel(scan: listings, preferences: self.preferences)

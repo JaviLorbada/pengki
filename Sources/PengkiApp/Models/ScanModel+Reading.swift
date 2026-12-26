@@ -39,6 +39,12 @@ extension ScanModel {
         self.engine?.config.home
     }
 
+    /// Whether this build may delete for good in the home scanned. Without
+    /// a home there is no engine, so nothing is deleted at all.
+    var deletesForGood: Bool {
+        self.engine?.deletesForGood ?? true
+    }
+
     /// The path rule, which writes paths the way the window shows them.
     var policy: PathPolicy? {
         self.engine?.policy

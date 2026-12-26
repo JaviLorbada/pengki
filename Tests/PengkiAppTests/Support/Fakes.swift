@@ -44,6 +44,7 @@ final class FakeScanResults: ScanResults {
 final class FakeScanRows: ScanRows {
     var rows: [Item: ScanRow]
     var isScanning = false
+    var deletesForGood = true
     private(set) var isCleaning = false
     private(set) var cleansBegun = 0
     private(set) var warnings: [String] = []
@@ -102,9 +103,7 @@ final class FakeScanRows: ScanRows {
         self.rows[item]?.result = whole
     }
 
-    func tilde(_ path: String) -> String {
-        path
-    }
+    func tilde(_ path: String) -> String { path }
 }
 
 /// Cleans without touching the disk: each folder it is asked for goes, to a

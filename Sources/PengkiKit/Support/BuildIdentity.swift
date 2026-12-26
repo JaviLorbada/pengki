@@ -12,13 +12,33 @@ public struct BuildIdentity: Equatable, Sendable {
     /// beside the released app under its own name, settings and data.
     public var isDevelopment: Bool
 
+    /// Packaged for people to download, which only `package_app.sh` says. Not
+    /// the opposite of `isDevelopment`: unpackaged, a build is neither.
+    public var isReleased: Bool
+
     public static let current = BuildIdentity(info: Bundle.main.infoDictionary ?? [:])
+
+    /// The app that carries this command line tool in its Contents/Helpers,
+    /// where the tool's own bundle isn't the app's.
+    static let aroundTool: BuildIdentity = {
+        let tool = Bundle.main.executableURL?.resolvingSymlinksInPath()
+        let contents = tool?.deletingLastPathComponent().deletingLastPathComponent()
+        return BuildIdentity(contents: contents)
+    }()
+
+    /// The app whose Contents folder this is; one that knows nothing when it isn't one.
+    init(contents: URL?) {
+        let plist = contents.flatMap { try? Data(contentsOf: $0.appending(path: "Info.plist")) }
+        let info = plist.flatMap { try? unsafe PropertyListSerialization.propertyList(from: $0, format: nil) }
+        self.init(info: info as? [String: Any] ?? [:])
+    }
 
     public init(info: [String: Any]) {
         self.commit = (info["PengkiCommit"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         self.builtWithChanges = info["PengkiTreeDirty"] as? Bool ?? false
         self.releaseSigned = info["PengkiReleaseSigned"] as? Bool ?? false
         self.isDevelopment = info["PengkiDevelopment"] as? Bool ?? false
+        self.isReleased = info["PengkiDevelopment"] as? Bool == false
     }
 
     /// "Pengki", or "Pengki Dev" for a development build, as its bundle

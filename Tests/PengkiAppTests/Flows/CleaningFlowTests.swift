@@ -219,6 +219,21 @@ struct CleaningFlowTests {
     }
 
     @Test
+    func `Pengki Dev on the account's own home cleans to the Trash, though deleting was saved`() async {
+        let fake = FakeApp()
+        fake.storage.set(false, forKey: Preferences.Key.moveToTrash)
+        let cache = fake.write(64, to: ".npm/_cacache")
+        let app = await fake.scannedApp(isAccountHome: true)
+        await app.cleaning.requestClean([.npmCache])
+        await Condition { app.scan.rows[.npmCache]?.state == .cleaned }.met()
+        #expect(!FileManager.default.fileExists(atPath: cache))
+
+        await app.cleaning.putBack(.npmCache)
+        #expect(FileManager.default.fileExists(atPath: "\(cache)/blob"))
+        #expect(!app.preferences.moveToTrash, "the saved choice is left as it was")
+    }
+
+    @Test
     func `while deleting, the row counts down what is left and Scan Again waits`() async throws {
         let fake = FakeApp()
         fake.write(64, to: ".npm/_cacache")

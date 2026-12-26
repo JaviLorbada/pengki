@@ -189,6 +189,13 @@ bring a running Pengki Dev forward, old build and all. `Scripts/open_app.sh`
 quits it first, then opens the new one and says which commit it was built
 from.
 
+Pengki Dev deletes nothing for good in your own home folder: Move to Trash
+stays on, Homebrew's files and unavailable simulators stay, and so do
+runtimes, simulators and worktrees. A debug `pengki --run` stops there too. To
+try deleting, set `HOME` to a folder outside your home, with stubs for `xcrun`
+and `brew` first on `PATH`, as `Scripts/snapshot.sh` does: the real ones work on
+your real simulators and Homebrew whatever `HOME` says.
+
 When it can't, it opens nothing and says why. Mostly that is one of two:
 
 - the terminal has no Automation permission to quit Pengki Dev;

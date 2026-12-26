@@ -14,6 +14,7 @@ final class FakeListings: Listings {
     var agents: [AgentTool]?
     var isLoadingAgents = false
     var isScanTaskRunning = false
+    var deletesForGood = true
     var policy: PathPolicy?
     var removes = true
     private(set) var askedToRemove: [String] = []

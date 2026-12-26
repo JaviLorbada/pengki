@@ -22,6 +22,9 @@ protocol Listings: AnyObject {
     /// Whether a scan is still running, its listings included. Nothing
     /// listed can be removed until it ends.
     var isScanTaskRunning: Bool { get }
+    /// Whether this build may delete for good in the home scanned, as
+    /// removing anything listed does.
+    var deletesForGood: Bool { get }
     /// The path rule, which writes paths the way the window shows them.
     var policy: PathPolicy? { get }
     /// Removes a runtime through simctl. Whether simctl removed it.
@@ -36,6 +39,10 @@ protocol Listings: AnyObject {
 extension Listings {
     /// Why nothing listed can be removed right now, or nil when it can.
     var removalBlock: LocalizedStringResource? {
-        self.isScanTaskRunning ? "Wait for the scan to finish." : nil
+        guard self.deletesForGood else {
+            return "A development build deletes nothing for good in your own home folder."
+        }
+
+        return self.isScanTaskRunning ? "Wait for the scan to finish." : nil
     }
 }

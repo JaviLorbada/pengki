@@ -72,6 +72,15 @@ public enum CommandLineSession {
             }
         }
 
+        // Before anything is asked, scanned or touched.
+        if options.run, !engine.deletesForGood {
+            terminal.warn(
+                "This is a development build, and --run deletes for good, so it doesn't run on your own home folder. "
+                    + "Set HOME to a fake one, or use the released \(command.name).",
+            )
+            return 1
+        }
+
         if options.run, !engine.config.skipsEverythingXcodeUses {
             for app in DeveloperApp.allCases where await dependencies.tools.runningApps.isRunning(app) {
                 terminal.warn("Quit \(app.rawValue) first, then run \(command.name) --run again.")

@@ -11,6 +11,9 @@ protocol ScanRows: AnyObject {
     var rows: [Item: ScanRow] { get }
     var isScanning: Bool { get }
     var isCleaning: Bool { get }
+    /// Whether this build may delete for good in the home scanned. A
+    /// development build may not in the account's own.
+    var deletesForGood: Bool { get }
 
     /// Hands over the rows and a cleaner when scanning, cleaning and listing
     /// removal are idle and there is a home.

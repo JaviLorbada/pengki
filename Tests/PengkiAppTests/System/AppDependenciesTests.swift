@@ -25,6 +25,17 @@ struct AppDependenciesTests {
     }
 
     @Test
+    func `only the app people download may delete for good in the account's own home`() {
+        // The tests' bundle isn't it, however they are built.
+        let fake = TemporaryHome()
+        let dependencies = Dependencies(app: [:], runningApps: FakeDeveloperApps())
+        #expect(dependencies.protectedHome.covers(NSHomeDirectory()))
+        withExtendedLifetime(fake) {
+            #expect(!dependencies.protectedHome.covers(fake.path))
+        }
+    }
+
+    @Test
     func `without a named folder, items go to the real Trash`() {
         let dependencies = Dependencies(app: [:], runningApps: FakeDeveloperApps())
         #expect(dependencies.tools.trash is SystemTrash)

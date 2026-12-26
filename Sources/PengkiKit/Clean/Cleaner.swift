@@ -108,7 +108,9 @@ extension Engine {
     /// `retriesFailedRemovals`, each path that couldn't go is tried once more
     /// after the others; the warnings stay in the paths' order. Simulators go
     /// through `simctl delete unavailable` and Homebrew through `brew
-    /// cleanup` whatever the mode, since those tools own their files.
+    /// cleanup` whatever the mode, since those tools own their files. In a
+    /// home this build deletes nothing for good in, those two stay and the
+    /// rest moves to the Trash, whatever the mode.
     ///
     /// - Parameter progress: while deleting, the bytes removed so far across
     ///   the item's paths, several times a second, from any thread.
@@ -117,6 +119,7 @@ extension Engine {
         mode: CleanMode,
         progress: (@Sendable (Int64) -> Void)? = nil,
     ) async -> CleanOutcome {
+        let mode = self.deletesForGood ? mode : .trash
         let interval = signposts.clean(result.item, mode: mode)
         defer {
             interval.end()
@@ -125,6 +128,10 @@ extension Engine {
         var outcome = CleanOutcome(item: result.item, mode: mode)
         let tally = Tally(progress)
         switch result.item {
+        case .homebrew where !self.deletesForGood,
+             .simulators where !self.deletesForGood:
+            outcome.toolSucceeded = false
+            outcome.warnings.append(ProtectedHome.skipped(result.item))
         case .simulators:
             let succeeded = await tools.simctl.deleteUnavailable()
             outcome.toolSucceeded = succeeded
