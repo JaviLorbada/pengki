@@ -47,9 +47,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   the rest stays. The app lists the folders it leaves alone, under Not made by
   Xcode. One goes only when you tick it there: marking DerivedData, or
   everything, never ticks it. Pengki names it, says whether it is or holds a
-  git repository, or that it couldn't check, and moves it to the Trash even
-  when Settings says to delete for good. It looks again right before, and a
-  folder where a repository turned up since stays. Some never get a tick,
+  git repository, and moves it to the Trash even when Settings says to delete
+  for good. It looks again right before, and a folder where another repository
+  turned up since stays, as does one it can't read all of. Some never get a tick,
   wherever that folder is: anything in your Library or in a hidden folder of
   your home folder, one that is or holds Xcode Archives, an Xcode or Android's
   tools, one that a git repository above it tracks, and one Pengki can't look
