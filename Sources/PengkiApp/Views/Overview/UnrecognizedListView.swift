@@ -23,7 +23,8 @@ struct UnrecognizedListView: View {
                 if !lines.isEmpty {
                     Text(
                         "Cleaning DerivedData leaves these alone. They may be your own projects, and building doesn't "
-                            + "bring them back. Tick one to move it to the Trash.",
+                            + "bring them back."
+                            + (lines.contains { $0.kept == nil } ? " Tick one to move it to the Trash." : ""),
                     )
                     .font(.caption)
                     .foregroundStyle(.muted)
@@ -50,7 +51,7 @@ struct UnrecognizedListView: View {
     }
 
     private func line(_ line: UnrecognizedFoldersViewModel.Line) -> some View {
-        let ticks = self.folders.showsTicks(for: self.item)
+        let ticks = self.folders.showsTick(line, of: self.item)
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             if ticks {
                 Toggle("Mark \(line.name) for cleaning", isOn: Binding(
@@ -80,10 +81,11 @@ struct UnrecognizedListView: View {
                     .font(.caption2.monospaced())
                     .foregroundStyle(.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                if let note = line.note {
+                ForEach([line.note, line.kept].compactMap(\.self), id: \.self) { note in
                     Text(note)
                         .font(.caption)
                         .foregroundStyle(.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Reveal in Finder") {
                     self.folders.reveal(line)
@@ -100,7 +102,7 @@ struct UnrecognizedListView: View {
             SpokenLine(
                 name: line.name,
                 size: "",
-                details: [line.note, line.place],
+                details: [line.note, line.kept, line.place],
                 marked: ticks ? self.folders.isMarked(line, of: self.item) : nil,
             ),
             isStop: true,
