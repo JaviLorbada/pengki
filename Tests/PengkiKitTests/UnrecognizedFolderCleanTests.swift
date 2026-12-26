@@ -58,6 +58,20 @@ struct UnrecognizedFolderCleanTests {
         #expect(result.restoring(folder) == result)
     }
 
+    @Test(arguments: [true, false])
+    func `one that already was a repository, bare or with its disk missing, can go`(isBare: Bool) async throws {
+        let path = self.home.path("Developer/Notes")
+        if isBare {
+            self.home.git(["init", "-q", "--bare", path])
+        } else {
+            self.home.symlink("/Volumes/Gone/Notes.git", at: "\(path)/.git")
+        }
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        #expect(folder.isRepository)
+        #expect(await engine.clean(folder, of: result).removed.map(\.original) == [folder.path])
+    }
+
     @Test(arguments: ["Developer/App-abc", "Developer/Notes/Old", "Developer", "Workspace"])
     func `a folder the scan didn't list stays`(path: String) async throws {
         self.home.mkdir(self.home.path("Workspace"))

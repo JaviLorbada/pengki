@@ -130,6 +130,21 @@ struct CustomDerivedDataTests {
         #expect(self.left() == ["Clone", "Here", "Linked", "Logs.noindex", "MyApp", "Package"])
     }
 
+    @Test(arguments: [true, false])
+    func `a repository with a name of Xcode's stays, bare or with its disk missing`(isBare: Bool) async throws {
+        let folder = self.home.path("Developer/App-abcdefghijklmnopqrstuvwxyzab")
+        self.home.makeDerivedData(folder, workspace: "/gone/App.xcodeproj", lastAccessed: nil)
+        if isBare {
+            self.home.git(["init", "-q", "--bare", folder])
+        } else {
+            self.home.symlink("/Volumes/Gone/App.git", at: "\(folder)/.git")
+        }
+        let (engine, result) = try await self.scanned()
+        #expect(result.unrecognized?.contains { $0.path.hasSuffix("zab") && $0.isRepository } == true)
+        _ = await engine.clean(result, mode: .delete)
+        #expect(self.home.isDirectory(folder))
+    }
+
     @Test
     func `a project built into its own folder stays once that is renamed or copied`() async throws {
         let developer = self.home.path("Developer")
