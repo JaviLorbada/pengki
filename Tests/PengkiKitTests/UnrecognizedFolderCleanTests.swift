@@ -151,6 +151,7 @@ struct UnrecognizedFolderCleanTests {
         let folder = try self.folder("Notes", in: result)
         try FileManager.default.removeItem(atPath: self.home.path("Developer/Notes"))
         let outcome = await engine.clean(folder, of: result)
+        #expect(outcome.gone == [folder.path])
         #expect(outcome.foundNothing)
     }
 
