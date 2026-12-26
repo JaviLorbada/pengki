@@ -35,11 +35,13 @@ struct RepositorySearch: Sendable {
         }
     }
 
-    /// Every repository in `folder` that counts, for a question that names
-    /// them. Cancelling the task stops it, and it says when it couldn't read
+    /// Every repository in `folder` but the clones of its packages, for a
+    /// question that names them. Someone made this folder, so only a clone
+    /// `PackageClones` can vouch for is left out. Cancelling the task stops it, and it says when it couldn't read
     /// everything: either way it can't tell there are no others.
     func find(in folder: String) async -> RepositoryFinding {
         let stop = Mutex(false)
+        let packages = PackageClones(folder: folder)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
@@ -61,8 +63,8 @@ struct RepositorySearch: Sendable {
                         }
                         // A folder comes again after its children.
                         if entry.kind != .directoryPost,
-                           let repository = self.repository(at: entry, in: folder)
-                           ?? self.bareRepository(at: entry, in: folder)
+                           let repository = self.repository(at: entry, besides: packages)
+                           ?? self.bareRepository(at: entry, besides: packages)
                         {
                             found.append(repository)
                         }
@@ -103,24 +105,33 @@ struct RepositorySearch: Sendable {
         return FileSystem.dirname(entry.path)
     }
 
-    /// The bare repository `entry` is the `HEAD` of, when it counts: a folder
-    /// such as `api.git`, which has no `.git` but what one holds. A `.git`,
-    /// and the submodules' folders in it, are part of the repository around it.
-    private func bareRepository(at entry: FileTree.Entry, in folder: String) -> String? {
+    /// The repository `entry` is the `.git` of, unless it is a package's
+    /// checkout.
+    private func repository(at entry: FileTree.Entry, besides packages: PackageClones) -> String? {
+        guard self.isNamed(".git", entry.name, at: entry.path), !packages.isCheckout(entry.path) else {
+            return nil
+        }
+
+        return FileSystem.dirname(entry.path)
+    }
+
+    /// The bare repository `entry` is the `HEAD` of, unless it is a package's
+    /// clone: a folder such as `api.git`, which has no `.git` but what one
+    /// holds. A `.git`, and the submodules' folders in it, are part of the
+    /// repository around it.
+    private func bareRepository(at entry: FileTree.Entry, besides packages: PackageClones) -> String? {
         guard entry.kind == .other, self.isNamed("HEAD", entry.name, at: entry.path) else {
             return nil
         }
 
         let repository = FileSystem.dirname(entry.path)
         guard FileSystem.isDirectory("\(repository)/objects"), FileSystem.isDirectory("\(repository)/refs"),
-              !self.isInGit(repository, in: folder)
+              !self.isInGit(repository, in: packages.folder), !packages.isClone(repository)
         else {
             return nil
         }
 
-        let isPackageClone = self.skipsPackageClones
-            && self.isInPackageClone(entry.path, in: folder, named: "repositories", nextTo: "checkouts")
-        return isPackageClone ? nil : repository
+        return repository
     }
 
     /// Whether `path` is a `.git` inside `folder`, or in one.
@@ -148,19 +159,13 @@ struct RepositorySearch: Sendable {
     }
 
     /// Whether `path`, below its repository's folder, sits in a `checkouts`
-    /// folder inside `folder` that has `repositories` next to it, or, for the
-    /// bare ones those are cloned from, the other way around.
-    private func isInPackageClone(
-        _ path: String,
-        in folder: String,
-        named name: String = "checkouts",
-        nextTo other: String = "repositories",
-    ) -> Bool {
+    /// folder inside `folder` that has `repositories` next to it.
+    private func isInPackageClone(_ path: String, in folder: String) -> Bool {
         var current = FileSystem.dirname(FileSystem.dirname(path))
         while current.hasBytePrefix("\(folder)/") {
             let parent = FileSystem.dirname(current)
-            if FileSystem.basename(current).bytesEqual(name),
-               FileSystem.isDirectory("\(parent)/\(other)")
+            if FileSystem.basename(current).bytesEqual("checkouts"),
+               FileSystem.isDirectory("\(parent)/repositories")
             {
                 return true
             }
