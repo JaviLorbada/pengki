@@ -4,9 +4,10 @@ extension Engine {
     /// There is no way to delete it for good, since building won't bring it
     /// back. Right before it goes it is checked again: one that `result`
     /// doesn't list, that isn't directly inside the scanned location any
-    /// more, that became a git repository since the scan, or that is or holds
-    /// what Pengki never cleans stays, with a warning. `putBack` returns it, and `ItemResult.restoring` its place in
-    /// the list.
+    /// more, that is or holds what Pengki never cleans, that became a git
+    /// repository since the scan, or that another folder replaced during these
+    /// checks stays, with a warning. `putBack` returns it, and
+    /// `ItemResult.restoring` its place in the list.
     public func clean(_ folder: UnrecognizedFolder, of result: ItemResult) async -> CleanOutcome {
         var outcome = CleanOutcome(item: result.item, mode: .trash)
         let location = policy.safePath(policy.expandTilde(result.location))
@@ -16,15 +17,25 @@ extension Engine {
             outcome.record(.skipped, of: folder.path, policy: policy, saysWhy: true)
             return outcome
         }
+
+        let checked = FileID(folder.path)
+        let protected = ProtectedFolders(policy: policy, environment: config.environment, git: tools.git)
+        if let reason = await protected.reason(for: folder.path, levels: nil) {
+            let warning = reason.warning(folder.path, policy: policy)
+            outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
+            return outcome
+        }
+
+        // Reading all of it takes a while, so these two are asked last.
         guard folder.isRepository || !self.isRepository(folder.path) else {
             let warning = "Skipped \(policy.tilde(folder.path)): it became a git repository since the scan."
             outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
             return outcome
         }
 
-        let protected = ProtectedFolders(policy: policy, environment: config.environment, git: tools.git)
-        if let reason = await protected.reason(for: folder.path, levels: nil) {
-            let warning = reason.warning(folder.path, policy: policy)
+        // One gone by now is nothing to keep.
+        if let now = FileID(folder.path), now != checked {
+            let warning = "Skipped \(policy.tilde(folder.path)): it changed while Pengki checked it."
             outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
             return outcome
         }

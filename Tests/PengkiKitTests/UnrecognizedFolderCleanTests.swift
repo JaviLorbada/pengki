@@ -108,6 +108,27 @@ struct UnrecognizedFolderCleanTests {
         #expect(self.left().contains("Notes"))
     }
 
+    /// The checks read all of it, which takes a moment.
+    @Test(arguments: [true, false])
+    func `one that becomes a repository, or is replaced, while it is checked stays`(replaced: Bool) async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        self.home.mkdir(self.home.path("Developer/.git"))
+        var tools = engine.tools
+        tools.git = HookedGit { [home] in
+            if replaced {
+                try? FileManager.default.removeItem(atPath: folder.path)
+                home.fill("\(folder.path)/New")
+            } else {
+                home.mkdir("\(folder.path)/.git")
+            }
+        }
+
+        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result)
+        #expect(outcome.skipped == [folder.path])
+        #expect(self.home.isDirectory(folder.path))
+    }
+
     @Test
     func `one already gone leaves nothing to do`() async throws {
         let (engine, result) = try await self.scanned()
