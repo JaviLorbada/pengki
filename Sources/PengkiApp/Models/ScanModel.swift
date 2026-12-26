@@ -464,22 +464,15 @@ extension ScanModel {
     func finishCleaning(_ item: Item, outcome: CleanOutcome?) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
             self.removedBytes[item] = nil
-            if let outcome {
-                self.rows[item]?.state = .cleaned
-                self.rows[item]?.outcome = outcome
-            } else {
-                self.rows[item]?.state = .measured
-            }
+            self.rows[item] = self.rows[item]?.finishingClean(with: outcome)
         }
     }
 
-    /// Parts of `item` went, and `left` is what remains of it.
-    func finishCleaningParts(_ item: Item, left: ItemResult) {
+    /// Parts of `item` went, `took` in size, and `left` is what remains of it.
+    func finishCleaningParts(_ item: Item, left: ItemResult, took: Int64) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
             self.removedBytes[item] = nil
-            self.rows[item]?.result = left
-            self.rows[item]?.state = .measured
-            self.rows[item]?.cleaningKilobytes = nil
+            self.rows[item] = self.rows[item]?.finishingParts(left: left, took: took)
         }
     }
 

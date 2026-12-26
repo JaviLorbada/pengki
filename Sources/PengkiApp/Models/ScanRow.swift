@@ -21,9 +21,10 @@ struct ScanRow: Identifiable {
     /// While cleaning parts of it, their size; the whole otherwise.
     var cleaningKilobytes: Int64?
     var outcome: CleanOutcome?
-    /// Taken whole by the clean that runs, or ran last: the ring keeps its
-    /// segment in place until that clean ends.
-    var takenWhole = false
+    /// What the clean that runs, or ran last, takes of it; nil when that
+    /// clean left it alone. The ring keeps its segment in place until the
+    /// clean ends.
+    var share: CleanShare?
 
     /// What the last scan found, shown dimmed until this scan reaches the item.
     var previous: ItemResult?
@@ -127,10 +128,10 @@ struct ScanRow: Identifiable {
         [.measured, .cleaning, .cleaned].contains(self.state)
     }
 
-    /// The row as the next clean finds it, not taken by the last.
+    /// The row as the next clean finds it, nothing taken by the last.
     var forNextClean: ScanRow {
         var row = self
-        row.takenWhole = false
+        row.share = nil
         return row
     }
 
@@ -139,7 +140,34 @@ struct ScanRow: Identifiable {
         var row = self
         row.state = .cleaning
         row.cleaningKilobytes = kilobytes
-        row.takenWhole = kilobytes == nil
+        row.share = CleanShare(before: self.kilobytes, taking: kilobytes ?? self.kilobytes)
+        return row
+    }
+
+    /// The row once the whole of it went, with `outcome`; nil when nothing
+    /// was removed. The ring eats all of it, also when some of its folders
+    /// were already gone.
+    func finishingClean(with outcome: CleanOutcome?) -> ScanRow {
+        var row = self
+        guard let outcome else {
+            row.state = .measured
+            row.share = nil
+            return row
+        }
+
+        row.state = .cleaned
+        row.outcome = outcome
+        row.share = self.share.map { CleanShare(before: $0.before, taking: $0.before) }
+        return row
+    }
+
+    /// The row once parts of it went, `took` in size, and `left` stays.
+    func finishingParts(left: ItemResult, took: Int64) -> ScanRow {
+        var row = self
+        row.result = left
+        row.state = .measured
+        row.cleaningKilobytes = nil
+        row.share = self.share.map { CleanShare(before: $0.before, taking: took) }
         return row
     }
 

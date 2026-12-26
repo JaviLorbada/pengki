@@ -294,7 +294,7 @@ extension CleaningModel {
                 let ticked = self.marks.markedParts(of: item)
                 self.marks.cleaned(ticked.filter { result.isGone($0, among: outcome.gone) }, of: item)
                 result = result.removing(gone: outcome.gone)
-                self.scan.finishCleaningParts(item, left: result)
+                self.scan.finishCleaningParts(item, left: result, took: 0)
             }
             // Some folders went and others didn't: those stay on the row.
             if let some = PartsCleanOutcome(outcome, of: result) {
@@ -304,7 +304,7 @@ extension CleaningModel {
             }
             // All of it was gone: nothing is left, which the notice says.
             if outcome.foundNothing {
-                self.scan.finishCleaningParts(item, left: result.emptied)
+                self.scan.finishCleaningParts(item, left: result.emptied, took: 0)
                 self.marks.cleaned(item)
                 self.marks.cleaned(self.marks.markedParts(of: item), of: item)
                 gone.append("\(item.name): already gone, so there was nothing to clean.")
@@ -381,7 +381,7 @@ extension CleaningModel {
 
     /// Takes the parts that went off `item`'s row and counts them.
     private func finish(_ partsClean: PartsClean, of item: Item) {
-        self.scan.finishCleaningParts(item, left: partsClean.left)
+        self.scan.finishCleaningParts(item, left: partsClean.left, took: partsClean.kilobytes)
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
             self.marks.cleaned(partsClean.listed.union(partsClean.outcome.gone.map(partsClean.before.listed)), of: item)
         }
@@ -448,7 +448,7 @@ extension CleaningModel {
             // Only some came back: they are on the row, and the rest can be tried again.
             let clean = PartsClean(outcome: PartsCleanOutcome(whole: outcome, of: before), before: before)
             let back = clean.restoring(result, into: clean.left)
-            self.scan.finishCleaningParts(item, left: back)
+            self.scan.finishCleaningParts(item, left: back, took: 0)
             self.trashedThisSession = max(0, self.trashedThisSession - (back.kilobytes - clean.left.kilobytes))
             self.partsCleans[item] = clean.left(after: result)
         } else if !result.restored.isEmpty {
