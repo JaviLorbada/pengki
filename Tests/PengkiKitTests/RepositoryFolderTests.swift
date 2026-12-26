@@ -112,7 +112,7 @@ struct RepositoryFolderTests {
         #expect(RepositoryFolder(path: linked).mayHaveLinkedWorktrees(environment: [:]))
     }
 
-    @Test(arguments: ["", "main\n"])
+    @Test(arguments: ["", "main\n", "\nref: refs/heads/main\n"])
     func `git is asked about a .git it may not take for a repository`(head: String) {
         self.home.git(["init", "-q", self.repository])
         self.home.write("\(self.repository)/.git/HEAD", head)
@@ -120,6 +120,16 @@ struct RepositoryFolderTests {
 
         self.home.mkdir("\(self.home.projects)/Empty/.git")
         #expect(RepositoryFolder(path: "\(self.home.projects)/Empty").mayHaveLinkedWorktrees(environment: [:]))
+    }
+
+    @Test
+    func `git is asked when HEAD is a symlink, which it takes by where it points`() throws {
+        self.home.git(["init", "-q", self.repository])
+        let head = "\(self.repository)/.git/HEAD"
+        try FileManager.default.moveItem(atPath: head, toPath: "\(self.repository)/head-backup")
+        self.home.symlink("../head-backup", at: head)
+
+        #expect(self.mayHaveWorktrees())
     }
 
     /// The names of the repositories git was asked about, sorted.
