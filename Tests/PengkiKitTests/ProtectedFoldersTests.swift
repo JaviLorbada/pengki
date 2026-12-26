@@ -1,0 +1,124 @@
+import Testing
+@testable import PengkiKit
+
+/// What stays in a custom DerivedData location even when it is picked by
+/// itself, wherever that location points.
+@Suite("Folders Pengki never cleans")
+struct ProtectedFoldersTests {
+    private let mac = FakeMac()
+    private var home: FakeHome {
+        self.mac.home
+    }
+
+    /// Scans with `location`, inside the fake home, as Xcode's, and tries to
+    /// clean the folder of that `name` in it.
+    private func cleaned(
+        _ name: String,
+        in location: String,
+    ) async throws -> (listed: UnrecognizedFolder, outcome: CleanOutcome) {
+        self.mac.tools.customDerivedData = self.home.path(location)
+        let engine = try self.mac.engine(includeExtras: false)
+        let result = try #require(await engine.scan().collected().result(.derivedData))
+        let folder = try #require(result.unrecognized?.first { FileSystem.basename($0.path) == name })
+        #expect(!result.paths.contains(folder.path))
+        return await (folder, engine.clean(folder, of: result))
+    }
+
+    @Test(arguments: [
+        ("Library/Developer/Xcode", "Archives"),
+        ("Library/Developer/Xcode", "UserData"),
+        ("Library/Developer/Xcode", "Products"),
+        ("Library/Developer/Xcode", "iOS DeviceSupport"),
+        ("Library/Developer", "CoreSimulator"),
+        ("Library/MobileDevice", "Provisioning Profiles"),
+        ("Library/Android", "sdk"),
+        ("Library", "Developer"),
+        ("Library/Developer/Mine", "Notes"),
+        (".android", "avd"),
+        (".codex", "sessions"),
+    ])
+    func `nothing in the Library, or in a hidden folder of the home folder, goes`(
+        location: String,
+        name: String,
+    ) async throws {
+        self.home.fill(self.home.path("\(location)/\(name)/Inside"))
+        let (listed, outcome) = try await self.cleaned(name, in: location)
+        #expect(listed.protection == .system)
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.warnings.contains { $0.contains(name) })
+        #expect(self.home.isDirectory(self.home.path("\(location)/\(name)/Inside")))
+    }
+
+    @Test
+    func `a link to the Library is the Library`() async throws {
+        self.home.fill(self.home.path("Library/Developer/Xcode/Archives/2026-12-25"))
+        self.home.symlink(self.home.path("Library/Developer"), at: self.home.path("Builds"))
+        let (listed, outcome) = try await self.cleaned("Archives", in: "Builds/Xcode")
+        #expect(listed.protection == .system)
+        #expect(outcome.removed.isEmpty)
+    }
+
+    @Test(arguments: ["", "/", "..", "/Volumes"])
+    func `the home folder, a volume and anything above list nothing to clean`(location: String) async throws {
+        self.home.fill(self.home.path("Documents/Notes"))
+        self.mac.tools.customDerivedData = location.hasPrefix("/") ? location : self.home.path(location)
+        let result = try #require(
+            await self.mac.engine(includeExtras: false).scan().collected().result(.derivedData),
+        )
+        #expect(result.unrecognized?.isEmpty ?? true)
+        #expect(result.paths.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("Archives", "2026-12-25/App.xcarchive", FolderProtection.archives),
+        ("App.xcarchive", "dSYMs", .archives),
+        ("Apps", "Xcode-27.app/Contents", .tools),
+        ("Xcode.app", "Contents", .tools),
+        ("Tool.app", "Contents", .tools),
+        ("Apps", "Android Studio.app/Contents", .tools),
+        ("sdk", "platform-tools", .tools),
+        ("Emulators", "Pixel_8.avd", .tools),
+    ])
+    func `Xcode Archives, Xcodes and Android's tools stay outside the Library too`(
+        name: String,
+        inside: String,
+        protection: FolderProtection,
+    ) async throws {
+        self.home.fill(self.home.path("Developer/\(name)/\(inside)"))
+        let (listed, outcome) = try await self.cleaned(name, in: "Developer")
+        #expect(listed.protection == protection)
+        #expect(outcome.removed.isEmpty)
+        #expect(!outcome.warnings.isEmpty)
+        #expect(self.home.isDirectory(self.home.path("Developer/\(name)/\(inside)")))
+    }
+
+    @Test
+    func `an archive deeper than the scan looks is found right before the clean`() async throws {
+        let archive = self.home.path("Developer/Work/client/build/output/App.xcarchive")
+        self.home.fill(archive)
+        let (listed, outcome) = try await self.cleaned("Work", in: "Developer")
+        #expect(listed.protection == nil)
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.warnings.contains { $0.contains("client/build/output/App.xcarchive") })
+        #expect(self.home.isDirectory(archive))
+    }
+
+    @Test(arguments: [("Sources", FolderProtection.tracked), ("Notes", nil)])
+    func `a folder that a repository above tracks stays`(name: String, protection: FolderProtection?) async throws {
+        self.home.fill(self.home.path("App/Sources"))
+        self.home.fill(self.home.path("App/Notes"))
+        self.home.git(["-C", self.home.path("App"), "init", "-q"])
+        self.home.git(["-C", self.home.path("App"), "add", "Sources"])
+        let (listed, outcome) = try await self.cleaned(name, in: "App")
+        #expect(listed.protection == protection)
+        #expect(outcome.removed.isEmpty == (protection != nil))
+    }
+
+    @Test
+    func `a project of your own, with an app it built, can go`() async throws {
+        self.home.fill(self.home.path("Developer/Atlas/build/Release/Atlas.app/Contents"))
+        let (listed, outcome) = try await self.cleaned("Atlas", in: "Developer")
+        #expect(listed.protection == nil)
+        #expect(outcome.removed.map(\.original) == [listed.path])
+    }
+}

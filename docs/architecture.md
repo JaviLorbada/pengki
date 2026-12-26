@@ -52,7 +52,12 @@ app lists them in the inspector. `Engine.clean(_:of:)` takes one of them, by
 itself and only to the Trash. Right before, it checks that the scan listed the
 folder, that it is still a real one directly inside the scanned location, and
 that it didn't become a git repository since. Put Back returns it to
-`unrecognized`, never to the paths.
+`unrecognized`, never to the paths. That location can be any folder, Xcode's
+own in the Library too, so `ProtectedFolders` says which never go: anything
+in `~/Library` or in a hidden folder of the home folder; one that is or holds
+an Xcode archive, an Xcode, Android Studio, its SDK or an emulator; and one
+that a repository above it tracks. The scan looks two levels down and marks
+them with a `FolderProtection`; the clean asks again, all the way down.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
