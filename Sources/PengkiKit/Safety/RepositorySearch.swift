@@ -1,4 +1,5 @@
 import Dispatch
+import Synchronization
 
 /// Looks for a git repository in a build folder, while a scan measures it
 /// and again right before a clean takes it. A project's repository ignores
@@ -34,10 +35,65 @@ struct RepositorySearch: Sendable {
         }
     }
 
+    /// Every repository in `folder` that counts, for a question that names
+    /// them. Cancelling the task stops it, and it says when it couldn't read
+    /// everything: either way it can't tell there are no others.
+    func find(in folder: String) async -> RepositoryFinding {
+        let stop = Mutex(false)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    var found: [String] = []
+                    var sawAll = true
+                    var finished = false
+                    FileTree().walk(folder) { entry in
+                        if stop.withLock({ $0 }) {
+                            sawAll = false
+                            return .stop
+                        }
+                        if entry.kind == .unreadable || entry.kind == .error {
+                            sawAll = false
+                        }
+                        // The folder itself comes again last, unless the walk
+                        // couldn't start or broke off.
+                        if entry.level == 0, entry.kind == .directoryPost {
+                            finished = true
+                        }
+                        // A folder comes again after its children.
+                        if entry.kind != .directoryPost,
+                           let repository = self.repository(at: entry, in: folder)
+                           ?? self.bareRepository(at: entry, in: folder)
+                        {
+                            found.append(repository)
+                        }
+                        return .proceed
+                    }
+                    continuation.resume(returning: sawAll && finished ? self.finding(found, in: folder) : .unknown)
+                }
+            }
+        } onCancel: {
+            stop.withLock { $0 = true }
+        }
+    }
+
+    private func finding(_ repositories: [String], in folder: String) -> RepositoryFinding {
+        guard !repositories.isEmpty else {
+            return .notFound
+        }
+
+        let inside = repositories.filter { !$0.bytesEqual(folder) }
+        return .found(
+            itself: inside.count < repositories.count,
+            inside: inside
+                .map { String(decoding: $0.utf8.dropFirst(folder.utf8.count + 1), as: UTF8.self) }
+                .sortedBytewise(),
+        )
+    }
+
     /// The repository `entry` is the `.git` of, when it counts: the folder
     /// holding it.
     func repository(at entry: FileTree.Entry, in folder: String) -> String? {
-        guard entry.name == ".git" else {
+        guard self.isNamed(".git", entry.name, at: entry.path) else {
             return nil
         }
 
@@ -47,14 +103,64 @@ struct RepositorySearch: Sendable {
         return FileSystem.dirname(entry.path)
     }
 
+    /// The bare repository `entry` is the `HEAD` of, when it counts: a folder
+    /// such as `api.git`, which has no `.git` but what one holds. A `.git`,
+    /// and the submodules' folders in it, are part of the repository around it.
+    private func bareRepository(at entry: FileTree.Entry, in folder: String) -> String? {
+        guard entry.kind == .other, self.isNamed("HEAD", entry.name, at: entry.path) else {
+            return nil
+        }
+
+        let repository = FileSystem.dirname(entry.path)
+        guard FileSystem.isDirectory("\(repository)/objects"), FileSystem.isDirectory("\(repository)/refs"),
+              !self.isInGit(repository, in: folder)
+        else {
+            return nil
+        }
+
+        let isPackageClone = self.skipsPackageClones
+            && self.isInPackageClone(entry.path, in: folder, named: "repositories", nextTo: "checkouts")
+        return isPackageClone ? nil : repository
+    }
+
+    /// Whether `path` is a `.git` inside `folder`, or in one.
+    private func isInGit(_ path: String, in folder: String) -> Bool {
+        var current = path
+        while current.hasBytePrefix("\(folder)/") {
+            if self.isNamed(".git", FileSystem.basename(current), at: current) {
+                return true
+            }
+            current = FileSystem.dirname(current)
+        }
+        return false
+    }
+
+    /// Whether git finds what is at `path`, called `own`, by `name`: most
+    /// disks ignore the case of its letters, so the disk is asked when only
+    /// that differs.
+    private func isNamed(_ name: String, _ own: String, at path: String) -> Bool {
+        guard own.utf8.count == name.utf8.count else {
+            return false
+        }
+
+        return own == name || own.lowercased() == name.lowercased()
+            && FileSystem.existsOrIsSymlink("\(FileSystem.dirname(path))/\(name)")
+    }
+
     /// Whether `path`, below its repository's folder, sits in a `checkouts`
-    /// folder inside `folder` that has `repositories` next to it.
-    private func isInPackageClone(_ path: String, in folder: String) -> Bool {
+    /// folder inside `folder` that has `repositories` next to it, or, for the
+    /// bare ones those are cloned from, the other way around.
+    private func isInPackageClone(
+        _ path: String,
+        in folder: String,
+        named name: String = "checkouts",
+        nextTo other: String = "repositories",
+    ) -> Bool {
         var current = FileSystem.dirname(FileSystem.dirname(path))
         while current.hasBytePrefix("\(folder)/") {
             let parent = FileSystem.dirname(current)
-            if FileSystem.basename(current).bytesEqual("checkouts"),
-               FileSystem.isDirectory("\(parent)/repositories")
+            if FileSystem.basename(current).bytesEqual(name),
+               FileSystem.isDirectory("\(parent)/\(other)")
             {
                 return true
             }

@@ -36,12 +36,15 @@ struct UnrecognizedFolderCleanTests {
         FileSystem.childNames(self.home.path("Developer")).sortedBytewise()
     }
 
-    @Test(arguments: ["MyApp", "Notes"])
-    func `it goes alone to the Trash, and Put Back returns it to its list only`(name: String) async throws {
+    @Test(arguments: [("MyApp", RepositoryFinding.found(itself: true, inside: [])), ("Notes", .notFound)])
+    func `it goes alone to the Trash, and Put Back returns it to its list only`(
+        name: String,
+        told: RepositoryFinding,
+    ) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder(name, in: result)
 
-        let outcome = await engine.clean(folder, of: result)
+        let outcome = await engine.clean(folder, of: result, told: told)
         #expect(self.left() == ["App-abc", "MyApp", "Notes"].filter { $0 != name })
         #expect(outcome.removed.map(\.original) == [folder.path])
         #expect(outcome.canPutBack)
@@ -69,7 +72,8 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         #expect(folder.isRepository)
-        #expect(await engine.clean(folder, of: result).removed.map(\.original) == [folder.path])
+        let told = await engine.repository(in: folder)
+        #expect(await engine.clean(folder, of: result, told: told).removed.map(\.original) == [folder.path])
     }
 
     @Test(arguments: ["Developer/App-abc", "Developer/Notes/Old", "Developer", "Workspace"])
@@ -78,7 +82,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = UnrecognizedFolder(path: "\(engine.policy.homeReal)/\(path)", isRepository: false)
 
-        let outcome = await engine.clean(folder, of: result)
+        let outcome = await engine.clean(folder, of: result, told: .notFound)
         #expect(outcome.skipped == [folder.path])
         #expect(outcome.removed.isEmpty)
         #expect(self.home.isDirectory(self.home.path(path)))
@@ -91,35 +95,46 @@ struct UnrecognizedFolderCleanTests {
         let notes = self.home.path("Developer/Notes")
         try FileManager.default.moveItem(atPath: notes, toPath: self.home.path("Moved"))
         self.home.symlink(self.home.path("Moved"), at: notes)
-        #expect(await engine.clean(folder, of: result).skipped == [folder.path])
+        #expect(await engine.clean(folder, of: result, told: .notFound).skipped == [folder.path])
         #expect(self.home.isSymlink(notes))
 
         let developer = self.home.path("Developer")
         try FileManager.default.moveItem(atPath: developer, toPath: self.home.path("Elsewhere"))
         self.home.symlink(self.home.path("Elsewhere"), at: developer)
         let app = try self.folder("MyApp", in: result)
-        #expect(await engine.clean(app, of: result).skipped == [app.path])
+        #expect(await engine.clean(app, of: result, told: .found(itself: true, inside: [])).skipped == [app.path])
         #expect(self.home.isDirectory(self.home.path("Elsewhere/MyApp")))
     }
 
-    /// The three shapes a repository takes: with a `.git`, with a link to one
-    /// on a disk that's missing, and bare.
-    @Test(arguments: ["folder", "link", "bare"])
-    func `one that became a git repository since the scan stays, and says so`(shape: String) async throws {
+    /// The shapes a repository takes: with a `.git`, with a link to one on a
+    /// disk that's missing, bare, and further inside.
+    @Test(arguments: [
+        ("folder", "became a git repository"),
+        ("link", "became a git repository"),
+        ("bare", "became a git repository"),
+        ("inside", "Old/client"),
+    ])
+    func `one where a git repository turned up since the question stays, and says so`(
+        shape: String,
+        why: String,
+    ) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
+        #expect(await engine.repository(in: folder) == .notFound)
         switch shape {
         case "folder":
             self.home.mkdir("\(folder.path)/.git")
         case "link":
             self.home.symlink("/Volumes/Gone/Notes.git", at: "\(folder.path)/.git")
-        default:
+        case "bare":
             self.home.git(["init", "-q", "--bare", folder.path])
+        default:
+            self.home.mkdir("\(folder.path)/Old/client/.git")
         }
 
-        let outcome = await engine.clean(folder, of: result)
+        let outcome = await engine.clean(folder, of: result, told: .notFound)
         #expect(outcome.skipped == [folder.path])
-        #expect(outcome.warnings.contains { $0.contains("became a git repository since the scan") })
+        #expect(outcome.warnings.contains { $0.contains(why) && $0.contains("since Pengki asked") })
         #expect(self.left().contains("Notes"))
     }
 
@@ -142,7 +157,7 @@ struct UnrecognizedFolderCleanTests {
             }
         }
 
-        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result)
+        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result, told: .notFound)
         #expect(outcome.skipped == [folder.path])
         #expect(self.home.isDirectory(folder.path))
     }
@@ -157,9 +172,48 @@ struct UnrecognizedFolderCleanTests {
             tries.withLock { $0.append(path) }
         }
 
-        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result)
+        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result, told: .notFound)
         #expect(outcome.failed == [folder.path])
         #expect(tries.withLock { $0 } == [folder.path])
+    }
+
+    @Test
+    func `one the question couldn't look all through stays, even once it can be read`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+
+        let outcome = await engine.clean(folder, of: result, told: .unknown)
+        #expect(outcome.skipped == [folder.path])
+        #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
+        #expect(self.left().contains("Notes"))
+    }
+
+    @Test
+    func `one the question told of doesn't let another go that turned up beside it`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        self.home.mkdir(self.home.path("Developer/Notes/Old/client/.git"))
+        let told = await engine.repository(in: folder)
+        self.home.mkdir(self.home.path("Developer/Notes/Old/server/.git"))
+
+        let outcome = await engine.clean(folder, of: result, told: told)
+        #expect(outcome.skipped == [folder.path])
+        #expect(outcome.warnings.contains { $0.contains("since Pengki asked, Old/server.") })
+        #expect(self.left().contains("Notes"))
+    }
+
+    @Test(arguments: [RepositoryFinding.found(itself: true, inside: []), .found(itself: false, inside: ["Old/client"])])
+    func `one goes when the question told of its repository`(told: RepositoryFinding) async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = try self.folder("Notes", in: result)
+        self.home.mkdir(self.home.path(
+            told == .found(itself: true, inside: [])
+                ? "Developer/Notes/.git"
+                : "Developer/Notes/Old/client/.git",
+        ))
+
+        #expect(await engine.clean(folder, of: result, told: told).removed.map(\.original) == [folder.path])
+        #expect(!self.left().contains("Notes"))
     }
 
     @Test
@@ -167,7 +221,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         try FileManager.default.removeItem(atPath: self.home.path("Developer/Notes"))
-        let outcome = await engine.clean(folder, of: result)
+        let outcome = await engine.clean(folder, of: result, told: .notFound)
         #expect(outcome.gone == [folder.path])
         #expect(outcome.foundNothing)
     }

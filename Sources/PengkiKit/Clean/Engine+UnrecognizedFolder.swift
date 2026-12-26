@@ -4,11 +4,17 @@ extension Engine {
     /// There is no way to delete it for good, since building won't bring it
     /// back. Right before it goes it is checked again: one that `result`
     /// doesn't list, that isn't directly inside the scanned location any
-    /// more, that is or holds what Pengki never cleans, that became a git
-    /// repository since the scan, or that another folder replaced during these
-    /// checks stays, with a warning. `putBack` returns it, and
-    /// `ItemResult.restoring` its place in the list.
-    public func clean(_ folder: UnrecognizedFolder, of result: ItemResult) async -> CleanOutcome {
+    /// more, that is or holds what Pengki never cleans, where a git
+    /// repository the question didn't name turned up, or that another folder
+    /// replaced during these checks stays, with a warning. `putBack` returns
+    /// it, and `ItemResult.restoring` its place in the list.
+    /// - Parameter told: what `repository(in:)` found, as the question said
+    ///   it. Those told of can go; a folder it couldn't look all through stays.
+    public func clean(
+        _ folder: UnrecognizedFolder,
+        of result: ItemResult,
+        told: RepositoryFinding,
+    ) async -> CleanOutcome {
         var outcome = CleanOutcome(item: result.item, mode: .trash)
         let location = policy.safePath(policy.expandTilde(result.location))
         guard result.unrecognized?.contains(folder) == true,
@@ -25,10 +31,9 @@ extension Engine {
             outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
             return outcome
         }
-
-        // Reading all of it takes a while, so these two are asked last.
-        guard folder.isRepository || !dependencies.files.isRepository(folder.path) else {
-            let warning = "Skipped \(policy.tilde(folder.path)): it became a git repository since the scan."
+        // One already gone can't be searched, and is nothing to keep.
+        if dependencies.files.exists(folder.path), let news = await self.repository(in: folder).news(since: told) {
+            let warning = "Skipped \(policy.tilde(folder.path)): \(news)"
             outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
             return outcome
         }
@@ -44,5 +49,35 @@ extension Engine {
         alone.paths = [folder.path]
         // A second try would come after these checks, without them.
         return await self.clean(alone, rest: [], triesAgain: false, mode: .trash, progress: nil)
+    }
+}
+
+extension RepositoryFinding {
+    /// Why a folder where this is found now stays, after the question said
+    /// `told`; nil when it told of every one, and could look all through it.
+    fileprivate func news(since told: RepositoryFinding) -> String? {
+        guard let now = self.repositories, let named = told.repositories else {
+            return "Pengki couldn't look all through it for git repositories."
+        }
+        guard !now.itself || named.itself else {
+            return "it became a git repository since Pengki asked."
+        }
+
+        let new = now.inside.filter { path in !named.inside.contains { $0.bytesEqual(path) } }
+        return new.isEmpty
+            ? nil
+            : "a git repository turned up in it since Pengki asked, \(new.joined(separator: ", "))."
+    }
+
+    /// Those it tells of; nil when it can't tell of all.
+    private var repositories: (itself: Bool, inside: [String])? {
+        switch self {
+        case .notFound:
+            (false, [])
+        case let .found(itself, inside):
+            (itself, inside)
+        case .unknown:
+            nil
+        }
     }
 }
