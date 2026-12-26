@@ -216,4 +216,13 @@ struct ItemPartsTests {
         #expect(outcome.outcome.removed.isEmpty)
         #expect(home.exists(source))
     }
+
+    @Test
+    func `a folder already gone is told by its bytes from one spelled the same`() {
+        let composed = "/x/Caf\u{E9}/.build"
+        let decomposed = "/x/Cafe\u{301}/.build"
+        let result = ItemResult(item: .swiftpmBuilds, paths: [composed], kilobytes: 1, location: "")
+        #expect(result.removing(gone: [decomposed]).paths == [composed])
+        #expect(result.removing(gone: [composed]).paths.isEmpty)
+    }
 }

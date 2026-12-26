@@ -211,6 +211,8 @@ final class CleaningModel: Cleaning, CleaningTotals {
             leftAlone.append(LeftAlone(item: item, lines: outcome.warnings))
             // What something else removed since the scan is off the row, and doesn't count.
             if !outcome.gone.isEmpty {
+                let ticked = self.marks.markedParts(of: item)
+                self.marks.cleaned(ticked.filter { result.isGone($0, among: outcome.gone) }, of: item)
                 result = result.removing(gone: outcome.gone)
                 self.scan.finishCleaningParts(item, left: result)
             }
@@ -224,6 +226,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
             if outcome.foundNothing {
                 self.scan.finishCleaningParts(item, left: result.removing(Set(result.parts)))
                 self.marks.cleaned(item)
+                self.marks.cleaned(self.marks.markedParts(of: item), of: item)
                 gone.append("\(item.name): already gone, so there was nothing to clean.")
                 continue
             }
