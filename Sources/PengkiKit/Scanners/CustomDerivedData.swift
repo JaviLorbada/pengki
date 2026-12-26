@@ -54,7 +54,7 @@ struct CustomDerivedData {
         guard let project = DerivedDataScanner.project(at: entry, kilobytes: 0, files: files) else {
             return self.hasXcodesName(entry) && self.holdsOnlyXcodes(entry, files: files)
         }
-        guard self.hasXcodesName(entry) || self.holdsOnlyXcodes(entry, files: files) else {
+        guard self.hasXcodesName(entry) || self.holdsOnlyXcodes(entry, or: self.sharedCaches, files: files) else {
             return false
         }
 
@@ -77,8 +77,14 @@ struct CustomDerivedData {
     /// Whether it holds something, and at its top only what Xcode puts
     /// there. When Xcode only resolves packages or lists schemes, it leaves
     /// `Logs` and `SourcePackages`, and no `info.plist`.
-    private static func holdsOnlyXcodes(_ entry: String, files: any FileSystemAccess) -> Bool {
-        let xcodes = self.sharedCaches.union([
+    /// - Parameter caches: what else it may hold, for a folder given to
+    ///   `xcodebuild -derivedDataPath`, which has the shared caches in it.
+    private static func holdsOnlyXcodes(
+        _ entry: String,
+        or caches: Set<String> = [],
+        files: any FileSystemAccess,
+    ) -> Bool {
+        let xcodes = caches.union([
             "Build", "Index.noindex", "Logs", "SourcePackages", "TextIndex", "info.plist", "scm.plist",
         ])
         let names = files.childNames(entry).filter { $0 != ".DS_Store" }
