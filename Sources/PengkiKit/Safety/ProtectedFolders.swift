@@ -87,7 +87,7 @@ struct ProtectedFolders {
             DispatchQueue.global(qos: .userInitiated).async {
                 var found: Reason?
                 var unreadable: Reason?
-                var foldersWithAnSDKPart: Set<String> = []
+                var sdkParts: [String: String] = [:]
                 FileTree().walk(folder) { entry in
                     // One already gone is nothing to keep.
                     if [.unreadable, .error].contains(entry.kind), entry.error != .noSuchFileOrDirectory {
@@ -105,7 +105,8 @@ struct ProtectedFolders {
                     }
                     if isSDKPart {
                         let parent = FileSystem.dirname(entry.path)
-                        guard foldersWithAnSDKPart.insert(parent).inserted else {
+                        let part = entry.name.lowercased()
+                        if let other = sdkParts.updateValue(part, forKey: parent), other != part {
                             found = Reason(protection: .tools, path: parent)
                             return .stop
                         }
