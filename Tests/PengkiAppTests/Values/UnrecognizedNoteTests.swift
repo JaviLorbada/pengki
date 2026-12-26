@@ -31,18 +31,18 @@ struct UnrecognizedNoteTests {
     }
 
     @Test
-    func `it says which are git repositories, which hold one, and which it couldn't check`() {
+    func `it says which are git repositories, which hold one, and which stays`() {
         let note = UnrecognizedNote(folders: [
             self.folder("Atlas", .found(itself: true, inside: [])),
             self.folder("Locked", .unknown),
             self.folder("Notes"),
             self.folder("Work", .found(itself: false, inside: ["client/api"])),
         ])
-        #expect(note.subject == "4 folders")
-        #expect(note.text(othersAreDeleted: false) == "Atlas, Locked, Notes and Work go to the Trash, so they can be "
+        #expect(note.subject == "3 folders")
+        #expect(note.text(othersAreDeleted: false) == "Atlas, Notes and Work go to the Trash, so they can be "
             + "put back. Xcode didn't make them, and building doesn't bring them back. Atlas is a git repository. "
-            + "Work holds a git repository, client/api. Their edits and commits go too. Pengki couldn't check all of "
-            + "Locked for git repositories.")
+            + "Work holds a git repository, client/api. Their edits and commits go too. Locked stays, "
+            + "since Pengki can't read all of it.")
         let several = UnrecognizedNote(folders: [
             self.folder("A", .found(itself: false, inside: ["x"])),
             self.folder("B", .found(itself: false, inside: ["y"])),
@@ -61,6 +61,16 @@ struct UnrecognizedNoteTests {
         #expect(message.hasPrefix("DerivedData for Atlas will be deleted and can't be put back."))
         #expect(message.contains("\n\nNotes still goes to the Trash, so it can be put back."))
         #expect(pending.deletes(moveToTrash: false))
+    }
+
+    @Test
+    func `ones that stay are in no title, and leave nothing else to clean`() {
+        let folders = [self.folder("Locked", .unknown), self.folder("Old", .unknown)]
+        let pending = self.pending(folders, parts: [.folder("/w/Atlas-abc")])
+        #expect(CleanPrompt.title(for: pending, moveToTrash: true) == "Clean \(SizeText.of(kilobytes: 2_000_000))?")
+        #expect(CleanPrompt.message(for: pending, moveToTrash: true)
+            .hasSuffix("\n\nLocked and Old stay, since Pengki can't read all of them."))
+        #expect(self.pending(folders, parts: [.compilationCache]).others == nil)
     }
 
     @Test
