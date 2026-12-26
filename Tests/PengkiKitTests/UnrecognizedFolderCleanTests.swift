@@ -124,18 +124,21 @@ struct UnrecognizedFolderCleanTests {
     }
 
     /// The checks read all of it, which takes a moment.
-    @Test(arguments: [true, false])
-    func `one that becomes a repository, or is replaced, while it is checked stays`(replaced: Bool) async throws {
+    @Test(arguments: ["replaced", "repository", "archive"])
+    func `one that is replaced, or gets what never goes, while it is checked stays`(change: String) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         self.home.mkdir(self.home.path("Developer/.git"))
         var tools = engine.tools
         tools.git = HookedGit { [home] in
-            if replaced {
+            switch change {
+            case "replaced":
                 try? FileManager.default.removeItem(atPath: folder.path)
                 home.fill("\(folder.path)/New")
-            } else {
+            case "repository":
                 home.mkdir("\(folder.path)/.git")
+            default:
+                home.fill("\(folder.path)/App.xcarchive")
             }
         }
 
