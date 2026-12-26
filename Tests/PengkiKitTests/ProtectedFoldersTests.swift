@@ -137,6 +137,26 @@ struct ProtectedFoldersTests {
         #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
     }
 
+    /// Someone short of space can keep a part on another disk, there or not.
+    @Test(arguments: [("Work", "Work/a/b/sdk", true), ("Work", "Work/a/b/sdk", false), ("platforms", "", false)])
+    func `an SDK is known by a part that links to another disk too`(
+        name: String,
+        sdk: String,
+        isThere: Bool,
+    ) async throws {
+        let sdk = self.home.path("Developer/\(sdk)")
+        let disk = self.home.path("Disk/build-tools")
+        if isThere {
+            self.home.fill("\(disk)/37.0.0")
+        }
+        self.home.fill("\(sdk)/platforms/android-37")
+        self.home.symlink(disk, at: "\(sdk)/build-tools")
+        let (_, outcome) = try await self.cleaned(name, in: "Developer")
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.warnings.contains { $0.contains("Android") })
+        #expect(self.home.isDirectory("\(sdk)/platforms/android-37"))
+    }
+
     @Test
     func `an SDK is known whatever the letter case of its parts`() async throws {
         self.home.fill(self.home.path("Developer/Work/a/b/sdk/Build-Tools/37.0.0"))
