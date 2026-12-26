@@ -64,12 +64,12 @@ struct PendingClean: Identifiable {
     }
 
     /// What of it can be cleaned with Xcode and Simulator open: some of the
-    /// items, or some of the parts and every folder Xcode didn't make; nil
+    /// items, or some of the parts and the folders Xcode didn't make; nil
     /// when none of it can.
     var others: (items: [Item], parts: Set<ItemPart>)? {
         if let item = self.items.first, !self.takesWholeItems {
             let parts = self.parts.filter { !$0.needsXcodeClosed(in: item) }
-            return parts.isEmpty && self.folders.isEmpty ? nil : (self.items, parts)
+            return parts.isEmpty && self.folders.allSatisfy(\.stays) ? nil : (self.items, parts)
         }
         let items = self.items.filter { !$0.needsXcodeClosed }
         return items.isEmpty ? nil : (items, [])
