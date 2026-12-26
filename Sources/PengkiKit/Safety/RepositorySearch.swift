@@ -37,44 +37,37 @@ struct RepositorySearch: Sendable {
 
     /// Every repository in `folder` but the clones of its packages, for a
     /// question that names them. Someone made this folder, so only a clone
-    /// `PackageClones` can vouch for is left out. Cancelling the task stops it, and it says when it couldn't read
-    /// everything: either way it can't tell there are no others.
-    func find(in folder: String) async -> RepositoryFinding {
-        let stop = Mutex(false)
+    /// `PackageClones` can vouch for is left out. Cancelling the task stops
+    /// it, even in a read that never returns, and it says when it couldn't
+    /// read everything: either way it can't tell there are no others.
+    func find(in folder: String, walker: any FolderWalking = FileTree()) async -> RepositoryFinding {
         let packages = PackageClones(folder: folder)
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                DispatchQueue.global(qos: .userInitiated).async {
-                    var found: [String] = []
-                    var sawAll = true
-                    var finished = false
-                    FileTree().walk(folder) { entry in
-                        if stop.withLock({ $0 }) {
-                            sawAll = false
-                            return .stop
-                        }
-                        if entry.kind == .unreadable || entry.kind == .error {
-                            sawAll = false
-                        }
-                        // The folder itself comes again last, unless the walk
-                        // couldn't start or broke off.
-                        if entry.level == 0, entry.kind == .directoryPost {
-                            finished = true
-                        }
-                        // A folder comes again after its children.
-                        if entry.kind != .directoryPost,
-                           let repository = self.repository(at: entry, besides: packages)
-                           ?? self.bareRepository(at: entry, besides: packages)
-                        {
-                            found.append(repository)
-                        }
-                        return .proceed
-                    }
-                    continuation.resume(returning: sawAll && finished ? self.finding(found, in: folder) : .unknown)
+        let seen = Mutex((repositories: [String](), all: true, finished: false))
+        let walk = DetachedWalk(folder)
+        walk.start(with: walker) { entry in
+            // A folder comes again after its children.
+            let repository = entry.kind == .directoryPost
+                ? nil
+                : self.repository(at: entry, besides: packages)
+                    ?? self.bareRepository(at: entry, besides: packages)
+            seen.withLock { seen in
+                if let repository {
+                    seen.repositories.append(repository)
+                }
+                if entry.kind == .unreadable || entry.kind == .error {
+                    seen.all = false
+                }
+                // The folder itself comes again last, unless the walk
+                // couldn't start or broke off.
+                if entry.level == 0, entry.kind == .directoryPost {
+                    seen.finished = true
                 }
             }
-        } onCancel: {
-            stop.withLock { $0 = true }
+            return .proceed
+        }
+        _ = await walk.wait(within: nil)
+        return seen.withLock { seen in
+            seen.all && seen.finished ? self.finding(seen.repositories, in: folder) : .unknown
         }
     }
 

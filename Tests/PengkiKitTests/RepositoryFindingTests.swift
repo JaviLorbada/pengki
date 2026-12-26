@@ -148,4 +148,16 @@ struct RepositoryFindingTests {
         search.cancel()
         #expect(try await search.value == .unknown)
     }
+
+    @Test
+    func `stopping it doesn't wait for a read that never returns`() async {
+        let folder = self.home.path("Developer/Shared")
+        let walker = StuckWalk(stuck: folder)
+        defer { walker.letGo() }
+        let search = Task {
+            await RepositorySearch().find(in: folder, walker: walker)
+        }
+        search.cancel()
+        #expect(await search.value == .unknown)
+    }
 }
