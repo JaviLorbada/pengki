@@ -45,6 +45,7 @@ struct RepositorySearch: Sendable {
                 DispatchQueue.global(qos: .userInitiated).async {
                     var found: [String] = []
                     var sawAll = true
+                    var finished = false
                     FileTree().walk(folder) { entry in
                         if stop.withLock({ $0 }) {
                             sawAll = false
@@ -52,6 +53,11 @@ struct RepositorySearch: Sendable {
                         }
                         if entry.kind == .unreadable || entry.kind == .error {
                             sawAll = false
+                        }
+                        // The folder itself comes again last, unless the walk
+                        // couldn't start or broke off.
+                        if entry.level == 0, entry.kind == .directoryPost {
+                            finished = true
                         }
                         // A folder comes again after its children.
                         if entry.kind != .directoryPost,
@@ -62,7 +68,7 @@ struct RepositorySearch: Sendable {
                         }
                         return .proceed
                     }
-                    continuation.resume(returning: sawAll ? self.finding(found, in: folder) : .unknown)
+                    continuation.resume(returning: sawAll && finished ? self.finding(found, in: folder) : .unknown)
                 }
             }
         } onCancel: {
