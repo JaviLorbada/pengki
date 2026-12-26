@@ -56,6 +56,23 @@ struct RepositoryFindingTests {
         #expect(try await self.find(in: "Notes") == .notFound)
     }
 
+    /// Most disks ignore the case of a name, and git finds its files through
+    /// them.
+    @Test
+    func `one is found whatever the letter case of its names`() async throws {
+        self.home.write(self.home.path("Developer/Linked/.GIT"), "gitdir: /elsewhere\n")
+        self.home.write(self.home.path("Developer/Linked/tree/.Git"), "gitdir: /elsewhere\n")
+        #expect(try await self.find(in: "Linked") == .found(itself: true, inside: ["tree"]))
+
+        self.makeBare("Developer/App/.GIT")
+        #expect(try await self.find(in: "App") == .found(itself: true, inside: []))
+
+        self.home.write(self.home.path("Developer/api.git/head"), "ref: refs/heads/main\n")
+        self.home.mkdir(self.home.path("Developer/api.git/objects"))
+        self.home.mkdir(self.home.path("Developer/api.git/refs"))
+        #expect(try await self.find(in: "api.git") == .found(itself: true, inside: []))
+    }
+
     @Test
     func `the clones resolving packages makes don't count`() async throws {
         self.home.mkdir(self.home.path("Developer/Tool/.build/checkouts/parser/.git"))
