@@ -141,6 +141,17 @@ MENU=Help WIDTH=1280 Scripts/snapshot.sh build/snapshots help-menu-light
 SCROLL=200 HEIGHT=700 WIDTH=1280 Scripts/snapshot.sh build/snapshots overview-light
 ```
 
+To use the window rather than look at it, `STEPS` clicks and types in it, with
+a picture after each step. `TOOL` runs the command line tool on the same fake
+home instead. Both list what went from that home and what stayed, and neither
+can write outside it. [The skill](../.agents/skills/verify-pengki/SKILL.md)
+says how to check a change with them.
+
+```bash
+WIDTH=1280 STEPS="click:npm cache, npm;key:down" Scripts/snapshot.sh build/verify overview
+TOOL="--run --skip homebrew" Scripts/snapshot.sh build/verify clean
+```
+
 The README's two pictures come from `README=1`, which fills the fake home with
 gigabytes that take no room and with things last used months ago. The clicks
 mark three items:

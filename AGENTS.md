@@ -60,6 +60,7 @@
 - Every test makes its own temp folder and fakes what has side effects through `Dependencies` and the app's seams (`AppQuitting`, `AppUpdating`, `LoginItemRegistering`, `AppBundleMoving`, `ToolLinking`, the preferences, scan memory and notification stores), and the other models through their protocols. No test checks for updates: the coordinator has no updater unless handed one. Nothing shared, nothing `.serialized`; `swift test --parallel` must pass.
 - No stubs on `PATH` in Swift tests. They belong to the bats suite, which runs the built binary as a user would.
 - The bats suite is the acceptance test: 57 of 57, and `Scripts/compare.sh` identical.
+- Tests passing isn't seeing it work. Before saying a change a person can notice works, follow `.agents/skills/verify-pengki/SKILL.md`: use it on a fake home and leave proof.
 
 ## Pull requests
 - One at a time, and small: under about 300 lines with its tests, and one change a person can notice.
