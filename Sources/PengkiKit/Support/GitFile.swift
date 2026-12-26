@@ -1,0 +1,17 @@
+/// A `.git` that is a file, as a linked worktree and a submodule have: it
+/// names the folder git keeps for them somewhere else.
+struct GitFile {
+    /// The folder it names, not resolved: it may hold `..`, or be gone.
+    let gitFolder: String
+
+    /// Nil when `path` isn't such a file, or can't be read.
+    init?(_ path: String) {
+        let key = "gitdir: "
+        guard let line = FileSystem.firstLine(of: path), line.hasPrefix(key) else {
+            return nil
+        }
+
+        let named = String(line.dropFirst(key.count))
+        self.gitFolder = named.hasPrefix("/") ? named : "\(FileSystem.dirname(path))/\(named)"
+    }
+}

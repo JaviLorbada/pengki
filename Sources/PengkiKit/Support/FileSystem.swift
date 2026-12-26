@@ -1,4 +1,5 @@
 import Darwin
+import Foundation
 import System
 
 /// Thin wrappers over the POSIX calls the bash script relied on through `test`,
@@ -103,6 +104,20 @@ enum FileSystem {
             }
         }
         return names
+    }
+
+    /// A file's first line, without its line ending.
+    static func firstLine(of path: String) -> String? {
+        guard self.isRegularFile(path), !self.isSymlink(path),
+              let data = FileManager.default.contents(atPath: path),
+              let text = String(data: data, encoding: .utf8)
+        else {
+            return nil
+        }
+
+        return text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+            .first
+            .map { String($0.hasSuffix("\r") ? $0.dropLast() : $0) }
     }
 
     /// The `basename` utility.
