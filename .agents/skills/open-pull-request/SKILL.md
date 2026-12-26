@@ -29,7 +29,8 @@ branch wait for the maintainer's word.
    answer it in the description. Before the first push, put a fix in the commit it
    belongs to; after it, in a new one. `make check` can wait for its turn, so run it in
    the background. A documents-only change needs only the first.
-6. If your own notes name a private check of the commits, run it before each push.
+6. A hook may check your commits as you push. If it stops the push, fix what it
+   names. Never go around it with `--no-verify`.
 
 ## 2. Write the description
 
