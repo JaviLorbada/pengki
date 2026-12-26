@@ -80,6 +80,39 @@ struct MenuBarViewModelTests {
         #expect(updates.checks == 0)
     }
 
+    @Test(arguments: [nil, WaitingUpdate.available, .ready])
+    func `an update's row closes the panel and brings the app to the front before Sparkle starts`(
+        waiting: WaitingUpdate?,
+    ) {
+        let updates = FakeUpdateChecking()
+        let app = FakeActivator()
+        let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: updates, app: app)
+        updates.waitingUpdate = waiting
+        var before: [(closes: Int, activations: Int)] = []
+        updates.onStart = {
+            before.append((menuBar.closeRequests, app.activations))
+        }
+
+        if waiting == nil {
+            menuBar.checkForUpdates()
+        } else {
+            menuBar.chooseWaitingUpdate()
+        }
+        #expect(before.count == 1)
+        #expect(before.first?.closes == 1, "the panel would stay open over Sparkle's window")
+        #expect(before.first?.activations == 1, "Sparkle's window would open behind the app in front")
+        #expect(app.activations == 1)
+    }
+
+    @Test
+    func `an update's row that is gone when it is chosen does nothing`() {
+        let app = FakeActivator()
+        let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: FakeUpdateChecking(), app: app)
+        menuBar.chooseWaitingUpdate()
+        #expect(menuBar.closeRequests == 0)
+        #expect(app.activations == 0)
+    }
+
     @Test
     func `a change of Space asks the panel to close, each time, as a menu would`() {
         let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: FakeUpdateChecking(), app: FakeActivator())

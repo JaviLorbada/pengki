@@ -3,9 +3,10 @@ import PengkiKit
 
 /// The menu bar item's own state and actions, and its panel's: an update
 /// that waits, Scan Now, Check for Updates…, bringing the app to the front
-/// once the window, Settings or About opens, Quit, and closing the panel
-/// when the active Space changes. What the last scan found the panel reads
-/// from the scan as it is, through `Tally` and `StatusText`.
+/// once the window, Settings or About opens, and before Sparkle's windows
+/// do, Quit, and closing the panel when the active Space changes or an
+/// update takes over. What the last scan found the panel reads from the
+/// scan as it is, through `Tally` and `StatusText`.
 @MainActor
 @Observable
 final class MenuBarViewModel {
@@ -57,6 +58,7 @@ final class MenuBarViewModel {
     }
 
     func checkForUpdates() {
+        self.makeWayForUpdates()
         self.updates.checkForUpdates()
     }
 
@@ -82,12 +84,24 @@ final class MenuBarViewModel {
     func chooseWaitingUpdate() {
         switch self.waitingUpdate {
         case .available:
-            self.updates.checkForUpdates()
+            self.checkForUpdates()
         case .ready:
+            self.makeWayForUpdates()
             self.updates.installUpdate()
         case nil:
             break
         }
+    }
+
+    /// Closes the panel, as choosing a menu item would, and brings the app to
+    /// the front for Sparkle's windows and alerts, which would otherwise open
+    /// behind the app in front. It has to happen before Sparkle starts, while
+    /// the click is being handled: macOS decides whether an app may come to
+    /// the front from what the person just did, and Sparkle asks only later,
+    /// once it has looked for an installer already at work.
+    private func makeWayForUpdates() {
+        self.closeRequests += 1
+        self.app.activate()
     }
 
     /// Once the panel has opened the window, Settings or About, which only a

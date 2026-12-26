@@ -233,8 +233,19 @@ final class FakeUpdateChecking: UpdateChecking {
     var waitingUpdate: WaitingUpdate?
     private(set) var checks = 0
     private(set) var installs = 0
-    func checkForUpdates() { self.checks += 1 }
-    func installUpdate() { self.installs += 1 }
+    /// Called as a check or an install starts, for a test to see what came
+    /// before it.
+    var onStart: (() -> Void)?
+
+    func checkForUpdates() {
+        self.checks += 1
+        self.onStart?()
+    }
+
+    func installUpdate() {
+        self.installs += 1
+        self.onStart?()
+    }
 }
 
 /// A clean as the overview asks for it. Asking and putting back record what
