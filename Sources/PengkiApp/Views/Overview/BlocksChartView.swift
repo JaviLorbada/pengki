@@ -127,12 +127,7 @@ private struct TreemapCellsView: View {
     let contrast: ChartContrast
 
     var body: some View {
-        let rows = self.scan.tally.ordered.filter { row in
-            row.isLive || row.isCounting || (row.showsPrevious && row.shownKilobytes > 0)
-        }
-        // Small items are drawn larger so they stay visible (`ChartScale`).
-        let shares = ChartScale.shares(rows.map { Double($0.shownKilobytes) })
-        let cells = Treemap.squarify(zip(rows, shares).map { (id: $0.item, weight: $1) }, in: self.size)
+        let cells = self.scan.tally.blockCells(in: self.size)
         ZStack(alignment: .topLeading) {
             if cells.isEmpty {
                 RoundedRectangle(cornerRadius: 6)
@@ -148,6 +143,8 @@ private struct TreemapCellsView: View {
                         row: row,
                         frame: cell.frame,
                         selected: self.overview.selection == cell.id,
+                        isEaten: self.scan.isCleaning && self.scan.tally.eaten(row) != nil,
+                        isCleaning: self.scan.isCleaning,
                         contrast: self.contrast,
                     )
                 }
@@ -158,7 +155,12 @@ private struct TreemapCellsView: View {
         // than by where the treemap puts them.
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Items by size")
+        // The blocks close up around what is left once a clean ends, as the ring does.
+        .animation(self.scan.isCleaning ? nil : Motion.closing, value: self.scan.isCleaning)
         .animation(Motion.animation(.easeInOut(duration: 0.4)), value: cells.map(\.frame))
+        .overlay {
+            BlockBitesView(size: self.size, contrast: self.contrast)
+        }
     }
 }
 
@@ -167,10 +169,12 @@ private struct TreemapCellView: View {
     let row: ScanRow
     let frame: CGRect
     let selected: Bool
+    /// Drawn by `BlockBiteView` instead, while a clean eats it.
+    let isEaten: Bool
+    let isCleaning: Bool
     let contrast: ChartContrast
 
     var body: some View {
-        let color = Palette.color(self.row.item)
         let size = SizeText.of(kilobytes: self.row.shownKilobytes)
         let label = BlocksChartView.label(for: self.frame.size, name: self.row.item.shortName, sizeText: size)
         Button {
@@ -194,14 +198,18 @@ private struct TreemapCellView: View {
             .padding(.horizontal, BlocksChartView.labelPadding.horizontal)
             .padding(.vertical, BlocksChartView.labelPadding.vertical)
             .frame(width: max(self.frame.width, 0), height: max(self.frame.height, 0), alignment: .topLeading)
-            .background(color.opacity(self.selected ? 0.55 : 0.3), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(
-                RoundedRectangle(cornerRadius: 6).strokeBorder(
-                    self.contrast.blockEdge(self.row.item, selected: self.selected),
-                    lineWidth: self.contrast.blockEdgeWidth,
-                ),
-            )
-            .opacity(self.row.isLive ? 1 : self.contrast.pending)
+            .animation(self.isCleaning ? Motion.bite : Motion.healing) { $0.opacity(self.isEaten ? 0 : 1) }
+            .background {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(self.contrast.blockFill(self.row.item, selected: self.selected))
+                    .strokeBorder(
+                        self.contrast.blockEdge(self.row.item, selected: self.selected),
+                        lineWidth: self.contrast.blockEdgeWidth,
+                    )
+                    // Handed over to the bites at once, as the two would show through each other.
+                    .animation(self.isCleaning ? nil : Motion.healing) { $0.opacity(self.isEaten ? 0 : 1) }
+            }
+            .opacity(self.row.isLive || self.isEaten ? 1 : self.contrast.pending)
             .contentShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
@@ -214,6 +222,8 @@ private struct TreemapCellView: View {
                 + "\(SizeText.of(kilobytes: self.row.shownKilobytes))\(self.row.showsPrevious ? ", last scan" : "")",
         )
         .accessibilityAddTraits(self.selected ? .isSelected : [])
+        // Gone, though its place stays until the clean ends.
+        .accessibilityHidden(self.row.state == .cleaned)
         .accessibilitySortPriority(Double(self.row.shownKilobytes))
         .offset(x: self.frame.minX, y: self.frame.minY)
         .transition(.opacity.combined(with: .scale(0.9)))

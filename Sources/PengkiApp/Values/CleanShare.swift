@@ -13,6 +13,11 @@ struct CleanShare {
         self.taking >= self.before
     }
 
+    /// How much of the item it takes, from 0 to 1.
+    var fraction: Double {
+        self.isWhole ? 1 : Double(self.taking) / Double(self.before)
+    }
+
     /// What it takes of a segment that is `segment` of the ring: enough for
     /// a bite to show, however small the folder, and never all of it while
     /// something stays.
@@ -21,7 +26,7 @@ struct CleanShare {
             return segment
         }
 
-        let exact = segment * Double(self.taking) / Double(self.before)
+        let exact = segment * self.fraction
         return max(exact, min(self.leastBite, segment * 0.6))
     }
 }
