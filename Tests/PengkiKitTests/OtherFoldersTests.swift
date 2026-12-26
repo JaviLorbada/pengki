@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import Testing
 @testable import PengkiKit
 
@@ -88,25 +87,34 @@ struct OtherFoldersTests {
         #expect(self.home.exists(small))
     }
 
-    @Test
-    func `a project that takes a gone folder's place while Other is cleaned stays`() async throws {
+    @Test(arguments: [true, false])
+    func `a project that takes a folder's place while Other is cleaned stays`(goneBefore: Bool) async throws {
         let (engine, result, large, small) = try await self.scanned()
-        try FileManager.default.removeItem(atPath: large)
-        let isMade = Mutex(false)
+        if goneBefore {
+            try FileManager.default.removeItem(atPath: large)
+        }
 
         // `small` goes first: the project appears before the clean gets to `large`.
         let outcome = await engine.clean([.other], of: result, mode: .delete) { [home] _ in
-            isMade.withLock { made in
-                if !made {
-                    home.makeDerivedData(large, workspace: home.path("Workspace/New/New.xcodeproj"), lastAccessed: nil)
-                    made = true
-                }
-            }
+            try? FileManager.default.removeItem(atPath: large)
+            home.makeDerivedData(large, workspace: home.path("Workspace/New/New.xcodeproj"), lastAccessed: nil)
         }
-        #expect(isMade.withLock { $0 })
         #expect(outcome.cleaned == [.folder(small)])
-        #expect(outcome.gone == [.folder(large)])
+        #expect(outcome.outcome.skipped == [large])
+        #expect(outcome.outcome.warnings.count == 1)
         #expect(self.home.exists("\(large)/info.plist"))
+    }
+
+    @Test
+    func `a folder made since the scan stays`() async throws {
+        let (engine, result, large, small) = try await self.scanned()
+        // A project's, before Xcode writes its info.plist.
+        let new = "\(FileSystem.dirname(large))/New-abc"
+        self.home.fill("\(new)/Build")
+
+        let outcome = await engine.clean([.other], of: result, mode: .delete)
+        #expect(outcome.cleaned == [.folder(large), .folder(small)])
+        #expect(self.home.exists("\(new)/Build"))
     }
 
     @Test
@@ -122,31 +130,12 @@ struct OtherFoldersTests {
     }
 
     @Test
-    func `a folder gone while Other is listed is told once, and a project in its place stays`() async throws {
-        let (_, result, large, small) = try await self.scanned()
-        let files = FlakyFileSystem { path in
-            if path == large {
-                try? FileManager.default.removeItem(atPath: large)
-            }
-        }
-        let engine = try self.mac.engine(files: files)
-
-        // `small` goes first: the project appears before the clean gets to `large`.
-        let outcome = await engine.clean([.other], of: result, mode: .delete) { [home] _ in
-            home.makeDerivedData(large, workspace: home.path("Workspace/New/New.xcodeproj"), lastAccessed: nil)
-        }
-        #expect(outcome.cleaned == [.folder(small)])
-        #expect(outcome.outcome.gone == [large])
-        #expect(self.home.exists("\(large)/info.plist"))
-    }
-
-    @Test
-    func `a folder that can be looked at again while Other is cleaned stays`() async throws {
+    func `a project in a folder that can be looked at again while Other is cleaned stays`() async throws {
         var (engine, result, _, small) = try await self.scanned()
         // Outside DerivedData, so it can be locked while the others go.
         let workspace = try #require(FileSystem.physicalDirectory(self.home.path("Workspace")))
         let locked = "\(workspace)/Locked"
-        self.home.fill("\(locked)/Old")
+        self.home.makeDerivedData("\(locked)/Old", workspace: "\(workspace)/New/New.xcodeproj", lastAccessed: nil)
         result.derivedData?.otherFolders?["\(locked)/Old"] = 1
         unsafe chmod(locked, 0o000)
 
@@ -154,8 +143,8 @@ struct OtherFoldersTests {
             unsafe chmod(locked, 0o755)
         }
         #expect(outcome.cleaned.contains(.folder(small)))
-        #expect(outcome.outcome.failed == ["\(locked)/Old"])
-        #expect(self.home.exists("\(locked)/Old"))
+        #expect(outcome.outcome.skipped == ["\(locked)/Old"])
+        #expect(self.home.exists("\(locked)/Old/info.plist"))
     }
 
     @Test
