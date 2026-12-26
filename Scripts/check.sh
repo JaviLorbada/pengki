@@ -29,9 +29,11 @@ check() {
   if "$@" > "$logs/$name.log" 2>&1; then
     echo "pass  $name ($((SECONDS - started)) s)"
   else
-    # In one write, so two failures don't mix their lines.
+    # In one write, so two failures don't mix their lines. The tests that
+    # failed first: hundreds that passed may have ended after them.
     printf '%s\n' "FAIL  $name ($((SECONDS - started)) s), its last lines:
-$(tail -n 40 "$logs/$name.log" | sed 's/^/      /')"
+$({ grep -a 'recorded an issue' "$logs/$name.log" | head -n 20 || true
+    tail -n 40 "$logs/$name.log"; } | sed 's/^/      /')"
     return 1
   fi
 }
