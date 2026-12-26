@@ -122,6 +122,22 @@ struct TallyTests {
     }
 
     @Test
+    func `the chart leaves room for the bites of a clean of parts until it ends`() throws {
+        let row = ScanRow(.derivedData, .measured, kilobytes: 100)
+        let going = row.startingClean(of: 25)
+        let done = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 80), took: 20)
+        let failed = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 100), took: 0)
+        let whole = row.startingClean(of: nil)
+        let cleaning = Tally(ordered: [going], isCleaning: true)
+        #expect(cleaning.eatenWeight(of: going, in: 0.5) == 0.125)
+        #expect(try abs(#require(cleaning.eatenWeight(of: done, in: 0.5)) - 0.1) < 0.001, "as much as went")
+        #expect(cleaning.eatenWeight(of: failed, in: 0.5) == nil)
+        #expect(cleaning.eatenWeight(of: whole, in: 0.5) == nil, "the bites draw all of it")
+        #expect(cleaning.eatenWeight(of: row, in: 0.5) == nil)
+        #expect(Tally(ordered: [done]).eatenWeight(of: done, in: 0.5) == 0, "the ring closes up")
+    }
+
+    @Test
     func `parts that couldn't go, or were already gone, take no bite`() {
         let going = ScanRow(.derivedData, .measured, kilobytes: 100).startingClean(of: 25)
         let failed = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 100), took: 0)
