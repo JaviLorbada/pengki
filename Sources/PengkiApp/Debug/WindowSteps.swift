@@ -62,9 +62,11 @@ struct WindowSteps {
     }
 
     /// Waits for what the step started. What a button does starts a moment
-    /// after the click, and nothing says that it is about to.
+    /// after the click, and nothing says that it is about to. The wait
+    /// outlasts a double click, whose second click a button ignores: Put Back
+    /// comes up where Clean was.
     private func settle() async {
-        try? await Task.sleep(for: .milliseconds(300))
+        try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval + 0.2))
         await DebugLaunch.wait(atMost: .seconds(60)) { !self.app.scan.isCleaning && !self.app.scan.isScanning }
         await DebugLaunch.waitForSteadyDrawing(of: self.window)
         await DebugLaunch.waitForSteadyDrawing(of: self.front)
