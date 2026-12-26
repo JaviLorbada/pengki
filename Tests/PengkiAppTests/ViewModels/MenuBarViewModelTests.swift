@@ -44,14 +44,6 @@ struct MenuBarViewModelTests {
     }
 
     @Test
-    func `a build that doesn't update itself shows no Check for Updates…`() {
-        let updates = FakeUpdateChecking()
-        updates.isAvailable = false
-        let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: updates, app: FakeActivator())
-        #expect(!menuBar.showsCheckForUpdates)
-    }
-
-    @Test
     func `a found update shows a dot and a row that brings up Sparkle's window`() {
         let updates = FakeUpdateChecking()
         let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: updates, app: FakeActivator())

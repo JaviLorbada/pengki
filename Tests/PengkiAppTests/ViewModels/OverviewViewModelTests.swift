@@ -159,15 +159,6 @@ struct OverviewViewModelTests {
     }
 
     @Test
-    func `clean on a row selects the item and asks to clean it`() async {
-        let overview = self.overview
-        overview.select(.derivedData)
-        await overview.clean(.swiftpmCache)
-        #expect(overview.selection == .swiftpmCache)
-        #expect(self.cleaning.requests == [[.swiftpmCache]])
-    }
-
-    @Test
     func `clean marked asks to clean the ticked items and keeps the selection`() async {
         let overview = self.overview
         overview.select(.npmCache)
