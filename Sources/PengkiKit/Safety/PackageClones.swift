@@ -1,0 +1,73 @@
+/// Tells the clones SwiftPM and Xcode make as they resolve packages from
+/// someone's own repositories, in a folder that may hold both. A package is
+/// cloned bare into `repositories/<name>-<8 hex digits>` and checked out from
+/// there into `checkouts/<name>` next to it, so each vouches for the other.
+/// The names of the two folders alone say nothing: they may be anyone's.
+struct PackageClones: Sendable {
+    /// The folder being searched. What is around it says nothing.
+    let folder: String
+
+    private let checkouts = "checkouts"
+    private let clones = "repositories"
+
+    /// Whether the `.git` at `path` is a package's: its checkout's own, or a
+    /// submodule's, which is a file. A folder deeper inside is a repository
+    /// someone made there.
+    func isCheckout(_ path: String) -> Bool {
+        var checkout = FileSystem.dirname(path)
+        if self.isPackage(checkout) {
+            return true
+        }
+        guard !FileSystem.isDirectory(path) else {
+            return false
+        }
+
+        while checkout.hasBytePrefix("\(self.folder)/") {
+            checkout = FileSystem.dirname(checkout)
+            if self.isPackage(checkout) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Whether `checkout` is in `checkouts`, with its clone next to that.
+    private func isPackage(_ checkout: String) -> Bool {
+        let parent = FileSystem.dirname(checkout)
+        guard self.isInside(parent, named: self.checkouts) else {
+            return false
+        }
+
+        let name = FileSystem.basename(checkout)
+        return FileSystem.childNames("\(FileSystem.dirname(parent))/\(self.clones)")
+            .contains { self.package(ofClone: $0)?.bytesEqual(name) == true }
+    }
+
+    /// Whether the bare repository at `path` is the clone of a package that
+    /// is checked out.
+    func isClone(_ path: String) -> Bool {
+        let parent = FileSystem.dirname(path)
+        guard self.isInside(parent, named: self.clones),
+              let package = self.package(ofClone: FileSystem.basename(path))
+        else {
+            return false
+        }
+
+        return FileSystem.isDirectory("\(FileSystem.dirname(parent))/\(self.checkouts)/\(package)")
+    }
+
+    private func isInside(_ path: String, named name: String) -> Bool {
+        path.hasBytePrefix("\(self.folder)/") && FileSystem.basename(path).bytesEqual(name)
+    }
+
+    /// The package a clone's folder is named after: `parser` for
+    /// `parser-09d89c53`.
+    private func package(ofClone name: String) -> String? {
+        guard let dash = name.lastIndex(of: "-"), dash > name.startIndex else {
+            return nil
+        }
+
+        let hash = name[name.index(after: dash)...]
+        return hash.utf8.count == 8 && hash.allSatisfy(\.isHexDigit) ? String(name[..<dash]) : nil
+    }
+}

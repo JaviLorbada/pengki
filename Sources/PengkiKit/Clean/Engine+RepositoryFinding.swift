@@ -5,6 +5,6 @@ extension Engine {
     /// make as they resolve packages don't count. Cancelling the task stops
     /// the walk.
     public func repository(in folder: UnrecognizedFolder) async -> RepositoryFinding {
-        await RepositorySearch(skipsPackageClones: true).find(in: folder.path)
+        await RepositorySearch().find(in: folder.path)
     }
 }

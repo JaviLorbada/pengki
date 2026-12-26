@@ -89,8 +89,35 @@ struct RepositoryFindingTests {
     @Test
     func `the clones resolving packages makes don't count`() async throws {
         self.home.mkdir(self.home.path("Developer/Tool/.build/checkouts/parser/.git"))
-        self.makeBare("Developer/Tool/.build/repositories/parser-1a2b")
+        self.home.write(
+            self.home.path("Developer/Tool/.build/checkouts/parser/Vendor/zlib/.git"),
+            "gitdir: ../../.git/modules/zlib\n",
+        )
+        self.makeBare("Developer/Tool/.build/repositories/parser-09d89c53")
         #expect(try await self.find(in: "Tool") == .notFound)
+    }
+
+    /// Only a checkout and the clone it came from, named after it, are what
+    /// resolving packages makes. Folders called the same may be anyone's.
+    @Test
+    func `someone's own ones count in folders named like the packages'`() async throws {
+        self.home.mkdir(self.home.path("Developer/Notes/checkouts/client/.git"))
+        self.makeBare("Developer/Notes/repositories/client.git")
+        self.makeBare("Developer/Notes/repositories/client-backup")
+        #expect(try await self.find(in: "Notes") == .found(
+            itself: false,
+            inside: ["checkouts/client", "repositories/client-backup", "repositories/client.git"],
+        ))
+
+        self.home.mkdir(self.home.path("Developer/Tool/.build/checkouts/parser/.git"))
+        self.makeBare("Developer/Tool/.build/repositories/parser-09d89c53")
+        self.home.mkdir(self.home.path("Developer/Tool/.build/checkouts/parser/fork/.git"))
+        self.home.mkdir(self.home.path("Developer/Tool/.build/checkouts/mine/.git"))
+        self.makeBare("Developer/Tool/.build/repositories/mine.git")
+        #expect(try await self.find(in: "Tool") == .found(
+            itself: false,
+            inside: [".build/checkouts/mine", ".build/checkouts/parser/fork", ".build/repositories/mine.git"],
+        ))
     }
 
     @Test
