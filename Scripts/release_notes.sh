@@ -53,7 +53,7 @@ unwrap() {
 }
 
 notes="$(section "$version")"
-[[ -n "${notes//[[:space:]]/}" ]] || notes="$(unreleased)"
+[[ "$notes" =~ [^[:space:]] ]] || notes="$(unreleased)"
 
 # Links relative to the repository, like docs/architecture.md, point at the
 # tagged version's files; on a release page they would point nowhere.
