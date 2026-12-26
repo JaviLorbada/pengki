@@ -48,21 +48,23 @@ hold anything, `CustomDerivedData` picks what Xcode made: each of those
 folders is one of the item's paths, and package checkouts count as their own
 item. The other folders go in the result's `unrecognized`, never in its
 paths, so they count in no size and no clean of DerivedData reaches them. The
-app lists them in the inspector. `Engine.clean(_:of:)` takes one of them, by
-itself and only to the Trash. Right before, it checks that the scan listed the
-folder, that it is still a real one directly inside the scanned location, and
-that it didn't become a git repository since. Put Back returns it to
-`unrecognized`, never to the paths. That location can be any folder, Xcode's
-own in the Library too, so `ProtectedFolders` says which never go: anything
-in `~/Library` or in a hidden folder of the home folder; one that is, holds or
-is inside an Xcode archive, an Xcode, Android Studio, its SDK or an emulator;
-one it can't look all through, since one of those could be there; and one
-that a repository above it tracks. The scan looks two levels down and marks
-them with a `FolderProtection`; the clean asks again, all the way down.
+app lists them in the inspector. `Engine.clean(_:of:told:)` takes one of them,
+by itself and only to the Trash. Right before, it checks that the scan listed
+the folder and that it is still a real one directly inside the scanned
+location. Put Back returns it to `unrecognized`, never to the paths. That
+location can be any folder, Xcode's own in the Library too, so
+`ProtectedFolders` says which never go: anything in `~/Library` or in a hidden
+folder of the home folder; one that is, holds or is inside an Xcode archive, an
+Xcode, Android Studio, its SDK or an emulator; one it can't look all through,
+since one of those could be there; and one that a repository above it tracks.
+The scan looks two levels down and marks them with a `FolderProtection`; the
+clean asks again, all the way down.
 `Engine.repository(in:)` looks for a git repository deeper inside one, for the
 question before a clean. The scan doesn't, since that walks the whole folder.
 Cancelling its task stops the walk, and a search that was stopped, or that
-couldn't read everything, answers `unknown`.
+couldn't read everything, answers `unknown`. The clean takes what the question
+told: when that was `notFound`, it looks again, and a folder where a
+repository turned up since stays.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
