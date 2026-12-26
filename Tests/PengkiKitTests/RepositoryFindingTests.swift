@@ -33,10 +33,33 @@ struct RepositoryFindingTests {
         #expect(try await self.find(in: "Notes") == .notFound)
     }
 
+    /// What git makes with `init --bare`, and keeps in a `.git`.
+    private func makeBare(_ path: String) {
+        self.home.write(self.home.path("\(path)/HEAD"), "ref: refs/heads/main\n")
+        self.home.mkdir(self.home.path("\(path)/objects"))
+        self.home.mkdir(self.home.path("\(path)/refs"))
+    }
+
+    @Test
+    func `a bare one counts, and what a .git holds is only its own`() async throws {
+        self.makeBare("Developer/Backup/api.git")
+        #expect(try await self.find(in: "Backup") == .found(itself: false, inside: ["api.git"]))
+        self.makeBare("Developer/web.git")
+        #expect(try await self.find(in: "web.git") == .found(itself: true, inside: []))
+
+        self.makeBare("Developer/App/.git")
+        self.makeBare("Developer/App/.git/modules/sdk")
+        self.home.write(self.home.path("Developer/App/sdk/.git"), "gitdir: ../.git/modules/sdk\n")
+        #expect(try await self.find(in: "App") == .found(itself: true, inside: ["sdk"]))
+        // A file called HEAD on its own says nothing.
+        self.home.write(self.home.path("Developer/Notes/HEAD"), "x")
+        #expect(try await self.find(in: "Notes") == .notFound)
+    }
+
     @Test
     func `the clones resolving packages makes don't count`() async throws {
         self.home.mkdir(self.home.path("Developer/Tool/.build/checkouts/parser/.git"))
-        self.home.mkdir(self.home.path("Developer/Tool/.build/repositories"))
+        self.makeBare("Developer/Tool/.build/repositories/parser-1a2b")
         #expect(try await self.find(in: "Tool") == .notFound)
     }
 
