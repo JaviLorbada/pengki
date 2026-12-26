@@ -146,6 +146,23 @@ struct CleaningModelUnrecognizedTests {
     }
 
     @Test
+    func `with only one Pengki can't read all of, it says why and asks nothing`() async throws {
+        let rows = self.rows()
+        rows.repositories[self.notes.path] = .unknown
+        let cleaning = self.cleaning(rows)
+        self.marks.folders = [.derivedData: [self.notes]]
+        await cleaning.requestCleanParts(of: .derivedData)
+        #expect(cleaning.cleanNotice?.message.contains("Skipped /w/Notes: Pengki can't read all of it") == true)
+        #expect(cleaning.pendingClean == nil)
+        #expect(rows.cleansBegun == 0)
+
+        // Beside one that can go, the question says it stays.
+        self.marks.folders = [.derivedData: [self.notes, self.atlas]]
+        let pending = try await self.asked(cleaning)
+        #expect(CleanPrompt.message(for: pending, moveToTrash: true).contains("Notes stays"))
+    }
+
+    @Test
     func `stopping the search, or unticking during it, asks nothing`() async {
         let rows = self.rows()
         rows.repositories = [:]
