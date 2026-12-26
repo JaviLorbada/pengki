@@ -8,6 +8,7 @@ final class FakeRunningApps: RunningApps {
     /// Settable, so a test can open Xcode between a question and its answer.
     var running: Set<DeveloperApp>
     var onRefresh: (() -> Void)?
+    var onQuit: (() -> Void)?
     private(set) var askedToQuit: [[DeveloperApp]] = []
     private let quits: Bool
 
@@ -22,6 +23,7 @@ final class FakeRunningApps: RunningApps {
 
     func quit(_ apps: [DeveloperApp]) async -> Bool {
         self.askedToQuit.append(apps)
+        self.onQuit?()
         if self.quits {
             self.running.subtract(apps)
         }
