@@ -35,7 +35,7 @@ struct CustomDerivedData {
             if isXcodes {
                 made.append(entry)
             } else if !name.hasPrefix(".") {
-                let isRepository = context.files.exists("\(entry)/.git")
+                let isRepository = context.files.isRepository(entry)
                 unrecognized.append(UnrecognizedFolder(path: entry, isRepository: isRepository))
             }
         }
@@ -62,7 +62,7 @@ struct CustomDerivedData {
         let workspace = FileSystem.physicalDirectory(project.workspacePath)
             ?? FileSystem.physicalDirectory(FileSystem.dirname(project.workspacePath))
             ?? project.workspacePath
-        return !"\(workspace)/".hasBytePrefix("\(entry)/") && !files.exists("\(entry)/.git")
+        return !"\(workspace)/".hasBytePrefix("\(entry)/") && !files.isRepository(entry)
     }
 
     /// Whether it is called what Xcode calls a project's folder: the

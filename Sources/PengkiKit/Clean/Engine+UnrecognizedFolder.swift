@@ -27,7 +27,7 @@ extension Engine {
         }
 
         // Reading all of it takes a while, so these two are asked last.
-        guard folder.isRepository || !self.isRepository(folder.path) else {
+        guard folder.isRepository || !dependencies.files.isRepository(folder.path) else {
             let warning = "Skipped \(policy.tilde(folder.path)): it became a git repository since the scan."
             outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
             return outcome
@@ -44,14 +44,5 @@ extension Engine {
         alone.paths = [folder.path]
         // A second try would come after these checks, without them.
         return await self.clean(alone, rest: [], triesAgain: false, mode: .trash, progress: nil)
-    }
-
-    /// Whether git keeps a repository in `folder`: in a `.git`, one that links
-    /// to a disk that's missing too, or in the folder itself, as a bare one.
-    private func isRepository(_ folder: String) -> Bool {
-        let files = dependencies.files
-        let git = "\(folder)/.git"
-        return files.exists(git) || files.isSymlink(git)
-            || ["HEAD", "objects", "refs"].allSatisfy { files.exists("\(folder)/\($0)") }
     }
 }
