@@ -98,6 +98,7 @@ struct RepositoryFindingTests {
             self.home.path("Developer/Tool/.build/checkouts/parser/Vendor/zlib/.git"),
             "gitdir: ../../.git/modules/zlib\n",
         )
+        self.makeBare("Developer/Tool/.build/checkouts/parser/.git/modules/zlib")
         self.makeBare("Developer/Tool/.build/repositories/parser-09d89c53")
         #expect(try await self.find(in: "Tool") == .notFound)
     }
@@ -122,6 +123,29 @@ struct RepositoryFindingTests {
         #expect(try await self.find(in: "Tool") == .found(
             itself: false,
             inside: [".build/checkouts/mine", ".build/checkouts/parser/fork", ".build/repositories/mine.git"],
+        ))
+    }
+
+    /// A linked worktree has a `.git` file, as a submodule does, and work of
+    /// its own.
+    @Test
+    func `a worktree in a package's checkout counts, its submodules don't`() async throws {
+        let checkouts = self.home.path("Developer/Tool/.build/checkouts")
+        let modules = "\(checkouts)/parser/.git/modules"
+        self.home.mkdir("\(modules)/zlib/worktrees/mine")
+        self.home.write("\(modules)/zlib/worktrees/mine/commondir", "../..\n")
+        self.home.write("\(checkouts)/parser/zlib/.git", "gitdir: ../.git/modules/zlib\n")
+        self.home.write("\(checkouts)/parser/mine/.git", "gitdir: \(modules)/zlib/worktrees/mine\n")
+        self.home.mkdir("\(checkouts)/parser/.git/worktrees/fork")
+        self.home.write("\(checkouts)/parser/fork/.git", "gitdir: \(checkouts)/parser/.git/worktrees/fork\n")
+        self.home.write("\(checkouts)/parser/other/.git", "gitdir: /elsewhere\n")
+        self.home.write("\(checkouts)/lexer/.git", "gitdir: /elsewhere\n")
+        for package in ["parser", "lexer"] {
+            self.makeBare("Developer/Tool/.build/repositories/\(package)-09d89c53")
+        }
+        #expect(try await self.find(in: "Tool") == .found(
+            itself: false,
+            inside: ["lexer", "parser/fork", "parser/mine", "parser/other"].map { ".build/checkouts/\($0)" },
         ))
     }
 
