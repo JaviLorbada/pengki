@@ -67,7 +67,10 @@ struct ProtectedFolders {
     }
 
     private func isSDK(_ folder: String) -> Bool {
-        self.sdkParts.count { FileSystem.isDirectory("\(folder)/\($0)") } > 1
+        self.sdkParts.count {
+            let part = "\(folder)/\($0)"
+            return FileSystem.isDirectory(part) || FileSystem.isSymlink(part)
+        } > 1
     }
 
     /// The first thing in `folder` that never goes, itself included, or what
@@ -84,7 +87,9 @@ struct ProtectedFolders {
                     if [.unreadable, .error].contains(entry.kind), entry.error != .noSuchFileOrDirectory {
                         unreadable = unreadable ?? Reason(protection: .unreadable, path: entry.path)
                     }
-                    guard entry.kind == .directory else {
+                    // A part can be a link to another disk, missing or not.
+                    let isSDKPart = entry.level > 0 && self.sdkParts.contains(entry.name.lowercased())
+                    guard entry.kind == .directory || isSDKPart && FileSystem.isSymlink(entry.path) else {
                         return .proceed
                     }
 
@@ -92,7 +97,7 @@ struct ProtectedFolders {
                         found = Reason(protection: protection, path: entry.path)
                         return .stop
                     }
-                    if entry.level > 0, self.sdkParts.contains(entry.name.lowercased()) {
+                    if isSDKPart {
                         let parent = FileSystem.dirname(entry.path)
                         guard foldersWithAnSDKPart.insert(parent).inserted else {
                             found = Reason(protection: .tools, path: parent)
