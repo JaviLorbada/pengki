@@ -137,6 +137,15 @@ struct ProtectedFoldersTests {
         #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
     }
 
+    /// Only a case-sensitive disk holds both; on any other they are one.
+    @Test
+    func `one part under two spellings is still one part`() async throws {
+        self.home.mkdir(self.home.path("Developer/Atlas/platforms/ios"))
+        self.home.mkdir(self.home.path("Developer/Atlas/Platforms/ios"))
+        let (listed, outcome) = try await self.cleaned("Atlas", in: "Developer")
+        #expect(outcome.removed.map(\.original) == [listed.path])
+    }
+
     @Test(arguments: ["emulator", "ndk"])
     func `an SDK with little more than an emulator or an NDK is one too`(part: String) async throws {
         self.home.fill(self.home.path("Developer/sdk/\(part)/Inside"))
