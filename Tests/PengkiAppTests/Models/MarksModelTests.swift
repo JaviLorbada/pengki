@@ -115,4 +115,13 @@ struct MarksModelTests {
         marks.reset()
         #expect(marks.markedFolders(of: .derivedData).isEmpty)
     }
+
+    @Test
+    func `a folder Pengki never cleans is never ticked`() {
+        let marks = MarksModel(scan: self.scan)
+        let archives = UnrecognizedFolder(path: "/w/Archives", isRepository: false, protection: .archives)
+        marks.toggle(archives, of: .derivedData)
+        marks.setMarked(archives, of: .derivedData, true)
+        #expect(marks.markedFolders(of: .derivedData).isEmpty)
+    }
 }
