@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import PengkiKit
 
@@ -85,6 +86,39 @@ struct OtherFoldersTests {
         #expect(outcome.gone == [.folder(large)])
         #expect(outcome.cleaned.isEmpty)
         #expect(self.home.exists(small))
+    }
+
+    @Test
+    func `a project that takes a gone folder's place while Other is cleaned stays`() async throws {
+        let (engine, result, large, small) = try await self.scanned()
+        try FileManager.default.removeItem(atPath: large)
+        let isMade = Mutex(false)
+
+        // `small` goes first: the project appears before the clean gets to `large`.
+        let outcome = await engine.clean([.other], of: result, mode: .delete) { [home] _ in
+            isMade.withLock { made in
+                if !made {
+                    home.makeDerivedData(large, workspace: home.path("Workspace/New/New.xcodeproj"), lastAccessed: nil)
+                    made = true
+                }
+            }
+        }
+        #expect(isMade.withLock { $0 })
+        #expect(outcome.cleaned == [.folder(small)])
+        #expect(outcome.gone == [.folder(large)])
+        #expect(self.home.exists("\(large)/info.plist"))
+    }
+
+    @Test
+    func `a folder that can't be looked at isn't gone, and the clean says why`() async throws {
+        let (engine, result, large, small) = try await self.scanned()
+        let folder = FileSystem.dirname(large)
+        unsafe chmod(folder, 0o000)
+        let outcome = await engine.clean([.other], of: result, mode: .delete)
+        unsafe chmod(folder, 0o755)
+        #expect(outcome.gone.isEmpty)
+        #expect(Set(outcome.outcome.failed) == [large, small])
+        #expect(!outcome.outcome.warnings.isEmpty)
     }
 
     @Test
