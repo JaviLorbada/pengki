@@ -54,9 +54,11 @@ final class CleaningModel: Cleaning, CleaningTotals {
     func lastPartsClean(of item: Item) -> PartsClean? {
         self.partsCleans[item]
     }
+}
 
-    // MARK: Asking
+// MARK: Asking
 
+extension CleaningModel {
     /// Starts cleaning `items`: asks to quit Xcode and Simulator when an Xcode
     /// item needs them closed, and asks to confirm anything that can't be put back.
     func requestClean(_ items: [Item]) async {
@@ -203,9 +205,11 @@ final class CleaningModel: Cleaning, CleaningTotals {
             stage: stage,
         )
     }
+}
 
-    // MARK: Cleaning
+// MARK: Cleaning
 
+extension CleaningModel {
     private func performClean(_ items: [Item]) async {
         guard let cleaner = self.scan.beginCleaning() else {
             self.show(.rowsTaken)
