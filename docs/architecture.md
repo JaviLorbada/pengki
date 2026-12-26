@@ -300,7 +300,7 @@ bringing the app forward, and opening at login.
 | `OverviewViewModel` | The selected item, picking a family, the list's order (kept in `Preferences` for the next launch), the status line, the Clean buttons, Put Back, Reveal in Finder, one folder at a time, and Copy Path. | Ring, Blocks, items list, inspector, Overview footer |
 | `RingBitesViewModel` | What the ring's bites are felt and heard as: a tick of the trackpad each and, turned on in Settings, a crunch, spaced out when a fast clean takes many at once, and only in the window in front. | The ring's bites, as each goes in; Settings > General |
 | `KeptFoldersViewModel` | The build folders a scan kept for their git repositories: the warning under their row, the inspector's list of them, and ticking one to clean it. | Items list, the inspector's Kept list |
-| `UnrecognizedFoldersViewModel` | The folders in a custom DerivedData location that Xcode didn't clearly make: their names and places, and revealing one in Finder. | The inspector's Not made by Xcode list |
+| `UnrecognizedFoldersViewModel` | The folders in a custom DerivedData location that Xcode didn't clearly make: their names and places, ticking one to clean it, and revealing one in Finder. | The inspector's Not made by Xcode list |
 | `XcodesViewModel` | The selected Xcode, the screen's subtitle, and Reveal in Finder. | Xcode versions |
 | `RuntimesViewModel` | The selected runtime, its removal sheet, the subtitle. | Simulator runtimes |
 | `SimulatorsViewModel` | The selected simulator and its delete or erase sheet, and the sheet that deletes all the previews and tests ones; the ones Xcode and Simulator show, apart from those Xcode made for previews and tests; the subtitle and what each card says. | Simulators |
@@ -312,8 +312,8 @@ bringing the app forward, and opening at login.
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, read again whenever Settings shows; installing and removing it, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
 | `ScanModel` | The rows, one per item, and the scan that fills them; the listings, the free space, the last scan kept for the next launch. Only it changes the rows. Scanning, cleaning and removing a listing each require the others to be idle. Scan Again while the listings still load replaces the scan: what is left of the old one is cancelled, and only the latest scan changes the model. | Every screen, the menu bar, `CleaningModel` |
-| `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts |
-| `MarksModel` | What is ticked, items and parts; a scan ticks nothing. | Items list, inspector, `CleaningModel` |
+| `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices; and ticked folders Xcode didn't make, searched for git repositories before the question. | Overview footer, items list, inspector, the window's alerts |
+| `MarksModel` | What is ticked: items, parts, and folders Xcode didn't make; a scan ticks nothing. | Items list, inspector, `CleaningModel` |
 | `RunningAppsModel` | Whether Xcode and Simulator are open, and quitting them. | `CleaningModel`, `SimulatorsViewModel`, the status line |
 | `UpdatesModel` | Whether the build updates itself, Check for Updates…, the automatic checks, as Sparkle keeps them, and an update the automatic check found waiting. | The app menu, Settings, the menu bar |
 | `DockModel` | Whether the app is in the Dock and the app switcher: which of the window and Settings are open, whether launching opened the window (not at login), and the two settings `DockIcon` decides it from. | The scenes, as the window and Settings open and close; the coordinator, as launching finishes |
@@ -341,9 +341,9 @@ view model's test needs no scan.
 |---|---|---|---|
 | `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `ReclaimableSpaceIntent` |
 | `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android and agents view models |
-| `ScanRows` | The rows as a clean changes them, and the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle. | `ScanModel` | `CleaningModel` |
-| `Cleaner` | Cleaning an item or some of its parts, and Put Back. | The kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
-| `Marking` | The ticked parts, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel` |
+| `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, and the search of a folder Xcode didn't make for a git repository. | `ScanModel` | `CleaningModel` |
+| `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | The kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
+| `Marking` | The ticked parts and folders Xcode didn't make, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel` |
 | `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel` |
 | `Cleaning` | Asking to clean items or an item's ticked parts, and Put Back. | `CleaningModel` | `OverviewViewModel` |
 | `CleaningTotals` | What this session moved to the Trash and deleted. | `CleaningModel` | `OverviewViewModel` |

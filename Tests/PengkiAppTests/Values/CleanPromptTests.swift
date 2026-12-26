@@ -136,4 +136,14 @@ struct CleanPromptTests {
         #expect(pending.kilobytes == 0)
         #expect(!pending.xcodeOpen)
     }
+
+    @Test
+    func `the inspector's button names the parts with their size, and folders Xcode didn't make by count`() {
+        let caches: Set<ItemPart> = [.compilationCache]
+        let size = SizeText.of(kilobytes: 2048)
+        let words = [(caches, 0), (caches, 2), ([], 1), ([], 3)].map { parts, folders in
+            CleanPrompt.tickedSummary(parts, kilobytes: 2048, folders: folders, in: .derivedData)
+        }
+        #expect(words == ["1 part, \(size)", "1 part, \(size), and 2 folders", "1 folder", "3 folders"])
+    }
 }
