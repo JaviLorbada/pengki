@@ -70,23 +70,24 @@ struct ItemsCardView: View {
 
             VStack(spacing: 0) {
                 ForEach(rows) { row in
-                    Divider().opacity(0.6)
-                    ItemRowView(
-                        row: row,
-                        largest: largest,
-                        marked: row.isLive && self.marks.marked.contains(row.item),
-                        canClean: row.isLive && !self.scan.isScanning && !self.scan.isCleaning,
-                        contrast: self.contrast,
-                        showsBar: showsBar,
-                        clean: {
-                            Task {
-                                await self.overview.clean(row.item)
-                            }
-                        },
-                    )
-                    // A row that moves in the list slides whole, its size too.
-                    .geometryGroup()
-                    .accessibilityFocused(self.$spoken, equals: row.item)
+                    DividedRowView {
+                        ItemRowView(
+                            row: row,
+                            largest: largest,
+                            marked: row.isLive && self.marks.marked.contains(row.item),
+                            canClean: row.isLive && !self.scan.isScanning && !self.scan.isCleaning,
+                            contrast: self.contrast,
+                            showsBar: showsBar,
+                            clean: {
+                                Task {
+                                    await self.overview.clean(row.item)
+                                }
+                            },
+                        )
+                        // A row that moves in the list slides whole, its size too.
+                        .geometryGroup()
+                        .accessibilityFocused(self.$spoken, equals: row.item)
+                    }
                 }
             }
             // Space marks the selected row.

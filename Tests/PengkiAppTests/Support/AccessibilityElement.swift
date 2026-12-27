@@ -12,6 +12,8 @@ struct AccessibilityElement {
     let isFocused: Bool
     /// False while it is dimmed and can't be used.
     let isEnabled: Bool
+    /// Where it is on the screen.
+    let frame: CGRect
     /// The names of its custom actions, such as "Clean".
     let actions: [String]
     let children: [AccessibilityElement]
@@ -26,6 +28,7 @@ struct AccessibilityElement {
         self.isSelected = any.isAccessibilitySelected?() ?? false
         self.isFocused = any.isAccessibilityFocused?() ?? false
         self.isEnabled = any.isAccessibilityEnabled?() ?? true
+        self.frame = any.accessibilityFrame?() ?? .null
         self.actions = any.accessibilityCustomActions?()?.map(\.name) ?? []
         self.children = (any.accessibilityChildren?() ?? [])
             .compactMap { $0 as? NSObject }

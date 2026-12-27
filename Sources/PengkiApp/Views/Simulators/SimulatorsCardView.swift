@@ -24,16 +24,17 @@ struct SimulatorsCardView<Accessory: View>: View {
             } else {
                 let largest = Double(self.simulators.map(\.kilobytes).max() ?? 1)
                 ForEach(self.simulators) { simulator in
-                    Divider().opacity(0.6)
-                    SimulatorRowView(
-                        simulator: simulator,
-                        largest: largest,
-                        staleDays: self.staleDays,
-                        isSelected: simulator.id == self.selectedID,
-                    ) {
-                        self.select(simulator)
+                    DividedRowView {
+                        SimulatorRowView(
+                            simulator: simulator,
+                            largest: largest,
+                            staleDays: self.staleDays,
+                            isSelected: simulator.id == self.selectedID,
+                        ) {
+                            self.select(simulator)
+                        }
+                        .accessibilityFocused(self.spoken, equals: simulator.id)
                     }
-                    .accessibilityFocused(self.spoken, equals: simulator.id)
                 }
             }
         } accessory: {

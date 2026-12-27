@@ -48,9 +48,14 @@ final class AndroidViewModel {
     /// The entry selected on this screen, or the first flagged one, or the first.
     var current: AndroidEntry? {
         let entries = self.entries
-        return entries.first { $0.path == self.selectedPaths[self.window.screen] }
+        return entries.first { $0.path == self.chosen }
             ?? entries.first { $0.flagReason(staleDays: self.staleDays) != nil }
             ?? entries.first
+    }
+
+    /// The path chosen on this screen, if any.
+    var chosen: String? {
+        self.selectedPaths[self.window.screen]
     }
 
     /// Selects `entry` on the screen showing.
