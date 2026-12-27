@@ -12,12 +12,12 @@ import Foundation
 @MainActor
 struct AppLink: AppLinking {
     private let part: LinkedPart
-    private let path: String
+    private let place: SymbolicLink
     private let bundle: URL
 
     init(_ part: LinkedPart, home: String, bundle: URL = Bundle.main.bundleURL) {
         self.part = part
-        self.path = "\(home)/\(part.pathInHome)"
+        self.place = SymbolicLink(path: "\(home)/\(part.pathInHome)")
         self.bundle = bundle
     }
 
@@ -28,9 +28,9 @@ struct AppLink: AppLinking {
         guard !self.bundle.isTranslocated else {
             return .appNotInPlace
         }
-        guard let destination = self.destination else {
+        guard let destination = self.place.destination else {
             // `attributesOfItem` doesn't follow links, so this is a file.
-            let isTaken = (try? FileManager.default.attributesOfItem(atPath: self.path)) != nil
+            let isTaken = (try? FileManager.default.attributesOfItem(atPath: self.place.path)) != nil
             return isTaken ? .taken(destination: nil) : .notLinked
         }
 
@@ -45,13 +45,13 @@ struct AppLink: AppLinking {
             return
         }
 
-        if self.destination != nil {
-            try FileManager.default.removeItem(atPath: self.path)
+        if self.place.destination != nil {
+            try self.place.remove()
         }
-        let folder = URL(fileURLWithPath: self.path).deletingLastPathComponent()
+        let folder = URL(fileURLWithPath: self.place.path).deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Fails, replacing nothing, if something took the name meanwhile.
-        try FileManager.default.createSymbolicLink(atPath: self.path, withDestinationPath: self.target)
+        try FileManager.default.createSymbolicLink(atPath: self.place.path, withDestinationPath: self.target)
     }
 
     func unlink() throws {
@@ -59,16 +59,11 @@ struct AppLink: AppLinking {
             return
         }
 
-        try FileManager.default.removeItem(atPath: self.path)
+        try self.place.remove()
     }
 
     private var target: String {
         self.bundle.appending(path: self.part.pathInApp).path(percentEncoded: false)
-    }
-
-    /// Where the link points; nil when there is none.
-    private var destination: String? {
-        try? FileManager.default.destinationOfSymbolicLink(atPath: self.path)
     }
 
     private func isLeftBehind(_ destination: String) -> Bool {
