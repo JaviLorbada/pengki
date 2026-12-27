@@ -295,7 +295,7 @@ extension CleaningModel {
                 continue
             }
             self.scan.startCleaning(item, kilobytes: nil)
-            let outcome = await self.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
+            let outcome = await self.scan.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
             // Or while this item went. Nothing waits from here to the next
             // item's start, so the window draws this end and that start once.
             await self.apps.refresh()
@@ -369,7 +369,7 @@ extension CleaningModel {
         if !parts.isEmpty {
             let mode: CleanMode = self.moveToTrash ? .trash : .delete
             self.scan.startCleaning(item, kilobytes: parts.reduce(0) { $0 + result.kilobytes(of: $1) })
-            let outcome = await self.countingDown(item) {
+            let outcome = await self.scan.countingDown(item) {
                 await cleaner.clean(parts, of: result, mode: mode, progress: $0)
             }
             self.finish(PartsClean(outcome: outcome, before: result), of: item)
@@ -404,32 +404,6 @@ extension CleaningModel {
             }
             self.partsCleans[item] = partsClean.including(self.partsCleans[item])
         }
-    }
-
-    /// Runs a clean with `item`'s row counting down as it reports. The
-    /// removal reports from several threads; the row shows the latest count
-    /// about ten times a second.
-    private func countingDown<Outcome>(
-        _ item: Item,
-        _ clean: (@escaping @Sendable (Int64) -> Void) async -> Outcome,
-    ) async -> Outcome {
-        let (removed, reporter) = AsyncStream.makeStream(of: Int64.self, bufferingPolicy: .bufferingNewest(1))
-        let counter = Task {
-            for await bytes in removed {
-                // Once stopped, the stream still hands over its last count: too
-                // late for this item, and what the next clean would start from.
-                guard !Task.isCancelled else {
-                    break
-                }
-
-                self.scan.cleaningProgress(item, removedBytes: bytes)
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-        }
-        let outcome = await clean { reporter.yield($0) }
-        reporter.finish()
-        counter.cancel()
-        return outcome
     }
 
     /// Shows `notice`, when it has something to say.
