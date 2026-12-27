@@ -47,6 +47,8 @@ final class FakeScanRows: ScanRows {
     private(set) var isCleaning = false
     private(set) var cleansBegun = 0
     private(set) var warnings: [String] = []
+    /// Each time a row started cleaning: its item, and what it was to take.
+    private(set) var started: [(item: Item, kilobytes: Int64?)] = []
     /// What a delete has removed so far, by item, apart from the rows as in `ScanModel`.
     private(set) var removed: [Item: Int64] = [:]
     let cleaner: FakeCleaner
@@ -87,6 +89,7 @@ final class FakeScanRows: ScanRows {
     }
 
     func startCleaning(_ item: Item, kilobytes: Int64?) {
+        self.started.append((item, kilobytes))
         self.rows[item]?.state = .cleaning
         self.rows[item]?.cleaningKilobytes = kilobytes
     }

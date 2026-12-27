@@ -88,13 +88,15 @@ final class UnrecognizedCleaning {
         var taken: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
         var warnings: [String] = []
         var gone: [String] = []
-        for checked in folders {
-            guard let result = self.scan.rows[item]?.result else {
-                break
-            }
+        guard var left = self.scan.rows[item]?.result else {
+            return (warnings, gone)
+        }
 
+        // Each is looked all through again first. Nothing the scan measured goes.
+        self.scan.startCleaning(item, kilobytes: 0)
+        for checked in folders {
             let folder = checked.folder
-            let outcome = await cleaner.clean(folder, of: result, told: checked.check)
+            let outcome = await cleaner.clean(folder, of: left, told: checked.check)
             warnings += outcome.warnings
             if outcome.canPutBack {
                 taken.append((folder, outcome))
@@ -103,10 +105,11 @@ final class UnrecognizedCleaning {
                 gone.append(checked.goneLine)
             }
             if outcome.canPutBack || outcome.foundNothing {
-                self.scan.finishCleaningParts(item, left: result.removing(folder))
+                left = left.removing(folder)
                 self.marks.cleaned(folder, of: item)
             }
         }
+        self.scan.finishCleaningParts(item, left: left)
         if !taken.isEmpty {
             // Beside those an earlier clean took, which can still come back.
             self.cleans[item] = UnrecognizedClean(taken: (self.cleans[item]?.taken ?? []) + taken)
