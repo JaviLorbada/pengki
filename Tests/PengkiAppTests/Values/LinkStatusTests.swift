@@ -29,6 +29,13 @@ struct LinkStatusTests {
     }
 
     @Test
+    func `an app moved while it's open asks to be opened again, not downloaded`() {
+        #expect(LinkStatus.appMoved.note(for: .tool) == """
+        Pengki was moved or renamed while it was open. Quit it and open it again, so the link leads to where it is now.
+        """)
+    }
+
+    @Test
     func `a broken link that may be another app's says it's broken, and how to go on`() {
         #expect(LinkStatus.broken(destination: "/Applications/Old.app/pengki").note(for: .tool) == """
         ~/.local/bin/pengki is already there, a broken link to /Applications/Old.app/pengki. It could be another \
@@ -38,6 +45,7 @@ struct LinkStatusTests {
 
     @Test(arguments: [
         LinkStatus.notInApp,
+        .appMoved,
         .appNotInPlace,
         .linked,
         .taken(destination: nil),

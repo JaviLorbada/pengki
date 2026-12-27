@@ -22,6 +22,9 @@ struct AppLink: AppLinking {
     }
 
     var status: LinkStatus {
+        guard FileManager.default.fileExists(atPath: self.bundle.path(percentEncoded: false)) else {
+            return .appMoved
+        }
         guard self.isInApp else {
             return .notInApp
         }

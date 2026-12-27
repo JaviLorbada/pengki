@@ -123,7 +123,20 @@ struct AppLinkTests {
     }
 
     @Test
+    func `an app moved while it's open says that, not that it lacks the tool`() throws {
+        let (bundle, tool) = try self.app()
+        let toolLink = self.toolLink(bundle)
+        try toolLink.link()
+        try FileManager.default.moveItem(atPath: bundle.path, toPath: "\(self.temp.root)/Pengki.app")
+        #expect(toolLink.status == .appMoved)
+        try toolLink.link()
+        try toolLink.unlink()
+        #expect(self.destination == tool)
+    }
+
+    @Test
     func `links nothing from a build without the tool, or from where macOS runs a downloaded copy`() throws {
+        FileManager.default.makeFolder("\(self.temp.root)/.build/release")
         let bare = self.toolLink(URL(fileURLWithPath: "\(self.temp.root)/.build/release"))
         #expect(bare.status == .notInApp)
         let translocated = try self.toolLink(self.app(in: "AppTranslocation/0A1B/d").0)
