@@ -44,7 +44,7 @@ struct RingAccessibilityTests {
     }
 
     @Test
-    func `pressing an item selects it, and pressing a family opens its cache`() throws {
+    func `pressing an item selects it, and pressing a family opens its cache and says it is selected`() throws {
         let (app, ring) = try self.ring()
         let swiftPM = try #require(ring.children.first { $0.label.hasPrefix("\(Item.swiftpmCache.name),") })
         swiftPM.press()
@@ -54,5 +54,10 @@ struct RingAccessibilityTests {
         homebrew.press()
         #expect(app.window.screen == .cache(.homebrew))
         #expect(app.overview.selection == .homebrew)
+        let tree = AccessibilityTree(OverviewContentView().environment(models: app), width: 900, height: 1100)
+        let again = try #require(tree.all.first { $0.label.hasPrefix("Reclaimable space") })
+        let selected = again.children.filter(\.isSelected).map(\.label)
+        #expect(selected.count == 2, "the family and its one item")
+        #expect(selected.allSatisfy { $0.hasPrefix("Homebrew") })
     }
 }

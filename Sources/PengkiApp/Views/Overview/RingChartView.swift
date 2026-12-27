@@ -70,6 +70,7 @@ struct RingChartView: View {
             // Moves as the segments do, not as the total counts down during a clean.
             .animation(Motion.animation(.easeInOut(duration: 0.4)), value: shares)
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.overview.selection)
+            .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.overview.family)
             .overlay { self.spokenRing }
 
             FamilyLegendView(contrast: self.contrast, showsShare: width - diameter > 260)
@@ -94,7 +95,7 @@ struct RingChartView: View {
         ForEach(Family.allCases) { family in
             Rectangle()
                 .accessibilityLabel(self.familyLabel(family))
-                .accessibilityAddTraits(.isButton)
+                .accessibilityAddTraits(self.overview.family == family ? [.isButton, .isSelected] : .isButton)
                 .accessibilityAction { self.overview.pick(family) }
             ForEach(family.items.filter { self.scan.rows[$0] != nil }) { item in
                 let row = self.scan.rows[item]
@@ -121,7 +122,7 @@ struct RingChartView: View {
     }
 
     private var selectedFamily: Family? {
-        self.overview.selection?.family
+        self.overview.family ?? self.overview.selection?.family
     }
 
     /// Each item's share of the ring, from its chart weight scaled so small
@@ -316,6 +317,7 @@ struct FamilyLegendView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(self.overview.family == family ? .isSelected : [])
                 }
             }
         }

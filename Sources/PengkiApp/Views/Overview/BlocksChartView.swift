@@ -48,6 +48,7 @@ struct BlocksChartView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(self.overview.family == family ? .isSelected : [])
                     }
                 }
             }
@@ -210,6 +211,7 @@ private struct TreemapCellView: View {
                     .animation(self.isCleaning ? nil : Motion.healing) { $0.opacity(self.isEaten ? 0 : 1) }
             }
             .opacity(self.row.isLive || self.isEaten ? 1 : self.contrast.pending)
+            .opacity(self.overview.isListed(self.row.item) ? 1 : self.contrast.dimmed)
             .contentShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
