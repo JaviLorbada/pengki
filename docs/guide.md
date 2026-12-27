@@ -34,7 +34,8 @@ window, or click Clean on a row to clean that whole item.
   DerivedData leaves them alone. To clean one, tick it and press the
   inspector's Clean: Pengki looks for git repositories in it, asks, and moves
   it to the Trash, where Put Back can return it from. One that Pengki never
-  cleans, like Xcode's Archives, says why and has no tick.
+  cleans, like Xcode's Archives, says why and has no tick. If it only finds
+  that out once it looks deeper, the folder stays and Pengki says why.
 
 ## Also worth a look
 
