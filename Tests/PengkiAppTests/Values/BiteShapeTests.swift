@@ -103,6 +103,20 @@ struct BiteShapeTests {
     }
 
     @Test
+    func `a bite of a part too narrow for tooth marks never goes back past its start`() {
+        // 5 points at the rim, where the gaps and corners take 5.6.
+        let part = BiteShape(
+            bite: RingBite(item: .derivedData, start: 0, end: 5 / (200 * .pi), itemEnd: 0.1, eaten: 2),
+            in: CGRect(x: 0, y: 0, width: 200, height: 200),
+            innerRatio: 0.75,
+            inset: 2,
+            gap: 1.6,
+        )
+        #expect(part.count == 1)
+        #expect(part.edge(1).allSatisfy { self.angle($0) >= asin(2.8 / self.distance($0)) - 0.0001 })
+    }
+
+    @Test
     func `chunks fly away from the ring`() {
         let away = self.shape.outward(at: self.point(0.25, 90))
         #expect(abs(away.dx - 1) < 0.001)
