@@ -73,4 +73,49 @@ struct ProtectedHomeCleaningTests {
         #expect(try self.mac.engine(protectedHome: .account(elsewhere.home)).developmentNote == nil)
         #expect(try self.mac.engine(protectedHome: .nowhere).developmentNote == nil)
     }
+
+    @Test(arguments: [["--run"], ["--run", "--yes"]], [CommandName.product, .original])
+    func `--run asks there, with --yes too, and deletes only on a yes`(
+        arguments: [String],
+        command: CommandName,
+    ) async {
+        let cache = self.mac.home.fill(self.mac.home.path(".npm/_cacache"))
+        let no = await self.mac.run(arguments, as: command, input: ["n"], protectedHome: self.protected)
+        #expect(no.status == 0)
+        #expect(no.terminal.standardOutput.contains("\(self.note)\nDelete "))
+        #expect(no.terminal.standardOutput.hasSuffix("Nothing deleted.\n"))
+        #expect(self.mac.home.exists(cache))
+
+        let yes = await self.mac.run(arguments, as: command, input: ["y"], protectedHome: self.protected)
+        #expect(yes.status == 0)
+        #expect(!self.mac.home.exists(cache))
+    }
+
+    @Test(arguments: [["--run"], ["--run", "--yes"]], [CommandName.product, .original])
+    func `without a terminal to ask in, --run deletes nothing there, and doesn't offer --yes`(
+        arguments: [String],
+        command: CommandName,
+    ) async {
+        let cache = self.mac.home.fill(self.mac.home.path(".npm/_cacache"))
+        let result = await self.mac.run(arguments, as: command, protectedHome: self.protected)
+        #expect(result.status == 1)
+        #expect(result.terminal.standardError.contains("\(command.name): \(self.note) Not deleting: "))
+        #expect(!result.terminal.standardError.contains("--yes"))
+        #expect(self.mac.home.exists(cache))
+    }
+
+    @Test
+    func `a report asks nothing there, and --yes still answers in a fake home`() async {
+        let cache = self.mac.home.fill(self.mac.home.path(".npm/_cacache"))
+        let report = await self.mac.run([], as: .product, protectedHome: self.protected)
+        #expect(report.status == 0)
+        #expect(!report.terminal.output.contains(self.note))
+        #expect(self.mac.home.exists(cache))
+
+        let elsewhere = FakeHome()
+        let clean = await self.mac.run(["--run", "--yes"], as: .product, protectedHome: .account(elsewhere.home))
+        #expect(clean.status == 0)
+        #expect(!clean.terminal.output.contains(self.note))
+        #expect(!self.mac.home.exists(cache))
+    }
 }

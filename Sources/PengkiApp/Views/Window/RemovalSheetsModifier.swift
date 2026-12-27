@@ -17,14 +17,17 @@ struct RemovalSheetsModifier: ViewModifier {
             .sheet(item: $runtimeRemoval.pending) { runtime in
                 RemoveRuntimeSheetView(runtime: runtime)
                     .environment(self.runtimes)
+                    .environment(self.scan)
             }
             .sheet(item: $simulatorRemoval.pending) { request in
                 SimulatorActionSheetView(request: request)
                     .environment(self.simulators)
+                    .environment(self.scan)
             }
             .sheet(item: $simulatorsDeletion.pending) { deletion in
                 DeleteSimulatorsSheetView(deletion: deletion)
                     .environment(self.simulators)
+                    .environment(self.scan)
             }
             .sheet(item: $worktreeRemoval.pending) { worktree in
                 RemoveWorktreeSheetView(worktree: worktree)

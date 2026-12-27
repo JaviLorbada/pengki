@@ -19,6 +19,7 @@ struct DeleteSimulatorsSheetView: View {
                 Text(skipped)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            DevelopmentNoteView()
             if let blocked = self.simulatorsViewModel.pendingDeletionBlock {
                 Text(blocked).foregroundStyle(StatusColor.flagged.color)
             } else if let error = self.simulatorsViewModel.deletion.error {

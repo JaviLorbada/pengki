@@ -15,6 +15,7 @@ struct SimulatorActionSheetView: View {
                 .foregroundStyle(.muted)
             Text(action.warning)
                 .fixedSize(horizontal: false, vertical: true)
+            DevelopmentNoteView()
             if let blocked = self.simulatorsViewModel.pendingRemovalBlock {
                 Text(blocked).foregroundStyle(StatusColor.flagged.color)
             } else if let error = self.simulatorsViewModel.removal.error {
