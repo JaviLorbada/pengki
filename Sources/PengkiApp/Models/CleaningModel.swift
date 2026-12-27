@@ -267,6 +267,7 @@ extension CleaningModel {
             return
         }
 
+        self.unrecognized.cleanStarts()
         let mode: CleanMode = self.moveToTrash ? .trash : .delete
         var leftAlone: [LeftAlone] = []
         var gone: [String] = []
@@ -332,6 +333,8 @@ extension CleaningModel {
             self.show(.rowsTaken)
             return
         }
+
+        self.unrecognized.cleanStarts()
         guard let row = self.scan.rows[item], row.state == .measured, row.isLive || parts.isEmpty,
               let result = row.result
         else {

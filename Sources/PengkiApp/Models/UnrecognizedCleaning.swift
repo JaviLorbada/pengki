@@ -11,6 +11,8 @@ final class UnrecognizedCleaning {
     private(set) var cleans: [Item: UnrecognizedClean] = [:]
     /// The search of ticked folders, before the question.
     private var check: Task<[CheckedFolder], Never>?
+    /// Whether that search is still on, rather than waiting to ask.
+    private var isSearching = false
     private let scan: any ScanRows
     private let marks: any Marking
 
@@ -33,8 +35,16 @@ final class UnrecognizedCleaning {
         self.check?.cancel()
     }
 
+    /// A clean starts: a search still on stops, and asks nothing. One that
+    /// is over waits for the clean instead.
+    func cleanStarts() {
+        if self.isSearching {
+            self.stopChecking()
+        }
+    }
+
     /// The ticked folders of `item` with what a search of each found, by
-    /// name; nil when it was stopped, as another tick or a scan does.
+    /// name; nil when it was stopped, as another tick, a clean or a scan does.
     /// - Parameter turn: waits until they can be asked about, once searched.
     func checked(of item: Item, turn: @escaping () async -> Void) async -> [CheckedFolder]? {
         let marked = self.marks.markedFolders(of: item)
@@ -42,8 +52,10 @@ final class UnrecognizedCleaning {
             return []
         }
 
+        self.isSearching = true
         let check = Task {
             let checked = await self.scan.checked(marked)
+            self.isSearching = false
             await turn()
             return checked
         }

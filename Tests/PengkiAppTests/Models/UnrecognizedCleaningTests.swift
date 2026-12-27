@@ -63,17 +63,32 @@ struct UnrecognizedCleaningTests {
         #expect(cleaning.pendingClean == nil)
     }
 
-    @Test
-    func `cleaning the item whole meanwhile asks nothing about the folder, and says why`() async {
+    @Test(arguments: [Item.derivedData, .npmCache])
+    func `a clean that starts meanwhile stops the search, and nothing is asked once it ends`(item: Item) async {
         let cleaning = self.cleaning()
         let request = await self.search(cleaning)
-        await cleaning.requestClean([.derivedData])
-        await Condition { self.rows.rows[.derivedData]?.state == .cleaned }.met()
+        await cleaning.requestClean([item])
+        await Condition { self.rows.rows[item]?.state == .cleaned && !self.rows.isCleaning }.met()
         await self.endSearch()
         await request.value
         for _ in 0..<20 {
             await Task.yield()
         }
+        #expect(cleaning.pendingClean == nil)
+        #expect(cleaning.cleanNotice == nil)
+        #expect(self.marks.markedFolders(of: .derivedData) == [self.notes], "it can be asked for again")
+    }
+
+    @Test
+    func `cleaning the item whole before the folder's question can come asks nothing, and says why`() async throws {
+        let cleaning = self.cleaning(moveToTrash: false)
+        let request = await self.search(cleaning)
+        await cleaning.requestClean([.derivedData])
+        await Condition { cleaning.pendingClean != nil }.met()
+        await self.endSearch()
+        try await cleaning.confirmClean(#require(cleaning.pendingClean))
+        await request.value
+        #expect(self.rows.rows[.derivedData]?.state == .cleaned)
         #expect(cleaning.pendingClean == nil)
         #expect(cleaning.cleanNotice?.title == "The folders you ticked weren't cleaned")
     }
