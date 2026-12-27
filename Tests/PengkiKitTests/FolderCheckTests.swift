@@ -66,9 +66,12 @@ struct FolderCheckTests {
         let (engine, _, notes) = try await self.scanned()
         try FileManager.default.removeItem(atPath: notes.path)
         let check = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
+            while !Task.isCancelled {
+                await Task.yield()
+            }
             return await engine.check(notes)
         }
+        check.cancel()
         #expect(await check.value == FolderCheck())
     }
 }
