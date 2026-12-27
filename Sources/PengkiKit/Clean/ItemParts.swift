@@ -322,8 +322,16 @@ extension Engine {
         var partial = result
         partial.paths = paths.values.flatMap(\.self).sortedBytewise()
         let others = Set(paths.filter { result.listed($0.key) == .other }.values.flatMap(\.self))
-        let outcome = await self.clean(partial, others: OtherFolders(others), mode: mode, progress: progress)
+        var outcome = await self.clean(partial, others: OtherFolders(others), mode: mode, progress: progress)
+        outcome.partsFolder = self.isOneFolder(result) ? result.paths.first : nil
         return PartsCleanOutcome(outcome: outcome, paths: paths)
+    }
+
+    /// Whether `result` is DerivedData as one folder, which has its parts
+    /// inside it. Any other item, DerivedData in a custom location too, has
+    /// them among its paths.
+    private func isOneFolder(_ result: ItemResult) -> Bool {
+        result.item == .derivedData && result.folderKilobytes == nil
     }
 
     func paths(of parts: Set<ItemPart>, in result: ItemResult) -> [ItemPart: [String]] {
@@ -331,9 +339,7 @@ extension Engine {
             return [:]
         }
 
-        // DerivedData as one folder has its parts inside it. Any other item,
-        // DerivedData in a custom location too, has them among its paths.
-        let isOneFolder = result.item == .derivedData && result.folderKilobytes == nil
+        let isOneFolder = self.isOneFolder(result)
         let isInside = { (path: String) in FileSystem.dirname(path).bytesEqual(first) && !path.bytesEqual(first) }
         var paths: [ItemPart: [String]] = [:]
         for part in parts {
