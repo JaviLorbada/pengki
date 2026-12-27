@@ -273,7 +273,7 @@ struct InspectorActionView: View {
                     }
                 }
                 .buttonStyle(.glass)
-                .disabled(self.scan.isCleaning)
+                .disabled(!self.overview.canPutBack)
                 .help("Move it from the Trash back where it was"),
             )
         default:

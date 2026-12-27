@@ -333,7 +333,7 @@ struct PartsListView: View {
                     }
                 }
                 .buttonStyle(.link)
-                .disabled(self.scan.isCleaning)
+                .disabled(!self.overview.canPutBack)
             }
         }
         .font(.caption)

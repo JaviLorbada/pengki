@@ -19,6 +19,7 @@ final class FakeScanResults: ScanResults {
     var statusFacts = StatusText.Facts()
     var isCleaning = false
     var cleansBegun = 0
+    var canBeginCleaning = true
     /// What a delete has removed so far, by item.
     var removed: [Item: Int64] = [:]
 

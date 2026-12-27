@@ -189,6 +189,14 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `the inspector's Put Back waits until nothing else has the rows`() {
+        let overview = self.overview
+        #expect(overview.canPutBack)
+        self.scan.canBeginCleaning = false
+        #expect(!overview.canPutBack)
+    }
+
+    @Test
     func `Reveal in Finder opens Finder on the one folder chosen, with a ~ in the menu`() {
         let overview = self.overview
         let atlas = "/Users/someone/w/Atlas/.build"
