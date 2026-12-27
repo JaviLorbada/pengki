@@ -201,52 +201,6 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         }
     }
 
-    /// Removes a runtime through simctl, then lists the extras again.
-    /// Whether simctl removed it.
-    func removeRuntime(_ runtime: SimulatorRuntime) async -> Bool {
-        await self.removeListing { engine in
-            await engine.removeRuntime(runtime)
-        }
-    }
-
-    /// Deletes or erases each simulator through simctl, then lists the extras
-    /// again if simctl did them all.
-    func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool {
-        await self.removeListing { engine in
-            await engine.perform(action, on: simulators) == simulators.count
-        }
-    }
-
-    /// Removes a worktree with git, then lists the extras again. Whether git
-    /// removed it.
-    func removeWorktree(_ worktree: GitWorktree) async -> Bool {
-        await self.removeListing { engine in
-            await engine.removeWorktree(worktree)
-        }
-    }
-
-    private func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
-        guard let engine, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
-            return false
-        }
-
-        self.isRemovingListing = true
-        defer { self.isRemovingListing = false }
-        guard await remove(engine) else {
-            return false
-        }
-
-        self.isLoadingExtras = true
-        self.isLoadingWorktrees = engine.config.includeWorktrees
-        let fresh = await engine.extras()
-        withAnimation(Motion.animation()) { self.extras = fresh }
-        self.isLoadingExtras = false
-        self.isLoadingWorktrees = false
-        self.saveExtras()
-        self.measureDiskSpace()
-        return true
-    }
-
     private func apply(_ event: ScanEvent) {
         switch event {
         case let .projectFolders(folders):
@@ -399,6 +353,56 @@ extension ScanModel {
 
         saved.extras = self.extras
         try? store.save(saved)
+    }
+}
+
+// MARK: Removing a listing
+
+extension ScanModel {
+    /// Removes a runtime through simctl, then lists the extras again.
+    /// Whether simctl removed it.
+    func removeRuntime(_ runtime: SimulatorRuntime) async -> Bool {
+        await self.removeListing { engine in
+            await engine.removeRuntime(runtime)
+        }
+    }
+
+    /// Deletes or erases each simulator through simctl, then lists the extras
+    /// again if simctl did them all.
+    func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool {
+        await self.removeListing { engine in
+            await engine.perform(action, on: simulators) == simulators.count
+        }
+    }
+
+    /// Removes a worktree with git, then lists the extras again. Whether git
+    /// removed it.
+    func removeWorktree(_ worktree: GitWorktree) async -> Bool {
+        await self.removeListing { engine in
+            await engine.removeWorktree(worktree)
+        }
+    }
+
+    private func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
+        guard let engine, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
+            return false
+        }
+
+        self.isRemovingListing = true
+        defer { self.isRemovingListing = false }
+        guard await remove(engine) else {
+            return false
+        }
+
+        self.isLoadingExtras = true
+        self.isLoadingWorktrees = engine.config.includeWorktrees
+        let fresh = await engine.extras()
+        withAnimation(Motion.animation()) { self.extras = fresh }
+        self.isLoadingExtras = false
+        self.isLoadingWorktrees = false
+        self.saveExtras()
+        self.measureDiskSpace()
+        return true
     }
 }
 
