@@ -123,6 +123,25 @@ struct CleanPromptTests {
     }
 
     @Test
+    func `a development build adds its note to what deletes for good, and to nothing else`() {
+        let rows = [Item: ScanRow](measured: [self.builds, ItemResult(.homebrew, kilobytes: 8)])
+        let builds = PendingClean(items: [.swiftpmBuilds], stage: .confirm, rows: rows)
+        let withBrew = PendingClean(items: [.swiftpmBuilds, .homebrew], stage: .confirm, rows: rows)
+        let part = self.question([.folder("/code/A/.build")], in: self.builds)
+        let quit = PendingClean(items: [.swiftpmBuilds], stage: .quitApps([.xcode]), rows: rows)
+        let asked: [(PendingClean, moveToTrash: Bool, adds: Bool)] = [
+            (builds, false, true), (part, false, true), (withBrew, false, true), (withBrew, true, true),
+            (builds, true, false), (part, true, false), (quit, false, false),
+        ]
+        for (pending, moveToTrash, adds) in asked {
+            let message = CleanPrompt.message(for: pending, moveToTrash: moveToTrash)
+            let noted = CleanPrompt.message(for: pending, moveToTrash: moveToTrash, developmentNote: "Dev.")
+            #expect(noted == (adds ? "\(message)\n\nDev." : message))
+            #expect(CleanPrompt.message(for: pending, moveToTrash: moveToTrash, developmentNote: nil) == message)
+        }
+    }
+
+    @Test
     func `without the scan's result, the question names nothing`() {
         let pending = CleanPrompt.partsQuestion(
             [.compilationCache],

@@ -94,12 +94,14 @@ struct FakeApp {
 
     /// The whole app with its Trash a folder in the temp folder and its Xcode
     /// and Simulator `apps`, scanned once. `derivedData` is the location
-    /// chosen in Xcode, if one is.
+    /// chosen in Xcode, if one is. With `isAccountHome`, the fake home is the
+    /// account's own, as Pengki Dev finds a real one.
     func scannedApp(
         apps: FakeDeveloperApps = FakeDeveloperApps(),
         projectFolders: String = "",
         files: (any FileSystemAccess)? = nil,
         derivedData: String? = nil,
+        isAccountHome: Bool = false,
     ) async -> AppCoordinator {
         var tools = Tools.unavailable
         tools.trash = FolderTrash(folder: "\(self.home.root)/Trash")
@@ -109,7 +111,11 @@ struct FakeApp {
         }
         let app = self.coordinator(
             projectFolders: projectFolders,
-            dependencies: files.map { Dependencies(tools: tools, files: $0) } ?? Dependencies(tools: tools),
+            dependencies: Dependencies(
+                tools: tools,
+                files: files ?? LiveFileSystem(),
+                protectedHome: isAccountHome ? .account(self.home.path) : .current,
+            ),
             quitter: apps,
         )
         await app.scan.scanAndWait()

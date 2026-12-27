@@ -29,6 +29,17 @@ enum CleanPrompt {
         }
     }
 
+    /// The question's message, and under it, when the clean deletes something
+    /// for good, what a development build adds.
+    static func message(for pending: PendingClean, moveToTrash: Bool, developmentNote: String?) -> String {
+        let message = self.message(for: pending, moveToTrash: moveToTrash)
+        guard let developmentNote, case .confirm = pending.stage, pending.takesForGood(moveToTrash: moveToTrash) else {
+            return message
+        }
+
+        return "\(message)\n\n\(developmentNote)"
+    }
+
     static func message(for pending: PendingClean, moveToTrash: Bool) -> String {
         if !pending.takesWholeItems {
             var messages: [String] = []

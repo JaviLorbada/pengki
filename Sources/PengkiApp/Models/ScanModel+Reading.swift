@@ -39,6 +39,12 @@ extension ScanModel {
         self.engine?.config.home
     }
 
+    /// What a question before deleting for good adds in a development build,
+    /// in the account's own home; nil anywhere else.
+    var developmentNote: String? {
+        self.engine?.developmentNote
+    }
+
     /// The path rule, which writes paths the way the window shows them.
     var policy: PathPolicy? {
         self.engine?.policy

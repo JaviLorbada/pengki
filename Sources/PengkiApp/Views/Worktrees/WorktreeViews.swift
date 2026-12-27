@@ -245,6 +245,7 @@ struct RemoveWorktreeSheetView: View {
             )
             .foregroundStyle(.muted)
             .fixedSize(horizontal: false, vertical: true)
+            DevelopmentNoteView()
             VStack(alignment: .leading, spacing: 5) {
                 EyebrowView(text: "Runs")
                 Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")

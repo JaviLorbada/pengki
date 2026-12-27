@@ -95,7 +95,8 @@ public enum CommandLineSession {
             return 0
         }
 
-        if !options.yes, let status = sweep.exitStatusIfDeclined(found) {
+        // A development build asks in the account's own home whatever was passed.
+        if !options.yes || engine.developmentNote != nil, let status = sweep.exitStatusIfDeclined(found) {
             return status
         }
 

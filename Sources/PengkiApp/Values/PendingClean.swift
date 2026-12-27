@@ -86,6 +86,14 @@ struct PendingClean: Identifiable {
         !moveToTrash && (self.takesWholeItems || !self.parts.isEmpty)
     }
 
+    /// Whether some of it can't be put back: what is deleted, and what
+    /// simctl and brew remove whatever the mode.
+    func takesForGood(moveToTrash: Bool) -> Bool {
+        self
+            .deletes(moveToTrash: moveToTrash) ||
+            (self.takesWholeItems && self.items.contains(where: \.cleanedByItsTool))
+    }
+
     /// Whether some of it can be cleaned with Xcode and Simulator open.
     var hasOthers: Bool {
         self.others != nil

@@ -11,6 +11,7 @@ struct ContentView: View {
     @Environment(AndroidViewModel.self) private var android
     @Environment(AgentsViewModel.self) private var agents
     @Environment(CleaningModel.self) private var cleaning
+    @Environment(ScanModel.self) private var scan
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The window's width, which caps the sidebar's.
     @State private var windowWidth: CGFloat?
@@ -176,7 +177,11 @@ struct ContentView: View {
                 Button("Cancel", role: .cancel) {}
             }
         } message: { pending in
-            Text(CleanPrompt.message(for: pending, moveToTrash: self.cleaning.moveToTrash))
+            Text(CleanPrompt.message(
+                for: pending,
+                moveToTrash: self.cleaning.moveToTrash,
+                developmentNote: self.scan.developmentNote,
+            ))
         }
         .modifier(RemovalSheetsModifier())
         .modifier(CleanNoticeModifier())

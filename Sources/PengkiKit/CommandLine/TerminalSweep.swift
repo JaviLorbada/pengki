@@ -53,14 +53,18 @@ struct TerminalSweep {
         return found
     }
 
-    /// Asks the question `--run` asks without `--yes`: nil on a yes, otherwise
-    /// the status to exit with.
+    /// Asks the question `--run` asks without `--yes`, and with it too for a
+    /// development build in the account's own home, which it says first: nil
+    /// on a yes, otherwise the status to exit with.
     func exitStatusIfDeclined(_ found: [ItemResult]) -> Int32? {
         guard self.terminal.inputIsInteractive else {
-            self.terminal.warn(self.report.noOneToAsk)
+            self.terminal.warn(self.report.noOneToAsk(developmentNote: self.engine.developmentNote))
             return 1
         }
 
+        if let note = self.engine.developmentNote {
+            self.terminal.write("\(note)\n")
+        }
         self.terminal.write(self.report.confirmation(totalKilobytes: found.reduce(0) { $0 + $1.kilobytes }))
         let answer = (self.terminal.readLine() ?? "").trimmingIFSWhitespace()
         guard ["y", "Y", "yes", "YES"].contains(answer) else {

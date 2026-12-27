@@ -197,6 +197,14 @@ When it can't, it opens nothing and says why. Mostly that is one of two:
 - a commit since the build changed what goes into the bundle: run `make app`
   first. It doesn't see uncommitted edits, so run it after those too.
 
+Pengki Dev can delete for good in your own home folder. Each question before
+deleting for good says that this is a development build. A debug `pengki
+--run` asks there even with `--yes`, and stops without a terminal to ask in.
+To try deleting without touching your own files, set `HOME` to a folder
+outside your home, with stubs for `xcrun` and `brew` first on `PATH`, as
+`Scripts/snapshot.sh` does: the real ones work on your real simulators and
+Homebrew whatever `HOME` says.
+
 ## Clearing finished worktrees
 
 `make tidy` lists this repository's git worktrees with their sizes, and says
