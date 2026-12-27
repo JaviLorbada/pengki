@@ -19,8 +19,14 @@ struct Tally {
     /// Measured items largest first, then the ones being measured, then the
     /// rest; those two by what the last scan found, so rows keep their places.
     var ordered: [ScanRow] {
+        self.ordered(by: \.kilobytes)
+    }
+
+    /// In that order, with the measured ones by `size`; of the same size, as
+    /// the scan measures them.
+    private func ordered(by size: (ScanRow) -> Int64) -> [ScanRow] {
         let byPrevious = { (a: ScanRow, b: ScanRow) in (a.previous?.kilobytes ?? 0) > (b.previous?.kilobytes ?? 0) }
-        let measured = self.rows.filter(\.wasMeasured).sorted { $0.kilobytes > $1.kilobytes }
+        let measured = self.rows.filter(\.wasMeasured).sorted { size($0) > size($1) }
         return measured + self.rows.filter { $0.state == .measuring }.sorted(by: byPrevious)
             + self.rows.filter { $0.state == .waiting || $0.state == .notMeasured }.sorted(by: byPrevious)
     }
@@ -203,8 +209,11 @@ extension Tally {
     /// ring, what a clean took keeps its place until that clean ends, and
     /// `keepingCleaned` keeps it after.
     func blockCells(in size: CGSize, keepingCleaned: Bool = false) -> [Treemap.Cell<Item>] {
-        let blocks = self.ordered.compactMap { row -> (id: Item, weight: Double)? in
-            if row.share != nil, self.isCleaning || keepingCleaned {
+        let keepsPlaces = self.isCleaning || keepingCleaned
+        // An item that lost a part keeps the place of the size it had.
+        let rows = self.ordered { keepsPlaces ? $0.share?.before ?? $0.kilobytes : $0.kilobytes }
+        let blocks = rows.compactMap { row -> (id: Item, weight: Double)? in
+            if row.share != nil, keepsPlaces {
                 return (id: row.item, weight: self.chartWeight(row, keepingCleaned: true))
             }
             guard row.isLive || row.isCounting || (row.showsPrevious && row.shownKilobytes > 0) else {
@@ -213,11 +222,8 @@ extension Tally {
 
             return (id: row.item, weight: Double(row.shownKilobytes))
         }
-        // An item that lost a part keeps the place of the size it had.
-        let isEaten = self.rows.contains { $0.share != nil }
-        let placed = isEaten ? blocks.sorted { $0.weight > $1.weight } : blocks
-        let shares = ChartScale.shares(placed.map(\.weight))
-        return Treemap.squarify(zip(placed, shares).map { (id: $0.id, weight: $1) }, in: size)
+        let shares = ChartScale.shares(blocks.map(\.weight))
+        return Treemap.squarify(zip(blocks, shares).map { (id: $0.id, weight: $1) }, in: size)
     }
 
     /// The blocks a clean eats, whole or in part.
