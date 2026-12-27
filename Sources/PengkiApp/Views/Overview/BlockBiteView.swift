@@ -13,31 +13,38 @@ struct BlockBiteView: View {
     let chews: BiteChews
     /// Told of each bite as it goes in.
     let bites: RingBitesViewModel
-    /// Once it has a size, so at another one it doesn't start over.
-    @State private var hasSize = false
+    /// Once it has shown, bites or fade, so the bites don't start over at
+    /// another size, or when Reduce Motion is switched off.
+    @State private var hasShown = false
     /// Where the chunks fly and what is left jolts: out of the bitten corner.
     private let away = CGVector(dx: -0.65, dy: -0.76)
 
     var body: some View {
-        if Motion.reduced {
-            self.fading
-        } else {
-            // The bites that fit depend on the block's size. At a new one, those
-            // the clean has got to are in already: none goes in, or is felt, twice.
-            GeometryReader { proxy in
-                let taken = self.bite.taken(of: self.shape(in: proxy.frame(in: .local)).count)
-                ChewingView(
-                    taken: taken,
-                    chews: self.hasSize ? BiteChews(alreadyIn: taken) : self.chews,
-                    bites: self.bites,
-                    draw: self.draw,
-                )
-                .id([proxy.size.width, proxy.size.height])
-                .transition(.identity)
+        Group {
+            if Motion.reduced {
+                self.fading
+            } else {
+                self.biting
             }
-            .onAppear {
-                self.hasSize = true
-            }
+        }
+        .onAppear {
+            self.hasShown = true
+        }
+    }
+
+    /// The bites that fit depend on the block's size. At a new one, those the
+    /// clean has got to are in already: none goes in, or is felt, twice.
+    private var biting: some View {
+        GeometryReader { proxy in
+            let taken = self.bite.taken(of: self.shape(in: proxy.frame(in: .local)).count)
+            ChewingView(
+                taken: taken,
+                chews: self.hasShown ? BiteChews(alreadyIn: taken) : self.chews,
+                bites: self.bites,
+                draw: self.draw,
+            )
+            .id([proxy.size.width, proxy.size.height])
+            .transition(.identity)
         }
     }
 
