@@ -9,15 +9,23 @@ extension Engine {
     }
 
     func check(_ folder: UnrecognizedFolder, walker: any FolderWalking) async -> FolderCheck {
-        let id = FileID(folder.path)
+        let before = await self.place(folder.path)
         let repository = await RepositorySearch().find(in: folder.path, walker: walker)
         // What was found may be another folder's, when one took its place meanwhile.
-        guard let id, FileID(folder.path) == id else {
-            // One it can't look at isn't taken for gone.
-            let isGone = !FileSystem.existsOrIsSymlink(folder.path) && FileSystem.lookupFailure(folder.path) == nil
-            return FolderCheck(repository: .unknown, id: nil, isGone: isGone)
+        let now = await self.place(folder.path)
+        guard let id = before.id, now.id == id else {
+            return FolderCheck(repository: .unknown, id: nil, isGone: now.isGone)
         }
 
         return FolderCheck(repository: repository, id: id)
+    }
+
+    /// Which folder is at `path`, or whether nothing is; neither once the
+    /// task is cancelled, as on a volume that doesn't answer.
+    private func place(_ path: String) async -> (id: FileID?, isGone: Bool) {
+        await DetachedRead {
+            // One it can't look at isn't taken for gone.
+            (FileID(path), !FileSystem.existsOrIsSymlink(path) && FileSystem.lookupFailure(path) == nil)
+        }.value() ?? (nil, false)
     }
 }

@@ -58,4 +58,17 @@ struct FolderCheckTests {
         try FileManager.default.removeItem(atPath: notes.path)
         #expect(await engine.check(notes).isGone)
     }
+
+    /// The look at the folder may never return, on a volume that doesn't
+    /// answer, so a stopped check doesn't wait for one.
+    @Test
+    func `a stopped check doesn't look at the folder again, even to say it is gone`() async throws {
+        let (engine, _, notes) = try await self.scanned()
+        try FileManager.default.removeItem(atPath: notes.path)
+        let check = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await engine.check(notes)
+        }
+        #expect(await check.value == FolderCheck())
+    }
 }
