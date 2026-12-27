@@ -112,6 +112,11 @@ extension Item {
         }
     }
 
+    /// Whether each of its folders belongs to a project, which names it.
+    var isInProjects: Bool {
+        self.cleansByFolder && self != .compilationCache && self != .sourcePackages
+    }
+
     /// Whether Xcode builds into it, so cleaning part of it while Xcode is
     /// open asks first: Xcode may have that project open.
     var xcodeBuildsInto: Bool {
