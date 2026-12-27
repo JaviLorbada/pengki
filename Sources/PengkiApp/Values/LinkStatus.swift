@@ -5,6 +5,9 @@ import PengkiKit
 enum LinkStatus: Equatable {
     /// This copy doesn't carry the part, as one run from its build folder.
     case notInApp
+    /// The app was moved or renamed while it was open, so it isn't where it
+    /// thinks it is.
+    case appMoved
     /// macOS runs this copy from a temporary place, where a link would break.
     case appNotInPlace
     case notLinked
@@ -28,6 +31,10 @@ enum LinkStatus: Equatable {
         switch self {
         case .notInApp:
             return "This copy of \(name) doesn't have \(part.title) inside. The app from the releases page does."
+
+        case .appMoved:
+            return "\(name) was moved or renamed while it was open. Quit it and open it again, so the link leads to "
+                + "where it is now."
 
         case .appNotInPlace:
             return "Move \(name) to Applications and open it from there first, so \(part.title) stays where "
