@@ -6,7 +6,7 @@ import PengkiKit
 /// or erasing simulators, lists them again.
 ///
 /// `ScanModel` conforms. The Xcodes, runtimes, simulators, worktrees,
-/// Android and agents view models take it.
+/// Android, agents and biggest things view models take it.
 @MainActor
 protocol Listings: AnyObject {
     /// Installed Xcodes, runtimes, simulators and worktrees.

@@ -132,6 +132,7 @@ flowchart TB
     WorktreesVM[WorktreesViewModel]
     AndroidVM[AndroidViewModel]
     AgentsVM[AgentsViewModel]
+    BiggestVM[BiggestThingsViewModel]
     MenuBarVM[MenuBarViewModel]
     SettingsVM[SettingsViewModel]
     ToolVM[CommandLineToolViewModel]
