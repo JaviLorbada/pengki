@@ -161,13 +161,16 @@ struct ScanRow: Identifiable {
         return row
     }
 
-    /// The row once parts of it went, `took` in size, and `left` stays.
+    /// The row once parts of it went, `took` in size, and `left` stays. When
+    /// nothing does, as the rest was already gone, the ring eats all of it.
     func finishingParts(left: ItemResult, took: Int64) -> ScanRow {
         var row = self
         row.result = left
         row.state = .measured
         row.cleaningKilobytes = nil
-        row.share = self.share.map { CleanShare(before: $0.before, taking: took) }
+        row.share = self.share.map { share in
+            CleanShare(before: share.before, taking: left.isEmpty && took > 0 ? share.before : took)
+        }
         return row
     }
 
