@@ -10,8 +10,11 @@ struct BlockShape {
     /// What each bite covers, first to last, over the block's edges and the
     /// bites before it too.
     let mouthfuls: [Path]
-    /// The edge of each mouthful.
+    /// The edge of each mouthful, and the middle it goes round.
     private let edges: [[CGPoint]]
+    private let centers: [CGPoint]
+    /// How far from its middle a mouthful's edge is, about.
+    private let radius: Double
     /// The least a mouthful is across, and the most of them a block takes, about.
     private let least = 34.0
     private let most = 11.0
@@ -65,6 +68,8 @@ struct BlockShape {
         }
         self.block = block
         self.edges = edges
+        self.centers = centers.prefix(count).map { CGPoint(x: block.minX + $0.x, y: block.minY + $0.y) }
+        self.radius = radius
         self.mouthfuls = edges.enumerated().map { index, edge in
             !isPart && index == count - 1 ? Path(block.insetBy(dx: -1, dy: -1)) : Path { $0.addLines(edge) }
         }
@@ -78,9 +83,8 @@ struct BlockShape {
             return []
         }
 
-        let before = self.mouthfuls.prefix(bite - 1)
         let isLeft = { (point: CGPoint) in
-            self.block.contains(point) && !before.contains { $0.contains(point) }
+            self.block.contains(point) && !(0..<bite - 1).contains { self.takes(point, in: $0) }
         }
         let own = self.edges[bite - 1].filter(isLeft)
         guard own.count < 2 else {
@@ -98,5 +102,18 @@ struct BlockShape {
             CGPoint(x: self.block.maxX, y: self.block.minY),
             CGPoint(x: self.block.maxX, y: self.block.maxY),
         ]
+    }
+
+    /// Whether mouthful `index`, from 0, covers `point`. Asked of about
+    /// a thousand points a frame, so its path, which takes far longer, is only
+    /// looked at for the ones near its edge.
+    private func takes(_ point: CGPoint, in index: Int) -> Bool {
+        let center = self.centers[index]
+        let distance = hypot(point.x - center.x, point.y - center.y)
+        guard distance > 0.97 * self.radius else {
+            return true
+        }
+
+        return distance < 1.13 * self.radius && self.mouthfuls[index].contains(point)
     }
 }

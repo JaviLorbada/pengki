@@ -66,6 +66,8 @@ struct BlockShapeTests {
             let edge = shape.crumbEdge(bite)
             #expect(edge.count > 1)
             #expect(edge.allSatisfy(block.insetBy(dx: -0.01, dy: -0.01).contains))
+            let before = shape.mouthfuls.prefix(bite - 1)
+            #expect(!edge.contains { point in before.contains { $0.contains(point) } }, "nothing is left there")
         }
         #expect(shape.crumbEdge(0).isEmpty)
         #expect(shape.crumbEdge(shape.count + 1).isEmpty)
