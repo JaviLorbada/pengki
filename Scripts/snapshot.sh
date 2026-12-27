@@ -506,8 +506,9 @@ for screen in "${screens[@]}"; do
   case "$screen" in
     *-light) appearance=light; screen="${screen%-light}" ;;
   esac
-  # Every screen gets its own fresh home: cleaning changes it.
-  home="$work/home-$name"
+  # Every screen gets its own fresh home: cleaning changes it. No colon, as in
+  # cache:xcode, which would split the lists of folders the app is given.
+  home="$work/home-${name//:/-}"
   make_home "$home"
   recorded=""
   if [[ -n "$setup${STEPS:-}${TOOL+tool}" ]]; then

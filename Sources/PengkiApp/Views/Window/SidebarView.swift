@@ -3,7 +3,6 @@ import SwiftUI
 
 struct SidebarView: View {
     @Environment(WindowViewModel.self) private var window
-    @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     @State private var showsXcode = true // swiftlint:disable:this unused_declaration - used as $showsXcode
     @State private var showsAndroid = true // swiftlint:disable:this unused_declaration - used as $showsAndroid
@@ -29,18 +28,14 @@ struct SidebarView: View {
 
             Section("Caches") {
                 ForEach(Family.allCases) { family in
-                    Button {
-                        self.overview.pick(family)
-                    } label: {
-                        SidebarRowView(
-                            title: family.name,
-                            kilobytes: self.scan.tally.measuredKilobytes(of: family),
-                            color: Palette.color(family),
-                            isPrevious: self.scan.tally.familyShowsPrevious(family),
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    SidebarRowView(
+                        title: family.name,
+                        kilobytes: self.scan.tally.measuredKilobytes(of: family),
+                        color: Palette.color(family),
+                        isPrevious: self.scan.tally.familyShowsPrevious(family),
+                    )
+                    .tag(Screen.cache(family))
+                    .accessibilityElement(children: .combine)
                 }
             }
 

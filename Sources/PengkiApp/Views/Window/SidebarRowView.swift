@@ -27,8 +27,12 @@ struct SidebarRowView: View {
                     .opacity(self.isPrevious ? 0.5 : 1)
             }
         } icon: {
-            // Clear still takes the mark's place.
-            DotView(color: self.color ?? .clear)
+            // With no color, its room is kept, so every name starts alike.
+            if let color = self.color {
+                SidebarDotView(color: color)
+            } else {
+                DotView(color: .clear)
+            }
         }
         .padding(.leading, self.color == nil ? -self.outlineIndent : 0)
     }

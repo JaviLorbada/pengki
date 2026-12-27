@@ -42,6 +42,20 @@ System Settings' three sidebar icon sizes. What is inside a group starts where
 the group's name does: `SidebarRowView` takes back the 12 points the list
 would move it, and a test measures it at each size.
 
+## One cache on show
+
+A cache in the sidebar is a screen, as the rows under it are: the row stays
+selected, the title is its name, and the list has all its items and no other.
+One with nothing to clean is listed too, and what Settings leaves out is named
+under the list. The ring, its legend and the blocks open a cache as well, and
+picking it there again goes back to them all. They still draw every cache, the
+one on show in full and the others dimmed. On the selection's color a cache's
+dot turns white, or Xcode's blue one would vanish on it.
+
+Clean takes what is ticked in the list on show, and the footer says how many
+more are ticked in other caches, in fewer words in a narrow window. Those stay
+ticked, and stay. Mark all and Mark none keep to the list too.
+
 ## Status colors
 
 A status has one color, the same on every screen, so a badge, a dot or a

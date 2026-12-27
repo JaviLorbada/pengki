@@ -14,6 +14,10 @@ line. What it will and won't delete is in [safety.md](safety.md).
 Pengki scans when it opens. Mark items and press Clean at the bottom of the
 window, or click Clean on a row to clean that whole item.
 
+- **Look at one cache.** Click it in the sidebar, the ring or its legend: the
+  list then has only its items, and so do Mark all, Mark none and Clean. What
+  you marked in other caches stays marked, and the bottom of the window says
+  how many there are. Overview brings them all back.
 - **Clean part of an item.** Select it, tick single DerivedData projects,
   shared caches or build folders in the inspector, and press the inspector's
   Clean.
@@ -93,7 +97,7 @@ taken out of the chart, scanning on opening, and installing the command line too
 | ⌘R | Scan again, or stop the scan |
 | ⌘1, ⌘2 | Show the ring, or the blocks |
 | ⌥⌘I | Show or hide the inspector |
-| ↑, ↓ | Move through a screen's list, the inspector following |
+| ↑, ↓ | Move through a screen's list, the inspector following, or through the sidebar |
 | Tab | Move from the items to the inspector's lines |
 | Space | Mark the item selected, or the line focused |
 

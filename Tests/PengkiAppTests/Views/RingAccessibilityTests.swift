@@ -44,7 +44,7 @@ struct RingAccessibilityTests {
     }
 
     @Test
-    func `pressing an item selects it, and pressing a family picks its largest`() throws {
+    func `pressing an item selects it, and pressing a family opens its cache`() throws {
         let (app, ring) = try self.ring()
         let swiftPM = try #require(ring.children.first { $0.label.hasPrefix("\(Item.swiftpmCache.name),") })
         swiftPM.press()
@@ -52,6 +52,7 @@ struct RingAccessibilityTests {
 
         let homebrew = try #require(ring.children.first { $0.label.hasPrefix("\(Family.homebrew.name),") })
         homebrew.press()
-        #expect(app.overview.selection == app.scan.tally.live.first { $0.item.family == .homebrew }?.item)
+        #expect(app.window.screen == .cache(.homebrew))
+        #expect(app.overview.selection == .homebrew)
     }
 }

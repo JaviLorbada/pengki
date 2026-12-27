@@ -36,17 +36,6 @@ struct OverviewViewModelTests {
     }
 
     @Test
-    func `picking a family shows the overview with its biggest item selected`() {
-        let overview = self.overview
-        overview.pick(.swiftPackages)
-        #expect(self.window.screen == .overview)
-        #expect(overview.selection == .swiftpmCache)
-        // Nothing of npm's can be cleaned: its biggest row is still selected.
-        overview.pick(.npm)
-        #expect(overview.selection == .npmCache)
-    }
-
-    @Test
     func `a scan's end selects the biggest item, only when nothing is selected`() {
         let overview = self.overview
         overview.selectFirstIfNone()

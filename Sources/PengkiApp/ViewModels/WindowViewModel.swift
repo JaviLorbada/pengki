@@ -1,9 +1,12 @@
 import CoreGraphics // swiftlint:disable:this unused_import - the file's only source of CGFloat
 import Observation
+import PengkiKit
 
 /// The screens the sidebar lists, one on show at a time.
 enum Screen: Hashable {
     case overview
+    /// The overview with only one cache's items.
+    case cache(Family)
     case xcodeVersions
     case simulatorRuntimes
     case simulators
@@ -13,6 +16,20 @@ enum Screen: Hashable {
     case worktrees
     /// A coding agent or AI tool, by the name the kit gives it.
     case agentTool(String)
+
+    /// The cache whose items the overview lists; nil when it lists them all.
+    var family: Family? {
+        if case let .cache(family) = self {
+            family
+        } else {
+            nil
+        }
+    }
+
+    /// The overview, whole or of one cache.
+    var isOverview: Bool {
+        self == .overview || self.family != nil
+    }
 }
 
 /// The window's own state: the screen on show, Ring or Blocks, whether and
@@ -119,9 +136,12 @@ final class WindowViewModel: Navigation {
         self.openRequests += 1
     }
 
-    /// Shows the overview with `style`, as the View menu's Ring and Blocks do.
+    /// Shows the overview with `style`, as the View menu's Ring and Blocks do;
+    /// the cache it shows stays.
     func showChart(_ style: ChartStyle) {
-        self.show(.overview)
+        if !self.screen.isOverview {
+            self.show(.overview)
+        }
         self.chartStyle = style
     }
 }

@@ -1,4 +1,5 @@
 import CoreGraphics // swiftlint:disable:this unused_import - the file's only source of CGFloat
+import PengkiKit
 import Testing
 @testable import PengkiApp
 
@@ -14,6 +15,10 @@ struct WindowViewModelTests {
         #expect(window.chartStyle == .blocks)
         window.showChart(.ring)
         #expect(window.chartStyle == .ring)
+        window.show(.cache(.npm))
+        window.showChart(.blocks)
+        #expect(window.screen == .cache(.npm), "the cache on show stays")
+        #expect(window.chartStyle == .blocks)
     }
 
     @Test

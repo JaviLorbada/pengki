@@ -12,6 +12,9 @@ struct StatusTextTests {
         let facts = StatusText.Facts(measured: 11, items: 11, lastScan: self.now, now: self.now)
         #expect(StatusText.overview(facts, runningApps: [], trashedKilobytes: 0, deletedKilobytes: 0)
             == "Scanned just now, 11 items. Xcode and Simulator are closed.")
+        let one = StatusText.Facts(measured: 1, items: 1, lastScan: self.now, now: self.now)
+        #expect(StatusText.overview(one, runningApps: [], trashedKilobytes: 0, deletedKilobytes: 0)
+            .hasPrefix("Scanned just now, 1 item. "))
         let gigabyte: Int64 = 1024 * 1024
         #expect(StatusText.overview(facts, runningApps: [.xcode], trashedKilobytes: gigabyte, deletedKilobytes: 0)
             == "Scanned just now, 11 items. Xcode is open. \(SizeText.of(kilobytes: gigabyte)) moved to Trash "
@@ -34,6 +37,7 @@ struct StatusTextTests {
 
     @Test
     func `the items list's note counts while scanning, then says how many items there are and in what order`() {
+        #expect(StatusText.items(StatusText.Facts(measured: 1, items: 1), order: .size) == "1", "one has no order")
         #expect(StatusText.items(StatusText.Facts(isScanning: true, measured: 3, items: 11), order: .lastUse)
             == "3 of 11 measured")
         #expect(StatusText.items(StatusText.Facts(measured: 11, items: 11), order: .size) == "11, largest first")

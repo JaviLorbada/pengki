@@ -88,7 +88,7 @@ struct CenterHeaderView: View {
                             ScanCapsuleView(showsText: fit.capsuleText)
                                 .glassEffectTransition(.identity)
                         }
-                        if window.screen == .overview {
+                        if window.screen.isOverview {
                             ChartStylePickerView(selection: $window.chartStyle, showsText: fit.pickerText)
                         }
                         Button(self.scan.isScanning ? "Stop" : "Scan Again") {
