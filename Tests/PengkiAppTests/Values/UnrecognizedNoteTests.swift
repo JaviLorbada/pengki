@@ -4,10 +4,14 @@ import Testing
 
 @Suite("The question about folders Xcode didn't make")
 struct UnrecognizedNoteTests {
-    private func folder(_ name: String, _ repository: RepositoryFinding = .notFound) -> CheckedFolder {
+    private func folder(
+        _ name: String,
+        _ repository: RepositoryFinding = .notFound,
+        isGone: Bool = false,
+    ) -> CheckedFolder {
         CheckedFolder(
             folder: UnrecognizedFolder(path: "/w/\(name)", isRepository: false),
-            check: FolderCheck(repository: repository, id: nil),
+            check: FolderCheck(repository: repository, id: nil, isGone: isGone),
         )
     }
 
@@ -31,6 +35,18 @@ struct UnrecognizedNoteTests {
                 + "can be put back. Xcode didn't make it, and building doesn't bring it back.")
             #expect(!pending.deletes(moveToTrash: moveToTrash))
         }
+    }
+
+    @Test
+    func `it says which were gone, beside those that go or stay`() {
+        let old = self.folder("Old", .unknown, isGone: true)
+        let note = UnrecognizedNote(folders: [old, self.folder("Notes")])
+        #expect(note.subject == "Notes")
+        #expect(note.text(othersAreDeleted: false) == "Notes goes to the Trash, so it can be put back. Xcode didn't "
+            + "make it, and building doesn't bring it back. Old is already gone.")
+        let two = UnrecognizedNote(folders: [old, self.folder("Drafts", .unknown, isGone: true)])
+        #expect(two.subject == nil)
+        #expect(two.text(othersAreDeleted: false) == "Old and Drafts are already gone.")
     }
 
     @Test

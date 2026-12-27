@@ -2,17 +2,20 @@ import PengkiKit
 
 /// What a clean's question says of the folders Xcode didn't make: each it
 /// takes by name, that they go to the Trash and don't come back by building,
-/// and which are or hold a git repository; and which stay all the same.
+/// and which are or hold a git repository; which stay all the same, and
+/// which were gone already.
 struct UnrecognizedNote {
     /// Those the clean takes.
     private let folders: [CheckedFolder]
     private let staying: [CheckedFolder]
+    private let gone: [CheckedFolder]
     /// The most a sentence names, so the alert fits the screen.
     private let most = 8
 
     init(folders: [CheckedFolder]) {
         self.folders = folders.filter { !$0.stays }
-        self.staying = folders.filter(\.stays)
+        self.staying = folders.filter { $0.stays && !$0.isGone }
+        self.gone = folders.filter(\.isGone)
     }
 
     /// "Notes" for one the clean takes, "3 folders" for more; nil for none.
@@ -23,7 +26,7 @@ struct UnrecognizedNote {
     /// - Parameter othersAreDeleted: the rest of the clean is deleted for
     ///   good, so it says these still go to the Trash.
     func text(othersAreDeleted: Bool) -> String {
-        [self.going(othersAreDeleted: othersAreDeleted), self.repositories, self.kept]
+        [self.going(othersAreDeleted: othersAreDeleted), self.repositories, self.kept, self.missing]
             .filter { !$0.isEmpty }
             .joined(separator: " ")
     }
@@ -90,6 +93,11 @@ struct UnrecognizedNote {
         default:
             "\(self.names(self.staying)) stay, since Pengki can't read all of them."
         }
+    }
+
+    /// "Old is already gone."; empty when none is.
+    private var missing: String {
+        self.gone.isEmpty ? "" : "\(self.names(self.gone)) \(self.gone.count == 1 ? "is" : "are") already gone."
     }
 
     /// "A, B and C"; past the most, "A, B, ... and 4 more".
