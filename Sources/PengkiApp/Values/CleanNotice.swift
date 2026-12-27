@@ -80,8 +80,8 @@ enum CleanNotice: Hashable, Identifiable {
 
             return AlertLines(items.filter { !$0.lines.isEmpty }.map(\.summary) + gone).text
         case let .notPutBack(folders):
-            return "Something now stands where they were, or the folder that held them changed. They are still "
-                + "in the Trash:\n\n" + AlertLines(folders).text
+            return "Something now stands where they were, the folder that held them changed, or Pengki can't tell if "
+                + "the ones in the Trash are the same. Look for them there:\n\n" + AlertLines(folders).text
         }
     }
 

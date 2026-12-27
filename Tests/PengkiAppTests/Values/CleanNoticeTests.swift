@@ -80,10 +80,11 @@ struct CleanNoticeTests {
     }
 
     @Test
-    func `folders not put back are listed a blank line apart, still in the Trash, and none says nothing`() {
+    func `folders not put back are listed a blank line apart, with every reason, and none says nothing`() {
         let notice = CleanNotice.notPutBack(["~/a", "~/b"])
         #expect(notice.title == "Some folders couldn't be put back")
-        #expect(notice.message.hasSuffix("They are still in the Trash:\n\n~/a\n\n~/b"))
+        #expect(notice.message.contains("or Pengki can't tell if the ones in the Trash are the same."))
+        #expect(notice.message.hasSuffix("Look for them there:\n\n~/a\n\n~/b"))
         #expect(notice.list.isEmpty)
         #expect(CleanNotice.notPutBack([]).isEmpty)
     }
@@ -93,7 +94,7 @@ struct CleanNoticeTests {
         let folders = (1...46).map { "~/Projects/app\($0)/.build" }
         let notice = CleanNotice.notPutBack(folders)
         #expect(notice.message.hasSuffix(
-            "still in the Trash:\n\n~/Projects/app1/.build\n\n~/Projects/app2/.build\n\n"
+            "Look for them there:\n\n~/Projects/app1/.build\n\n~/Projects/app2/.build\n\n"
                 + "~/Projects/app3/.build\n\nAnd 43 more.",
         ))
         #expect(notice.list == folders)
