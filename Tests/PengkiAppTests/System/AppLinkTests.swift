@@ -96,6 +96,22 @@ struct AppLinkTests {
     }
 
     @Test
+    func `a relative link that works stays, though it leads nowhere from the app's own folder`() throws {
+        // Made by hand, from ~/.local/bin to a Pengki in the home folder's own Applications.
+        let (_, tool) = try self.app(in: "home/Applications")
+        FileManager.default.makeFolder("\(self.temp.path)/.local/bin")
+        let relative = "../../Applications/Pengki.app/Contents/Helpers/pengki"
+        try FileManager.default.createSymbolicLink(atPath: self.link, withDestinationPath: relative)
+        try #require(URL(fileURLWithPath: self.link).resolvingSymlinksInPath() == URL(fileURLWithPath: tool)
+            .resolvingSymlinksInPath())
+
+        let toolLink = try self.toolLink(self.app().0)
+        #expect(toolLink.status == .taken(destination: relative))
+        try toolLink.link()
+        #expect(self.destination == relative)
+    }
+
+    @Test
     func `links nothing from a build without the tool, or from where macOS runs a downloaded copy`() throws {
         let bare = self.toolLink(URL(fileURLWithPath: "\(self.temp.root)/.build/release"))
         #expect(bare.status == .notInApp)

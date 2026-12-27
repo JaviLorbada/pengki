@@ -68,6 +68,6 @@ struct AppLink: AppLinking {
 
     private func isLeftBehind(_ destination: String) -> Bool {
         destination.hasSuffix("/\(self.bundle.lastPathComponent)/\(self.part.pathInApp)")
-            && !FileManager.default.fileExists(atPath: destination)
+            && self.place.isBroken
     }
 }
