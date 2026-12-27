@@ -89,6 +89,20 @@ struct SwappedFolderTests {
         self.expectStays(folder.path, outcome)
     }
 
+    /// Between the picked folder's own checks and the clean's.
+    @Test
+    func `one that isn't the picked folder the question told of never goes`() async throws {
+        let (engine, result) = try await self.scanned(.derivedData)
+        let folder = try #require(result.unrecognized?.first)
+        let asked = await OtherFolders(folder, told: engine.check(folder))
+        try self.swap(folder.path)
+
+        var alone = result
+        alone.paths = [folder.path]
+        let outcome = await engine.clean(alone, others: asked, triesAgain: false, mode: .trash, progress: nil)
+        self.expectStays(folder.path, outcome)
+    }
+
     @Test
     func `one that can't go back stays in the Trash, and the warning says where`() async throws {
         let (scan, result) = try await self.scanned(.npmCache)
