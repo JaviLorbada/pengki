@@ -123,7 +123,7 @@ private struct AndroidScreenView<Cards: View>: View {
             VStack(alignment: .leading, spacing: 14) {
                 self.cards(self.$spoken)
             }
-            .listKeys(self.label, spoken: self.$spoken, move: self.android.select)
+            .listKeys(self.label, chosen: self.android.chosen, spoken: self.$spoken, move: self.android.select)
             Text("\(ProductInfo.name) only lists these. Remove them from Android Studio, or in Finder.")
                 .font(.callout)
                 .foregroundStyle(.muted)
@@ -151,9 +151,10 @@ private struct AndroidCardView: View {
             } else {
                 let largest = Double(entries.map(\.kilobytes).max() ?? 1)
                 ForEach(self.entries) { entry in
-                    Divider().opacity(0.6)
-                    AndroidRowView(entry: entry, largest: largest)
-                        .accessibilityFocused(self.spoken, equals: entry.path)
+                    DividedRowView {
+                        AndroidRowView(entry: entry, largest: largest)
+                            .accessibilityFocused(self.spoken, equals: entry.path)
+                    }
                 }
             }
         }

@@ -17,12 +17,18 @@ struct AgentToolView: View {
                     let largest = Double(parts.map(\.kilobytes).max() ?? 1)
                     VStack(spacing: 0) {
                         ForEach(parts) { part in
-                            Divider().opacity(0.6)
-                            AgentPartRowView(part: part, largest: largest)
-                                .accessibilityFocused(self.$spoken, equals: part.kind)
+                            DividedRowView {
+                                AgentPartRowView(part: part, largest: largest)
+                                    .accessibilityFocused(self.$spoken, equals: part.kind)
+                            }
                         }
                     }
-                    .listKeys("What it keeps", spoken: self.$spoken, move: self.agents.select)
+                    .listKeys(
+                        "What it keeps",
+                        chosen: self.agents.chosen,
+                        spoken: self.$spoken,
+                        move: self.agents.select,
+                    )
                 }
             }
             Text("\(ProductInfo.name) only lists these, and never touches a tool's settings, sign-ins or memory.")

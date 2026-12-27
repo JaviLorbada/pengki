@@ -43,7 +43,12 @@ struct SimulatorsContentView: View {
                 }
             }
         }
-        .listKeys("Simulators", spoken: self.$spoken, move: self.simulators.select)
+        .listKeys(
+            "Simulators",
+            chosen: self.simulators.selectedID,
+            spoken: self.$spoken,
+            move: self.simulators.select,
+        )
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
     }

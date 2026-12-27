@@ -28,12 +28,18 @@ struct WorktreesContentView: View {
                     let largest = Double(worktrees.map(\.kilobytes).max() ?? 1)
                     VStack(spacing: 0) {
                         ForEach(worktrees) { worktree in
-                            Divider().opacity(0.6)
-                            WorktreeRowView(worktree: worktree, largest: largest)
-                                .accessibilityFocused(self.$spoken, equals: worktree.id)
+                            DividedRowView {
+                                WorktreeRowView(worktree: worktree, largest: largest)
+                                    .accessibilityFocused(self.$spoken, equals: worktree.id)
+                            }
                         }
                     }
-                    .listKeys("Worktrees", spoken: self.$spoken, move: self.model.select)
+                    .listKeys(
+                        "Worktrees",
+                        chosen: self.model.selectedPath,
+                        spoken: self.$spoken,
+                        move: self.model.select,
+                    )
                 } else {
                     EmptyExtrasRowView(
                         text: self.scan.isLoadingWorktrees ? "Listing worktrees…" : "No worktrees found.",

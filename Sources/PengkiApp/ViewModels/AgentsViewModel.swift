@@ -31,7 +31,12 @@ final class AgentsViewModel {
             return nil
         }
 
-        return tool.parts.first { $0.kind == self.selectedKinds[tool.name] } ?? tool.parts.first
+        return tool.parts.first { $0.kind == self.chosen } ?? tool.parts.first
+    }
+
+    /// The part chosen on the tool's screen, if any.
+    var chosen: AgentPart.Kind? {
+        self.tool.flatMap { self.selectedKinds[$0.name] }
     }
 
     /// Selects `part` on the tool's screen.

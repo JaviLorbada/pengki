@@ -52,15 +52,17 @@ struct XcodesCardView: View {
                 let largest = Double(xcodes.map(\.kilobytes).max() ?? 1)
                 VStack(spacing: 0) {
                     ForEach(xcodes) { xcode in
-                        Divider().opacity(0.6)
-                        XcodeRowView(xcode: xcode, largest: largest)
-                            .accessibilityFocused(self.$spoken, equals: xcode.id)
+                        DividedRowView {
+                            XcodeRowView(xcode: xcode, largest: largest)
+                                .accessibilityFocused(self.$spoken, equals: xcode.id)
+                        }
                     }
                 }
                 // The runtimes screen shows them too, never selected.
                 .listKeys(
                     "Xcode versions",
                     isFocusable: self.window.screen == .xcodeVersions,
+                    chosen: self.model.selectedPath,
                     spoken: self.$spoken,
                     move: self.model.select,
                 )

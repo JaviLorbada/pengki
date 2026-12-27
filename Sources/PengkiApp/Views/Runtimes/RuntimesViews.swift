@@ -27,12 +27,18 @@ struct RuntimesContentView: View {
                     let largest = Double(runtimes.map(\.kilobytes).max() ?? 1)
                     VStack(spacing: 0) {
                         ForEach(runtimes) { runtime in
-                            Divider().opacity(0.6)
-                            RuntimeRowView(runtime: runtime, largest: largest)
-                                .accessibilityFocused(self.$spoken, equals: runtime.id)
+                            DividedRowView {
+                                RuntimeRowView(runtime: runtime, largest: largest)
+                                    .accessibilityFocused(self.$spoken, equals: runtime.id)
+                            }
                         }
                     }
-                    .listKeys("Runtimes", spoken: self.$spoken, move: self.runtimes.select)
+                    .listKeys(
+                        "Runtimes",
+                        chosen: self.runtimes.selectedID,
+                        spoken: self.$spoken,
+                        move: self.runtimes.select,
+                    )
                 } else {
                     EmptyExtrasRowView(
                         text: self.scan.isLoadingExtras ? "Listing runtimes…" : "No simulator runtimes found.",
