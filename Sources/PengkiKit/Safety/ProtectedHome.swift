@@ -71,16 +71,19 @@ public enum ProtectedHome: Sendable, Equatable {
     /// The home folder of the user this process runs as, from the user
     /// database; nil when it has none.
     public static func accountHome() -> String? {
-        var entry = unsafe passwd()
-        var found: UnsafeMutablePointer<passwd>?
         var buffer = [CChar](repeating: 0, count: 16384)
-        guard unsafe getpwuid_r(getuid(), &entry, &buffer, buffer.count, &found) == 0, unsafe found != nil,
-              let home = unsafe entry.pw_dir
-        else {
-            return nil
-        }
+        // The entry points into the buffer, so its home is copied in here.
+        let path: String? = buffer.withUnsafeMutableBufferPointer { buffer in
+            var entry = unsafe passwd()
+            var found: UnsafeMutablePointer<passwd>?
+            guard unsafe getpwuid_r(getuid(), &entry, buffer.baseAddress, buffer.count, &found) == 0,
+                  unsafe found != nil, let home = unsafe entry.pw_dir
+            else {
+                return nil
+            }
 
-        let path = unsafe String(cString: home)
-        return path.isEmpty ? nil : path
+            return unsafe String(cString: home)
+        }
+        return path.flatMap { $0.isEmpty ? nil : $0 }
     }
 }
