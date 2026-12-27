@@ -1,0 +1,1 @@
+- Deleting more folders of an item right after deleting some starts its count from the whole again, rather than from where the last one ended.

@@ -404,6 +404,12 @@ extension CleaningModel {
         let (removed, reporter) = AsyncStream.makeStream(of: Int64.self, bufferingPolicy: .bufferingNewest(1))
         let counter = Task {
             for await bytes in removed {
+                // Once stopped, the stream still hands over its last count: too
+                // late for this item, and what the next clean would start from.
+                guard !Task.isCancelled else {
+                    break
+                }
+
                 self.scan.cleaningProgress(item, removedBytes: bytes)
                 try? await Task.sleep(for: .milliseconds(100))
             }

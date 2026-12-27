@@ -39,6 +39,25 @@ struct CleaningModelSkippedTests {
     }
 
     @Test
+    func `the last count of a clean isn't left on the row for the next one to start from`() async throws {
+        let folders = ["/Users/someone/App/node_modules", "/Users/someone/Site/node_modules"]
+        let before = ItemResult(
+            item: .nodeModules,
+            paths: folders,
+            kilobytes: 48,
+            location: "",
+            folderKilobytes: [folders[0]: 16, folders[1]: 32],
+        )
+        let rows = FakeScanRows([before], cleaner: FakeCleaner(failing: [folders[0]]))
+        let cleaning = CleaningModel(scan: rows, marks: FakeMarking(), apps: FakeRunningApps(), moveToTrash: true)
+        await cleaning.requestClean([.nodeModules])
+        await Condition { cleaning.cleanNotice != nil }.met()
+        // The count may still be on its way.
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(rows.removed[.nodeModules] == nil)
+    }
+
+    @Test
     func `in a custom DerivedData location, a project that failed to go stays, and the rest counts`() async {
         let location = "/Users/someone/Builds"
         let atlas = "\(location)/Atlas-abc"
