@@ -24,9 +24,10 @@ final class CommandLineToolViewModel {
         self.skillLinks = skillLinks
     }
 
-    /// The skill runs `pengki`, which the person could install and hasn't.
+    /// The skill runs `pengki`, which this app hasn't linked, whatever is in
+    /// the way.
     var skillsNeedTool: Bool {
-        self.status.canInstall
+        self.status != .linked
     }
 
     func refresh() {
