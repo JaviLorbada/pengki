@@ -4,19 +4,45 @@ import PengkiKit
 /// biggest things: its name, how much it takes and when it was last used, in
 /// the words its own screen uses.
 struct BigThing: Identifiable, Equatable {
-    /// Which one it is, on the screen that lists it.
+    /// Which one it is, and the screen that lists it.
     enum Place: Hashable {
         /// One of an item's parts, or the whole item when it has none.
         case item(Item, ItemPart?)
+        case xcode(path: String)
+        case runtime(id: String)
+        case simulator(id: String)
+        case worktree(path: String)
+        case android(Screen, path: String)
+        case agent(tool: String, AgentPart.Kind)
+
+        var screen: Screen {
+            switch self {
+            case .item:
+                .overview
+            case .xcode:
+                .xcodeVersions
+            case .runtime:
+                .simulatorRuntimes
+            case .simulator:
+                .simulators
+            case .worktree:
+                .worktrees
+            case let .android(screen, _):
+                screen
+            case let .agent(tool, _):
+                .agentTool(tool)
+            }
+        }
     }
 
     let place: Place
     let name: String
-    /// What tells it from others with its name, as its item does.
+    /// What tells it from others with its name: its item, its runtime, or why
+    /// a worktree stays.
     var detail: String?
     let kilobytes: Int64
     /// What removing it frees: its size, also for a folder Pengki keeps until
-    /// someone ticks it.
+    /// someone ticks it, or nothing for a worktree Pengki keeps.
     let freedKilobytes: Int64
     /// When it was last used, as its screen says it: "144 days unused",
     /// "booted"; nil when nothing says.
