@@ -37,7 +37,7 @@ struct TallyTests {
         #expect(rows.familyShowsPrevious(.xcode))
         #expect(!rows.familyShowsPrevious(.npm))
         #expect(rows.measuredKilobytes(of: .otherTools) == nil, "nothing known yet")
-        #expect(rows.markedKilobytes([.npmCache, .homebrew]) == 10, "only what can be cleaned")
+        #expect(rows.marked([.npmCache, .homebrew]).map(\.item) == [.npmCache], "only what can be cleaned")
     }
 
     @Test

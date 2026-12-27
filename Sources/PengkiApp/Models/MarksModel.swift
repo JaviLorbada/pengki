@@ -17,13 +17,11 @@ final class MarksModel: Marking {
         self.scan = scan
     }
 
-    /// The ticked rows that can be cleaned, largest first.
-    var markedRows: [ScanRow] {
-        self.scan.tally.marked(self.marked)
-    }
-
-    var markedKilobytes: Int64 {
-        self.scan.tally.markedKilobytes(self.marked)
+    /// The ticked rows that can be cleaned, largest first: of the cache on
+    /// show, or of all when the list shows them all. What isn't on show stays
+    /// ticked and out of the clean, so nothing goes that you can't see.
+    func markedRows(in family: Family?) -> [ScanRow] {
+        self.scan.tally.marked(self.marked).filter { family == nil || $0.item.family == family }
     }
 
     func setMarked(_ item: Item, _ isMarked: Bool) {
@@ -44,13 +42,16 @@ final class MarksModel: Marking {
         self.setMarked(item, !self.marked.contains(item))
     }
 
-    /// Ticks everything with something to clean.
-    func markAll() {
-        self.marked = Set(self.scan.tally.live.map(\.item))
+    /// Ticks everything with something to clean in the cache on show, or in
+    /// all. The other caches' marks stay as they are.
+    func markAll(in family: Family?) {
+        self.markNone(in: family)
+        self.marked.formUnion(self.scan.tally.live.map(\.item).filter { family == nil || $0.family == family })
     }
 
-    func markNone() {
-        self.marked = []
+    /// Unticks the cache on show, or all.
+    func markNone(in family: Family?) {
+        self.marked = family.map { family in self.marked.filter { $0.family != family } } ?? []
     }
 
     /// A new scan: nothing ticked.

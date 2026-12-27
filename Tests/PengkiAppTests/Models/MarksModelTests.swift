@@ -16,7 +16,7 @@ struct MarksModelTests {
     @Test
     func `a new scan unticks everything, items and parts`() {
         let marks = MarksModel(scan: self.scan)
-        marks.markAll()
+        marks.markAll(in: nil)
         marks.setMarked(.compilationCache, of: .derivedData, true)
         marks.reset()
         #expect(marks.marked.isEmpty)
@@ -43,19 +43,35 @@ struct MarksModelTests {
     @Test
     func `Mark All ticks everything with something to clean, and Mark None nothing`() {
         let marks = MarksModel(scan: self.scan)
-        marks.markAll()
+        marks.markAll(in: nil)
         #expect(marks.marked == [.derivedData, .swiftpmCache, .toolCaches, .npmCache])
-        #expect(marks.markedKilobytes == 256 + 192 + 128 + 16)
-        #expect(marks.markedRows.map(\.item) == [.derivedData, .swiftpmCache, .toolCaches, .npmCache])
-        marks.markNone()
+        #expect(marks.markedRows(in: nil).map(\.item) == [.derivedData, .swiftpmCache, .toolCaches, .npmCache])
+        marks.markNone(in: nil)
         #expect(marks.marked.isEmpty)
-        #expect(marks.markedRows.isEmpty)
+        #expect(marks.markedRows(in: nil).isEmpty)
+    }
+
+    @Test
+    func `with one cache on show, Mark All and Mark None leave the others' marks alone`() {
+        self.scan.tally = Tally(measured: self.scan.tally.rows.compactMap(\.result) + [
+            ItemResult(.swiftpmBuilds, kilobytes: 8),
+            ItemResult(.sourcePackages, kilobytes: 0),
+        ])
+        let marks = MarksModel(scan: self.scan)
+        marks.setMarked(.npmCache, true)
+        marks.markAll(in: .swiftPackages)
+        #expect(marks.marked == [.npmCache, .swiftpmCache, .swiftpmBuilds])
+        #expect(marks.markedRows(in: .swiftPackages).map(\.item) == [.swiftpmCache, .swiftpmBuilds])
+        #expect(marks.markedRows(in: .homebrew).isEmpty)
+        #expect(marks.markedRows(in: nil).count == 3)
+        marks.markNone(in: .swiftPackages)
+        #expect(marks.marked == [.npmCache])
     }
 
     @Test
     func `what was cleaned can't stay ticked, item or part`() {
         let marks = MarksModel(scan: self.scan)
-        marks.markAll()
+        marks.markAll(in: nil)
         marks.cleaned(.derivedData)
         #expect(!marks.marked.contains(.derivedData))
 
@@ -92,7 +108,7 @@ struct MarksModelTests {
     func `a folder Xcode didn't make is ticked only by its own tick, and a new scan unticks it`() {
         let marks = MarksModel(scan: self.scan)
         let folder = UnrecognizedFolder(path: "/w/Notes", isRepository: false)
-        marks.markAll()
+        marks.markAll(in: nil)
         marks.setMarked(.derivedData, true)
         marks.setMarked(.other, of: .derivedData, true)
         #expect(marks.markedFolders(of: .derivedData).isEmpty)

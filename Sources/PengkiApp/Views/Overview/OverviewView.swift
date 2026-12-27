@@ -112,6 +112,8 @@ struct OverviewFooterView: View {
 
     private func bar(wide: Bool) -> some View {
         @Bindable var cleaning = self.cleaning
+        let rows = self.marks.markedRows(in: nil)
+        let note = MarkedNote(rows, elsewhere: 0)
         return HStack(spacing: 14) {
             Toggle(wide ? "Move to Trash, so anything can be put back" : "Move to Trash", isOn: $cleaning.moveToTrash)
                 .toggleStyle(.checkbox)
@@ -120,29 +122,22 @@ struct OverviewFooterView: View {
                 .lineLimit(1)
                 .help("Off deletes for good, after asking")
             Spacer(minLength: 0)
-            Text(
-                self.marks.markedRows.isEmpty
-                    ? "Nothing marked"
-                    : "\(self.marks.markedRows.count) marked, \(SizeText.of(kilobytes: self.marks.markedKilobytes))",
-            )
-            .font(.callout)
-            .monospacedDigit()
-            .foregroundStyle(.muted)
-            .lineLimit(1)
-            .inPlaceAtOnce(as: self.marks.markedKilobytes)
-            Button(
-                self.marks.markedRows.isEmpty
-                    ? "Clean marked"
-                    : "Clean \(SizeText.of(kilobytes: self.marks.markedKilobytes))",
-            ) {
+            Text(wide ? note.text : note.shortText)
+                .font(.callout)
+                .monospacedDigit()
+                .foregroundStyle(.muted)
+                .lineLimit(1)
+                .inPlaceAtOnce(as: note.text)
+                .accessibilityLabel(note.text)
+            Button(note.button) {
                 Task {
-                    await self.overview.clean(self.marks.markedRows.map(\.item))
+                    await self.overview.clean(rows.map(\.item))
                 }
             }
             .buttonStyle(.prominentAction)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .disabled(self.marks.markedRows.isEmpty || self.scan.isScanning || self.scan.isCleaning)
+            .disabled(rows.isEmpty || self.scan.isScanning || self.scan.isCleaning)
             .layoutPriority(1)
         }
     }
