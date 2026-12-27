@@ -9,9 +9,15 @@ struct SidebarViewTests {
     /// each. A macOS that moves what is inside a group by another amount
     /// fails here first.
     @Test(arguments: [SidebarRowSize.small, .medium, .large])
-    func `a cache, a group and what is inside it start their names in one column`(_ size: SidebarRowSize) async throws {
+    func `every kind of row starts its name in one column`(_ size: SidebarRowSize) async throws {
         let list = List(selection: .constant(Screen?.none)) {
             SidebarRowView(title: "HHH", kilobytes: nil, color: .clear)
+            // As wide as it is, and not drawn: only the names are looked for.
+            Label {
+                Text("HHH")
+            } icon: {
+                Image(systemName: "shippingbox").hidden()
+            }
             DisclosureGroup(isExpanded: .constant(true)) {
                 SidebarRowView(title: "HHH", kilobytes: nil).tag(Screen.worktrees)
             } label: {
@@ -29,11 +35,11 @@ struct SidebarViewTests {
         _ = drawn.picture()
         await Task.yield()
         let starts = try self.starts(in: drawn)
-        #expect(starts.count == 3)
+        #expect(starts.count == 4)
         #expect(Set(starts).count == 1, "they start at \(starts)")
     }
 
-    /// Where the three names start, in pixels, looking past the group's arrow.
+    /// Where the four names start, in pixels, looking past the group's arrow.
     private func starts(in drawn: DrawnView) throws -> [Int] {
         let image = try #require(NSBitmapImageRep(data: drawn.picture()))
         let scale = CGFloat(image.pixelsWide) / image.size.width

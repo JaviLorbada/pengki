@@ -48,6 +48,7 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 
 | Screen | What it shows | What you can remove |
 |---|---|---|
+| Biggest things | The biggest single things of the Overview and every screen below, in one list | Each on its own screen, a click away |
 | Xcode versions | The Xcodes you have installed | View only |
 | Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
 | Simulators | Each simulator's runtime, state, size and last use | See below |

@@ -43,6 +43,9 @@ struct SidebarView: View {
 
             // Listed, never cleaned: each tool's group under its own heading.
             Section("Also worth a look") {
+                // No size: one thing can be inside another, so a sum would lie.
+                Label(Screen.biggestThings.title, systemImage: "shippingbox")
+                    .tag(Screen.biggestThings)
                 DisclosureGroup(isExpanded: self.$showsXcode) {
                     self.row("Versions", kilobytes: self.scan.extras?.xcodesKilobytes, screen: .xcodeVersions)
                     self.row(
