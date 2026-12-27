@@ -24,6 +24,11 @@ struct BiteChews {
         (self.times.last ?? -.infinity) + self.moves
     }
 
+    /// Whether a bite still moves at `now`, or has yet to go in.
+    func isMoving(at now: TimeInterval) -> Bool {
+        now < self.settled
+    }
+
     /// With bites up to `count` going in from `now`. The ones that haven't
     /// gone in yet wait with the new ones, so however often the clean says
     /// how far it has got, the last goes in within a moment of it. None

@@ -77,8 +77,11 @@ struct RingBiteView: View {
         }
         .padding(-self.margin)
         .onChange(of: self.bite.taken(innerRatio: self.innerRatio), initial: true) { _, taken in
-            self.chews = self.chews.taking(taken, at: Date.now.timeIntervalSinceReferenceDate)
-            self.isMoving = true
+            let now = Date.now.timeIntervalSinceReferenceDate
+            let chews = self.chews.taking(taken, at: now)
+            self.chews = chews
+            // Fewer, when a part couldn't go, moves nothing, and nothing would stop it.
+            self.isMoving = chews.isMoving(at: now)
         }
         .task(id: self.chews.settled) {
             try? await Task.sleep(for: .seconds(max(0, self.chews.settled - Date.now.timeIntervalSinceReferenceDate)))
