@@ -35,6 +35,7 @@ struct BlockBitesView: View {
                     .offset(x: cell.frame.minX, y: cell.frame.minY)
                     .transition(.identity)
                     .animation(Motion.bite, value: bite.eaten)
+                    .opacity(self.overview.isListed(cell.id) ? 1 : self.contrast.dimmed)
                     // What stays goes back to being drawn by its block, as the blocks close up.
                     .opacity(bite.portion < 1 && !self.overview.isCleaning ? 0 : 1)
                     .animation(Motion.healing, value: self.overview.isCleaning)

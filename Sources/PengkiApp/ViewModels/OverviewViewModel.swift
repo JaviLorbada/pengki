@@ -89,9 +89,9 @@ final class OverviewViewModel {
     }
 
     /// Opens a cache from the ring or a legend, as its row in the sidebar
-    /// does.
+    /// does. Picked again, it goes back to them all: the sidebar may be hidden.
     func pick(_ family: Family) {
-        self.window.show(.cache(family))
+        self.window.show(self.family == family ? .overview : .cache(family))
     }
 
     /// The family's biggest item with something to clean, or else its first.
@@ -225,9 +225,10 @@ final class OverviewViewModel {
         self.scan.tally.rows.first { $0.state == .cleaning && !$0.losesNothingMeasured }
     }
 
-    /// Drawn in full in the chart: nothing is selected, or this is.
+    /// Drawn in full in the chart: the cache on show, whole, or else the
+    /// selected item, or everything when nothing is.
     func isShown(_ item: Item) -> Bool {
-        self.selection == nil || self.selection == item
+        self.family == nil ? self.selection == nil || self.selection == item : self.isListed(item)
     }
 
     /// When a row's item was last used, or that it is in use now.

@@ -144,12 +144,14 @@ struct OverviewViewModelCacheTests {
     // MARK: Picks from the ring, its legend and the blocks
 
     @Test
-    func `picking a family opens its cache`() {
+    func `picking a family opens its cache, and picking it again goes back to them all`() {
         let overview = self.overview()
         overview.pick(.swiftPackages)
         #expect(self.window.screen == .cache(.swiftPackages))
         overview.pick(.npm)
         #expect(self.window.screen == .cache(.npm))
+        overview.pick(.npm)
+        #expect(self.window.screen == .overview)
     }
 
     @Test
@@ -163,5 +165,16 @@ struct OverviewViewModelCacheTests {
         overview.select(.deviceSupport)
         #expect(self.window.screen == .cache(.xcode))
         #expect(overview.selection == .deviceSupport)
+    }
+
+    @Test
+    func `the chart draws the cache on show in full, whichever of its items is selected`() {
+        let overview = self.overview()
+        overview.select(.swiftpmBuilds)
+        #expect(!overview.isShown(.swiftpmCache))
+        self.window.show(.cache(.swiftPackages))
+        #expect(overview.isShown(.swiftpmCache) && overview.isShown(.swiftpmBuilds))
+        #expect(!overview.isShown(.derivedData))
+        #expect(!overview.isListed(.derivedData))
     }
 }
