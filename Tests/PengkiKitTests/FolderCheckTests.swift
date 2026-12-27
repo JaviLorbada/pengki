@@ -46,4 +46,16 @@ struct FolderCheckTests {
         #expect(told == FolderCheck())
         #expect(await engine.clean(notes, of: result, told: told).skipped == [notes.path])
     }
+
+    @Test
+    func `it tells one already gone from one it can't look at`() async throws {
+        let (engine, _, notes) = try await self.scanned()
+        #expect(await !engine.check(notes).isGone)
+        let developer = self.home.path("Developer")
+        unsafe chmod(developer, 0)
+        #expect(await !engine.check(notes).isGone)
+        unsafe chmod(developer, 0o755)
+        try FileManager.default.removeItem(atPath: notes.path)
+        #expect(await engine.check(notes).isGone)
+    }
 }

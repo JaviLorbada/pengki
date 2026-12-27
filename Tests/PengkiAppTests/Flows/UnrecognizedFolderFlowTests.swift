@@ -81,4 +81,25 @@ struct UnrecognizedFolderFlowTests {
         #expect(app.cleaning.cleanNotice?.message.contains("another folder took its place") == true)
         #expect(self.listed(app) == ["Notes", "Work"])
     }
+
+    @Test(arguments: [true, false])
+    func `one already gone leaves the list, and it says so`(beforeTheQuestion: Bool) async throws {
+        let app = await self.scannedApp()
+        let notes = "\(self.fake.home.path)/Developer/Notes"
+        if beforeTheQuestion {
+            try FileManager.default.removeItem(atPath: notes)
+            try await self.askAboutNotes(app)
+        } else {
+            try await self.askAboutNotes(app)
+            await Condition { app.cleaning.pendingClean != nil }.met()
+            try FileManager.default.removeItem(atPath: notes)
+            try await app.cleaning.confirmClean(#require(app.cleaning.pendingClean))
+        }
+
+        #expect(app.cleaning.pendingClean == nil)
+        #expect(app.cleaning.cleanNotice?.message == "Notes: already gone, so there was nothing to clean.")
+        #expect(self.listed(app) == ["Work"])
+        #expect(app.marks.markedFolders(of: .derivedData).isEmpty)
+        #expect(!app.scan.isCleaning)
+    }
 }

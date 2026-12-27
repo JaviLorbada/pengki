@@ -13,7 +13,9 @@ extension Engine {
         let repository = await RepositorySearch().find(in: folder.path, walker: walker)
         // What was found may be another folder's, when one took its place meanwhile.
         guard let id, FileID(folder.path) == id else {
-            return FolderCheck()
+            // One it can't look at isn't taken for gone.
+            let isGone = !FileSystem.existsOrIsSymlink(folder.path) && FileSystem.lookupFailure(folder.path) == nil
+            return FolderCheck(repository: .unknown, id: nil, isGone: isGone)
         }
 
         return FolderCheck(repository: repository, id: id)

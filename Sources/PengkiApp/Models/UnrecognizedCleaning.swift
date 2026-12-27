@@ -62,12 +62,32 @@ final class UnrecognizedCleaning {
         return stands ? checked : nil
     }
 
+    /// Takes folders something else removed off `item`'s list, unless a scan
+    /// or a clean has the rows.
+    func takeOffTheList(_ gone: [UnrecognizedFolder], of item: Item) {
+        guard !gone.isEmpty, let result = self.scan.rows[item]?.result, self.scan.beginCleaning() != nil else {
+            return
+        }
+
+        self.scan.finishCleaningParts(item, left: gone.reduce(result) { $0.removing($1) })
+        for folder in gone {
+            self.marks.cleaned(folder, of: item)
+        }
+        self.scan.endCleaning(warnings: [])
+    }
+
     /// Moves `folders` to the Trash, one by one, and takes each that went
-    /// off `item`'s list; gives the warnings about the others. They count in
-    /// no total: a scan doesn't measure them.
-    func clean(_ folders: [CheckedFolder], of item: Item, with cleaner: any Cleaner) async -> [String] {
+    /// off `item`'s list; gives the warnings about the others, and a line
+    /// for each that was gone. They count in no total: a scan doesn't
+    /// measure them.
+    func clean(
+        _ folders: [CheckedFolder],
+        of item: Item,
+        with cleaner: any Cleaner,
+    ) async -> (warnings: [String], gone: [String]) {
         var taken: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
         var warnings: [String] = []
+        var gone: [String] = []
         for checked in folders {
             guard let result = self.scan.rows[item]?.result else {
                 break
@@ -79,6 +99,9 @@ final class UnrecognizedCleaning {
             if outcome.canPutBack {
                 taken.append((folder, outcome))
             }
+            if outcome.foundNothing {
+                gone.append(checked.goneLine)
+            }
             if outcome.canPutBack || outcome.foundNothing {
                 self.scan.finishCleaningParts(item, left: result.removing(folder))
                 self.marks.cleaned(folder, of: item)
@@ -88,7 +111,7 @@ final class UnrecognizedCleaning {
             // Beside those an earlier clean took, which can still come back.
             self.cleans[item] = UnrecognizedClean(taken: (self.cleans[item]?.taken ?? []) + taken)
         }
-        return warnings
+        return (warnings, gone)
     }
 
     /// Moves the folders cleaned from `item` back, and gives the paths of

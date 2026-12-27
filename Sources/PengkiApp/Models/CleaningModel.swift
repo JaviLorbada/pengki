@@ -113,6 +113,7 @@ extension CleaningModel {
             return
         }
 
+        self.unrecognized.takeOffTheList(folders.filter(\.isGone).map(\.folder), of: item)
         let parts = row.isLive ? self.marks.markedParts(of: item) : []
         guard !parts.isEmpty || !folders.isEmpty else {
             return
@@ -205,8 +206,9 @@ extension CleaningModel {
     ) {
         // With nothing it can take, there is no question: it says why they stay.
         if let item = items.first, parts.isEmpty, !folders.isEmpty, folders.allSatisfy(\.stays) {
-            let lines = folders.map { $0.skipped(at: self.scan.tilde($0.folder.path)) }
-            self.show(.leftAlone([LeftAlone(item: item, lines: lines)]))
+            let lines = folders.filter { !$0.isGone }.map { $0.skipped(at: self.scan.tilde($0.folder.path)) }
+            let gone = folders.filter(\.isGone).map(\.goneLine)
+            self.show(.leftAlone([LeftAlone(item: item, lines: lines)], gone: gone))
         } else if !folders.isEmpty || self.needsConfirmation(items, parts: parts) {
             self.goOn {
                 if afterAlert {
@@ -362,8 +364,12 @@ extension CleaningModel {
                 gone.append("\(item.name): \(summary) already gone, so there was nothing to clean.")
             }
         }
-        if !folders.isEmpty {
-            warnings += await self.unrecognized.clean(folders, of: item, with: cleaner)
+        // The question told of those already gone.
+        let there = folders.filter { !$0.isGone }
+        if !there.isEmpty {
+            let left = await self.unrecognized.clean(there, of: item, with: cleaner)
+            warnings += left.warnings
+            gone += left.gone
         }
         self.scan.endCleaning(warnings: warnings)
         self.show(.leftAlone([LeftAlone(item: item, lines: warnings)], gone: gone))
