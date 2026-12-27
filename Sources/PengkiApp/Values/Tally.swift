@@ -187,8 +187,8 @@ extension Tally {
                 item: row.item,
                 start: start,
                 end: start + taken.portion(of: share),
+                itemEnd: start + share,
                 eaten: eaten,
-                isPart: !taken.isWhole,
             )
         }
     }

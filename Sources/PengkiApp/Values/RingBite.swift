@@ -7,23 +7,28 @@ import PengkiKit
 /// bites out in points.
 struct RingBite: Identifiable {
     let item: Item
-    /// Where the segment starts and ends, as shares of the ring clockwise from the top.
+    /// Where what goes starts and ends, as shares of the ring clockwise from the top.
     let start: Double
     let end: Double
+    /// Where the item's whole segment ends: past `end` when only parts go.
+    let itemEnd: Double
     /// How far the clean has got, up to 1, and 2 once it has taken the item.
     let eaten: Double
-    /// Whether the rest of the segment stays, drawn by the chart: the last
-    /// bite leaves its tooth marks on it instead of taking all that is left.
-    let isPart: Bool
     /// The rim between two bites, in the ring's thickness.
     private let spacing = 1.15
 
-    init(item: Item, start: Double, end: Double, eaten: Double, isPart: Bool = false) {
+    init(item: Item, start: Double, end: Double, itemEnd: Double? = nil, eaten: Double) {
         self.item = item
         self.start = start
         self.end = end
+        self.itemEnd = itemEnd ?? end
         self.eaten = eaten
-        self.isPart = isPart
+    }
+
+    /// Whether the rest of the segment stays, drawn by the chart: the last
+    /// bite leaves its tooth marks on it instead of taking all that is left.
+    var isPart: Bool {
+        self.end < self.itemEnd
     }
 
     var id: Item {
@@ -32,7 +37,7 @@ struct RingBite: Identifiable {
 
     /// The same segment, eaten as far as `eaten`.
     func eating(_ eaten: Double) -> RingBite {
-        RingBite(item: self.item, start: self.start, end: self.end, eaten: eaten, isPart: self.isPart)
+        RingBite(item: self.item, start: self.start, end: self.end, itemEnd: self.itemEnd, eaten: eaten)
     }
 
     /// How much of the segment shows with Reduce Motion, which fades it
