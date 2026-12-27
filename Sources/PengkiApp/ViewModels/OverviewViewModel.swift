@@ -7,8 +7,8 @@ import PengkiKit
 @MainActor
 @Observable
 final class OverviewViewModel {
-    /// The item the inspector shows; the chart and the list select it.
-    private(set) var selection: Item?
+    /// The item selected last, which the list may not show.
+    private var chosen: Item?
     /// The list's order; its header's picker sets it, and the preferences
     /// keep it for the next launch.
     var order: ItemsOrder {
@@ -45,34 +45,66 @@ final class OverviewViewModel {
         self.pasteboard = pasteboard
     }
 
+    /// The cache whose items are listed; nil when they all are.
+    var family: Family? {
+        self.window.screen.family
+    }
+
+    /// Whether the list shows the item: always, or only its cache's.
+    func isListed(_ item: Item) -> Bool {
+        self.family == nil || self.family == item.family
+    }
+
+    /// The item the inspector shows; the chart and the list select it. One
+    /// the list doesn't show gives way to the biggest it does.
+    var selection: Item? {
+        if let chosen = self.chosen, self.isListed(chosen) {
+            return chosen
+        }
+        return self.family.flatMap(self.biggest)
+    }
+
+    /// Selects the item. One of another cache, as the chart shows them all,
+    /// opens its own.
     func select(_ item: Item?) {
-        self.selection = item
+        self.chosen = item
+        if let item, !self.isListed(item) {
+            self.window.show(.cache(item.family))
+        }
+    }
+
+    /// The list shows another cache, or all: what is selected now stays so,
+    /// even once a clean leaves another item the biggest.
+    func familyChanged() {
+        self.chosen = self.selection
     }
 
     /// Selects the row above or below the selected one, in the list's order,
     /// as an arrow key does, and gives its item, for the list to scroll to.
     func select(_ move: RowMove) -> Item? {
         if let row = move.row(in: self.rows, from: self.selection) {
-            self.selection = row.item
+            self.chosen = row.item
         }
         return self.selection
     }
 
-    /// Selects the biggest item of a family, on the overview.
+    /// Opens a cache from the ring or a legend, as its row in the sidebar
+    /// does.
     func pick(_ family: Family) {
-        self.window.show(.overview)
+        self.window.show(.cache(family))
+    }
+
+    /// The family's biggest item with something to clean, or else its first.
+    private func biggest(of family: Family) -> Item? {
         let tally = self.scan.tally
-        if let biggest = tally.live.first(where: { $0.item.family == family }) ?? tally.ordered
-            .first(where: { $0.item.family == family })
-        {
-            self.selection = biggest.item
-        }
+        let rows = tally.live.filter { $0.item.family == family } + tally.ordered.filter { $0.item.family == family }
+        return rows.first?.item
     }
 
     /// A row's or the inspector's Clean: shows the item in the inspector and
     /// asks to clean it.
     func clean(_ item: Item) async {
-        self.selection = item
+        self.select(item)
         await self.cleaning.requestClean([item])
     }
 
@@ -115,7 +147,7 @@ final class OverviewViewModel {
     /// Selects the biggest item when nothing is selected, as a scan ends.
     func selectFirstIfNone() {
         if self.selection == nil {
-            self.selection = self.scan.tally.ordered.first?.item
+            self.chosen = self.scan.tally.ordered.first?.item
         }
     }
 
@@ -124,7 +156,8 @@ final class OverviewViewModel {
     /// they keep their places as they count; then the rest in the chosen
     /// order, which is the whole list once the scan is done.
     var rows: [ScanRow] {
-        let ordered = self.order.sorted(self.scan.tally.ordered) { self.lastUse(of: $0).lastTouched }
+        let listed = self.scan.tally.ordered.filter { self.isListed($0.item) }
+        let ordered = self.order.sorted(listed) { self.lastUse(of: $0).lastTouched }
         return ordered.filter { $0.state == .measuring } + ordered.filter { $0.state != .measuring }
     }
 
@@ -221,14 +254,40 @@ final class OverviewViewModel {
     /// Beside the list's title: how far the scan has got, or how many items
     /// and in what order.
     var itemsNote: String {
-        StatusText.items(self.scan.statusFacts, order: self.order)
+        StatusText.items(self.listedFacts, order: self.order)
+    }
+
+    /// Under a cache's items, the ones Settings leaves out of the scan, so
+    /// none is missing without a word. Every other item has a row, even one
+    /// with nothing to clean.
+    var leftOutNote: String? {
+        let scanned = Set(self.rows.map(\.item))
+        let leftOut = (self.family?.items ?? []).filter { !scanned.contains($0) }
+        guard !leftOut.isEmpty, self.scan.statusFacts.startupError == nil else {
+            return nil
+        }
+
+        let names = leftOut.count > 2 ? "\(leftOut.count) items" : leftOut.map(\.name).joined(separator: ", ")
+        return "Not scanned: \(names). Choose what to scan in Settings."
+    }
+
+    /// The scan's facts, counting only the items the list shows.
+    private var listedFacts: StatusText.Facts {
+        var facts = self.scan.statusFacts
+        if self.family != nil {
+            facts.items = self.rows.count
+            facts.measured = self.rows.count(where: \.wasMeasured)
+        }
+        return facts
     }
 
     /// What the scan found, whether Xcode and Simulator are open, and what
-    /// this session cleaned.
+    /// this session cleaned. A scan that runs or was stopped is told whole,
+    /// whichever cache is on show.
     var statusLine: String {
-        StatusText.overview(
-            self.scan.statusFacts,
+        let facts = self.scan.statusFacts
+        return StatusText.overview(
+            facts.isScanning || facts.notMeasured > 0 ? facts : self.listedFacts,
             runningApps: self.apps.running,
             trashedKilobytes: self.totals.trashedThisSession,
             deletedKilobytes: self.totals.deletedThisSession,

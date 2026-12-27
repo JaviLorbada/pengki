@@ -50,9 +50,10 @@ enum StatusText {
                 .map { "Last scanned \(self.relative($0, to: facts.now))." } ?? "Not scanned yet."
         }
 
+        let items = facts.items == 1 ? "1 item" : "\(facts.items) items"
         let scanned = facts.notMeasured > 0
             ? "Stopped after \(facts.measured) of \(facts.items) items."
-            : "Scanned \(self.relative(lastScan, to: facts.now)), \(facts.items) items."
+            : "Scanned \(self.relative(lastScan, to: facts.now)), \(items)."
         var line = "\(scanned) \(self.runningApps(runningApps))"
         if trashedKilobytes > 0 {
             line += " \(SizeText.of(kilobytes: trashedKilobytes)) moved to Trash this session."
@@ -80,11 +81,12 @@ enum StatusText {
     }
 
     /// Beside the overview list's title: how far the scan has got, or how
-    /// many items there are and in what order.
+    /// many items there are and, for more than one, in what order.
     static func items(_ facts: Facts, order: ItemsOrder) -> String {
-        facts.isScanning
-            ? "\(facts.measured) of \(facts.items) measured"
-            : "\(facts.items), \(order.note)"
+        if facts.isScanning {
+            return "\(facts.measured) of \(facts.items) measured"
+        }
+        return facts.items > 1 ? "\(facts.items), \(order.note)" : "\(facts.items)"
     }
 
     /// "just now", "3 minutes ago", "yesterday".

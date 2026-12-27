@@ -57,10 +57,10 @@ struct ItemsCardView: View {
                 .buttonStyle(.borderless)
                 .fixedSize()
                 Button("Mark all") {
-                    self.marks.markAll(in: nil)
+                    self.marks.markAll(in: self.overview.family)
                 }
                 Button("Mark none") {
-                    self.marks.markNone(in: nil)
+                    self.marks.markNone(in: self.overview.family)
                 }
             }
             .buttonStyle(.link)

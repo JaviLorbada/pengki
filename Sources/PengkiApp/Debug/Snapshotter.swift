@@ -120,7 +120,8 @@ private struct SnapshotLayout: View {
             VStack(spacing: 0) {
                 SnapshotHeader()
                 switch self.window.screen {
-                case .overview:
+                case .overview,
+                     .cache:
                     OverviewContentView()
                     Spacer(minLength: 0)
                     OverviewFooterView()
@@ -170,7 +171,8 @@ private struct SnapshotLayout: View {
     private var inspector: some View {
         Group {
             switch self.window.screen {
-            case .overview:
+            case .overview,
+                 .cache:
                 if let item = overview.selection, let row = scan.rows[item] {
                     VStack(spacing: 0) {
                         ItemDetailsView(row: row)
@@ -211,6 +213,8 @@ private struct SnapshotHeader: View {
         switch self.window.screen {
         case .overview:
             "Overview"
+        case let .cache(family):
+            family.name
         case .xcodeVersions:
             "Xcode versions"
         default:
@@ -238,7 +242,7 @@ private struct SnapshotHeader: View {
                 Text(self.subtitle).font(.callout).foregroundStyle(.muted)
             }
             Spacer()
-            if self.window.screen == .overview {
+            if self.window.screen.isOverview {
                 HStack(spacing: 0) {
                     ForEach(WindowViewModel.ChartStyle.allCases) { style in
                         Text(style.rawValue)
@@ -276,7 +280,7 @@ private struct SnapshotSidebar: View {
             }
             self.heading("Caches")
             ForEach(Family.allCases) { family in
-                self.row {
+                self.row(highlighted: self.window.screen == .cache(family)) {
                     DotView(color: Palette.color(family))
                     Text(family.name)
                     Spacer()

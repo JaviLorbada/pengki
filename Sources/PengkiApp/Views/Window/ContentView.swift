@@ -1,4 +1,5 @@
 import AppKit
+import PengkiKit
 import SwiftUI
 
 struct ContentView: View {
@@ -44,7 +45,8 @@ struct ContentView: View {
                 // scrolls under it, softened by the scroll edge effect.
                 Group {
                     switch self.window.screen {
-                    case .overview:
+                    case .overview,
+                         .cache:
                         OverviewView()
                     case .xcodeVersions:
                         XcodeVersionsView()
@@ -100,7 +102,7 @@ struct ContentView: View {
                         .padding(.top, CenterHeaderView.height(sidebarHidden: self.sidebarHidden))
                         .padding(
                             .bottom,
-                            (self.window.screen == .overview ? self.window.overviewFooterHeight : 0) + WindowLayout.gap,
+                            (self.window.screen.isOverview ? self.window.overviewFooterHeight : 0) + WindowLayout.gap,
                         )
                         .padding(.trailing, WindowLayout.gap)
                         .transition(InspectorMotion.transition(reduceMotion: self.reduceMotion))
@@ -207,7 +209,8 @@ struct ContentView: View {
     @ViewBuilder
     private var inspector: some View {
         switch self.window.screen {
-        case .overview:
+        case .overview,
+             .cache:
             ItemInspectorView()
         case .xcodeVersions:
             XcodeInspectorView()
@@ -233,7 +236,8 @@ struct ContentView: View {
     /// What the screen showing says under its title.
     private var subtitle: String {
         switch self.window.screen {
-        case .overview:
+        case .overview,
+             .cache:
             self.overview.subtitle
         case .xcodeVersions:
             self.xcodes.subtitle
@@ -256,6 +260,8 @@ struct ContentView: View {
         switch self.window.screen {
         case .overview:
             "Overview"
+        case let .cache(family):
+            family.name
         case .xcodeVersions:
             "Xcode versions"
         case .simulatorRuntimes:

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct OverviewView: View {
     @Environment(WindowViewModel.self) private var window
+    @Environment(OverviewViewModel.self) private var overview
 
     var body: some View {
         // The footer is a bar the items scroll under, softened by the scroll
@@ -21,12 +22,16 @@ struct OverviewView: View {
                 }
         }
         .animation(Motion.animation(.easeInOut(duration: 0.4)), value: self.window.chartStyle)
+        .onChange(of: self.overview.family, initial: true) {
+            self.overview.familyChanged()
+        }
     }
 }
 
 /// The chart card, the items and any notes from the scan.
 struct OverviewContentView: View {
     @Environment(WindowViewModel.self) private var window
+    @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
@@ -53,7 +58,16 @@ struct OverviewContentView: View {
                     .padding(.horizontal, 4)
             }
 
-            ItemsCardView(contrast: contrast)
+            VStack(alignment: .leading, spacing: 6) {
+                ItemsCardView(contrast: contrast)
+                if let note = self.overview.leftOutNote {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 4)
+                }
+            }
 
             if !self.scan.warnings.isEmpty {
                 WarningsNoteView(warnings: self.scan.warnings)
@@ -112,8 +126,8 @@ struct OverviewFooterView: View {
 
     private func bar(wide: Bool) -> some View {
         @Bindable var cleaning = self.cleaning
-        let rows = self.marks.markedRows(in: nil)
-        let note = MarkedNote(rows, elsewhere: 0)
+        let rows = self.marks.markedRows(in: self.overview.family)
+        let note = MarkedNote(rows, elsewhere: self.marks.markedRows(in: nil).count - rows.count)
         return HStack(spacing: 14) {
             Toggle(wide ? "Move to Trash, so anything can be put back" : "Move to Trash", isOn: $cleaning.moveToTrash)
                 .toggleStyle(.checkbox)

@@ -1,4 +1,5 @@
 #if DEBUG
+import PengkiKit
 
 /// The screen, selection and chart a debug launch asks for, in
 /// `PENGKI_SCREEN`, `PENGKI_SELECT` and `PENGKI_CHART`.
@@ -33,6 +34,8 @@ struct ScreenRequest {
             app.window.screen = Self.screens[name] ?? .overview
         case let name? where name.hasPrefix("agent:"):
             app.window.screen = .agentTool(String(name.dropFirst("agent:".count)))
+        case let name? where name.hasPrefix("cache:"):
+            app.window.screen = Family(rawValue: String(name.dropFirst("cache:".count))).map(Screen.cache) ?? .overview
         case "blocks":
             app.window.chartStyle = .blocks
         case "scanning":
