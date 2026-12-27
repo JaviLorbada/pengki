@@ -17,14 +17,15 @@ struct OtherFolders {
         self.isAskedAbout = true
     }
 
-    /// Why the folder at `path`, which is `now`, stays, as a warning; nil when
-    /// it can go, or isn't one of these.
-    func reasonToKeep(_ path: String, id now: FileID, files: any FileSystemAccess, policy: PathPolicy) -> String? {
+    /// Why the folder at `path`, which was `noted` before the clean's checks,
+    /// stays, as a warning; nil when it can go, or isn't one of these. Looks
+    /// at the path again, as deleting for good never compares what went.
+    func reasonToKeep(_ path: String, id noted: FileID, files: any FileSystemAccess, policy: PathPolicy) -> String? {
         guard let id = self.ids[path] else {
             return nil
         }
         guard !self.isAskedAbout else {
-            return now == id
+            return noted == id && FileID(path) == id
                 ? nil
                 : "Skipped \(policy.tilde(path)): another folder took its place since Pengki asked."
         }
@@ -32,6 +33,6 @@ struct OtherFolders {
             return "Skipped \(policy.tilde(path)): it's a project's build folder now."
         }
 
-        return now == id ? nil : "Skipped \(policy.tilde(path)): it changed during the clean."
+        return noted == id && FileID(path) == id ? nil : "Skipped \(policy.tilde(path)): it changed during the clean."
     }
 }

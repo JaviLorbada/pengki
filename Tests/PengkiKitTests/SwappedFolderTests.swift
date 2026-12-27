@@ -103,6 +103,21 @@ struct SwappedFolderTests {
         self.expectStays(folder.path, outcome)
     }
 
+    /// Deleting for good has no look at what went, so this is its last one.
+    @Test(arguments: [true, false])
+    func `one that takes the path after a clean noted the folder there stays`(isPicked: Bool) async throws {
+        let (engine, result) = try await self.scanned(.derivedData)
+        let folder = try #require(result.unrecognized?.first)
+        let others = await isPicked
+            ? OtherFolders(folder, told: engine.check(folder))
+            : OtherFolders([folder.path])
+        let noted = try #require(FileID(folder.path))
+        try self.swap(folder.path)
+
+        let files = engine.dependencies.files
+        #expect(others.reasonToKeep(folder.path, id: noted, files: files, policy: engine.policy) != nil)
+    }
+
     @Test
     func `one that can't go back stays in the Trash, and the warning says where`() async throws {
         let (scan, result) = try await self.scanned(.npmCache)
