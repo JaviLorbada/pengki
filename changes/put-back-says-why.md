@@ -1,0 +1,1 @@
+- When Put Back leaves folders in the Trash, the message now also gives another possible reason: Pengki can't tell if they are the ones it cleaned.
