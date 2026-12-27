@@ -46,4 +46,21 @@ struct TallyBlocksTests {
         #expect(bites.map(\.portion) == [0.25])
         #expect(bites.map(\.eaten) == [2])
     }
+
+    @Test
+    func `folders the scan didn't measure take no bite of a block, and leave the ones before them`() {
+        let before = Tally(ordered: [self.derivedData, self.simulators]).blockCells(in: self.size)
+        let going = self.derivedData.startingClean(of: 0)
+        let alone = Tally(ordered: [going, self.simulators], isCleaning: true)
+        #expect(alone.blockBites.isEmpty)
+        #expect(alone.blockCells(in: self.size) == before)
+
+        let parts = self.derivedData
+            .startingClean(of: 25)
+            .finishingParts(left: ItemResult(.derivedData, kilobytes: 75), took: 25)
+        let after = Tally(ordered: [parts.startingClean(of: 0), self.simulators], isCleaning: true)
+        #expect(after.blockBites.map(\.portion) == [0.25])
+        #expect(after.blockBites.map(\.eaten) == [2])
+        #expect(after.blockCells(in: self.size) == before)
+    }
 }
