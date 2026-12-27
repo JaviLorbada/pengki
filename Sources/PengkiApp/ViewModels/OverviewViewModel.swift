@@ -154,6 +154,11 @@ final class OverviewViewModel {
         self.scan.isCleaning
     }
 
+    /// The clean that runs, or ran last, by number: the bites of each are its own.
+    var cleanNumber: Int {
+        self.scan.cleansBegun
+    }
+
     /// The segments a clean eats, the one it deletes as far as it has got.
     /// Kept out of `Tally` like `leftKilobytes`: only the bites read it.
     var ringBites: [RingBite] {

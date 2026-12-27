@@ -14,10 +14,14 @@ struct RingBitesViewTests {
 
     /// The bites over a ring 100 points across, in the window in front.
     private var bites: some View {
+        self.bites(of: self.scan)
+    }
+
+    private func bites(of scan: any ScanResults) -> some View {
         let preferences = Preferences(storage: InMemoryPreferencesStore())
         let overview = OverviewViewModel(
             window: FakeNavigation(.overview),
-            scan: self.scan,
+            scan: scan,
             cleaning: FakeCleaning(),
             totals: FakeCleaningTotals(),
             apps: FakeRunningApps(),
@@ -89,5 +93,28 @@ struct RingBitesViewTests {
 
         self.scan.removed = [.derivedData: 60 * 1024]
         await Condition { self.trackpad.ticks > 0 }.met()
+    }
+
+    @Test(.enabled("Reduce Motion is off: with it on, the segment fades and has no bites") {
+        await MainActor.run { !Motion.reduced }
+    })
+    func `a second clean of the same item is felt from its first bite`() async {
+        let scan = FakeApp().scanModel()
+        scan.showResults(scan.scanOrder.map { ItemResult($0, kilobytes: $0 == .derivedData ? 100 : 0) })
+        let drawn = DrawnView(self.bites(of: scan), width: 100, height: 100)
+        _ = scan.beginCleaning()
+        scan.startCleaning(.derivedData, kilobytes: 60)
+        scan.finishCleaningParts(.derivedData, left: ItemResult(.derivedData, kilobytes: 40), took: 60)
+        scan.endCleaning(warnings: [])
+        await Condition { self.trackpad.ticks > 0 }.met()
+        // Bites the clean got ahead by all go in within less than this.
+        try? await Task.sleep(for: .seconds(1.5))
+        let ticks = self.trackpad.ticks
+
+        // With nothing awaited between the two, as the app does.
+        _ = scan.beginCleaning()
+        scan.startCleaning(.derivedData, kilobytes: 30)
+        await Condition { self.trackpad.ticks > ticks }.met()
+        _ = drawn
     }
 }
