@@ -10,6 +10,12 @@ struct SymbolicLink {
         try? FileManager.default.destinationOfSymbolicLink(atPath: self.path)
     }
 
+    /// Whether the link leads nowhere. The system follows it, so a relative one
+    /// is read from its own folder, not from the app's current one.
+    var isBroken: Bool {
+        self.destination != nil && !FileManager.default.fileExists(atPath: self.path)
+    }
+
     /// Takes the link away. `unlink` refuses a folder, so one that got the
     /// link's place meanwhile stays; `removeItem` would delete all it holds.
     func remove() throws {
