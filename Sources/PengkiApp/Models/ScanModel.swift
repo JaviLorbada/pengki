@@ -27,6 +27,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     private(set) var isScanning = false
     /// A clean is running; no scan starts until it ends.
     private(set) var isCleaning = false
+    /// How many times a clean or a put back has taken the rows.
+    private(set) var cleansBegun = 0
     /// A runtime, simulator or worktree is being removed.
     private(set) var isRemovingListing = false
     private(set) var isLoadingExtras = false
@@ -423,6 +425,7 @@ extension ScanModel {
         }
 
         self.isCleaning = true
+        self.cleansBegun += 1
         self.rows = self.rows.mapValues(\.forNextClean)
         return engine
     }

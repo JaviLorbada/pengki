@@ -14,6 +14,8 @@ protocol ScanResults: AnyObject, Sendable {
     var statusFacts: StatusText.Facts { get }
     /// Whether a clean holds the rows.
     var isCleaning: Bool { get }
+    /// How many times a clean or a put back has taken the rows: a number for each.
+    var cleansBegun: Int { get }
     /// While deleting `item`, how much of it is gone so far; 0 otherwise.
     func removedBytes(of item: Item) -> Int64
     /// `path` with the home folder as `~`.

@@ -30,6 +30,8 @@ struct RingBitesView: View {
                 // Tooth marks on the rest of a segment go as the ring starts to close up over them.
                 .opacity(bite.isPart && !self.overview.isCleaning ? 0 : 1)
                 .animation(Motion.healing, value: self.overview.isCleaning)
+                // The next clean starts afresh: an item it takes more of has none of these bites in.
+                .id(self.overview.cleanNumber)
             }
         }
         .allowsHitTesting(false)
