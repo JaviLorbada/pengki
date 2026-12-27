@@ -86,13 +86,13 @@ home folder, checked when it is listed and again right before it goes.
 home folder. It refuses nothing. Every question before deleting for good adds
 that this is a development build, in your own home folder: the window's alert,
 the sheets that remove a runtime, a simulator or a worktree, and `pengki
---run`, which asks there even with `--yes`. `Engine` asks it once, as it is
-made, and keeps the answer as `developmentNote`. The home comes from the user
-database, not from `HOME`, and is compared as a folder on the disk, not as
-text. A fake home is one that is neither that folder, nor around it, nor
-inside it; when that can't be told, it's protected. A development build is a
-debug one, Pengki Dev, or the tool inside it; for the app, anything but the
-one packaged for release.
+--run`, which asks there even with `--yes`. The app also starts with Move to
+Trash on, whatever was saved. `Engine` asks it once, as it is made, and keeps
+the answer as `developmentNote`. The home comes from the user database, not
+from `HOME`, and is compared as a folder on the disk, not as text. A fake home
+is one that is neither that folder, nor around it, nor inside it; when that
+can't be told, it's protected. A development build is a debug one, Pengki Dev,
+or the tool inside it; for the app, anything but the one packaged for release.
 
 Build folders in projects have two more checks. `GitTracking` lists one
 only when git provably tracks nothing in it. `RepositorySearch` keeps one

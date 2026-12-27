@@ -30,6 +30,7 @@ struct SettingsView: View {
 
 private struct GeneralSettingsView: View {
     @Environment(Preferences.self) private var preferences
+    @Environment(ScanModel.self) private var scan
     @Environment(CleaningModel.self) private var cleaning
     @Environment(UpdatesModel.self) private var updates
     @Environment(SettingsViewModel.self) private var settings
@@ -50,7 +51,7 @@ private struct GeneralSettingsView: View {
                 Toggle("Play a crunch with each bite while cleaning", isOn: $ringBites.crunches)
                     .help("At the Mac's alert volume. With Reduce Motion on, there are no bites to hear.")
             } footer: {
-                Text("The window's checkbox changes Cleaning for one session.")
+                Text(TrashChoice(startsWithTrash: self.scan.developmentNote != nil).note)
                     .settingsFooter()
             }
             Section {
