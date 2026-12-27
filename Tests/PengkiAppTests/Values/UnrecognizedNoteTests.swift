@@ -1,11 +1,14 @@
-import PengkiKit
 import Testing
 @testable import PengkiApp
+@testable import PengkiKit
 
 @Suite("The question about folders Xcode didn't make")
 struct UnrecognizedNoteTests {
     private func folder(_ name: String, _ repository: RepositoryFinding = .notFound) -> CheckedFolder {
-        CheckedFolder(folder: UnrecognizedFolder(path: "/w/\(name)", isRepository: false), repository: repository)
+        CheckedFolder(
+            folder: UnrecognizedFolder(path: "/w/\(name)", isRepository: false),
+            check: FolderCheck(repository: repository, id: nil),
+        )
     }
 
     private func pending(_ folders: [CheckedFolder], parts: Set<ItemPart> = []) -> PendingClean {

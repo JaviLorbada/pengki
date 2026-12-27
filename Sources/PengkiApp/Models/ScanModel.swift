@@ -407,8 +407,8 @@ extension ScanModel {
 /// The rows during a clean: what CleaningModel asks for, between
 /// `beginCleaning()` and `endCleaning(warnings:)`.
 extension ScanModel {
-    func repository(in folder: UnrecognizedFolder) async -> RepositoryFinding {
-        await self.engine?.repository(in: folder) ?? .unknown
+    func check(_ folder: UnrecognizedFolder) async -> FolderCheck {
+        await self.engine?.check(folder) ?? FolderCheck()
     }
 
     /// Hands over the rows and the engine for a clean or a put back when

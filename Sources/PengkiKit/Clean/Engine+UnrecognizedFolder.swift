@@ -6,14 +6,15 @@ extension Engine {
     /// doesn't list, that isn't directly inside the scanned location any
     /// more, that is or holds what Pengki never cleans, where a git
     /// repository the question didn't name turned up, or that another folder
-    /// replaced during these checks stays, with a warning. `putBack` returns
-    /// it, and `ItemResult.restoring` its place in the list.
-    /// - Parameter told: what `repository(in:)` found, as the question said
-    ///   it. Those told of can go; a folder it couldn't look all through stays.
+    /// replaced since the question's check stays, with a warning. `putBack`
+    /// returns it, and `ItemResult.restoring` its place in the list.
+    /// - Parameter told: what `check(_:)` found, as the question said it.
+    ///   The repositories told of can go; a folder it couldn't look all
+    ///   through stays.
     public func clean(
         _ folder: UnrecognizedFolder,
         of result: ItemResult,
-        told: RepositoryFinding,
+        told: FolderCheck,
     ) async -> CleanOutcome {
         var outcome = CleanOutcome(item: result.item, mode: .trash)
         let location = policy.safePath(policy.expandTilde(result.location))
@@ -25,6 +26,13 @@ extension Engine {
         }
 
         let checked = FileID(folder.path)
+        // The question told of the folder that was there, not of this one.
+        if told.repository != .unknown, let checked, checked != told.id {
+            let warning = "Skipped \(policy.tilde(folder.path)): another folder took its place since Pengki asked."
+            outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
+            return outcome
+        }
+
         let protected = ProtectedFolders(policy: policy, environment: config.environment, git: tools.git)
         if let reason = await protected.reason(for: folder.path, levels: nil) {
             let warning = reason.warning(folder.path, policy: policy)
@@ -32,7 +40,9 @@ extension Engine {
             return outcome
         }
         // One already gone can't be searched, and is nothing to keep.
-        if dependencies.files.exists(folder.path), let news = await self.repository(in: folder).news(since: told) {
+        if dependencies.files.exists(folder.path),
+           let news = await self.check(folder).repository.news(since: told.repository)
+        {
             let warning = "Skipped \(policy.tilde(folder.path)): \(news)"
             outcome.record(.kept(warning: warning), of: folder.path, policy: policy, saysWhy: true)
             return outcome

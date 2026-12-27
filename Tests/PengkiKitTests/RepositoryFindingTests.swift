@@ -11,7 +11,7 @@ struct RepositoryFindingTests {
 
     private func find(in name: String) async throws -> RepositoryFinding {
         let folder = UnrecognizedFolder(path: self.home.path("Developer/\(name)"), isRepository: false)
-        return try await self.mac.engine().repository(in: folder)
+        return try await self.mac.engine().check(folder).repository
     }
 
     @Test

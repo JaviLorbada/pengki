@@ -54,4 +54,31 @@ struct UnrecognizedFolderFlowTests {
         #expect(self.exists("Work/client/.git"))
         #expect(app.scan.rows[.derivedData]?.result?.unrecognized?.contains(work) == true)
     }
+
+    /// Ticks Notes and presses Clean.
+    private func askAboutNotes(_ app: AppCoordinator) async throws {
+        let notes = try #require(app.scan.rows[.derivedData]?.result?.unrecognized?.first)
+        app.marks.setMarked(notes, of: .derivedData, true)
+        await app.cleaning.requestCleanParts(of: .derivedData)
+    }
+
+    private func listed(_ app: AppCoordinator) -> [String]? {
+        app.scan.rows[.derivedData]?.result?.unrecognized?.map { URL(fileURLWithPath: $0.path).lastPathComponent }
+    }
+
+    @Test
+    func `another folder that took its place since the question stays, and it says so`() async throws {
+        let app = await self.scannedApp()
+        try await self.askAboutNotes(app)
+        await Condition { app.cleaning.pendingClean != nil }.met()
+        let pending = try #require(app.cleaning.pendingClean)
+        let notes = "\(self.fake.home.path)/Developer/Notes"
+        try FileManager.default.moveItem(atPath: notes, toPath: "\(self.fake.home.path)/Moved")
+        self.fake.write(16, to: "Developer/Notes/New")
+
+        await app.cleaning.confirmClean(pending)
+        #expect(self.exists("Notes/New"))
+        #expect(app.cleaning.cleanNotice?.message.contains("another folder took its place") == true)
+        #expect(self.listed(app) == ["Notes", "Work"])
+    }
 }
