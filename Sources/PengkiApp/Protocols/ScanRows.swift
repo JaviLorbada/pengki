@@ -13,8 +13,8 @@ protocol ScanRows: AnyObject {
     var isCleaning: Bool { get }
 
     /// Whether `folder`, which Xcode didn't make, is or holds a git
-    /// repository. Cancelling the task stops the search.
-    func repository(in folder: UnrecognizedFolder) async -> RepositoryFinding
+    /// repository, and which folder it is. Cancelling the task stops the search.
+    func check(_ folder: UnrecognizedFolder) async -> FolderCheck
     /// Hands over the rows and a cleaner when scanning, cleaning and listing
     /// removal are idle and there is a home.
     func beginCleaning() -> (any Cleaner)?
@@ -44,7 +44,7 @@ extension ScanRows {
     func checked(_ folders: Set<UnrecognizedFolder>) async -> [CheckedFolder] {
         var checked: [CheckedFolder] = []
         for folder in folders.sorted(by: { $0.path < $1.path }) where !Task.isCancelled {
-            await checked.append(CheckedFolder(folder: folder, repository: self.repository(in: folder)))
+            await checked.append(CheckedFolder(folder: folder, check: self.check(folder)))
         }
         return checked
     }

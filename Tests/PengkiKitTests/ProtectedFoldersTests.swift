@@ -22,7 +22,8 @@ struct ProtectedFoldersTests {
         let result = try #require(await engine.scan().collected().result(.derivedData))
         let folder = try #require(result.unrecognized?.first { FileSystem.basename($0.path) == name })
         #expect(!result.paths.contains(folder.path))
-        return await (folder, engine.clean(folder, of: result, told: .notFound))
+        let told = FolderCheck(repository: .notFound, id: FileID(folder.path))
+        return await (folder, engine.clean(folder, of: result, told: told))
     }
 
     @Test(arguments: [

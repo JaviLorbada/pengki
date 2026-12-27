@@ -5,7 +5,12 @@ import PengkiKit
 /// repositories found, as the question tells of it.
 struct CheckedFolder {
     let folder: UnrecognizedFolder
-    let repository: RepositoryFinding
+    let check: FolderCheck
+
+    /// Which git repositories it is or holds.
+    var repository: RepositoryFinding {
+        self.check.repository
+    }
 
     /// "Notes".
     var name: String {

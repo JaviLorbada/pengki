@@ -69,12 +69,14 @@ Xcode, Android Studio, its SDK or an emulator; one it can't look all through,
 since one of those could be there; and one that a repository above it tracks.
 The scan looks two levels down and marks them with a `FolderProtection`; the
 clean asks again, all the way down.
-`Engine.repository(in:)` finds every git repository in one, however deep, for
-the question before a clean. The scan doesn't, since that walks the whole folder.
+`Engine.check(_:)` finds every git repository in one, however deep, and notes
+which folder it was, for the question before a clean. The scan doesn't, since
+that walks the whole folder.
 Cancelling its task stops the walk, and a search that was stopped, or that
 couldn't read everything, answers `unknown`. The clean takes what the question
-told and looks again: a folder where a repository it didn't name turned up
-stays, and so does one where either answer was `unknown`.
+told and looks again: a folder that took the place of the one asked about
+stays, one where a repository the question didn't name turned up does too,
+and so does one where either answer was `unknown`.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved

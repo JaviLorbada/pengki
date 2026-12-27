@@ -65,7 +65,7 @@ final class UnrecognizedCleaning {
             }
 
             let folder = checked.folder
-            let outcome = await cleaner.clean(folder, of: result, told: checked.repository)
+            let outcome = await cleaner.clean(folder, of: result, told: checked.check)
             warnings += outcome.warnings
             if outcome.canPutBack {
                 taken.append((folder, outcome))

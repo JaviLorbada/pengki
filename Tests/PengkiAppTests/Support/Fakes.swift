@@ -60,11 +60,11 @@ final class FakeScanRows: ScanRows {
     /// it is stopped.
     var repositories: [String: RepositoryFinding] = [:]
 
-    func repository(in folder: UnrecognizedFolder) async -> RepositoryFinding {
+    func check(_ folder: UnrecognizedFolder) async -> FolderCheck {
         while self.repositories[folder.path] == nil, !Task.isCancelled {
             await Task.yield()
         }
-        return self.repositories[folder.path] ?? .unknown
+        return FolderCheck(repository: self.repositories[folder.path] ?? .unknown, id: nil)
     }
 
     func beginCleaning() -> (any Cleaner)? {
@@ -172,8 +172,8 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
         )
     }
 
-    func clean(_ folder: UnrecognizedFolder, of result: ItemResult, told: RepositoryFinding) async -> CleanOutcome {
-        self.state.withLock { $0.told[folder.path] = told }
+    func clean(_ folder: UnrecognizedFolder, of result: ItemResult, told: FolderCheck) async -> CleanOutcome {
+        self.state.withLock { $0.told[folder.path] = told.repository }
         return self.removing([folder.path], of: result.item, mode: .trash)
     }
 

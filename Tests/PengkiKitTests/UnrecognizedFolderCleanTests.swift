@@ -32,6 +32,11 @@ struct UnrecognizedFolderCleanTests {
         try #require(result.unrecognized?.first { FileSystem.basename($0.path) == name })
     }
 
+    /// What the question said, of the folder that is there now.
+    private func told(_ repository: RepositoryFinding, of folder: UnrecognizedFolder) -> FolderCheck {
+        FolderCheck(repository: repository, id: FileID(folder.path))
+    }
+
     private func left() -> [String] {
         FileSystem.childNames(self.home.path("Developer")).sortedBytewise()
     }
@@ -44,7 +49,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder(name, in: result)
 
-        let outcome = await engine.clean(folder, of: result, told: told)
+        let outcome = await engine.clean(folder, of: result, told: self.told(told, of: folder))
         #expect(self.left() == ["App-abc", "MyApp", "Notes"].filter { $0 != name })
         #expect(outcome.removed.map(\.original) == [folder.path])
         #expect(outcome.canPutBack)
@@ -72,7 +77,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         #expect(folder.isRepository)
-        let told = await engine.repository(in: folder)
+        let told = await engine.check(folder)
         #expect(await engine.clean(folder, of: result, told: told).removed.map(\.original) == [folder.path])
     }
 
@@ -82,7 +87,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = UnrecognizedFolder(path: "\(engine.policy.homeReal)/\(path)", isRepository: false)
 
-        let outcome = await engine.clean(folder, of: result, told: .notFound)
+        let outcome = await engine.clean(folder, of: result, told: self.told(.notFound, of: folder))
         #expect(outcome.skipped == [folder.path])
         #expect(outcome.removed.isEmpty)
         #expect(self.home.isDirectory(self.home.path(path)))
@@ -95,14 +100,15 @@ struct UnrecognizedFolderCleanTests {
         let notes = self.home.path("Developer/Notes")
         try FileManager.default.moveItem(atPath: notes, toPath: self.home.path("Moved"))
         self.home.symlink(self.home.path("Moved"), at: notes)
-        #expect(await engine.clean(folder, of: result, told: .notFound).skipped == [folder.path])
+        #expect(await engine.clean(folder, of: result, told: self.told(.notFound, of: folder)).skipped == [folder.path])
         #expect(self.home.isSymlink(notes))
 
         let developer = self.home.path("Developer")
         try FileManager.default.moveItem(atPath: developer, toPath: self.home.path("Elsewhere"))
         self.home.symlink(self.home.path("Elsewhere"), at: developer)
         let app = try self.folder("MyApp", in: result)
-        #expect(await engine.clean(app, of: result, told: .found(itself: true, inside: [])).skipped == [app.path])
+        #expect(await engine.clean(app, of: result, told: self.told(.found(itself: true, inside: []), of: app))
+            .skipped == [app.path])
         #expect(self.home.isDirectory(self.home.path("Elsewhere/MyApp")))
     }
 
@@ -120,7 +126,7 @@ struct UnrecognizedFolderCleanTests {
     ) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
-        #expect(await engine.repository(in: folder) == .notFound)
+        #expect(await engine.check(folder).repository == .notFound)
         switch shape {
         case "folder":
             self.home.mkdir("\(folder.path)/.git")
@@ -132,7 +138,7 @@ struct UnrecognizedFolderCleanTests {
             self.home.mkdir("\(folder.path)/Old/client/.git")
         }
 
-        let outcome = await engine.clean(folder, of: result, told: .notFound)
+        let outcome = await engine.clean(folder, of: result, told: self.told(.notFound, of: folder))
         #expect(outcome.skipped == [folder.path])
         #expect(outcome.warnings.contains { $0.contains(why) && $0.contains("since Pengki asked") })
         #expect(self.left().contains("Notes"))
@@ -157,7 +163,11 @@ struct UnrecognizedFolderCleanTests {
             }
         }
 
-        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result, told: .notFound)
+        let outcome = try await Engine(config: engine.config, tools: tools).clean(
+            folder,
+            of: result,
+            told: self.told(.notFound, of: folder),
+        )
         #expect(outcome.skipped == [folder.path])
         #expect(self.home.isDirectory(folder.path))
     }
@@ -172,7 +182,11 @@ struct UnrecognizedFolderCleanTests {
             tries.withLock { $0.append(path) }
         }
 
-        let outcome = try await Engine(config: engine.config, tools: tools).clean(folder, of: result, told: .notFound)
+        let outcome = try await Engine(config: engine.config, tools: tools).clean(
+            folder,
+            of: result,
+            told: self.told(.notFound, of: folder),
+        )
         #expect(outcome.failed == [folder.path])
         #expect(tries.withLock { $0 } == [folder.path])
     }
@@ -182,7 +196,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
 
-        let outcome = await engine.clean(folder, of: result, told: .unknown)
+        let outcome = await engine.clean(folder, of: result, told: self.told(.unknown, of: folder))
         #expect(outcome.skipped == [folder.path])
         #expect(outcome.warnings.contains { $0.contains("couldn't look all through it") })
         #expect(self.left().contains("Notes"))
@@ -193,7 +207,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         self.home.mkdir(self.home.path("Developer/Notes/Old/client/.git"))
-        let told = await engine.repository(in: folder)
+        let told = await engine.check(folder)
         self.home.mkdir(self.home.path("Developer/Notes/Old/server/.git"))
 
         let outcome = await engine.clean(folder, of: result, told: told)
@@ -212,7 +226,9 @@ struct UnrecognizedFolderCleanTests {
                 : "Developer/Notes/Old/client/.git",
         ))
 
-        #expect(await engine.clean(folder, of: result, told: told).removed.map(\.original) == [folder.path])
+        #expect(await engine.clean(folder, of: result, told: self.told(told, of: folder))
+            .removed
+            .map(\.original) == [folder.path])
         #expect(!self.left().contains("Notes"))
     }
 
@@ -221,7 +237,7 @@ struct UnrecognizedFolderCleanTests {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder("Notes", in: result)
         try FileManager.default.removeItem(atPath: self.home.path("Developer/Notes"))
-        let outcome = await engine.clean(folder, of: result, told: .notFound)
+        let outcome = await engine.clean(folder, of: result, told: self.told(.notFound, of: folder))
         #expect(outcome.gone == [folder.path])
         #expect(outcome.foundNothing)
     }
