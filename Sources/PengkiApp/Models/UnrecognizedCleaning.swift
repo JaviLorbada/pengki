@@ -1,0 +1,104 @@
+import Observation
+import PengkiKit
+
+/// `CleaningModel`'s part for the folders Xcode didn't make: the search of
+/// the ticked ones for git repositories before the question, moving them to
+/// the Trash, and Put Back. Only `CleaningModel` uses it.
+@MainActor
+@Observable
+final class UnrecognizedCleaning {
+    /// The folders cleaned since the scan, to put back.
+    private(set) var cleans: [Item: UnrecognizedClean] = [:]
+    /// The search of ticked folders, before the question.
+    private var check: Task<[CheckedFolder], Never>?
+    private let scan: any ScanRows
+    private let marks: any Marking
+
+    init(scan: any ScanRows, marks: any Marking) {
+        self.scan = scan
+        self.marks = marks
+    }
+
+    /// A new scan: the rows list what is there now.
+    func reset() {
+        self.cleans = [:]
+    }
+
+    /// Whether ticked folders are being searched for git repositories.
+    var isChecking: Bool {
+        self.check != nil
+    }
+
+    func stopChecking() {
+        self.check?.cancel()
+    }
+
+    /// The ticked folders of `item` with what a search of each found, by
+    /// name; nil when it was stopped, or a scan, a clean or another tick
+    /// came in the meantime.
+    func checked(of item: Item) async -> [CheckedFolder]? {
+        let marked = self.marks.markedFolders(of: item)
+        guard !marked.isEmpty else {
+            return []
+        }
+
+        let check = Task {
+            await self.scan.checked(marked)
+        }
+        self.check = check
+        let checked = await check.value
+        self.check = nil
+        let stands = !check.isCancelled && !self.scan.isScanning && !self.scan.isCleaning
+            && self.marks.markedFolders(of: item) == marked
+        return stands ? checked : nil
+    }
+
+    /// Moves `folders` to the Trash, one by one, and takes each that went
+    /// off `item`'s list; gives the warnings about the others. They count in
+    /// no total: a scan doesn't measure them.
+    func clean(_ folders: [CheckedFolder], of item: Item, with cleaner: any Cleaner) async -> [String] {
+        var taken: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
+        var warnings: [String] = []
+        for checked in folders {
+            guard let result = self.scan.rows[item]?.result else {
+                break
+            }
+
+            let folder = checked.folder
+            let outcome = await cleaner.clean(folder, of: result, told: checked.repository)
+            warnings += outcome.warnings
+            if outcome.canPutBack {
+                taken.append((folder, outcome))
+            }
+            if outcome.canPutBack || outcome.foundNothing {
+                self.scan.finishCleaningParts(item, left: result.removing(folder))
+                self.marks.cleaned(folder, of: item)
+            }
+        }
+        if !taken.isEmpty {
+            // Beside those an earlier clean took, which can still come back.
+            self.cleans[item] = UnrecognizedClean(taken: (self.cleans[item]?.taken ?? []) + taken)
+        }
+        return warnings
+    }
+
+    /// Moves the folders cleaned from `item` back, and gives the paths of
+    /// those that couldn't come; nil when there was nothing to do.
+    func putBack(of item: Item) async -> [String]? {
+        guard let clean = self.cleans[item], let cleaner = self.scan.beginCleaning() else {
+            return nil
+        }
+
+        var left: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
+        for (folder, outcome) in clean.taken {
+            if await cleaner.putBack(outcome).restored.isEmpty {
+                left.append((folder, outcome))
+            } else if let result = self.scan.rows[item]?.result {
+                self.scan.putBackParts(item, whole: result.restoring(folder))
+            }
+        }
+        self.cleans[item] = left.isEmpty ? nil : UnrecognizedClean(taken: left)
+        self.scan.endCleaning(warnings: [])
+        return left.map(\.folder.path)
+    }
+}
