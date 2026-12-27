@@ -48,7 +48,7 @@ private struct GeneralSettingsView: View {
                     Text("Deletes for good, after asking").tag(false)
                 }
                 Toggle("Play a crunch with each bite while cleaning", isOn: $ringBites.crunches)
-                    .help("At the Mac's alert volume. With Reduce Motion on, the ring has no bites to hear.")
+                    .help("At the Mac's alert volume. With Reduce Motion on, there are no bites to hear.")
             } footer: {
                 Text("The window's checkbox changes Cleaning for one session.")
                     .settingsFooter()
