@@ -90,6 +90,33 @@ struct BlockBitesViewTests {
         _ = drawn
     }
 
+    /// One block, so a clean of parts leaves its size as it was.
+    @Test(.enabled("Reduce Motion is off: with it on, the block fades and has no bites") {
+        await MainActor.run { !Motion.reduced }
+    })
+    func `a second clean of the same block is felt from its first bite`() async {
+        self.scan.showResults([ItemResult(.homebrew, kilobytes: 0)])
+        let drawn = DrawnView(self.blocks, width: 700, height: 300)
+        _ = self.scan.beginCleaning()
+        self.scan.startCleaning(.derivedData, kilobytes: 30_000_000)
+        self.scan.finishCleaningParts(
+            .derivedData,
+            left: ItemResult(.derivedData, kilobytes: 10_000_000),
+            took: 30_000_000,
+        )
+        self.scan.endCleaning(warnings: [])
+        await Condition { self.trackpad.ticks > 0 }.met()
+        // Bites the clean got ahead by all go in within less than this.
+        try? await Task.sleep(for: .seconds(1.5))
+        let ticks = self.trackpad.ticks
+
+        // With nothing awaited between the two, as the app does.
+        _ = self.scan.beginCleaning()
+        self.scan.startCleaning(.derivedData, kilobytes: 5_000_000)
+        await Condition { self.trackpad.ticks > ticks }.met()
+        _ = drawn
+    }
+
     /// The blocks as they first show, drawn into pixels.
     private func picture() throws -> NSBitmapImageRep {
         // On a ground too faint to count: a view that draws nothing at all
