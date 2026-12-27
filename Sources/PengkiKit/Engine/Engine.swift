@@ -6,6 +6,10 @@ public struct Engine: Sendable {
     public let dependencies: Dependencies
     public let policy: PathPolicy
     public var measurer: SizeMeasurer
+    /// What a question before deleting for good adds in this home: that a
+    /// development build asks, in the account's own. Nil anywhere else. The
+    /// engine refuses nothing for it; whoever asks says it.
+    public let developmentNote: String?
     let signposts = Signposts()
 
     public var tools: Tools {
@@ -23,6 +27,7 @@ public struct Engine: Sendable {
         self.dependencies = dependencies
         self.policy = try PathPolicy.preflight(home: config.home, effectiveUserID: effectiveUserID)
         self.measurer = measurer
+        self.developmentNote = dependencies.protectedHome.note(for: config.home)
     }
 
     /// With the real disk and clock and these tools; what most tests use.

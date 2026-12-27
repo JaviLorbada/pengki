@@ -82,6 +82,15 @@ and so does one where either answer was `unknown`.
 directory, not itself a symlink, and resolves strictly inside the resolved
 home folder, checked when it is listed and again right before it goes.
 
+`ProtectedHome` says whether a development build runs in the account's own
+home folder. It refuses nothing. `Engine` asks it once, as it is made, and
+keeps the answer as `developmentNote`. The home comes from the user database,
+not from `HOME`, and is compared as a folder on the disk, not as text. A fake
+home is one that is neither that folder, nor around it, nor inside it; when
+that can't be told, it's protected. A development build is a debug one, Pengki
+Dev, or the tool inside it; for the app, anything but the one packaged for
+release.
+
 Build folders in projects have two more checks. `GitTracking` lists one
 only when git provably tracks nothing in it. `RepositorySearch` keeps one
 that holds a git repository, a `.git` of any kind at any depth, since the
@@ -189,6 +198,7 @@ The kit's public entry points, `Engine.init(config:dependencies:)` and
 | The Trash | `TrashService` | `SystemTrash` | `FolderTrash`, a folder inside the temp home |
 | Files: list, attributes, read, remove | `FileSystemAccess` | `LiveFileSystem` | The temp folder itself, or a recording fake |
 | The time | `WallClock` | `SystemClock` | `FixedClock` |
+| The home a development build protects | `ProtectedHome`, a value | The account's own, or none in a released build | A fake home in its place |
 
 `Dependencies.live(environment:)` builds the real one, and the app's
 `Dependencies(app:runningApps:)` the same with `WorkspaceRunningApps` and, in

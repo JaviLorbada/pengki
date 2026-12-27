@@ -18,15 +18,22 @@ struct FakeMac {
         skipped: Set<Item> = [],
         includeExtras: Bool = true,
         listsKeptFolders: Bool = false,
+        includeSimulators: Bool = false,
         projects: [String]? = nil,
+        protectedHome: ProtectedHome = .current,
     ) throws -> Engine {
         var config = ScanConfig.fromEnvironment(self.home.environment, skipped: skipped, includeExtras: includeExtras)
         config.environment = self.home.environment
         config.listsKeptFolders = listsKeptFolders
+        config.includeSimulators = includeSimulators
         if let projects {
             config.projectDirectories = projects
         }
-        return try Engine(config: config, tools: self.tools.tools, measurer: SizeMeasurer(progressInterval: 2))
+        return try Engine(
+            config: config,
+            dependencies: Dependencies(tools: self.tools.tools, protectedHome: protectedHome),
+            measurer: SizeMeasurer(progressInterval: 2),
+        )
     }
 
     /// Runs the command line session as the original script, devclean,
@@ -54,12 +61,15 @@ struct FakeMac {
         await self.run(arguments, as: .product, effectiveUserID: effectiveUserID)
     }
 
-    private func run(
+    /// Runs the command line session under either name. The account's own
+    /// home is the real one unless a test puts `protectedHome` in its place.
+    func run(
         _ arguments: [String],
         as command: CommandName,
         environment overrides: [String: String?] = [:],
         input: [String]? = nil,
         files: (any FileSystemAccess)? = nil,
+        protectedHome: ProtectedHome = .current,
         effectiveUserID: uid_t = geteuid(),
     ) async -> SessionResult {
         var environment = self.home.environment
@@ -81,7 +91,11 @@ struct FakeMac {
             let status = await CommandLineSession.run(
                 options,
                 environment: environment,
-                dependencies: Dependencies(tools: self.tools.tools, files: files ?? LiveFileSystem()),
+                dependencies: Dependencies(
+                    tools: self.tools.tools,
+                    files: files ?? LiveFileSystem(),
+                    protectedHome: protectedHome,
+                ),
                 terminal: terminal,
                 command: command,
                 effectiveUserID: effectiveUserID,
