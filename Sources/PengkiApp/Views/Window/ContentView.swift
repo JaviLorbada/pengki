@@ -12,7 +12,7 @@ struct ContentView: View {
     @Environment(AgentsViewModel.self) private var agents
     @Environment(CleaningModel.self) private var cleaning
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The window's width, which caps the sidebar's.
+    /// The window's width, which bounds the sidebar's.
     @State private var windowWidth: CGFloat?
     /// Whether the sidebar is hidden, leaving the window's controls over the
     /// center header. Read from where the detail area starts, not bound to
@@ -29,7 +29,7 @@ struct ContentView: View {
                 // plain on it.
                 .toolbar(removing: self.sidebarHidden ? .sidebarToggle : nil)
                 .navigationSplitViewColumnWidth(
-                    min: WindowLayout.sidebar.min,
+                    min: self.windowWidth.map(WindowLayout.sidebarMinimum(forWindowWidth:)) ?? WindowLayout.sidebar.min,
                     ideal: WindowLayout.sidebar.ideal,
                     max: self.windowWidth.map(WindowLayout.sidebarMaximum(forWindowWidth:)) ?? WindowLayout.sidebar.max,
                 )

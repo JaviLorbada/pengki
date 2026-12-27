@@ -16,13 +16,9 @@ struct SidebarView: View {
         screen: Screen,
         showsZero: Bool = true,
     ) -> some View {
-        HStack {
-            Text(title).lineLimit(1)
-            Spacer()
-            SidebarSizeView(kilobytes: kilobytes, showsZero: showsZero)
-        }
-        .tag(screen)
-        .accessibilityElement(children: .combine)
+        SidebarRowView(title: title, kilobytes: kilobytes, showsZero: showsZero)
+            .tag(screen)
+            .accessibilityElement(children: .combine)
     }
 
     var body: some View {
@@ -36,13 +32,12 @@ struct SidebarView: View {
                     Button {
                         self.overview.pick(family)
                     } label: {
-                        HStack(spacing: 9) {
-                            DotView(color: Palette.color(family))
-                            Text(family.name).lineLimit(1)
-                            Spacer()
-                            SidebarSizeView(kilobytes: self.scan.tally.measuredKilobytes(of: family))
-                                .opacity(self.scan.tally.familyShowsPrevious(family) ? 0.5 : 1)
-                        }
+                        SidebarRowView(
+                            title: family.name,
+                            kilobytes: self.scan.tally.measuredKilobytes(of: family),
+                            color: Palette.color(family),
+                            isPrevious: self.scan.tally.familyShowsPrevious(family),
+                        )
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -99,25 +94,12 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
+            // From the headers' leading edge to the sizes' trailing one.
             DiskMeterView()
-                .padding(.horizontal, 16)
+                .padding(.leading, 14)
+                .padding(.trailing, 16)
                 .padding(.bottom, 16)
         }
-    }
-}
-
-private struct SidebarSizeView: View {
-    let kilobytes: Int64?
-    /// False leaves a size of zero out rather than saying "Zero KB".
-    var showsZero = true
-
-    var body: some View {
-        let text = self.kilobytes.map { $0 == 0 && !self.showsZero ? "" : SizeText.of(kilobytes: $0) }
-        Text(text ?? "–")
-            .font(.callout)
-            .monospacedDigit()
-            .foregroundStyle(.muted)
-            .inPlaceAtOnce(as: text)
     }
 }
 
