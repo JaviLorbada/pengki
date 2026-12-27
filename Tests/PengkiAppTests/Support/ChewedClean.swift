@@ -1,31 +1,31 @@
 import Observation
 import Testing
 
-/// How many bites a clean has got to, and how often they were drawn.
+/// How many bites a clean has got to, and what was drawn of them.
 @MainActor
 @Observable
 final class ChewedClean {
     private(set) var taken = 0
-    let draws = DrawCount()
+    let drawn = DrawnBites()
 
     /// The clean has got to `bites` of them.
     func reach(_ bites: Int) {
         self.taken = bites
     }
 
-    /// Waits until nothing has been drawn for a while. The bites move for
-    /// under two seconds, however late a busy Mac lets the test look; still
-    /// drawing after `timeout`, they never stop.
-    func settle(within timeout: Duration = .seconds(60)) async throws {
+    /// Waits until `bites` have been drawn in, and then nothing for a while.
+    /// The bites move for under two seconds, but a busy Mac may draw few of
+    /// their frames, and late; still drawing after `timeout`, they never stop.
+    func settle(with bites: Int, within timeout: Duration = .seconds(60)) async throws {
         let deadline = ContinuousClock.now + timeout
         var before = -1
-        while before != self.draws.count {
+        while before != self.drawn.count || self.drawn.bitesIn != bites {
             guard ContinuousClock.now < deadline else {
-                Issue.record("The bites were still being drawn after \(timeout).")
+                Issue.record("After \(timeout), \(self.drawn.bitesIn) of \(bites) bites were in, or still being drawn.")
                 return
             }
 
-            before = self.draws.count
+            before = self.drawn.count
             try await Task.sleep(for: .milliseconds(500))
         }
     }

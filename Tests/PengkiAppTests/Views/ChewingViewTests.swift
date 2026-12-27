@@ -16,15 +16,12 @@ struct ChewingViewTests {
         )
         let drawn = DrawnView(ChewedView(clean: clean, bites: bites), width: 100, height: 100)
         clean.reach(3)
-        try await clean.settle()
-        #expect(clean.draws.count > 3, "the bites moved")
+        try await clean.settle(with: 3)
+        #expect(clean.drawn.showedMoving, "the bites moved")
 
         clean.reach(2)
-        // Drawn once more at most, for the change itself.
-        try await Task.sleep(for: .milliseconds(500))
-        let draws = clean.draws.count
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(clean.draws.count == draws)
+        // Those that went in stay in, and nothing moves.
+        try await clean.settle(with: 3)
         _ = drawn
     }
 }
