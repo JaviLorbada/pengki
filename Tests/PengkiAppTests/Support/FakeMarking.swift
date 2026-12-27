@@ -42,7 +42,8 @@ final class FakeMarking: Marking {
     }
 
     func setMarked(_ folder: UnrecognizedFolder, of item: Item, _ isMarked: Bool) {
-        self.folders[item] = isMarked
+        // One Pengki never cleans can't be ticked, as in `MarksModel`.
+        self.folders[item] = isMarked && folder.protection == nil
             ? self.markedFolders(of: item).union([folder])
             : self.markedFolders(of: item).subtracting([folder])
     }
