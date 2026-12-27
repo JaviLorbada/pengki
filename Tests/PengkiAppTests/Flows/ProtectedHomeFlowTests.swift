@@ -29,4 +29,23 @@ struct ProtectedHomeFlowTests {
         #expect(!FileManager.default.fileExists(atPath: cache))
         #expect(app.cleaning.deletedThisSession > 0)
     }
+
+    @Test
+    func `with the home out of reach as it starts, it still has the Trash once a scan finds it`() async throws {
+        let fake = FakeApp()
+        fake.storage.set(false, forKey: Preferences.Key.moveToTrash)
+        try FileManager.default.removeItem(atPath: fake.home.path)
+        let app = await fake.scannedApp(isAccountHome: true)
+        #expect(app.scan.engine == nil)
+
+        fake.write(64, to: ".npm/_cacache")
+        await app.scan.scanAndWait()
+        #expect(app.scan.developmentNote != nil)
+        #expect(app.scan.rows[.npmCache]?.isLive == true)
+        #expect(app.cleaning.moveToTrash)
+
+        app.cleaning.moveToTrash = false
+        await app.scan.scanAndWait()
+        #expect(!app.cleaning.moveToTrash, "what was chosen since stays")
+    }
 }

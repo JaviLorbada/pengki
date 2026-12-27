@@ -106,11 +106,13 @@ final class Preferences {
         set { self.showInDock = newValue }
     }
 
-    /// Whether this launch starts moving to the Trash: as saved, or `always`,
-    /// as a development build does in the account's own home. That is saved
-    /// too, so Settings and the window's checkbox agree.
-    func startWithTrash(always: Bool) -> Bool {
-        if always, !self.moveToTrash {
+    /// Whether this launch starts moving to the Trash: as saved, or always
+    /// where `protected` covers the environment's home, as in a development
+    /// build in the account's own. That is saved too, so Settings and the
+    /// window's checkbox agree. Asked of the home, not of the engine, which
+    /// there is none of while the home is out of reach.
+    func startWithTrash(in environment: [String: String], protecting protected: ProtectedHome) -> Bool {
+        if !self.moveToTrash, protected.covers(environment["HOME"] ?? "") {
             self.moveToTrash = true
         }
         return self.moveToTrash
