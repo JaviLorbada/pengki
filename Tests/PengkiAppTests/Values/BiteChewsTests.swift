@@ -49,7 +49,11 @@ struct BiteChewsTests {
 
     @Test
     func `fewer bites than it has changes nothing`() {
-        #expect(BiteChews().taking(3, at: 0).taking(2, at: 5).times.count == 3)
+        let chews = BiteChews().taking(3, at: 0)
+        #expect(chews.isMoving(at: 0.1))
+        let fewer = chews.taking(2, at: 5)
+        #expect(fewer.times.count == 3)
+        #expect(!fewer.isMoving(at: 5), "it would redraw for good, as nothing new settles")
     }
 
     @Test
