@@ -71,6 +71,15 @@ struct CommandLineToolViewModelTests {
         #expect(!tool.skillsNeedTool)
     }
 
+    @Test(arguments: [LinkStatus.taken(destination: "/opt/pengki"), .taken(destination: nil), .appNotInPlace])
+    func `says the skill needs the tool also when the tool can't be installed`(status: LinkStatus) {
+        let link = FakeAppLink()
+        link.status = status
+        let tool = CommandLineToolViewModel(toolLink: link, skillLinks: FakeSkillLinks())
+        tool.refresh()
+        #expect(tool.skillsNeedTool)
+    }
+
     @Test
     func `macOS refusing a skill's change says why under the agents, not under the tool`() {
         let skills = FakeSkillLinks()
