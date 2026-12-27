@@ -37,7 +37,14 @@ struct AppLink: AppLinking {
         if destination == self.target {
             return .linked
         }
-        return self.isLeftBehind(destination) ? .leftBehind : .taken(destination: destination)
+        guard self.place.isBroken else {
+            return .taken(destination: destination)
+        }
+
+        // Only where an app of this name would have it: another name may be
+        // Pengki Dev's.
+        let isLeftBehind = destination.hasSuffix("/\(self.bundle.lastPathComponent)/\(self.part.pathInApp)")
+        return isLeftBehind ? .leftBehind : .broken(destination: destination)
     }
 
     func link() throws {
@@ -64,10 +71,5 @@ struct AppLink: AppLinking {
 
     private var target: String {
         self.bundle.appending(path: self.part.pathInApp).path(percentEncoded: false)
-    }
-
-    private func isLeftBehind(_ destination: String) -> Bool {
-        destination.hasSuffix("/\(self.bundle.lastPathComponent)/\(self.part.pathInApp)")
-            && self.place.isBroken
     }
 }
