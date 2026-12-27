@@ -84,7 +84,7 @@ struct BlockBitesViewTests {
         let ticks = self.trackpad.ticks
 
         // It would take more mouthfuls at that size.
-        window.size = CGSize(width: 900, height: 500)
+        window.resize(to: CGSize(width: 900, height: 500))
         try? await Task.sleep(for: .seconds(1.5))
         #expect(self.trackpad.ticks == ticks)
         _ = drawn
@@ -134,18 +134,5 @@ struct BlockBitesViewTests {
             return abs(alphas[0] - alphas[1]) > 0.05
         }
         #expect(marked == 0)
-    }
-}
-
-/// The room the blocks have in the window, which a test changes.
-@MainActor
-@Observable
-private final class ResizedBlocks {
-    var size = CGSize(width: 260, height: 90)
-
-    func showing(_ blocks: some View) -> some View {
-        GeometryReader { _ in
-            blocks.frame(width: self.size.width, height: self.size.height)
-        }
     }
 }
