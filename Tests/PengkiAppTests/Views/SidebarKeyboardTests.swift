@@ -13,7 +13,8 @@ struct SidebarKeyboardTests {
 
     /// The sidebar's screens from the top, with no coding agents found.
     private let screens: [Screen] = [.overview] + Family.allCases.map(Screen.cache) + [
-        .xcodeVersions, .simulatorRuntimes, .simulators, .androidStudios, .androidSDK, .gradleCaches, .worktrees,
+        .biggestThings, .xcodeVersions, .simulatorRuntimes, .simulators, .androidStudios, .androidSDK, .gradleCaches,
+        .worktrees,
     ]
 
     @Test
