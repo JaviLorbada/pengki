@@ -1,0 +1,142 @@
+import Foundation
+import Testing
+@testable import PengkiApp
+@testable import PengkiKit
+
+@Suite("The biggest things")
+struct BiggestThingsTests {
+    private let now = Date(timeIntervalSince1970: 1_792_000_000)
+
+    private func daysAgo(_ days: Double) -> Date {
+        self.now.addingTimeInterval(-days * 24 * 3600)
+    }
+
+    private func row(_ result: ItemResult) -> ScanRow {
+        ScanRow(item: result.item, state: .measured, result: result)
+    }
+
+    private func list(
+        _ filter: ThingsFilter = .everything,
+        rows: [ScanRow],
+        running: Set<DeveloperApp> = [],
+        staleDays: Int = 30,
+    ) -> [BigThing] {
+        BiggestThings(rows: rows, running: running, now: self.now, staleDays: staleDays).list(filter)
+    }
+
+    /// Two projects' `node_modules`, the smaller untouched for 40 days.
+    private var nodeModules: ScanRow {
+        self.row(ItemResult(
+            item: .nodeModules,
+            paths: ["/w/atlas/node_modules", "/w/kite/node_modules"],
+            kilobytes: 9500,
+            location: "",
+            folderKilobytes: ["/w/atlas/node_modules": 9000, "/w/kite/node_modules": 500],
+            folderLastModified: ["/w/atlas/node_modules": self.daysAgo(2), "/w/kite/node_modules": self.daysAgo(40)],
+        ))
+    }
+
+    private func thing(_ name: String, frees: Int64, of kilobytes: Int64, _ recency: Recency? = nil) -> BigThing {
+        BigThing(
+            place: .item(.npmCache, .folder(name)),
+            name: name,
+            kilobytes: kilobytes,
+            freedKilobytes: frees,
+            lastUse: nil,
+            recency: recency,
+        )
+    }
+
+    @Test
+    func `what frees the most comes first, and anything in use last`() {
+        let things = [
+            self.thing("in use", frees: 90, of: 90, .inUse),
+            self.thing("kept", frees: 0, of: 80),
+            self.thing("small", frees: 10, of: 10, .unused),
+            self.thing("bigger", frees: 10, of: 20),
+            self.thing("large", frees: 30, of: 30, .recent),
+            self.thing("another small", frees: 10, of: 10),
+        ]
+        #expect(things.sorted { $0.comes(before: $1) }.map(\.name) == [
+            "large", "bigger", "another small", "small", "kept", "in use",
+        ])
+    }
+
+    @Test
+    func `each folder of an item is a thing of its own, with when it was used`() {
+        let things = self.list(rows: [self.nodeModules, self.row(ItemResult(.npmCache, kilobytes: 1000))])
+        #expect(things.map(\.name) == ["atlas", "npm cache", "kite"])
+        #expect(things.map(\.detail) == ["node_modules folders", nil, "node_modules folders"])
+        #expect(things.map(\.recency) == [.recent, nil, .unused])
+        #expect(things.last?.lastUse == "40 days unchanged")
+    }
+
+    @Test
+    func `a project's only build folder still goes by the project`() {
+        let things = self.list(rows: [self.row(ItemResult(
+            item: .swiftpmBuilds,
+            paths: ["/w/kite/.build"],
+            kilobytes: 70,
+            location: "",
+            folderKilobytes: ["/w/kite/.build": 70],
+        ))])
+        #expect(things.map(\.name) == ["kite"])
+        #expect(things.map(\.place) == [.item(.swiftpmBuilds, .folder("/w/kite/.build"))])
+    }
+
+    @Test
+    func `only what is unused for as long as Settings says gathers dust`() {
+        let names = { (days: Int) in self.list(.gatheringDust, rows: [self.nodeModules], staleDays: days).map(\.name) }
+        #expect(names(40) == ["kite"])
+        #expect(names(41).isEmpty)
+    }
+
+    @Test
+    func `what Xcode works in now says so, and gathers no dust`() {
+        let cache = self.row(ItemResult(.compilationCache, kilobytes: 90000, lastModified: self.daysAgo(100)))
+        let things = self.list(rows: [cache, self.nodeModules], running: [.xcode])
+        #expect(things.map(\.name) == ["atlas", "kite", "Shared Xcode compilation cache"])
+        #expect(things.last?.lastUse == "in use now")
+        #expect(self.list(.gatheringDust, rows: [cache], running: [.xcode]).isEmpty)
+        #expect(self.list(.gatheringDust, rows: [cache]).map(\.lastUse) == ["100 days unused"])
+    }
+
+    @Test
+    func `DerivedData gives its projects, its shared caches and each folder in Other`() {
+        var breakdown = DerivedDataBreakdown(
+            compilationCacheKilobytes: 400,
+            otherKilobytes: 350,
+            projects: [DerivedDataProject(
+                name: "atlas-2/Atlas",
+                status: .gone,
+                kilobytes: 500,
+                folder: "/dd/Atlas",
+                workspacePath: "/w/atlas-2/Atlas.xcodeproj",
+            )],
+        )
+        breakdown.otherFolders = ["/dd/SymbolCache.noindex": 300]
+        let things = self.list(rows: [self.row(ItemResult(
+            item: .derivedData,
+            paths: ["/dd"],
+            kilobytes: 1250,
+            location: "",
+            derivedData: breakdown,
+        ))])
+        #expect(things.map(\.name) == ["atlas-2", "Shared compilation cache", "SymbolCache.noindex"])
+        #expect(things.map(\.kilobytes) == [500, 400, 300])
+        #expect(things.map(\.lastUse) == ["project gone", nil, nil])
+        #expect(things.allSatisfy { $0.detail == "Xcode DerivedData" })
+    }
+
+    @Test
+    func `an empty item, one not measured yet and simulators without a runtime aren't listed`() {
+        let things = self.list(rows: [
+            self.row(ItemResult(item: .homebrew, paths: [], kilobytes: 10, location: "")),
+            self.row(ItemResult(.simulators, kilobytes: 8192)),
+            self.row(ItemResult(.toolCaches, kilobytes: 0)),
+            ScanRow(.npmCache, .measuring, kilobytes: 50),
+            ScanRow(.deviceSupport, .waiting, kilobytes: 0, previous: 5),
+        ])
+        #expect(things.map(\.place) == [.item(.homebrew, nil), .item(.deviceSupport, nil)])
+    }
+}

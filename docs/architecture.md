@@ -418,7 +418,7 @@ The app's folders follow those kinds, and its tests use the same ones.
 | `Intents` | The App Intents, Scan and Get Reclaimable Space. |
 | `Models` | The shared models and `Preferences`. |
 | `ViewModels` | A view model per screen, and `Removal`. |
-| `Values` | Plain values that work out the numbers and the words, among them `Tally` (the totals), `StatusText` and `CleanPrompt` (the words), `LastUse` (when something was last used), `RingBite` (a segment while a clean eats it) and `WindowLayout` (the columns' sizes). |
+| `Values` | Plain values that work out the numbers and the words, among them `Tally` (the totals), `StatusText` and `CleanPrompt` (the words), `LastUse` (when something was last used), `BiggestThings` (the biggest single things from every screen, as one list), `RingBite` (a segment while a clean eats it) and `WindowLayout` (the columns' sizes). |
 | `Views` | A folder per screen (`Overview`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`, `Agents`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`, among them `ListKeys`, a list's keyboard: one Tab stop, the arrows inside it), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
 | `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward and quitting it, the login item, the command line tool's link, the trackpad's ticks, the crunch, and when launching finishes. |
 | `Debug` | Development builds only: the debug launch and the screenshots. |
