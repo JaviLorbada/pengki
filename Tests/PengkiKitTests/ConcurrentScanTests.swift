@@ -79,22 +79,28 @@ struct ConcurrentScanTests {
         })
     }
 
+    /// Each item reports `started` from a task of its own, so two handed out
+    /// together can report in either order, and one can even report after an item
+    /// handed out later. What finished before an item started doesn't depend
+    /// on that: its turn comes once all but the last few before it are done.
     @Test
-    func `starts the quick items first, then DerivedData, and the project searches last`() async throws {
-        let mac = self.richMac()
-        var started: [Item] = []
-        for await event in try mac.engine().scan(.interactive) {
-            if case let .started(item) = event {
-                started.append(item)
+    func `hands the items out in the window's order`() async throws {
+        let options = ScanOptions.interactive
+        var started: Set<Item> = []
+        var finished = 0
+        for await event in try self.richMac().engine().scan(options) {
+            switch event {
+            case let .started(item):
+                started.insert(item)
+                let place = try #require(options.order.firstIndex(of: item))
+                #expect(finished > place - options.concurrentItems, "\(item) started out of turn")
+            case .finished:
+                finished += 1
+            default:
+                break
             }
         }
-        #expect(Set(started) == Set(Item.allCases))
-        // The first four start together, so their order among themselves is the scheduler's.
-        #expect(Set(started.prefix(4)) == Set(Item.windowOrder.prefix(4)))
-        let searches: [Item] = [.cocoapodsPods, .cargoBuilds, .nodeModules, .gradleBuilds, .xcodeBuilds, .swiftpmBuilds]
-        let derivedData = try #require(started.firstIndex(of: .derivedData))
-        #expect(searches.allSatisfy { started.firstIndex(of: $0) ?? 0 > derivedData })
-        #expect(try searches.contains(#require(started.last)))
+        #expect(started == Set(Item.allCases))
     }
 
     @Test(.timeLimit(.minutes(1)))

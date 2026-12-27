@@ -17,4 +17,18 @@ struct ScanOptionsTests {
 
         #expect(options.ordered([.npmCache, .toolCaches]) == [.npmCache, .toolCaches])
     }
+
+    @Test
+    func `puts the quick items first in the window, then DerivedData, and the project searches last`() {
+        let order = ScanOptions.interactive.order
+        let quick: Set<Item> = [
+            .npmCache, .toolCaches, .deviceInstalls, .simulators, .deviceSupport, .swiftpmCache, .sourcePackages,
+        ]
+        let searches: Set<Item> = [
+            .cocoapodsPods, .cargoBuilds, .nodeModules, .gradleBuilds, .xcodeBuilds, .swiftpmBuilds,
+        ]
+        #expect(Set(order.prefix(quick.count)) == quick)
+        #expect(order.dropFirst(quick.count).first == .derivedData)
+        #expect(Set(order.suffix(searches.count)) == searches)
+    }
 }
