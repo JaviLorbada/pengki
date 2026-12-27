@@ -185,7 +185,7 @@ struct PartsListView: View {
     var body: some View {
         let lines = lines
         let largest = Double(max(lines.map(\.kilobytes).max() ?? 1, 1))
-        let partsClean = self.selectable ? self.cleaning.lastPartsClean(of: self.result.item) : nil
+        let partsClean = self.cleaning.toldPartsClean(of: self.result.item)
         // Nothing to list when every folder was kept, until one is cleaned.
         if !lines.isEmpty || partsClean != nil {
             self.list(lines, largest: largest, partsClean: partsClean)
