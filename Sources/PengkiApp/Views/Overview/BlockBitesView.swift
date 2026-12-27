@@ -38,6 +38,8 @@ struct BlockBitesView: View {
                     // What stays goes back to being drawn by its block, as the blocks close up.
                     .opacity(bite.portion < 1 && !self.overview.isCleaning ? 0 : 1)
                     .animation(Motion.healing, value: self.overview.isCleaning)
+                    // The next clean starts afresh: an item it takes more of has none of these bites in.
+                    .id(self.overview.cleanNumber)
                 }
             }
         }
