@@ -20,4 +20,14 @@ struct FileID: Hashable {
 
         self.init(status)
     }
+
+    /// What `name` is in an open directory, a symlink too; nil when nothing is.
+    init?(_ name: String, in directory: Int32) {
+        var status = stat()
+        guard unsafe fstatat(directory, name, &status, AT_SYMLINK_NOFOLLOW) == 0 else {
+            return nil
+        }
+
+        self.init(status)
+    }
 }
