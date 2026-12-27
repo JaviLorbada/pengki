@@ -244,6 +244,15 @@ broken but leaves it, since it could be another app's: remove it, then Install.
 
 The skill runs `pengki`, so install that too, in the same tab.
 
+**If you set `CLAUDE_CONFIG_DIR`,** Claude Code reads that folder instead of
+`~/.claude`, so Settings can say installed while that Claude Code has no
+skill. Link it there by hand:
+
+```bash
+mkdir -p "$CLAUDE_CONFIG_DIR/skills"
+ln -s /Applications/Pengki.app/Contents/Resources/skills/pengki "$CLAUDE_CONFIG_DIR/skills/pengki"
+```
+
 ## Install and update
 
 Pengki needs macOS 26 on a Mac with Apple silicon. On the
