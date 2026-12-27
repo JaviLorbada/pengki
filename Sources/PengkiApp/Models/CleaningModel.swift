@@ -22,10 +22,8 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// Each item's last parts clean, which the inspector reports and can put
     /// back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
-    /// The folders Xcode didn't make cleaned since the scan, to put back.
-    private(set) var unrecognizedCleans: [Item: UnrecognizedClean] = [:]
-    /// The search of ticked folders for git repositories, before the question.
-    private var check: Task<[CheckedFolder], Never>?
+    /// Its part for the folders Xcode didn't make.
+    private let unrecognized: UnrecognizedCleaning
     private let scan: any ScanRows
     private let marks: any Marking
     private let apps: any RunningApps
@@ -34,6 +32,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
         self.scan = scan
         self.marks = marks
         self.apps = apps
+        self.unrecognized = UnrecognizedCleaning(scan: scan, marks: marks)
         self.moveToTrash = moveToTrash
     }
 
@@ -53,7 +52,7 @@ final class CleaningModel: Cleaning, CleaningTotals {
     /// A new scan: the last parts cleans no longer match the rows.
     func reset() {
         self.partsCleans = [:]
-        self.unrecognizedCleans = [:]
+        self.unrecognized.reset()
     }
 
     func lastPartsClean(of item: Item) -> PartsClean? {
@@ -94,7 +93,7 @@ extension CleaningModel {
     func requestCleanParts(of item: Item) async {
         // Once cleaned whole, its row waits for a scan or for Put Back.
         guard !self.scan.isScanning, !self.isCleaning, !self.isChecking, self.scan.rows[item]?.state == .measured,
-              let folders = await self.checkedFolders(of: item), let row = self.scan.rows[item]
+              let folders = await self.unrecognized.checked(of: item), let row = self.scan.rows[item]
         else {
             return
         }
@@ -339,7 +338,7 @@ extension CleaningModel {
             }
         }
         if !folders.isEmpty {
-            warnings += await self.clean(folders, of: item, with: cleaner)
+            warnings += await self.unrecognized.clean(folders, of: item, with: cleaner)
         }
         self.scan.endCleaning(warnings: warnings)
         self.show(.leftAlone([LeftAlone(item: item, lines: warnings)], gone: gone))
@@ -441,83 +440,28 @@ extension CleaningModel {
 // MARK: Folders Xcode didn't make
 
 extension CleaningModel {
+    /// The folders Xcode didn't make cleaned since the scan, to put back.
+    var unrecognizedCleans: [Item: UnrecognizedClean] {
+        self.unrecognized.cleans
+    }
+
     /// Whether ticked folders are being searched for git repositories.
     var isChecking: Bool {
-        self.check != nil
+        self.unrecognized.isChecking
     }
 
     /// Stops that search, and with it the clean: nothing is asked.
     func stopChecking() {
-        self.check?.cancel()
-    }
-
-    /// The ticked folders of `item` with what a search of each found, by
-    /// name; nil when it was stopped, or a scan, a clean or another tick
-    /// came in the meantime.
-    private func checkedFolders(of item: Item) async -> [CheckedFolder]? {
-        let marked = self.marks.markedFolders(of: item)
-        guard !marked.isEmpty else {
-            return []
-        }
-
-        let check = Task {
-            await self.scan.checked(marked)
-        }
-        self.check = check
-        let checked = await check.value
-        self.check = nil
-        let stands = !check.isCancelled && !self.scan.isScanning && !self.isCleaning
-            && self.marks.markedFolders(of: item) == marked
-        return stands ? checked : nil
-    }
-
-    /// Moves `folders` to the Trash, one by one, and takes each that went
-    /// off `item`'s list; gives the warnings about the others. They count in
-    /// no total: a scan doesn't measure them.
-    private func clean(_ folders: [CheckedFolder], of item: Item, with cleaner: any Cleaner) async -> [String] {
-        var taken: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
-        var warnings: [String] = []
-        for checked in folders {
-            guard let result = self.scan.rows[item]?.result else {
-                break
-            }
-
-            let folder = checked.folder
-            let outcome = await cleaner.clean(folder, of: result, told: checked.repository)
-            warnings += outcome.warnings
-            if outcome.canPutBack {
-                taken.append((folder, outcome))
-            }
-            if outcome.canPutBack || outcome.foundNothing {
-                self.scan.finishCleaningParts(item, left: result.removing(folder))
-                self.marks.cleaned(folder, of: item)
-            }
-        }
-        if !taken.isEmpty {
-            // Beside those an earlier clean took, which can still come back.
-            let before = self.unrecognizedCleans[item]?.taken ?? []
-            self.unrecognizedCleans[item] = UnrecognizedClean(taken: before + taken)
-        }
-        return warnings
+        self.unrecognized.stopChecking()
     }
 
     /// Moves the folders cleaned from `item` since the scan back where they
     /// were, and onto its list. One that can't come back can be tried again.
     func putBackFolders(of item: Item) async {
-        guard let clean = self.unrecognizedCleans[item], let cleaner = self.scan.beginCleaning() else {
+        guard let left = await self.unrecognized.putBack(of: item) else {
             return
         }
 
-        var left: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
-        for (folder, outcome) in clean.taken {
-            if await cleaner.putBack(outcome).restored.isEmpty {
-                left.append((folder, outcome))
-            } else if let result = self.scan.rows[item]?.result {
-                self.scan.putBackParts(item, whole: result.restoring(folder))
-            }
-        }
-        self.unrecognizedCleans[item] = left.isEmpty ? nil : UnrecognizedClean(taken: left)
-        self.scan.endCleaning(warnings: [])
-        self.show(.notPutBack(left.map { self.scan.tilde($0.folder.path) }))
+        self.show(.notPutBack(left.map(self.scan.tilde)))
     }
 }

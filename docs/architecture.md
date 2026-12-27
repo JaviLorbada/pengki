@@ -323,6 +323,7 @@ bringing the app forward, and opening at login.
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
 | `ScanModel` | The rows, one per item, and the scan that fills them; the listings, the free space, the last scan kept for the next launch. Only it changes the rows. Scanning, cleaning and removing a listing each require the others to be idle. Scan Again while the listings still load replaces the scan: what is left of the old one is cancelled, and only the latest scan changes the model. | Every screen, the menu bar, `CleaningModel` |
 | `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts |
+| `UnrecognizedCleaning` | `CleaningModel`'s part for the folders Xcode didn't make: the search before the question, moving them to the Trash, Put Back. | `CleaningModel` only |
 | `MarksModel` | What is ticked, items and parts; a scan ticks nothing. | Items list, inspector, `CleaningModel` |
 | `RunningAppsModel` | Whether Xcode and Simulator are open, and quitting them. | `CleaningModel`, `SimulatorsViewModel`, the status line |
 | `UpdatesModel` | Whether the build updates itself, Check for Updates…, the automatic checks, as Sparkle keeps them, and an update the automatic check found waiting. | The app menu, Settings, the menu bar |
