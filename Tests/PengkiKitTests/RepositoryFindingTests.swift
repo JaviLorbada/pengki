@@ -145,7 +145,22 @@ struct RepositoryFindingTests {
         }
         #expect(try await self.find(in: "Tool") == .found(
             itself: false,
-            inside: ["lexer", "parser/fork", "parser/mine", "parser/other"].map { ".build/checkouts/\($0)" },
+            inside: ["lexer", "parser/fork", "parser/mine", "parser/other"].map { ".build/checkouts/\($0)" }
+                + [".build/repositories/lexer-09d89c53"],
+        ))
+    }
+
+    /// Names alone don't make a pair: each has to be what SwiftPM makes there.
+    @Test
+    func `a checkout or a clone beside something only named like its other half counts`() async throws {
+        let tool = "Developer/Tool/.build"
+        self.home.mkdir(self.home.path("\(tool)/checkouts/parser/.git"))
+        self.home.mkdir(self.home.path("\(tool)/repositories/parser-09d89c53"))
+        self.makeBare("\(tool)/repositories/lexer-09d89c53")
+        self.home.mkdir(self.home.path("\(tool)/checkouts/lexer"))
+        #expect(try await self.find(in: "Tool") == .found(
+            itself: false,
+            inside: [".build/checkouts/parser", ".build/repositories/lexer-09d89c53"],
         ))
     }
 

@@ -1,8 +1,9 @@
 /// Tells the clones SwiftPM and Xcode make as they resolve packages from
 /// someone's own repositories, in a folder that may hold both. A package is
 /// cloned bare into `repositories/<name>-<8 hex digits>` and checked out from
-/// there into `checkouts/<name>` next to it, so each vouches for the other.
-/// The names of the two folders alone say nothing: they may be anyone's.
+/// there into `checkouts/<name>` next to it, so each vouches for the other
+/// when it is what its name says: a bare repository, and one with a `.git`.
+/// The names alone say nothing: they may be anyone's.
 struct PackageClones: Sendable {
     /// The folder being searched. What is around it says nothing.
     let folder: String
@@ -16,7 +17,7 @@ struct PackageClones: Sendable {
     func isCheckout(_ path: String) -> Bool {
         var checkout = FileSystem.dirname(path)
         if self.isPackage(checkout) {
-            return FileSystem.isDirectory(path) && !FileSystem.isSymlink(path)
+            return self.isRealDirectory(path)
         }
 
         while checkout.hasBytePrefix("\(self.folder)/") {
@@ -42,7 +43,7 @@ struct PackageClones: Sendable {
         return gitFolder.hasBytePrefix("\(modules)/") && !FileSystem.existsOrIsSymlink("\(gitFolder)/commondir")
     }
 
-    /// Whether `checkout` is in `checkouts`, with its clone next to that.
+    /// Whether `checkout` is in `checkouts`, with its bare clone next to that.
     private func isPackage(_ checkout: String) -> Bool {
         let parent = FileSystem.dirname(checkout)
         guard self.isInside(parent, named: self.checkouts) else {
@@ -50,8 +51,10 @@ struct PackageClones: Sendable {
         }
 
         let name = FileSystem.basename(checkout)
-        return FileSystem.childNames("\(FileSystem.dirname(parent))/\(self.clones)")
-            .contains { self.package(ofClone: $0)?.bytesEqual(name) == true }
+        let clones = "\(FileSystem.dirname(parent))/\(self.clones)"
+        return FileSystem.childNames(clones).contains { clone in
+            self.package(ofClone: clone)?.bytesEqual(name) == true && self.isBare("\(clones)/\(clone)")
+        }
     }
 
     /// Whether the bare repository at `path` is the clone of a package that
@@ -64,7 +67,17 @@ struct PackageClones: Sendable {
             return false
         }
 
-        return FileSystem.isDirectory("\(FileSystem.dirname(parent))/\(self.checkouts)/\(package)")
+        return self.isRealDirectory("\(FileSystem.dirname(parent))/\(self.checkouts)/\(package)/.git")
+    }
+
+    /// Whether git finds a repository in `path` itself, without a `.git`.
+    private func isBare(_ path: String) -> Bool {
+        FileSystem.exists("\(path)/HEAD") && self.isRealDirectory("\(path)/objects")
+            && self.isRealDirectory("\(path)/refs")
+    }
+
+    private func isRealDirectory(_ path: String) -> Bool {
+        FileSystem.isDirectory(path) && !FileSystem.isSymlink(path)
     }
 
     private func isInside(_ path: String, named name: String) -> Bool {
