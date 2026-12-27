@@ -101,6 +101,22 @@ struct BiggestThingsTests {
         #expect(self.list(.gatheringDust, rows: [cache]).map(\.lastUse) == ["100 days unused"])
     }
 
+    @Test(arguments: [Item.compilationCache, .sourcePackages])
+    func `each of several shared caches is in use while Xcode is open, as a single one is`(_ item: Item) {
+        let paths = ["/caches/one/shared", "/caches/two/shared"]
+        let caches = self.row(ItemResult(
+            item: item,
+            paths: paths,
+            kilobytes: 180_000,
+            location: "",
+            folderKilobytes: Dictionary(uniqueKeysWithValues: paths.map { ($0, 90000) }),
+            folderLastModified: Dictionary(uniqueKeysWithValues: paths.map { ($0, self.daysAgo(100)) }),
+        ))
+        #expect(self.list(rows: [caches], running: [.xcode]).map(\.lastUse) == ["in use now", "in use now"])
+        #expect(self.list(.gatheringDust, rows: [caches], running: [.xcode]).isEmpty)
+        #expect(self.list(.gatheringDust, rows: [caches]).count == 2, "their own dates, with Xcode closed")
+    }
+
     @Test
     func `DerivedData gives its projects, its shared caches and each folder in Other`() {
         var breakdown = DerivedDataBreakdown(
