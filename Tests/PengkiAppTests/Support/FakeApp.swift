@@ -94,20 +94,25 @@ struct FakeApp {
 
     /// The whole app with its Trash a folder in the temp folder and its Xcode
     /// and Simulator `apps`, scanned once. `derivedData` is the location
-    /// chosen in Xcode, if one is. With `isAccountHome`, the fake home is the
-    /// account's own, as Pengki Dev finds a real one.
+    /// chosen in Xcode, if one is, and `simctl` answers for the simulators
+    /// and runtimes. With `isAccountHome`, the fake home is the account's own,
+    /// as Pengki Dev finds a real one.
     func scannedApp(
         apps: FakeDeveloperApps = FakeDeveloperApps(),
         projectFolders: String = "",
         files: (any FileSystemAccess)? = nil,
         derivedData: String? = nil,
         isAccountHome: Bool = false,
+        simctl: (any SimctlClient)? = nil,
     ) async -> AppCoordinator {
         var tools = Tools.unavailable
         tools.trash = FolderTrash(folder: "\(self.home.root)/Trash")
         tools.runningApps = apps
         if let derivedData {
             tools.xcodeDefaults = FakeXcodeDefaults(location: derivedData)
+        }
+        if let simctl {
+            tools.simctl = simctl
         }
         let app = self.coordinator(
             projectFolders: projectFolders,

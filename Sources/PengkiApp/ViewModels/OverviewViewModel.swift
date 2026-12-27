@@ -86,6 +86,12 @@ final class OverviewViewModel {
         await self.cleaning.requestCleanParts(of: item)
     }
 
+    /// Whether the inspector's Put Back can be used, for an item or its parts:
+    /// not while a scan, a clean or the removal of something else runs.
+    var canPutBack: Bool {
+        self.scan.canBeginCleaning
+    }
+
     /// The inspector's Put Back.
     func putBack(_ item: Item) async {
         await self.cleaning.putBack(item)
