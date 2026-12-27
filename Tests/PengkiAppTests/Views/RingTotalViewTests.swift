@@ -24,6 +24,10 @@ struct RingTotalViewTests {
 
     /// The total as it is on screen in a window that is never shown.
     private func total(of scan: FakeScanResults) -> DrawnView {
+        self.drawn(RingTotalView(fontSize: 30), of: scan)
+    }
+
+    private func drawn(_ view: some View, of scan: FakeScanResults) -> DrawnView {
         let overview = OverviewViewModel(
             window: FakeNavigation(.overview),
             scan: scan,
@@ -34,15 +38,15 @@ struct RingTotalViewTests {
             finder: RecordingFileRevealer(),
             pasteboard: RecordingPasteboard(),
         )
-        return DrawnView(RingTotalView(fontSize: 30).environment(overview), width: 200, height: 60)
+        return DrawnView(view.environment(overview), width: 200, height: 60)
     }
 
     /// The total at rest, as the scan has it now.
-    private func atRest() -> Data {
+    private func atRest(_ view: some View = RingTotalView(fontSize: 30)) -> Data {
         let still = FakeScanResults()
         still.tally = self.scan.tally
         still.removed = self.scan.removed
-        return self.total(of: still).picture()
+        return self.drawn(view, of: still).picture()
     }
 
     @Test
@@ -68,25 +72,49 @@ struct RingTotalViewTests {
     }
 
     /// `ScanModel` ends an item inside an animation of its own, at the pace
-    /// the digits must not take.
+    /// the digits must not take. It never suspends, as any other test on the
+    /// main actor could then hold up the roll, or run past its end.
     @Test(
         .enabled("Reduce Motion is off: with it on, nothing rolls") {
             await MainActor.run { !Motion.reduced }
         },
         arguments: [ScanRow.State.cleaned, .measured],
     )
-    func `the roll is over in well under a second, whether the item went or a delete failed`(
+    func `the roll is over long before one at its usual pace, whether the item went or a delete failed`(
         end: ScanRow.State,
-    ) async throws {
+    ) {
         let total = self.total(of: self.scan)
+        let usual = self.drawn(UsualRollView(), of: self.scan)
         self.scan.removed = [.derivedData: 120_000 * 1024]
         _ = total.picture()
+        _ = usual.picture()
         withAnimation(.easeInOut(duration: 0.4)) {
             self.scan.removed = [:]
             self.scan.tally = Self.tally(end)
         }
-        #expect(total.picture() != self.atRest(), "still on its way there")
-        try await Task.sleep(for: .milliseconds(700))
-        #expect(total.picture() == self.atRest(), "at its usual pace a roll takes 0.95 s")
+        let starts = [total.picture(), usual.picture()]
+        let atRest = self.atRest()
+        #expect(!starts.contains(atRest), "both still on their way there")
+        #expect(self.atRest(UsualRollView()) == atRest, "the same digits in the end")
+
+        for _ in 0..<500 where total.picture() != atRest {
+            _ = usual.picture()
+            RunLoop.main.run(until: .now + 0.01)
+        }
+        #expect(total.picture() == atRest)
+        #expect(usual.picture() != atRest, "at its usual pace a roll takes 0.95 s, not 0.43")
+    }
+}
+
+/// The digits as they roll with whatever animation the change comes in.
+private struct UsualRollView: View {
+    @Environment(OverviewViewModel.self) private var overview
+
+    var body: some View {
+        let kilobytes = self.overview.leftKilobytes
+        Text(SizeText.of(kilobytes: kilobytes))
+            .font(.system(size: 30, weight: .bold))
+            .monospacedDigit()
+            .contentTransition(.numericText(value: Double(kilobytes)))
     }
 }
