@@ -68,7 +68,11 @@ struct ContentView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
                 .safeAreaBar(edge: .top) {
-                    CenterHeaderView(title: self.title, subtitle: self.subtitle, sidebarHidden: self.sidebarHidden)
+                    CenterHeaderView(
+                        title: self.window.screen.title,
+                        subtitle: self.subtitle,
+                        sidebarHidden: self.sidebarHidden,
+                    )
                 }
                 .frame(minWidth: WindowLayout.centerMinimumWidth, maxWidth: .infinity, maxHeight: .infinity)
                 .panel()
@@ -127,7 +131,7 @@ struct ContentView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                 self.detailWidthChanged(width)
             }
-            .navigationTitle(self.title)
+            .navigationTitle(self.window.screen.title)
             .navigationSubtitle(self.subtitle)
             // The title and status are in the center panel's header, and
             // the inspector's toggle in its panel's corner or that header.
@@ -253,31 +257,6 @@ struct ContentView: View {
             self.worktrees.subtitle
         case .agentTool:
             self.agents.subtitle
-        }
-    }
-
-    private var title: String {
-        switch self.window.screen {
-        case .overview:
-            "Overview"
-        case let .cache(family):
-            family.name
-        case .xcodeVersions:
-            "Xcode versions"
-        case .simulatorRuntimes:
-            "Simulator runtimes"
-        case .simulators:
-            "Simulators"
-        case .androidStudios:
-            "Android Studio versions"
-        case .androidSDK:
-            "SDK and emulators"
-        case .gradleCaches:
-            "Gradle caches"
-        case .worktrees:
-            "Worktrees"
-        case let .agentTool(name):
-            name
         }
     }
 }
