@@ -137,7 +137,7 @@ final class AppCoordinator {
             scan: scan,
             marks: marks,
             apps: runningApps,
-            moveToTrash: preferences.startWithTrash(always: scan.developmentNote != nil),
+            moveToTrash: preferences.startWithTrash(in: environment, protecting: dependencies.protectedHome),
         )
         self.scan = scan
         self.marks = marks
