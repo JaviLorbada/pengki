@@ -43,7 +43,9 @@ struct LastUse {
         case let .folder(path):
             let project = result.derivedData?.projects.first { $0.folder == path }
             self.date = project?.lastModified ?? result.folderLastModified?[path]
-            self.xcodeOpen = false
+            // A shared cache outside DerivedData is every project's; a
+            // folder in DerivedData can be of one Xcode doesn't have open.
+            self.xcodeOpen = running.contains(.xcode) && result.item != .derivedData
             self.gone = project?.status == .gone
         case .compilationCache,
              .moduleCache,
