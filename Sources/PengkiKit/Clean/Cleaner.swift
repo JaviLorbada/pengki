@@ -290,9 +290,15 @@ extension Engine {
 
             let parent = FileSystem.dirname(removed.original)
             guard !FileSystem.existsOrIsSymlink(removed.original),
-                  let known = removed.trashedID, FileID(trashed) == known,
-                  self.isIntact(parent) || self.makeAgain(parent, for: outcome)
+                  let known = removed.trashedID, FileID(trashed) == known
             else {
+                result.failed.append(removed.original)
+                continue
+            }
+
+            let remade = self.isIntact(parent) ? nil : self.makeAgain(parent, for: outcome)
+            guard self.isIntact(parent) else {
+                remade?.removeIfEmpty()
                 result.failed.append(removed.original)
                 continue
             }
@@ -301,6 +307,8 @@ extension Engine {
                 try tools.trash.putBack(trashed, to: removed.original)
                 result.restored.append(removed.original)
             } catch {
+                // Only the folder made for it just now, not one that was there.
+                remade?.removeIfEmpty()
                 result.failed.append(removed.original)
             }
         }
@@ -313,14 +321,13 @@ extension Engine {
     }
 
     /// Makes the DerivedData the parts of `outcome` were in again, empty, and
-    /// no other folder. `mkdir` makes one folder and never replaces anything,
-    /// not even a broken link.
-    private func makeAgain(_ folder: String, for outcome: CleanOutcome) -> Bool {
+    /// no other folder.
+    private func makeAgain(_ folder: String, for outcome: CleanOutcome) -> RemadeFolder? {
         guard outcome.partsFolder?.bytesEqual(folder) == true, self.isIntact(FileSystem.dirname(folder)) else {
-            return false
+            return nil
         }
 
-        return unsafe mkdir(folder, 0o755) == 0 && self.isIntact(folder)
+        return RemadeFolder(folder)
     }
 }
 
