@@ -53,4 +53,24 @@ struct RemadeFolderTests {
         folder?.removeIfEmpty()
         #expect(self.home.isFile("\(path)/theirs"))
     }
+
+    @Test
+    func `another folder that took its place since stays`() throws {
+        let path = "\(self.root)/DerivedData"
+        let folder = RemadeFolder(path)
+        try FileManager.default.moveItem(atPath: path, toPath: "\(self.root)/Renamed")
+        self.home.mkdir(path)
+
+        folder?.removeIfEmpty()
+        #expect(self.home.isDirectory(path))
+        #expect(self.home.isDirectory("\(self.root)/Renamed"))
+    }
+
+    @Test
+    func `no one else can open it, as the one before may have been private`() throws {
+        let path = "\(self.root)/DerivedData"
+        #expect(self.makes(path))
+        let permissions = try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int
+        #expect(permissions == 0o700)
+    }
 }
