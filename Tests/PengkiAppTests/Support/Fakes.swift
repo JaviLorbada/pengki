@@ -81,6 +81,7 @@ final class FakeScanRows: ScanRows {
         }
 
         self.isCleaning = true
+        self.rows = self.rows.mapValues(\.forNextClean)
         self.cleansBegun += 1
         return self.cleaner
     }
@@ -92,8 +93,7 @@ final class FakeScanRows: ScanRows {
 
     func startCleaning(_ item: Item, kilobytes: Int64?) {
         self.started.append((item, kilobytes))
-        self.rows[item]?.state = .cleaning
-        self.rows[item]?.cleaningKilobytes = kilobytes
+        self.rows[item] = self.rows[item]?.startingClean(of: kilobytes)
     }
 
     func cleaningProgress(_ item: Item, removedBytes: Int64) {
@@ -102,8 +102,7 @@ final class FakeScanRows: ScanRows {
 
     func finishCleaning(_ item: Item, outcome: CleanOutcome?) {
         self.removed[item] = nil
-        self.rows[item]?.state = outcome == nil ? .measured : .cleaned
-        self.rows[item]?.outcome = outcome
+        self.rows[item] = self.rows[item]?.finishingClean(with: outcome)
     }
 
     func finishCleaningParts(_ item: Item, left: ItemResult, took: Int64) {

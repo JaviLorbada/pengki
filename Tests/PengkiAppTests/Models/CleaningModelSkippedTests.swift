@@ -31,6 +31,8 @@ struct CleaningModelSkippedTests {
         #expect(rows.rows[.nodeModules]?.kilobytes == 16)
         #expect(cleaning.trashedThisSession == 32)
         #expect(rows.took[.nodeModules] == 32, "the ring eats only what went")
+        #expect(rows.rows[.nodeModules]?.share?.before == 48)
+        #expect(rows.rows[.nodeModules]?.share?.taking == 32)
         #expect(rows.warnings == [skipped ? "Skipped \(folders[0])." : "Couldn't remove \(folders[0])."])
         #expect(marks.cleanedItems == [.nodeModules])
 
