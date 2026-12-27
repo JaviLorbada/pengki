@@ -28,6 +28,19 @@ struct TallyBlocksTests {
     }
 
     @Test
+    func `blocks of the same size keep their places as one of them loses a part`() {
+        let same = ScanRow(.simulators, .measured, kilobytes: 100)
+        let before = Tally(ordered: [self.derivedData, same]).blockCells(in: self.size)
+        let part = self.derivedData
+            .startingClean(of: 50)
+            .finishingParts(left: ItemResult(.derivedData, kilobytes: 50), took: 50)
+        let during = Tally(ordered: [part, same], isCleaning: true)
+        #expect(during.blockCells(in: self.size) == before)
+        let after = Tally(ordered: [part, same])
+        #expect(after.blockCells(in: self.size, keepingCleaned: true) == before)
+    }
+
+    @Test
     func `once the clean ends, what it took has no block`() {
         let cleaned = ScanRow(.derivedData, .cleaned, kilobytes: 100, takenWhole: true)
         let after = Tally(ordered: [cleaned, self.simulators]).blockCells(in: self.size)
