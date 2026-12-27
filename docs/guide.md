@@ -257,6 +257,11 @@ mkdir -p "$CLAUDE_CONFIG_DIR/skills"
 ln -s /Applications/Pengki.app/Contents/Resources/skills/pengki "$CLAUDE_CONFIG_DIR/skills/pengki"
 ```
 
+**To change the skill,** copy it under another name, for example with
+`cp -RL ~/.claude/skills/pengki ~/.claude/skills/my-pengki`, and change the
+`name` in its `SKILL.md` too. What Settings installs is a link into the app: an
+edit there breaks the app's signature and is lost with the next update.
+
 ## Install and update
 
 Pengki needs macOS 26 on a Mac with Apple silicon. On the
