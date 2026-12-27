@@ -15,8 +15,11 @@ struct RingBiteView: View {
     let gap: CGFloat
     /// Told of each bite as it goes in.
     private let bites: RingBitesViewModel
-    /// The bites already in as it came on screen.
-    private let chews: BiteChews
+    /// Whether the ring was on screen before the bite.
+    private let ringWasThere: Bool
+    /// Once it has shown, bites or fade, so the bites don't start over when
+    /// Reduce Motion is switched off.
+    @State private var hasShown = false
     /// Rounded as the chart rounds its segments' corners.
     private let corner = 2.0
 
@@ -37,7 +40,7 @@ struct RingBiteView: View {
         self.innerRatio = innerRatio
         self.gap = gap
         self.bites = bites
-        self.chews = BiteChews(bite, innerRatio: innerRatio, ringWasThere: ringWasThere)
+        self.ringWasThere = ringWasThere
     }
 
     var body: some View {
@@ -49,6 +52,9 @@ struct RingBiteView: View {
             }
         }
         .opacity(self.alpha)
+        .onAppear {
+            self.hasShown = true
+        }
     }
 
     private var fading: some View {
@@ -62,7 +68,11 @@ struct RingBiteView: View {
     private var biting: some View {
         ChewingView(
             taken: self.bite.taken(innerRatio: self.innerRatio),
-            chews: self.chews,
+            chews: BiteChews(
+                self.bite,
+                innerRatio: self.innerRatio,
+                ringWasThere: self.ringWasThere && !self.hasShown,
+            ),
             bites: self.bites,
             draw: self.draw,
         )
