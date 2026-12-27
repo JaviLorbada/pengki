@@ -1,16 +1,44 @@
 import Foundation
 import PengkiKit
 
-/// The biggest single things the Overview's items hold in one list, what
-/// frees the most first.
+/// The biggest single things on the Mac in one list, whatever screen they
+/// are on, what frees the most first. macOS's own purgeable space and
+/// snapshots aren't in it: Pengki can't free them.
 struct BiggestThings {
     private let things: [BigThing]
 
     /// - Parameter staleDays: Settings' "Flag as unused after", in days.
-    init(rows: [ScanRow], running: Set<DeveloperApp>, now: Date, staleDays: Int) {
+    init(
+        rows: [ScanRow],
+        extras: Extras? = nil,
+        android: AndroidReport? = nil,
+        agents: [AgentTool]? = nil,
+        running: Set<DeveloperApp>,
+        now: Date,
+        staleDays: Int,
+    ) {
         // The Simulators screen lists the ones this item deletes, each on its own.
-        let things = rows.filter { $0.item != .simulators }.flatMap {
+        var things = rows.filter { $0.item != .simulators }.flatMap {
             $0.bigThings(running: running, now: now, staleDays: staleDays)
+        }
+        if let extras {
+            things += extras.xcodes.map { BigThing($0, staleDays: staleDays, now: now) }
+            things += extras.runtimes.map { BigThing($0, staleDays: staleDays) }
+            things += extras.simulators.map { BigThing($0, staleDays: staleDays) }
+            things += extras.worktrees.map { BigThing($0, staleDays: staleDays, now: now) }
+        }
+        if let android {
+            let screens: [(Screen, [AndroidEntry])] = [
+                (.androidStudios, android.studios),
+                (.androidSDK, android.sdkEntries + android.emulators),
+                (.gradleCaches, android.gradleCaches),
+            ]
+            for (screen, entries) in screens {
+                things += entries.map { BigThing($0, on: screen, staleDays: staleDays, now: now) }
+            }
+        }
+        for tool in agents ?? [] {
+            things += tool.parts.map { BigThing($0, of: tool) }
         }
         self.things = things.filter { $0.kilobytes > 0 }.sorted { $0.comes(before: $1) }
     }

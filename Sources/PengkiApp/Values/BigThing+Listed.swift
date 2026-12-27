@@ -1,0 +1,102 @@
+import Foundation
+import PengkiKit
+
+/// What the screens beside the Overview list, in their own words. A flag is
+/// theirs too, after Settings' "Flag as unused after".
+extension BigThing {
+    init(_ xcode: InstalledXcode, staleDays: Int, now: Date) {
+        let unused = DaysUnused(since: xcode.lastOpened, now: now, atLeast: staleDays)?.text
+        self.init(
+            place: .xcode(path: xcode.path),
+            name: xcode.title,
+            kilobytes: xcode.kilobytes,
+            freedKilobytes: xcode.kilobytes,
+            lastUse: xcode.isSelected
+                ? "selected"
+                : unused ?? xcode.lastOpened.map { "opened \(DayFormat.utc($0))" } ?? "last opened unknown",
+            recency: xcode.isSelected ? .inUse : Recency(unused: unused != nil, isKnown: xcode.lastOpened != nil),
+        )
+    }
+
+    init(_ runtime: SimulatorRuntime, staleDays: Int) {
+        let badge = runtime.badge(staleDays: staleDays)
+        self.init(
+            place: .runtime(id: runtime.id),
+            name: runtime.title,
+            kilobytes: runtime.kilobytes,
+            freedKilobytes: runtime.kilobytes,
+            lastUse: badge ?? runtime.lastUsedDay.map { "used \($0)" } ?? "never used",
+            recency: Recency(unused: badge != nil, isKnown: runtime.lastUsedDay != nil),
+        )
+    }
+
+    init(_ simulator: Simulator, staleDays: Int) {
+        let badge = simulator.badge(staleDays: staleDays)
+        self.init(
+            place: .simulator(id: simulator.id),
+            name: simulator.name,
+            detail: simulator.detail,
+            kilobytes: simulator.kilobytes,
+            freedKilobytes: simulator.kilobytes,
+            lastUse: simulator.isBooted ? "booted" : badge ?? simulator.lastUse(staleDays: staleDays),
+            recency: simulator.isBooted
+                ? .inUse
+                : Recency(unused: badge != nil, isKnown: simulator.lastUsedDay != nil),
+        )
+    }
+
+    /// One Pengki keeps frees nothing, and says why.
+    init(_ worktree: GitWorktree, staleDays: Int, now: Date) {
+        let badge = worktree.badge(staleDays: staleDays, now: now)
+        self.init(
+            place: .worktree(path: worktree.path),
+            name: worktree.name,
+            detail: worktree.caption,
+            kilobytes: worktree.kilobytes,
+            freedKilobytes: worktree.keptBecause == nil ? worktree.kilobytes : 0,
+            lastUse: badge ?? worktree.lastCommit.map { "committed \(DayFormat.utc($0))" } ?? "no commits",
+            recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil),
+        )
+    }
+
+    /// An install counts the days since it was last opened, as an Xcode does.
+    init(_ entry: AndroidEntry, on screen: Screen, staleDays: Int, now: Date) {
+        let opened = entry.kind == .studio ? entry.lastUsed : nil
+        let unused = entry.badge(staleDays: staleDays, now: now)
+            ?? DaysUnused(since: opened, now: now, atLeast: staleDays)?.text
+        let lastUse = unused ?? AndroidWords.lastUse(entry)
+        self.init(
+            place: .android(screen, path: entry.path),
+            name: entry.title,
+            detail: entry.detail.isEmpty ? nil : entry.detail,
+            kilobytes: entry.kilobytes,
+            freedKilobytes: entry.kilobytes,
+            lastUse: lastUse,
+            recency: Recency(unused: unused != nil, isKnown: lastUse != nil && entry.lastUsed != nil),
+        )
+    }
+
+    /// Nothing says when a coding agent last used what it keeps.
+    init(_ part: AgentPart, of tool: AgentTool) {
+        self.init(
+            place: .agent(tool: tool.name, part.kind),
+            name: part.kind.title,
+            detail: tool.name,
+            kilobytes: part.kilobytes,
+            freedKilobytes: part.kilobytes,
+            lastUse: nil,
+            recency: nil,
+        )
+    }
+}
+
+extension Recency {
+    /// Flagged, or used at a time that `isKnown`; nil when nothing says.
+    fileprivate init?(unused: Bool, isKnown: Bool) {
+        guard unused || isKnown else {
+            return nil
+        }
+
+        self = unused ? .unused : .recent
+    }
+}
