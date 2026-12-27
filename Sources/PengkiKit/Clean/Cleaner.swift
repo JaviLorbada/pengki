@@ -1,3 +1,4 @@
+import Darwin
 import Dispatch
 import Synchronization
 public import System
@@ -39,6 +40,9 @@ public struct CleanOutcome: Sendable {
     public var toolSucceeded: Bool?
     /// The bash script's warnings, without the "<command>: " prefix.
     public var warnings: [String] = []
+    /// DerivedData, when only parts of it went: cleaning the rest takes it
+    /// too, and Put Back then makes it again.
+    var partsFolder: String?
 
     /// What one try at one of the item's paths did.
     enum Attempt: Equatable {
@@ -275,7 +279,8 @@ extension Engine {
 
     /// Moves what a Trash clean removed back where it was. A folder is put
     /// back only when nothing has taken its place, here or in the Trash, and
-    /// its parent still resolves to the same folder inside home.
+    /// its parent still resolves to the same folder inside home, or is the
+    /// DerivedData its item was, gone since.
     public func putBack(_ outcome: CleanOutcome) async -> PutBackOutcome {
         var result = PutBackOutcome()
         for removed in outcome.removed {
@@ -284,10 +289,9 @@ extension Engine {
             }
 
             let parent = FileSystem.dirname(removed.original)
-            let parentIntact = FileSystem.physicalDirectory(parent)
-                .map { $0.bytesEqual(parent) && policy.isInsideOrHome($0) } ?? false
-            guard parentIntact, !FileSystem.existsOrIsSymlink(removed.original),
-                  let known = removed.trashedID, FileID(trashed) == known
+            guard !FileSystem.existsOrIsSymlink(removed.original),
+                  let known = removed.trashedID, FileID(trashed) == known,
+                  self.isIntact(parent) || self.makeAgain(parent, for: outcome)
             else {
                 result.failed.append(removed.original)
                 continue
@@ -301,6 +305,22 @@ extension Engine {
             }
         }
         return result
+    }
+
+    /// Whether `folder` still resolves to itself, inside home or home itself.
+    private func isIntact(_ folder: String) -> Bool {
+        FileSystem.physicalDirectory(folder).map { $0.bytesEqual(folder) && policy.isInsideOrHome($0) } ?? false
+    }
+
+    /// Makes the DerivedData the parts of `outcome` were in again, empty, and
+    /// no other folder. `mkdir` makes one folder and never replaces anything,
+    /// not even a broken link.
+    private func makeAgain(_ folder: String, for outcome: CleanOutcome) -> Bool {
+        guard outcome.partsFolder?.bytesEqual(folder) == true, self.isIntact(FileSystem.dirname(folder)) else {
+            return false
+        }
+
+        return unsafe mkdir(folder, 0o755) == 0 && self.isIntact(folder)
     }
 }
 

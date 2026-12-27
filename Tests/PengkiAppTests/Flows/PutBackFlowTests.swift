@@ -112,6 +112,45 @@ struct PutBackFlowTests {
     }
 
     @Test
+    func `a project in the Trash can come back after the rest of DerivedData was deleted for good`() async throws {
+        let derivedData = "Library/Developer/Xcode/DerivedData"
+        for project in ["Atlas", "Fieldwork"] {
+            let folder = self.fake.write(32, to: "\(derivedData)/\(project)-abc")
+            FileManager.default.createFile(
+                atPath: "\(folder)/info.plist",
+                contents: Data("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <plist version="1.0"><dict><key>WorkspacePath</key>\
+                <string>\(self.fake.home.path)/Workspace/\(project)/\(project).xcodeproj</string></dict></plist>
+                """.utf8),
+            )
+        }
+        let app = await self.fake.scannedApp()
+        let folder = try #require(app.scan.rows[.derivedData]?.result?.paths.first)
+        let atlas = "\(folder)/Atlas-abc"
+        let kilobytes = app.scan.rows[.derivedData]?.result?.kilobytes(of: .folder(atlas))
+        app.marks.setMarked(.folder(atlas), of: .derivedData, true)
+        await app.cleaning.requestCleanParts(of: .derivedData)
+        await Condition { app.cleaning.lastPartsClean(of: .derivedData) != nil && !app.scan.isCleaning }.met()
+
+        app.cleaning.moveToTrash = false
+        await app.cleaning.requestClean([.derivedData])
+        await Condition { app.cleaning.pendingClean != nil }.met()
+        try await app.cleaning.confirmClean(#require(app.cleaning.pendingClean))
+        #expect(app.scan.rows[.derivedData]?.state == .cleaned)
+        // It goes as one folder, the one the project was in.
+        #expect(self.exist([folder]) == [false])
+
+        await app.cleaning.putBackParts(of: .derivedData)
+        #expect(app.cleaning.cleanNotice == nil)
+        #expect(self.exist(["\(atlas)/blob", "\(folder)/Fieldwork-abc"]) == [true, false])
+        #expect(app.scan.rows[.derivedData]?.state == .measured)
+        #expect(app.scan.rows[.derivedData]?.kilobytes == kilobytes)
+        #expect(app.scan.rows[.derivedData]?.result?.derivedData?.projects.map(\.folder) == [atlas])
+        #expect(app.cleaning.trashedThisSession == 0)
+    }
+
+    @Test
     func `while the rest of its item is in the Trash, only the item has a Put Back`() async throws {
         let (app, _, folders) = try await self.scanned()
         await self.clean(folders[0], in: app)
