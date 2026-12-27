@@ -13,7 +13,8 @@ enum WindowLayout {
         let max: CGFloat
     }
 
-    static let sidebar = Range(min: 200, ideal: 232, max: 300)
+    /// At its ideal every name fits beside its size, "Simulator runtimes" too.
+    static let sidebar = Range(min: 200, ideal: 248, max: 300)
     /// The inspector is a fixed column at the right of the detail area.
     static let inspectorWidth: CGFloat = 300
     /// The center column never gets narrower than this; screens must fit it.
@@ -68,6 +69,13 @@ enum WindowLayout {
     /// trailing one.
     static func sidebarMaximum(forWindowWidth width: CGFloat) -> CGFloat {
         min(self.sidebar.max, max(self.sidebar.min, width - (self.gap + self.gap + self.centerMinimumWidth + self.gap)))
+    }
+
+    /// The narrowest the sidebar may be in a window `width` points wide: its
+    /// ideal, so no name is cut, until the window has no room for that. A
+    /// Mac keeps the width the sidebar had, from before the names needed more.
+    static func sidebarMinimum(forWindowWidth width: CGFloat) -> CGFloat {
+        min(self.sidebar.ideal, self.sidebarMaximum(forWindowWidth: width))
     }
 
     /// The detail area holds the center at its minimum and the inspector,

@@ -149,6 +149,16 @@ extension LayoutTests {
     }
 
     @Test
+    func `the sidebar keeps room for its names while the window has it`() {
+        #expect(WindowLayout.sidebarMinimum(forWindowWidth: 1280) == WindowLayout.sidebar.ideal)
+        #expect(WindowLayout.sidebarMinimum(forWindowWidth: WindowLayout.minimumWidth) < WindowLayout.sidebar.ideal)
+        for width in stride(from: WindowLayout.minimumWidth, through: 1280, by: 1) {
+            #expect(WindowLayout.sidebarMinimum(forWindowWidth: width)
+                <= WindowLayout.sidebarMaximum(forWindowWidth: width))
+        }
+    }
+
+    @Test
     func `the header's controls have room above them, and the inspector's first line shares their line`() {
         // Centered on the traffic lights' line, 26 points from the window's
         // top, the controls came within 2 to 4 points of the panel's edge.

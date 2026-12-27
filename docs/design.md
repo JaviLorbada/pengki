@@ -33,6 +33,15 @@ takes an edge in a darker shade of its hue, or a lighter one in the dark,
 
 The per-item steps are in `Sources/PengkiApp/Views/Style/Palette.swift`.
 
+## The sidebar's columns
+
+Four lines, and nothing starts anywhere else: the headers, the groups' arrows
+and the disk meter; the marks, a dot or an icon, centered; the names; and the
+sizes' trailing edge. Rows are `Label`s, so macOS sets the columns, at each of
+System Settings' three sidebar icon sizes. What is inside a group starts where
+the group's name does: `SidebarRowView` takes back the 12 points the list
+would move it, and a test measures it at each size.
+
 ## Status colors
 
 A status has one color, the same on every screen, so a badge, a dot or a
