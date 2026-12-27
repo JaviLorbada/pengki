@@ -166,9 +166,9 @@ final class OverviewViewModel {
         return bites.map { $0.item == going.item ? $0.eating(progress) : $0 }
     }
 
-    /// The row a clean is deleting.
+    /// The row a clean is deleting, unless none of what the scan measured goes.
     private var going: ScanRow? {
-        self.scan.tally.rows.first { $0.state == .cleaning }
+        self.scan.tally.rows.first { $0.state == .cleaning && !$0.losesNothingMeasured }
     }
 
     /// Drawn in full in the chart: nothing is selected, or this is.

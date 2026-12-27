@@ -145,16 +145,15 @@ extension Tally {
     /// in how far it has got, and nil while the ring draws it as it is, as
     /// it does an item the clean couldn't take anything of.
     func eaten(_ row: ScanRow) -> Double? {
-        guard let share = row.share else {
+        guard let share = row.share, share.taking > 0 else {
             return nil
         }
 
         switch row.state {
         case .cleaning:
-            return 0
-        case .cleaned:
-            return 2
-        case .measured where share.taking > 0:
+            return row.losesNothingMeasured ? 2 : 0
+        case .cleaned,
+             .measured:
             return 2
         default:
             return nil

@@ -106,6 +106,15 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `folders the scan didn't measure don't undo the bites of the parts before them`() {
+        let parts = ScanRow(.derivedData, .measured, kilobytes: 100)
+            .startingClean(of: 25)
+            .finishingParts(left: ItemResult(.derivedData, kilobytes: 75), took: 25)
+        self.scan.tally = Tally(ordered: [parts.startingClean(of: 0)], isCleaning: true)
+        #expect(self.overview.ringBites.map(\.eaten) == [2])
+    }
+
+    @Test
     func `while a scan runs, the rows being measured lead the list, by the last scan's size`() {
         self.scan.tally = Tally(ordered: [
             ScanRow(.npmCache, .measured, kilobytes: 10),
