@@ -74,7 +74,7 @@ struct AppLinkTests {
             if !ownerIsThere {
                 try FileManager.default.removeItem(at: owning)
             }
-            #expect(toolLink.status == .taken(destination: tool))
+            #expect(toolLink.status == (ownerIsThere ? .taken(destination: tool) : .broken(destination: tool)))
             try toolLink.link()
             try toolLink.unlink()
             #expect(self.destination == tool)
@@ -109,6 +109,17 @@ struct AppLinkTests {
         #expect(toolLink.status == .taken(destination: relative))
         try toolLink.link()
         #expect(self.destination == relative)
+    }
+
+    @Test
+    func `once the app has another name, its old link stays, and is called broken`() throws {
+        let (bundle, tool) = try self.app()
+        try self.toolLink(bundle).link()
+        try FileManager.default.removeItem(at: bundle)
+        let toolLink = try self.toolLink(self.app("Pengki 2.app").0)
+        #expect(toolLink.status == .broken(destination: tool))
+        try toolLink.link()
+        #expect(self.destination == tool)
     }
 
     @Test

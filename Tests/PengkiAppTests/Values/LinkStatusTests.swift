@@ -28,7 +28,21 @@ struct LinkStatusTests {
         """)
     }
 
-    @Test(arguments: [LinkStatus.notInApp, .appNotInPlace, .linked, .taken(destination: nil)])
+    @Test
+    func `a broken link that may be another app's says it's broken, and how to go on`() {
+        #expect(LinkStatus.broken(destination: "/Applications/Old.app/pengki").note(for: .tool) == """
+        ~/.local/bin/pengki is already there, a broken link to /Applications/Old.app/pengki. It could be another \
+        app's, so Pengki leaves it alone. To use the tool in this app, remove that link first.
+        """)
+    }
+
+    @Test(arguments: [
+        LinkStatus.notInApp,
+        .appNotInPlace,
+        .linked,
+        .taken(destination: nil),
+        .broken(destination: "/opt/pengki"),
+    ])
     func `only a free name, or a link the app left behind, can be installed`(status: LinkStatus) {
         #expect(LinkStatus.notLinked.canInstall)
         #expect(LinkStatus.leftBehind.canInstall)

@@ -11,6 +11,8 @@ enum LinkStatus: Equatable {
     /// A broken link to an app of this name: this app's, left behind when it
     /// moved. Installing replaces it.
     case leftBehind
+    /// A broken link to `destination`, which may be another copy's.
+    case broken(destination: String)
     /// The link is this copy's.
     case linked
     /// Something else has the name: a link to `destination`, or a file.
@@ -38,6 +40,10 @@ enum LinkStatus: Equatable {
         case .leftBehind:
             return "\(link) still points to where \(name) was before it moved. Install again to link it to "
                 + "\(part.title) inside this app."
+
+        case let .broken(destination):
+            return "\(link) is already there, a broken link to \(destination). It could be another app's, so \(name) "
+                + "leaves it alone. To use \(part.title) in this app, remove that link first."
 
         case .linked:
             return "\(link) is a link to \(part.title) inside this app, so the two update together."
