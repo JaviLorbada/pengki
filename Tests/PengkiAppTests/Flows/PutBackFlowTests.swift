@@ -83,6 +83,48 @@ struct PutBackFlowTests {
         #expect(app.scan.rows[.nodeModules]?.result == before)
     }
 
+    /// The inspector's Put Back buttons, with node_modules selected.
+    private func putBackButtons(_ app: AppCoordinator) -> [AccessibilityElement] {
+        app.overview.select(.nodeModules)
+        let tree = AccessibilityTree(ItemInspectorView().environment(models: app), width: 320, height: 1400)
+        return tree.all.filter { $0.label == "Put Back" }
+    }
+
+    @Test
+    func `a folder in the Trash can come back after the rest of its item was deleted for good`() async throws {
+        let (app, _, folders) = try await self.scanned()
+        await self.clean(folders[0], in: app)
+        app.cleaning.moveToTrash = false
+        await app.cleaning.requestClean([.nodeModules])
+        await Condition { app.cleaning.pendingClean != nil }.met()
+        try await app.cleaning.confirmClean(#require(app.cleaning.pendingClean))
+        #expect(self.exist(folders) == [false, false])
+        #expect(app.scan.rows[.nodeModules]?.state == .cleaned)
+        #expect(self.putBackButtons(app).count == 1)
+
+        await app.cleaning.putBackParts(of: .nodeModules)
+        #expect(self.exist(folders) == [true, false])
+        #expect(app.scan.rows[.nodeModules]?.state == .measured)
+        #expect(app.scan.rows[.nodeModules]?.result?.paths == [folders[0]])
+        #expect(app.scan.rows[.nodeModules]?.kilobytes == app.scan.rows[.nodeModules]?.result?
+            .folderKilobytes?[folders[0]])
+        #expect(app.cleaning.trashedThisSession == 0)
+    }
+
+    @Test
+    func `while the rest of its item is in the Trash, only the item has a Put Back`() async throws {
+        let (app, _, folders) = try await self.scanned()
+        await self.clean(folders[0], in: app)
+        await app.cleaning.requestClean([.nodeModules])
+        await Condition { app.scan.rows[.nodeModules]?.state == .cleaned && !app.scan.isCleaning }.met()
+        #expect(self.putBackButtons(app).count == 1)
+
+        // The item's own comes first, or its size would count twice.
+        await app.cleaning.putBackParts(of: .nodeModules)
+        #expect(self.exist(folders) == [false, false])
+        #expect(app.scan.rows[.nodeModules]?.canPutBack == true)
+    }
+
     @Test
     func `a folder that couldn't go at first counts once it does, and both come back`() async throws {
         let (app, before, folders) = try await self.scanned()

@@ -61,6 +61,17 @@ final class CleaningModel: Cleaning, CleaningTotals {
     func lastPartsClean(of item: Item) -> PartsClean? {
         self.partsCleans[item]
     }
+
+    /// The parts clean the inspector tells of: while the item is measured, and
+    /// once the rest of it was deleted for good. While the rest is in the
+    /// Trash, that comes back first.
+    func toldPartsClean(of item: Item) -> PartsClean? {
+        guard let row = self.scan.rows[item], row.result != nil, row.wasMeasured, !row.canPutBack else {
+            return nil
+        }
+
+        return self.partsCleans[item]
+    }
 }
 
 // MARK: Asking
@@ -462,15 +473,24 @@ extension CleaningModel {
 
     /// Moves what parts cleans of `item` put in the Trash since the scan back where it was.
     func putBackParts(of item: Item) async {
-        guard let partsClean = self.partsCleans[item], partsClean.canPutBack, let result = self.scan.rows[item]?.result,
-              let cleaner = self.scan.beginCleaning()
+        guard let partsClean = self.toldPartsClean(of: item), partsClean.canPutBack, let row = self.scan.rows[item],
+              var result = row.result, let cleaner = self.scan.beginCleaning()
         else {
             return
         }
 
         let putBack = await cleaner.putBack(partsClean.outcome.outcome)
+        // The rest was deleted for good: what came back is all there is.
+        let restWasDeleted = row.state == .cleaned
+        if restWasDeleted {
+            result = result.emptied
+        }
         let whole = partsClean.restoring(putBack, into: result)
-        self.scan.putBackParts(item, whole: whole)
+        if !restWasDeleted {
+            self.scan.putBackParts(item, whole: whole)
+        } else if !putBack.restored.isEmpty {
+            self.scan.finishCleaningParts(item, left: whole, took: 0)
+        }
         self.trashedThisSession = max(0, self.trashedThisSession - (whole.kilobytes - result.kilobytes))
         // What couldn't come back can be tried again.
         self.partsCleans[item] = partsClean.left(after: putBack)
