@@ -101,6 +101,33 @@ struct PutBackPartsTests {
         #expect(!self.home.exists(FileSystem.dirname(atlas)))
     }
 
+    /// `engine` on the same home, with a Trash that gives nothing back.
+    private func refusing(_ engine: Engine) throws -> Engine {
+        var tools = engine.tools
+        tools.trash = RefusingTrash { _ in }
+        return try Engine(config: engine.config, tools: tools)
+    }
+
+    @Test
+    func `the folder made for one that couldn't come back goes again, and the next try makes it`() async throws {
+        let (engine, result, outcome, atlas) = try await self.trashedProject()
+        _ = await engine.clean(result, mode: .delete)
+
+        #expect(try await self.refusing(engine).putBack(outcome.outcome).failed == [atlas])
+        #expect(!self.home.exists(FileSystem.dirname(atlas)))
+        #expect(await engine.putBack(outcome.outcome).restored == [atlas])
+    }
+
+    @Test
+    func `a DerivedData that was there stays when a project couldn't come back, even empty`() async throws {
+        let (engine, result, outcome, atlas) = try await self.trashedProject()
+        _ = await engine.clean(result, mode: .delete)
+        self.home.mkdir(FileSystem.dirname(atlas))
+
+        #expect(try await self.refusing(engine).putBack(outcome.outcome).failed == [atlas])
+        #expect(self.home.isDirectory(FileSystem.dirname(atlas)))
+    }
+
     @Test
     func `a build folder's project isn't Pengki's to make again`() async throws {
         let project = "\(self.home.projects)/Atlas"
