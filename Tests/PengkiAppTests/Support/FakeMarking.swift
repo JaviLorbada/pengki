@@ -1,8 +1,10 @@
+import Observation
 import PengkiKit
 @testable import PengkiApp
 
 /// What is ticked, as a test sets it.
 @MainActor
+@Observable
 final class FakeMarking: Marking {
     var parts: [Item: Set<ItemPart>] = [:]
     var folders: [Item: Set<UnrecognizedFolder>] = [:]
