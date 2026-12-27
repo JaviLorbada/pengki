@@ -60,7 +60,11 @@ final class FakeScanRows: ScanRows {
     /// it is stopped.
     var repositories: [String: RepositoryFinding] = [:]
 
+    /// How many searches of a folder ended.
+    private(set) var searchesEnded = 0
+
     func check(_ folder: UnrecognizedFolder) async -> FolderCheck {
+        defer { self.searchesEnded += 1 }
         while self.repositories[folder.path] == nil, !Task.isCancelled {
             await Task.yield()
         }

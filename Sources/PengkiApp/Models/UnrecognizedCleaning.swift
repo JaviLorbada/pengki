@@ -34,16 +34,18 @@ final class UnrecognizedCleaning {
     }
 
     /// The ticked folders of `item` with what a search of each found, by
-    /// name; nil when it was stopped, as another tick does, or a scan or a
-    /// clean came in the meantime.
-    func checked(of item: Item) async -> [CheckedFolder]? {
+    /// name; nil when it was stopped, as another tick or a scan does.
+    /// - Parameter turn: waits until they can be asked about, once searched.
+    func checked(of item: Item, turn: @escaping () async -> Void) async -> [CheckedFolder]? {
         let marked = self.marks.markedFolders(of: item)
         guard !marked.isEmpty else {
             return []
         }
 
         let check = Task {
-            await self.scan.checked(marked)
+            let checked = await self.scan.checked(marked)
+            await turn()
+            return checked
         }
         // Other ticks need another answer, or none.
         let ticks = Task {

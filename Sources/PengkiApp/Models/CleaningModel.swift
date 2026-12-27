@@ -24,6 +24,9 @@ final class CleaningModel: Cleaning, CleaningTotals {
     private(set) var partsCleans: [Item: PartsClean] = [:]
     /// Its part for the folders Xcode didn't make.
     private let unrecognized: UnrecognizedCleaning
+    /// How many questions and cleans are on their way: asked for, or next
+    /// after an answer.
+    private var underway = 0
     private let scan: any ScanRows
     private let marks: any Marking
     private let apps: any RunningApps
@@ -75,6 +78,8 @@ extension CleaningModel {
             return
         }
 
+        self.underway += 1
+        defer { self.underway -= 1 }
         await self.apps.refresh()
         let open = self.apps.open
         if items.contains(where: \.needsXcodeClosed), !open.isEmpty {
@@ -89,12 +94,22 @@ extension CleaningModel {
     /// always ask. Parts that need Xcode closed ask to quit it and Simulator,
     /// as the whole item does; the rest can go while Xcode is open, after a
     /// question when Xcode builds into the item, since it may have the
-    /// project open.
+    /// project open. What was asked or cleaned during the search comes first.
     func requestCleanParts(of item: Item) async {
         // Once cleaned whole, its row waits for a scan or for Put Back.
         guard !self.scan.isScanning, !self.isCleaning, !self.isChecking, self.scan.rows[item]?.state == .measured,
-              let folders = await self.unrecognized.checked(of: item), let row = self.scan.rows[item]
+              let folders = await self.unrecognized.checked(of: item, turn: { await self.waitToAsk() })
         else {
+            return
+        }
+
+        if folders.isEmpty {
+            await self.apps.refresh()
+        }
+        guard let row = self.scan.rows[item], row.state == .measured else {
+            if !folders.isEmpty {
+                self.show(.cleanedMeanwhile(item))
+            }
             return
         }
 
@@ -103,7 +118,6 @@ extension CleaningModel {
             return
         }
 
-        await self.apps.refresh()
         let open = self.apps.open
         if parts.contains(where: { $0.needsXcodeClosed(in: item) }), !open.isEmpty {
             self.pendingClean = self.partsQuestion(parts, folders, of: item, stage: .quitApps(open))
@@ -119,6 +133,8 @@ extension CleaningModel {
             return
         }
 
+        self.underway += 1
+        defer { self.underway -= 1 }
         // Nothing quits for a question a scan has outdated.
         guard pending.matches(self.scan.rows) else {
             self.show(.rowsTaken)
@@ -192,7 +208,7 @@ extension CleaningModel {
             let lines = folders.map { $0.skipped(at: self.scan.tilde($0.folder.path)) }
             self.show(.leftAlone([LeftAlone(item: item, lines: lines)]))
         } else if !folders.isEmpty || self.needsConfirmation(items, parts: parts) {
-            Task {
+            self.goOn {
                 if afterAlert {
                     try? await Task.sleep(for: .milliseconds(300))
                 }
@@ -203,13 +219,22 @@ extension CleaningModel {
                 }
             }
         } else if let item = items.first, !parts.isEmpty {
-            Task {
+            self.goOn {
                 await self.performClean(parts, [], of: item)
             }
         } else {
-            Task {
+            self.goOn {
                 await self.performClean(items)
             }
+        }
+    }
+
+    /// Asks or cleans in a task of its own, which counts as underway until it has.
+    private func goOn(_ step: @escaping () async -> Void) {
+        self.underway += 1
+        Task {
+            await step()
+            self.underway -= 1
         }
     }
 
@@ -445,7 +470,8 @@ extension CleaningModel {
         self.unrecognized.cleans
     }
 
-    /// Whether ticked folders are being searched for git repositories.
+    /// Whether ticked folders are being searched for git repositories, or
+    /// were and wait for their turn to be asked about.
     var isChecking: Bool {
         self.unrecognized.isChecking
     }
@@ -453,6 +479,25 @@ extension CleaningModel {
     /// Stops that search, and with it the clean: nothing is asked.
     func stopChecking() {
         self.unrecognized.stopChecking()
+    }
+
+    /// Whether the window has nothing else to ask or say, and nothing is
+    /// being cleaned.
+    private var canAsk: Bool {
+        self.pendingClean == nil && self.cleanNotice == nil && self.underway == 0 && !self.isCleaning
+    }
+
+    /// Waits until the window can ask, with which apps are open looked up
+    /// right before.
+    private func waitToAsk() async {
+        repeat {
+            if !self.canAsk {
+                for await _ in Observations.untilFinished({ self.canAsk ? .finish : .next(()) }) {}
+                // The alert that was open may still be closing.
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            await self.apps.refresh()
+        } while !self.canAsk && !Task.isCancelled
     }
 
     /// Moves the folders cleaned from `item` since the scan back where they
