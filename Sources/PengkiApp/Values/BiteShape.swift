@@ -16,8 +16,12 @@ struct BiteShape {
     private let outer: Double
     private let inner: Double
     private let to: Double
-    /// From the segment's end to where its shape does; below 0, it reaches over the rest.
+    /// Where the item's whole segment ends, with the rest that stays.
+    private let itemTo: Double
+    /// From the edge of a segment to where its shape is drawn: half the gap and the corners.
     private let clearance: Double
+    /// How far past its end the shape reaches over the rest; nil when it stays clear of it.
+    private let overlap: Double?
     /// Each bite's cut edge, from the hole to the rim, as angles clockwise
     /// from the top and distances from the center; first the segment's start.
     private let fronts: [[(angle: Double, distance: Double)]]
@@ -43,8 +47,10 @@ struct BiteShape {
         self.outer = outer
         self.inner = inner
         self.to = to
+        self.itemTo = bite.itemEnd * 2 * .pi
+        self.clearance = clearance
         // Past the rest's own gap and rounded corners.
-        self.clearance = bite.isPart && joinsRest ? -(gap / 2 + 2 * inset) : clearance
+        self.overlap = bite.isPart && joinsRest ? gap / 2 + 2 * inset : nil
 
         let first = from + asin(min(1, clearance / outer))
         let last = to - asin(min(1, clearance / outer))
@@ -140,9 +146,15 @@ struct BiteShape {
         return self.fronts[bite].map(self.point)
     }
 
-    /// Where the segment ends at `distance` from the center, clear of the gap.
+    /// Where the shape ends at `distance` from the center: clear of the gap,
+    /// or over the rest, never into the next item however little stays.
     private func end(at distance: Double) -> Double {
-        self.to - asin(min(1, self.clearance / distance))
+        let margin = asin(min(1, self.clearance / distance))
+        guard let overlap else {
+            return self.to - margin
+        }
+
+        return min(self.to + asin(min(1, overlap / distance)), self.itemTo - margin)
     }
 
     private func point(_ polar: (angle: Double, distance: Double)) -> CGPoint {

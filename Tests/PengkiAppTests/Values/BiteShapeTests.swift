@@ -60,7 +60,7 @@ struct BiteShapeTests {
     @Test
     func `the last bite of a part leaves its tooth marks on the rest`() {
         let part = BiteShape(
-            bite: RingBite(item: .derivedData, start: 0, end: 0.125, eaten: 2, isPart: true),
+            bite: RingBite(item: .derivedData, start: 0, end: 0.125, itemEnd: 0.25, eaten: 2),
             in: CGRect(x: 0, y: 0, width: 200, height: 200),
             innerRatio: 0.75,
             inset: 2,
@@ -74,6 +74,32 @@ struct BiteShapeTests {
         #expect(!part.edge(part.count).isEmpty)
         #expect(self.area(part.chunk(part.count)) > 0)
         #expect(part.food(after: part.count + 1).isEmpty)
+    }
+
+    @Test
+    func `the tooth marks stay inside the item, however little of it stays`() {
+        let part = CleanShare(before: 1000, taking: 999).portion(of: 0.025)
+        let shape = BiteShape(
+            bite: RingBite(item: .derivedData, start: 0, end: part, itemEnd: 0.025, eaten: 0),
+            in: CGRect(x: 0, y: 0, width: 240, height: 240),
+            innerRatio: 0.75,
+            inset: 2,
+            gap: 1.6,
+            joinsRest: true,
+        )
+        var past: [CGPoint] = []
+        for distance in stride(from: 90.0, through: 120, by: 1) {
+            for share in stride(from: 0.025, through: 0.05, by: 0.0005) {
+                let angle = share * 2 * .pi
+                past.append(CGPoint(x: 120 + distance * sin(angle), y: 120 - distance * cos(angle)))
+            }
+        }
+        for bites in 0...shape.count {
+            // As it is drawn: filled, and stroked twice the inset wide.
+            let food = shape.food(after: bites)
+            let drawn = food.union(food.strokedPath(StrokeStyle(lineWidth: 4, lineJoin: .round)))
+            #expect(past.count { drawn.contains($0) } == 0, "after \(bites) bites")
+        }
     }
 
     @Test
