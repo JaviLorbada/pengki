@@ -36,6 +36,14 @@ struct LinkStatusTests {
     }
 
     @Test
+    func `a folder Pengki can't look in says so`() {
+        #expect(LinkStatus.unreadable.note(for: .skill(for: .codex)) == """
+        Pengki can't see whether ~/.agents/skills/pengki is there, because macOS doesn't let it into that folder. \
+        Check the folder's permissions, then come back here.
+        """)
+    }
+
+    @Test
     func `a broken link that may be another app's says it's broken, and how to go on`() {
         #expect(LinkStatus.broken(destination: "/Applications/Old.app/pengki").note(for: .tool) == """
         ~/.local/bin/pengki is already there, a broken link to /Applications/Old.app/pengki. It could be another \
@@ -47,6 +55,7 @@ struct LinkStatusTests {
         LinkStatus.notInApp,
         .appMoved,
         .appNotInPlace,
+        .unreadable,
         .linked,
         .taken(destination: nil),
         .broken(destination: "/opt/pengki"),
