@@ -24,8 +24,8 @@ struct UnrecognizedFolderFlowTests {
     @Test
     func `cleaning everything marked, or every part, leaves them`() async {
         let app = await self.scannedApp()
-        app.marks.markAll()
-        await app.cleaning.requestClean(app.marks.markedRows.map(\.item))
+        app.marks.markAll(in: nil)
+        await app.cleaning.requestClean(app.marks.markedRows(in: nil).map(\.item))
         await Condition { app.scan.rows[.derivedData]?.state == .cleaned }.met()
         #expect(!self.exists("ModuleCache.noindex"))
         #expect(self.exists("Notes"))

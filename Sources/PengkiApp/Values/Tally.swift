@@ -41,10 +41,6 @@ struct Tally {
         self.live.filter { marked.contains($0.item) }
     }
 
-    func markedKilobytes(_ marked: Set<Item>) -> Int64 {
-        self.marked(marked).reduce(0) { $0 + $1.kilobytes }
-    }
-
     /// Rows whose size counts toward the totals on screen: measured with
     /// something to reclaim, counting up, still showing the last scan, or
     /// being cleaned, whole until they are gone. The ring's total counts

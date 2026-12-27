@@ -25,7 +25,7 @@ struct AppCoordinatorTests {
         let fake = FakeApp()
         fake.writeFourItems()
         let app = await fake.scannedApp()
-        app.marks.markAll()
+        app.marks.markAll(in: nil)
         app.scan.scan()
         #expect(app.marks.marked.isEmpty)
         app.scan.stopScan()
