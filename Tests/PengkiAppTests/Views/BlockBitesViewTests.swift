@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Testing
 @testable import PengkiApp
@@ -87,6 +88,52 @@ struct BlockBitesViewTests {
         try? await Task.sleep(for: .seconds(1.5))
         #expect(self.trackpad.ticks == ticks)
         _ = drawn
+    }
+
+    /// The blocks as they first show, drawn into pixels.
+    private func picture() throws -> NSBitmapImageRep {
+        // On a ground too faint to count: a view that draws nothing at all
+        // can come back as the last picture another test drew.
+        let content = self.blocks.frame(width: 500, height: 200).background(.black.opacity(0.02))
+        return try NSBitmapImageRep(cgImage: #require(ImageRenderer(content: content).cgImage))
+    }
+
+    @Test(.enabled("Reduce Motion is off: with it on, the block fades and has no bites") {
+        await MainActor.run { !Motion.reduced }
+    })
+    func `where a block has been bitten nothing shows, not the block under the bites`() throws {
+        _ = self.scan.beginCleaning()
+        self.scan.startCleaning(.derivedData, kilobytes: nil)
+        self.scan.cleaningProgress(.derivedData, removedBytes: 20_000_000 * 1024)
+        let picture = try self.picture()
+        // The biggest block comes first, beside the total and the families, and goes from its corner.
+        let corner = picture.colorAt(x: 170 + 20, y: 20)
+        #expect((corner?.alphaComponent ?? 1) < 0.1)
+        #expect((picture.colorAt(x: 490, y: 190)?.alphaComponent ?? 0) > 0.1, "the others are there")
+    }
+
+    @Test
+    func `once a clean of parts ends, what stays has no tooth marks`() throws {
+        _ = self.scan.beginCleaning()
+        self.scan.startCleaning(.derivedData, kilobytes: 20_000_000)
+        self.scan.finishCleaningParts(
+            .derivedData,
+            left: ItemResult(.derivedData, kilobytes: 20_000_000),
+            took: 20_000_000,
+        )
+        self.scan.endCleaning(warnings: [])
+        let after = try self.picture()
+        // The next clean forgets what the last took, so this is the chart alone.
+        _ = self.scan.beginCleaning()
+        self.scan.endCleaning(warnings: [])
+        let alone = try self.picture()
+        let points = (0..<alone.pixelsWide).flatMap { x in (0..<alone.pixelsHigh).map { (x, $0) } }
+        // Text comes out a hair different the first time it is drawn, which nobody sees.
+        let marked = points.count { x, y in
+            let alphas = [after, alone].map { $0.colorAt(x: x, y: y)?.alphaComponent ?? 0 }
+            return abs(alphas[0] - alphas[1]) > 0.05
+        }
+        #expect(marked == 0)
     }
 }
 
