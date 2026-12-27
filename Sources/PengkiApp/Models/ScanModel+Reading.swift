@@ -34,6 +34,11 @@ extension ScanModel {
         self.engine != nil && !self.isCleaning && !self.isRemovingListing
     }
 
+    /// Whether a clean or a Put Back can start: nothing else has the rows.
+    var canBeginCleaning: Bool {
+        self.engine != nil && !self.isScanning && !self.isCleaning && !self.isRemovingListing
+    }
+
     /// The home folder scanned.
     var home: String? {
         self.engine?.config.home

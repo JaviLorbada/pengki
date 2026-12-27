@@ -129,7 +129,7 @@ struct UnrecognizedListView: View {
                 }
             }
             .buttonStyle(.link)
-            .disabled(self.scan.isScanning || self.scan.isCleaning)
+            .disabled(!self.scan.canBeginCleaning)
         }
         .font(.caption)
     }

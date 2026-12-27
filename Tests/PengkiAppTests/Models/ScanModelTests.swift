@@ -199,6 +199,7 @@ struct ScanModelTests {
         #expect(!scan.canScanOrStop)
         scan.scan()
         #expect(!scan.isScanTaskRunning)
+        #expect(!scan.canBeginCleaning)
         #expect(scan.beginCleaning() == nil)
         tool.remove = { true }
         #expect(await !scan.removeRuntime(runtime))
@@ -210,6 +211,7 @@ struct ScanModelTests {
         #expect(scan.extras?.runtimes == (succeeds ? [] : sampleExtras.runtimes))
         #expect(!scan.isRemovingListing)
         #expect(scan.canScanOrStop)
+        #expect(scan.canBeginCleaning)
     }
 
     @Test
