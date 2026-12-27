@@ -10,10 +10,23 @@ struct SymbolicLink {
         try? FileManager.default.destinationOfSymbolicLink(atPath: self.path)
     }
 
-    /// Whether the link leads nowhere. The system follows it, so a relative one
-    /// is read from its own folder, not from the app's current one.
+    /// Whether macOS won't say what is at the path, as in a folder without
+    /// permission. That is never the same as nothing there.
+    var isUnreadable: Bool {
+        var info = stat()
+        return unsafe lstat(self.path, &info) != 0 && ![ENOENT, ENOTDIR].contains(errno)
+    }
+
+    /// Whether the link leads nowhere, for sure: not when macOS won't let the
+    /// app look there. The system follows it, so a relative one is read from
+    /// its own folder, not from the app's current one.
     var isBroken: Bool {
-        self.destination != nil && !FileManager.default.fileExists(atPath: self.path)
+        guard self.destination != nil else {
+            return false
+        }
+
+        var info = stat()
+        return unsafe stat(self.path, &info) != 0 && [ENOENT, ENOTDIR, ELOOP].contains(errno)
     }
 
     /// Takes the link away if it leads to `destination`. It moves aside first,

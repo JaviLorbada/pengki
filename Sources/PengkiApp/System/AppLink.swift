@@ -31,6 +31,9 @@ struct AppLink: AppLinking {
         guard !self.bundle.isTranslocated else {
             return .appNotInPlace
         }
+        guard !self.place.isUnreadable else {
+            return .unreadable
+        }
         guard let destination = self.place.destination else {
             // `attributesOfItem` doesn't follow links, so this is a file.
             let isTaken = (try? FileManager.default.attributesOfItem(atPath: self.place.path)) != nil

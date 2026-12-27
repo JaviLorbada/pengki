@@ -135,6 +135,32 @@ struct AppLinkTests {
     }
 
     @Test
+    func `a folder it can't look in never counts as a free name`() throws {
+        let bin = "\(self.temp.path)/.local/bin"
+        FileManager.default.makeFolder(bin)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: bin)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin)
+        }
+        #expect(try self.toolLink(self.app().0).status == .unreadable)
+    }
+
+    @Test
+    func `a link to an app in a folder it can't look in isn't called broken, and stays`() throws {
+        let (hidden, tool) = try self.app(in: "Private")
+        try self.toolLink(hidden).link()
+        let folder = "\(self.temp.root)/Private"
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: folder)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder)
+        }
+        let toolLink = try self.toolLink(self.app().0)
+        #expect(toolLink.status == .taken(destination: tool))
+        try toolLink.link()
+        #expect(self.destination == tool)
+    }
+
+    @Test
     func `links nothing from a build without the tool, or from where macOS runs a downloaded copy`() throws {
         FileManager.default.makeFolder("\(self.temp.root)/.build/release")
         let bare = self.toolLink(URL(fileURLWithPath: "\(self.temp.root)/.build/release"))

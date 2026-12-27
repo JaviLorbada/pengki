@@ -11,6 +11,8 @@ enum LinkStatus: Equatable {
     /// macOS runs this copy from a temporary place, where a link would break.
     case appNotInPlace
     case notLinked
+    /// macOS won't say what is there, as in a folder without permission.
+    case unreadable
     /// A broken link to an app of this name: this app's, left behind when it
     /// moved. Installing replaces it.
     case leftBehind
@@ -43,6 +45,10 @@ enum LinkStatus: Equatable {
         case .notLinked:
             return "\(part.purpose)Installing adds a link to \(part.title) inside this app, \(link), and needs no "
                 + "password."
+
+        case .unreadable:
+            return "\(name) can't see whether \(link) is there, because macOS doesn't let it into that folder. "
+                + "Check the folder's permissions, then come back here."
 
         case .leftBehind:
             return "\(link) still points to where \(name) was before it moved. Install again to link it to "
