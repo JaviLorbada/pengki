@@ -229,7 +229,7 @@ extension Engine {
             return .skipped
         }
 
-        if let warning = others.reasonToKeep(path, files: dependencies.files, policy: policy) {
+        if let warning = others.reasonToKeep(path, id: approved, files: dependencies.files, policy: policy) {
             return .kept(warning: warning)
         }
 
