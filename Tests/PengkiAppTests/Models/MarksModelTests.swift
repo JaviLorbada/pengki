@@ -113,6 +113,7 @@ struct MarksModelTests {
         let marks = MarksModel(scan: self.scan)
         let archives = UnrecognizedFolder(path: "/w/Archives", isRepository: false, protection: .archives)
         marks.toggle(archives, of: .derivedData)
+        #expect(marks.markedFolders(of: .derivedData).isEmpty)
         marks.setMarked(archives, of: .derivedData, true)
         #expect(marks.markedFolders(of: .derivedData).isEmpty)
     }
