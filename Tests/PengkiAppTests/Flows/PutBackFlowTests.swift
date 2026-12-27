@@ -183,4 +183,22 @@ struct PutBackFlowTests {
         #expect(self.exist(folders) == [true, true])
         #expect(app.scan.rows[.nodeModules]?.result == before)
     }
+
+    @Test
+    func `a folder made again since it went stays when it is ticked before a scan`() async throws {
+        let (app, _, folders) = try await self.scanned()
+        await self.clean(folders[0], in: app)
+        try FileManager.default.createDirectory(atPath: folders[0], withIntermediateDirectories: true)
+
+        app.marks.setMarked(.folder(folders[0]), of: .nodeModules, true)
+        app.marks.setMarked(.folder(folders[1]), of: .nodeModules, true)
+        await app.cleaning.requestCleanParts(of: .nodeModules)
+        await Condition {
+            !app.marks.markedParts(of: .nodeModules).contains(.folder(folders[1])) && !app.scan.isCleaning
+        }.met()
+        #expect(self.exist(folders) == [true, false])
+        // So no two in the Trash came from one place.
+        let removed = app.cleaning.lastPartsClean(of: .nodeModules)?.outcome.outcome.removed
+        #expect(removed?.map(\.original) == folders)
+    }
 }
