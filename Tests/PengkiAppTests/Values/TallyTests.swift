@@ -138,6 +138,15 @@ struct TallyTests {
     }
 
     @Test
+    func `an item left empty by a clean of all its parts is eaten whole, though one was already gone`() throws {
+        let going = ScanRow(.derivedData, .measured, kilobytes: 100).startingClean(of: 100)
+        let done = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 0), took: 60)
+        let bite = try #require(Tally(ordered: [done], isCleaning: true).ringBites.first)
+        #expect(!bite.isPart)
+        #expect(bite.end == 1)
+    }
+
+    @Test
     func `parts that couldn't go, or were already gone, take no bite`() {
         let going = ScanRow(.derivedData, .measured, kilobytes: 100).startingClean(of: 25)
         let failed = going.finishingParts(left: ItemResult(.derivedData, kilobytes: 100), took: 0)
