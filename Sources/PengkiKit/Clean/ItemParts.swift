@@ -297,7 +297,9 @@ public struct PartsCleanOutcome: Sendable {
     }
 
     /// This clean with what `earlier`, of the same item, still has in the
-    /// Trash, to put back at once.
+    /// Trash, to put back at once. Both must be of one scan: then they are of
+    /// one DerivedData, and no folder is in both, since one that went is off
+    /// the item's result.
     public func including(_ earlier: PartsCleanOutcome) -> PartsCleanOutcome {
         let cleaned = earlier.cleaned
         var both = self
