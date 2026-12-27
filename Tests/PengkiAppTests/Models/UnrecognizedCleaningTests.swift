@@ -40,6 +40,15 @@ struct UnrecognizedCleaningTests {
         return request
     }
 
+    /// Ends the search, and gives what follows it the time to happen.
+    private func endSearch() async {
+        self.rows.repositories = [self.notes.path: .notFound]
+        await Condition { self.rows.searchesEnded == 1 }.met()
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+    }
+
     @Test
     func `unticking the folder stops the search, so a ticked part can go at once`() async {
         let cleaning = self.cleaning()
@@ -52,5 +61,54 @@ struct UnrecognizedCleaningTests {
         cleaning.stopChecking()
         await request.value
         #expect(cleaning.pendingClean == nil)
+    }
+
+    @Test
+    func `cleaning the item whole meanwhile asks nothing about the folder, and says why`() async {
+        let cleaning = self.cleaning()
+        let request = await self.search(cleaning)
+        await cleaning.requestClean([.derivedData])
+        await Condition { self.rows.rows[.derivedData]?.state == .cleaned }.met()
+        await self.endSearch()
+        await request.value
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        #expect(cleaning.pendingClean == nil)
+        #expect(cleaning.cleanNotice?.title == "The folders you ticked weren't cleaned")
+    }
+
+    @Test
+    func `a question already open stays, and the folder's comes once it is answered`() async throws {
+        let cleaning = self.cleaning(moveToTrash: false)
+        let request = await self.search(cleaning)
+        await cleaning.requestClean([.npmCache])
+        await Condition { cleaning.pendingClean != nil }.met()
+        await self.endSearch()
+        let open = try #require(cleaning.pendingClean)
+        #expect(open.items == [.npmCache])
+
+        await cleaning.confirmClean(open)
+        await request.value
+        await Condition { cleaning.pendingClean != nil }.met()
+        #expect(cleaning.pendingClean?.folders.map(\.name) == ["Notes"])
+        #expect(self.rows.cleaner.cleaned == [.npmCache])
+    }
+
+    @Test
+    func `it waits for the question that follows another's answer too`() async throws {
+        let cleaning = self.cleaning(moveToTrash: false, apps: FakeRunningApps([.xcode]))
+        let request = await self.search(cleaning)
+        await cleaning.requestClean([.derivedData, .npmCache])
+        let quit = try #require(cleaning.pendingClean)
+        await self.endSearch()
+        cleaning.cleanSkippingXcodeItems(quit)
+        await Condition { cleaning.pendingClean != nil }.met()
+        #expect(cleaning.pendingClean?.items == [.npmCache])
+
+        cleaning.dismissPendingClean()
+        await request.value
+        await Condition { cleaning.pendingClean != nil }.met()
+        #expect(cleaning.pendingClean?.folders.map(\.name) == ["Notes"])
     }
 }

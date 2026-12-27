@@ -11,6 +11,9 @@ enum CleanNotice: Hashable, Identifiable {
     /// A scan, or another clean, took the rows between the question and the
     /// answer, so nothing was cleaned: said, not silently dropped.
     case rowsTaken
+    /// The item was cleaned whole while its ticked folders were searched, so
+    /// they weren't asked about.
+    case cleanedMeanwhile(Item)
     /// What a clean left alone. A few lines show as they are; more show a
     /// line an item, and the list has them all. `gone` has a line for each
     /// item whose folders were all gone before the clean.
@@ -31,7 +34,8 @@ enum CleanNotice: Hashable, Identifiable {
             folders.isEmpty
         case .notQuit,
              .appsOpen,
-             .rowsTaken:
+             .rowsTaken,
+             .cleanedMeanwhile:
             false
         }
     }
@@ -43,6 +47,8 @@ enum CleanNotice: Hashable, Identifiable {
         case .appsOpen,
              .rowsTaken:
             "Nothing was cleaned"
+        case .cleanedMeanwhile:
+            "The folders you ticked weren't cleaned"
         case let .leftAlone(items, gone):
             if gone.isEmpty {
                 "Some things were left alone"
@@ -64,6 +70,8 @@ enum CleanNotice: Hashable, Identifiable {
             return StatusText.runningApps(running)
         case .rowsTaken:
             return "A scan started before you answered. Clean again once it's done."
+        case let .cleanedMeanwhile(item):
+            return "\(item.name) was cleaned while Pengki checked them. They are still there: scan again to clean them."
         case let .leftAlone(items, gone):
             let lines = AlertLines(items.flatMap(\.lines) + gone)
             guard lines.isShortened else {
@@ -87,7 +95,8 @@ enum CleanNotice: Hashable, Identifiable {
             AlertLines(folders)
         case .notQuit,
              .appsOpen,
-             .rowsTaken:
+             .rowsTaken,
+             .cleanedMeanwhile:
             AlertLines([])
         }
         return lines.isShortened ? lines.lines : []

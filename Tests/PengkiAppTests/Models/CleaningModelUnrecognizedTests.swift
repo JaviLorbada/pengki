@@ -171,6 +171,7 @@ struct CleaningModelUnrecognizedTests {
         #expect(cleaning.pendingClean == nil)
         #expect(rows.cleansBegun == 0)
 
+        cleaning.dismissCleanNotice()
         // Beside one that can go, the question says it stays.
         self.marks.folders = [.derivedData: [self.notes, self.atlas]]
         let pending = try await self.asked(cleaning)

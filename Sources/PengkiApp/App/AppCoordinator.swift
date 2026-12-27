@@ -320,12 +320,12 @@ final class AppCoordinator {
     /// Every half minute: the clock for "3 minutes ago", the free space for
     /// the menu bar, and the daily scan once the last one is a day old, even
     /// when it was in the last launch: at login no window opens to start one.
-    /// Not while a clean runs or waits on an answer: the scan would take its
-    /// rows.
+    /// Not while a clean runs, waits on an answer or checks what to ask: the
+    /// scan would take its rows.
     func tick(now: Date) {
         self.scan.tick(now: now)
         if ScanSchedule.isDue(lastScan: self.scan.statusFacts.latestScan, now: now), !self.scan.isScanning,
-           !self.scan.isCleaning, self.cleaning.pendingClean == nil
+           !self.scan.isCleaning, self.cleaning.pendingClean == nil, !self.cleaning.isChecking
         {
             self.scan.scan(.daily)
         }
