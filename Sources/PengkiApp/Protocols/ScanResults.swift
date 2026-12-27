@@ -2,8 +2,8 @@ import PengkiKit
 
 /// What a scan found, as the overview, the marks and the kept folders read it.
 ///
-/// `ScanModel` conforms. `OverviewViewModel`, `MarksModel` and
-/// `KeptFoldersViewModel` take it, so their tests hand them a fake with the
+/// `ScanModel` conforms. `OverviewViewModel`, `MarksModel`,
+/// `KeptFoldersViewModel` and `BiggestThingsViewModel` take it, so their tests hand them a fake with the
 /// rows they need instead of a scan; `ReclaimableSpaceIntent` reads it.
 /// `Sendable` because an App Intent, which isn't on the main actor, keeps it.
 @MainActor

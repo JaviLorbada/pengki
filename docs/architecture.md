@@ -275,6 +275,7 @@ flowchart TB
     WorktreesVM[WorktreesViewModel]
     AndroidVM[AndroidViewModel]
     AgentsVM[AgentsViewModel]
+    BiggestVM[BiggestThingsViewModel]
     MenuBarVM[MenuBarViewModel]
     SettingsVM[SettingsViewModel]
     ToolVM[CommandLineToolViewModel]
@@ -344,6 +345,7 @@ bringing the app forward, and opening at login.
 | `WorktreesViewModel` | The selected worktree, its removal sheet, the subtitle, the git command, how long without a commit flags one, and Reveal in Finder. | Worktrees |
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles, and Reveal in Finder. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
+| `BiggestThingsViewModel` | The biggest single things of every screen in one list, those flagged as unused or all of them, the one selected, and opening it on its own screen, where it is cleaned. | None yet |
 | `MenuBarViewModel` | An update that waits, Scan Now's title and whether it can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
@@ -359,7 +361,7 @@ bringing the app forward, and opening at login.
 | `Tally` | Row order, totals, each family's share, the ring's weights, and while a clean runs, the segments it eats. | `ScanModel`, the charts, the sidebar |
 | `StatusText` | The status lines, the subtitles' words, "3 minutes ago". | The view models, the menu bar |
 | `CleanPrompt` | The questions' words, by name up to three and by count past that. | `CleaningModel`, the window's alerts |
-| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background; and quitting during a scan, which stops it and waits for its tools to end, two seconds at most. | The app's scenes and menus, the app delegate |
+| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; selects one of the biggest things opened on its own screen; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background; and quitting during a scan, which stops it and waits for its tools to end, two seconds at most. | The app's scenes and menus, the app delegate |
 
 State is `private(set)`. What a view binds stays settable (the screen, the
 chart, the Trash toggle, an open sheet); everything else changes through a
@@ -377,15 +379,15 @@ view model's test needs no scan.
 
 | Protocol | What it gives | Who conforms | Who takes it |
 |---|---|---|---|
-| `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `ReclaimableSpaceIntent` |
-| `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android and agents view models |
+| `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `BiggestThingsViewModel`, `ReclaimableSpaceIntent` |
+| `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android, agents and biggest things view models |
 | `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, and the search of a folder Xcode didn't make for a git repository. | `ScanModel` | `CleaningModel` |
 | `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | The kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
 | `Marking` | The ticked parts and folders Xcode didn't make, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel` |
-| `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel` |
+| `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel`, `BiggestThingsViewModel` |
 | `Cleaning` | Asking to clean items or an item's ticked parts, and Put Back. | `CleaningModel` | `OverviewViewModel` |
 | `CleaningTotals` | What this session moved to the Trash and deleted. | `CleaningModel` | `OverviewViewModel` |
-| `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `AgentsViewModel`, `ScanIntent` |
+| `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `AgentsViewModel`, `BiggestThingsViewModel`, `ScanIntent` |
 | `Scanning` | Whether a scan runs, whether the window's scan control is available, and starting a scan. | `ScanModel` | `MenuBarViewModel`, `ScanIntent` |
 | `UpdateChecking` | Whether the build updates itself, whether a check can start, starting one, and the update that waits, with installing it once it is downloaded. | `UpdatesModel` | `MenuBarViewModel` |
 

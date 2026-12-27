@@ -513,9 +513,10 @@ extension ScanModel {
     }
 
     /// Shows these listings as if a scan had just listed them.
-    func showListings(extras: Extras?, android: AndroidReport?) {
+    func showListings(extras: Extras?, android: AndroidReport?, agents: [AgentTool]? = nil) {
         self.extras = extras
         self.android = android
+        self.agents = agents
     }
 
     /// Puts the rows back to the moment `measured` items were done.

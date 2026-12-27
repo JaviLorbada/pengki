@@ -8,6 +8,7 @@ import SwiftUI
 /// - A scan's items all measured tick the biggest and, unless it was
 ///   stopped, select the first.
 /// - A scan finished checks DerivedData's growth and may notify.
+/// - One of the biggest things opened is selected on its own screen.
 /// - Launching finished renames a copy still called DevSweep.app and quits
 ///   for the renamed one; otherwise it brings the app to the front, unless
 ///   macOS opened it, or the copy it stands in for, at login.
@@ -41,6 +42,7 @@ final class AppCoordinator {
     let worktrees: WorktreesViewModel
     let android: AndroidViewModel
     let agents: AgentsViewModel
+    let biggestThings: BiggestThingsViewModel
     let menuBar: MenuBarViewModel
     let settings: SettingsViewModel
     let tool: CommandLineToolViewModel
@@ -177,9 +179,15 @@ final class AppCoordinator {
         self.worktrees = WorktreesViewModel(scan: scan, preferences: preferences, finder: finder)
         self.android = AndroidViewModel(window: window, scan: scan, preferences: preferences, finder: finder)
         self.agents = AgentsViewModel(window: window, scan: scan)
-        let activator = activator ?? ApplicationActivator()
-        self.activator = activator
-        self.menuBar = MenuBarViewModel(scan: scan, updates: updates, app: activator)
+        self.biggestThings = BiggestThingsViewModel(
+            window: window,
+            scan: scan,
+            listings: scan,
+            apps: runningApps,
+            preferences: preferences,
+        )
+        self.activator = activator ?? ApplicationActivator()
+        self.menuBar = MenuBarViewModel(scan: scan, updates: updates, app: self.activator)
         let loginItem = loginItem ?? MainAppLoginItem()
         self.settings = SettingsViewModel(loginItem: loginItem)
         let home = environment["HOME"] ?? NSHomeDirectory()
@@ -221,6 +229,9 @@ final class AppCoordinator {
         }
         self.scan.onFinished = { [weak self] in
             self?.checkGrowth()
+        }
+        self.biggestThings.onOpen = { [weak self] place in
+            self?.select(place)
         }
         self.launch.onLaunch = { [weak self] atLogin in
             self?.launched(atLogin: atLogin)
@@ -335,7 +346,9 @@ final class AppCoordinator {
             self.scan.scan(.daily)
         }
     }
+}
 
+extension AppCoordinator {
     /// Posts a notification when DerivedData grew past the threshold since
     /// the last scan, or since a clean after it.
     private func checkGrowth() {
@@ -394,6 +407,7 @@ extension View {
             .environment(app.worktrees)
             .environment(app.android)
             .environment(app.agents)
+            .environment(app.biggestThings)
             .environment(app.menuBar)
             .environment(app.settings)
             .environment(app.tool)
