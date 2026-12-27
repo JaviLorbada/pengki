@@ -111,4 +111,17 @@ struct UnrecognizedCleaningTests {
         await Condition { cleaning.pendingClean != nil }.met()
         #expect(cleaning.pendingClean?.folders.map(\.name) == ["Notes"])
     }
+
+    @Test
+    func `the row says it is being cleaned while only folders go`() async throws {
+        self.rows.repositories = [self.notes.path: .notFound]
+        let cleaning = self.cleaning()
+        await cleaning.requestCleanParts(of: .derivedData)
+        await Condition { cleaning.pendingClean != nil }.met()
+        try await cleaning.confirmClean(#require(cleaning.pendingClean))
+        #expect(self.rows.started.map(\.item) == [.derivedData])
+        #expect(self.rows.started.first?.kilobytes == 0, "none of what the scan measured")
+        #expect(self.rows.rows[.derivedData]?.state == .measured)
+        #expect(self.rows.rows[.derivedData]?.kilobytes == 64)
+    }
 }
