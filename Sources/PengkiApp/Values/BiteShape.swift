@@ -77,7 +77,8 @@ struct BiteShape {
                 let ahead = reach + profile.reach(across: across, teeth: teeth, arch: arch) + tilt * (across - 0.5)
                 let margin = asin(min(1, clearance / distance))
                 let angle = first + ahead * thickness / radius
-                return (angle: min(to - margin, max(from + margin, angle)), distance: distance)
+                // The start last: a part can be narrower than the gaps at its two ends.
+                return (angle: max(from + margin, min(to - margin, angle)), distance: distance)
             })
         }
         self.fronts = fronts
