@@ -213,7 +213,8 @@ extension Engine {
         mode: CleanMode,
         tally: Tally,
     ) async -> CleanOutcome.Attempt {
-        guard FileSystem.existsOrIsSymlink(path) else {
+        // Which one the checks below are of: another can take its path meanwhile.
+        guard let approved = FileID(path) else {
             // The script takes one it can't look at for gone, and says nothing.
             guard config.explainsFailedRemovals, let reason = FileSystem.lookupFailure(path) else {
                 return .gone
@@ -247,8 +248,7 @@ extension Engine {
                 }
                 return .removed(.init(original: path, trashed: nil))
             case .trash:
-                let trashed = try tools.trash.trash(path)
-                return .removed(.init(original: path, trashed: trashed, trashedID: FileID(trashed)))
+                return try await self.trash(path, approved: approved, of: result.item)
             }
         } catch {
             return .failed(Errno(error))

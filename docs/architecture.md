@@ -78,6 +78,13 @@ told and looks again: a folder that took the place of the one asked about
 stays, one where a repository the question didn't name turned up does too,
 and so does one where either answer was `unknown`.
 
+The Trash goes by a path, so another folder can take that path after the
+checks. A clean notes a folder's `FileID` before them and compares it with
+what landed in the Trash (`Engine+Trash.swift`). Another one goes back and
+counts as kept; when it can't, the warning says where in the Trash it is. A
+volume that doesn't keep IDs, such as exFAT, can't be checked so. Deleting for
+good has no such check.
+
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
 home folder, checked when it is listed and again right before it goes.

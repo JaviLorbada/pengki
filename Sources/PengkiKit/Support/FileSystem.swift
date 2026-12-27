@@ -48,6 +48,13 @@ enum FileSystem {
         return [.noSuchFileOrDirectory, .notDirectory].contains(reason) ? nil : reason
     }
 
+    /// Whether what is moved within the volume `path` is on keeps its
+    /// `FileID`; false when the volume doesn't say.
+    static func keepsFileIDs(_ path: String) -> Bool {
+        let values = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.volumeSupportsPersistentIDsKey])
+        return values?.volumeSupportsPersistentIDs ?? false
+    }
+
     /// Modification time in seconds, of the path itself (`stat -f %m`).
     static func modificationTime(_ path: String) -> Int {
         var info = stat()
