@@ -135,12 +135,21 @@ struct ScanRow: Identifiable {
         return row
     }
 
-    /// The row as a clean starts on it, whole or only `kilobytes` of it.
+    /// Being cleaned of folders the scan didn't measure, and nothing else:
+    /// the ring keeps the segment as it is.
+    var losesNothingMeasured: Bool {
+        self.state == .cleaning && self.cleaningKilobytes == 0
+    }
+
+    /// The row as a clean starts on it, whole or only `kilobytes` of it. With
+    /// 0, what the same clean took of it before stays its share.
     func startingClean(of kilobytes: Int64?) -> ScanRow {
         var row = self
         row.state = .cleaning
         row.cleaningKilobytes = kilobytes
-        row.share = CleanShare(before: self.kilobytes, taking: kilobytes ?? self.kilobytes)
+        if self.share == nil || !row.losesNothingMeasured {
+            row.share = CleanShare(before: self.kilobytes, taking: kilobytes ?? self.kilobytes)
+        }
         return row
     }
 
@@ -168,8 +177,10 @@ struct ScanRow: Identifiable {
         row.result = left
         row.state = .measured
         row.cleaningKilobytes = nil
-        row.share = self.share.map { share in
-            CleanShare(before: share.before, taking: left.isEmpty && took > 0 ? share.before : took)
+        if !self.losesNothingMeasured {
+            row.share = self.share.map { share in
+                CleanShare(before: share.before, taking: left.isEmpty && took > 0 ? share.before : took)
+            }
         }
         return row
     }

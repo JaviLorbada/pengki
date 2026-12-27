@@ -156,6 +156,37 @@ struct TallyTests {
         #expect(Tally(ordered: [gone]).chartWeight(gone) == 75)
     }
 
+    @Test(arguments: [Int64(100), 0])
+    func `folders the scan didn't measure take no bite, whatever the item's size`(kilobytes: Int64) {
+        let row = ScanRow(.derivedData, .measured, kilobytes: kilobytes)
+        let other = ScanRow(.npmCache, .measured, kilobytes: 100)
+        let going = row.startingClean(of: 0)
+        let done = going.finishingParts(left: ItemResult(.derivedData, kilobytes: kilobytes), took: 0)
+        for row in [going, done] {
+            let tally = Tally(ordered: [row, other], isCleaning: true)
+            #expect(tally.ringBites.isEmpty)
+            #expect(tally.eatenWeight(of: row, in: 0.5) == nil)
+            #expect(tally.chartWeight(row) == Double(kilobytes), "the segment stays as it is")
+        }
+    }
+
+    @Test
+    func `what ticked parts lost stays eaten while folders the scan didn't measure go after them`() throws {
+        let other = ScanRow(.npmCache, .measured, kilobytes: 100)
+        let left = ItemResult(.derivedData, kilobytes: 75)
+        let parts = ScanRow(.derivedData, .measured, kilobytes: 100)
+            .startingClean(of: 25)
+            .finishingParts(left: left, took: 25)
+        let before = try #require(Tally(ordered: [parts, other], isCleaning: true).ringBites.first)
+        let going = parts.startingClean(of: 0)
+        for row in [going, going.finishingParts(left: left, took: 0)] {
+            let tally = Tally(ordered: [row, other], isCleaning: true)
+            #expect(tally.ringBites.map(\.eaten) == [2])
+            #expect(tally.ringBites.first?.end == before.end)
+            #expect(tally.chartWeight(row) == 100, "its place is kept until the clean ends")
+        }
+    }
+
     @Test
     func `the sidebar's sizes are the listings' sums, worktrees only those with nothing to lose`() {
         #expect(sampleExtras.xcodesKilobytes == 12_582_912 + 11_534_336)
