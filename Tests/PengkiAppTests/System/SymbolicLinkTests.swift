@@ -13,14 +13,16 @@ struct SymbolicLinkTests {
 
     /// The names in the link's folder: nothing set aside may stay.
     private var names: [String] {
-        (try? FileManager.default.contentsOfDirectory(atPath: self.temp.path)) ?? []
+        get throws {
+            try FileManager.default.contentsOfDirectory(atPath: self.temp.path)
+        }
     }
 
     @Test
     func `removing a link takes it away, and leaves nothing beside it`() throws {
         try FileManager.default.createSymbolicLink(atPath: self.path, withDestinationPath: "/a/skill")
         try SymbolicLink(path: self.path).remove(leadingTo: "/a/skill")
-        #expect(self.names.isEmpty)
+        #expect(try self.names.isEmpty)
     }
 
     @Test
@@ -29,7 +31,7 @@ struct SymbolicLinkTests {
         FileManager.default.createFile(atPath: "\(self.path)/SKILL.md", contents: nil)
         try SymbolicLink(path: self.path).remove(leadingTo: "/a/skill")
         #expect(FileManager.default.fileExists(atPath: "\(self.path)/SKILL.md"))
-        #expect(self.names == ["pengki"])
+        #expect(try self.names == ["pengki"])
     }
 
     @Test
@@ -37,7 +39,7 @@ struct SymbolicLinkTests {
         try "mine".write(toFile: self.path, atomically: true, encoding: .utf8)
         try SymbolicLink(path: self.path).remove(leadingTo: "/a/skill")
         #expect(try String(contentsOfFile: self.path, encoding: .utf8) == "mine")
-        #expect(self.names == ["pengki"])
+        #expect(try self.names == ["pengki"])
     }
 
     @Test
@@ -46,7 +48,7 @@ struct SymbolicLinkTests {
         let link = SymbolicLink(path: self.path)
         try link.remove(leadingTo: "/a/skill")
         #expect(link.destination == "/another/skill")
-        #expect(self.names == ["pengki"])
+        #expect(try self.names == ["pengki"])
     }
 
     @Test
