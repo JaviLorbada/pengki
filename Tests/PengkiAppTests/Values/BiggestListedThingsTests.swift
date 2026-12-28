@@ -67,7 +67,7 @@ struct BiggestListedThingsTests {
             "marble-game-exploration-2c9287", "iPhone 17",
         ])
         #expect(things.map(\.place.screen) == [
-            .xcodeVersions, .overview, .agentTool("Atlas"), .simulatorRuntimes, .androidSDK, .gradleCaches,
+            .xcodeVersions, .cache(.npm), .agentTool("Atlas"), .simulatorRuntimes, .androidSDK, .gradleCaches,
             .androidStudios, .worktrees, .simulators,
         ])
     }
