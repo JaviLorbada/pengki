@@ -42,4 +42,14 @@ struct BiggestThingsOpeningTests {
         app.biggestThings.onOpen?(.xcode(path: "/Applications/Gone.app"))
         #expect(app.xcodes.current == sampleExtras.xcodes[1])
     }
+
+    @Test
+    func `an item Settings has since left out of the scan leaves the Overview's selection alone`() {
+        let fake = FakeApp()
+        Preferences(storage: fake.storage).skippedItems = [.homebrew]
+        let app = fake.app()
+        app.overview.select(.npmCache)
+        app.biggestThings.onOpen?(.item(.homebrew, nil))
+        #expect(app.overview.selection == .npmCache)
+    }
 }

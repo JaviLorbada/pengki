@@ -6,7 +6,7 @@ extension AppCoordinator {
     func select(_ place: BigThing.Place) {
         switch place {
         case let .item(item, _):
-            self.overview.select(item)
+            self.pass(self.scan.scanOrder.contains(item) ? item : nil) { self.overview.select($0) }
         case let .xcode(path):
             self.pass(self.xcodes.xcodes.first { $0.path == path }) { self.xcodes.select($0) }
         case let .runtime(id):
