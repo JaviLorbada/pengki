@@ -9,6 +9,12 @@ extension GitWorktree {
         self.keptBecause ?? "\(self.repositoryName), \(self.branch ?? "detached")"
     }
 
+    /// When its last commit was: "committed 2026-10-19". Without a date it
+    /// claims nothing: git may have failed to say.
+    var lastCommitText: String {
+        self.lastCommit.map { "committed \(DayFormat.utc($0))" } ?? "last commit unknown"
+    }
+
     /// What removing it does, or why Pengki keeps it.
     var whatHappens: String {
         if self.isLocked {

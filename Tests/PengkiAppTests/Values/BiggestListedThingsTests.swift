@@ -143,9 +143,12 @@ struct BiggestListedThingsTests {
     @Test
     func `without a date nothing is claimed, and it gathers no dust`() {
         let agents = [AgentTool(name: "Atlas", parts: [AgentPart(kind: .sandboxImages, paths: [], kilobytes: 5)])]
-        let extras = Extras(xcodes: [self.xcode("26.0", kilobytes: 9, opened: nil)])
+        var worktree = GitWorktree(named: "undated")
+        worktree.kilobytes = 7
+        worktree.lastCommit = nil
+        let extras = Extras(xcodes: [self.xcode("26.0", kilobytes: 9, opened: nil)], worktrees: [worktree])
         let things = self.list(extras: extras, agents: agents)
-        #expect(things.map(\.lastUse) == ["last opened unknown", nil])
+        #expect(things.map(\.lastUse) == ["last opened unknown", "last commit unknown", nil])
         #expect(things.allSatisfy { $0.recency == nil })
         #expect(self.list(.gatheringDust, extras: extras, agents: agents).isEmpty)
     }
