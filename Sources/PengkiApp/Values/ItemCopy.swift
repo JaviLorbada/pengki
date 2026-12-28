@@ -89,6 +89,34 @@ extension Item {
         }
     }
 
+    /// What cleaning it costs afterwards.
+    var cleaningCost: CleaningCost {
+        switch self {
+        // Old versions, and what can't run any more.
+        case .homebrew,
+             .simulators:
+            .nothing
+        // Device Support too: Xcode copies a version's symbols again for a
+        // device that still runs it.
+        case .cargoBuilds,
+             .compilationCache,
+             .derivedData,
+             .deviceInstalls,
+             .deviceSupport,
+             .gradleBuilds,
+             .swiftpmBuilds,
+             .xcodeBuilds:
+            .rebuild
+        case .cocoapodsPods,
+             .nodeModules,
+             .npmCache,
+             .sourcePackages,
+             .swiftpmCache,
+             .toolCaches:
+            .download
+        }
+    }
+
     /// Items whose own tool deletes them, so the Trash can't hold them.
     var cleanedByItsTool: Bool {
         self == .simulators || self == .homebrew
@@ -121,6 +149,20 @@ extension Item {
     /// open asks first: Xcode may have that project open.
     var xcodeBuildsInto: Bool {
         self == .derivedData || self == .xcodeBuilds
+    }
+}
+
+extension CleaningCost {
+    /// In few words, after an item's name or its last use.
+    var text: String {
+        switch self {
+        case .nothing:
+            "nothing to redo"
+        case .rebuild:
+            "rebuilds"
+        case .download:
+            "downloads again"
+        }
     }
 }
 
