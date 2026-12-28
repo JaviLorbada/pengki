@@ -55,7 +55,8 @@ enum DerivedDataParts {
 /// DerivedData's shared caches, projects with their last build, and the
 /// rest; or a build item's folders, by the project each belongs to, but
 /// the kept ones, which `KeptListView` shows. Past the five largest projects or
-/// folders, the rest open to show each.
+/// folders, the rest open to show each; the one opened from the biggest things
+/// always shows.
 struct PartsListView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
@@ -114,8 +115,8 @@ struct PartsListView: View {
             .map { (path: $0, kilobytes: self.result.folderKilobytes?[$0] ?? 0) }
             .sorted { $0.kilobytes > $1.kilobytes }
         let names = Self.folderNames(self.result.paths)
-        let shown = self.showsAll ? folders[...] : folders.prefix(Self.shown)
-        var lines = shown.map { folder in
+        let first = FirstRows(folders, limit: self.showsAll ? nil : Self.shown) { self.isOpened(.folder($0.path)) }
+        var lines = first.shown.map { folder in
             let lastUse = self.overview.lastUse(of: .folder(folder.path), in: self.result)
             return Line(
                 id: folder.path,
@@ -128,7 +129,7 @@ struct PartsListView: View {
                 part: .folder(folder.path),
             )
         }
-        let rest = folders.dropFirst(shown.count)
+        let rest = first.rest
         if !rest.isEmpty {
             lines.append(Line(
                 id: "rest",
@@ -149,8 +150,10 @@ struct PartsListView: View {
                 part: part,
             ))
         }
-        let shown = self.showsAll ? breakdown.projects[...] : breakdown.projects.prefix(Self.shown)
-        for project in shown {
+        let first = FirstRows(breakdown.projects, limit: self.showsAll ? nil : Self.shown) {
+            self.isOpened(.folder($0.folder))
+        }
+        for project in first.shown {
             let lastUse = self.overview.lastUse(of: .folder(project.folder), in: self.result)
             lines.append(Line(
                 id: project.folder,
@@ -162,7 +165,7 @@ struct PartsListView: View {
                 part: .folder(project.folder),
             ))
         }
-        let rest = breakdown.projects.dropFirst(shown.count)
+        let rest = first.rest
         if !rest.isEmpty {
             lines.append(Line(
                 id: "rest",
@@ -246,10 +249,15 @@ struct PartsListView: View {
                 }
                 .padding(.leading, indent)
             }
+            if let opened, self.isOpened(line.part) {
+                OpenedNoteView(opened: opened, result: self.result)
+                    .padding(.leading, indent)
+            }
             ThinBarView(fraction: Double(line.kilobytes) / largest, color: self.color, height: 3)
                 .padding(.leading, indent)
         }
         .padding(.vertical, 4)
+        .openedLine(self.isOpened(line.part))
         // A stop where the line does something: ticking its part, or opening
         // the line that sums the rest.
         .inspectorLine(self.spoken(line), isStop: self.selectable || line.part == nil) {
@@ -358,6 +366,15 @@ extension PartsListView {
 }
 
 extension PartsListView {
+    /// The part opened from the biggest things, if it is one of this item's.
+    private var opened: OpenedPart? {
+        self.overview.openedPart(of: self.result.item)
+    }
+
+    private func isOpened(_ part: ItemPart?) -> Bool {
+        part != nil && part == self.opened?.line(in: self.result)
+    }
+
     /// When a part was last used, and a folder's whole path, on as many
     /// lines as it takes.
     @ViewBuilder
@@ -373,14 +390,19 @@ extension PartsListView {
         }
     }
 
-    /// "kite-1", "26 MB, built 2026-10-19, ~/w/kite-1/.build, not marked";
-    /// marks only on a line that can be ticked.
+    /// "kite-1", "26 MB, built 2026-10-19, ~/w/kite-1/.build, not marked", and
+    /// before the mark where it was opened from; marks only on a line that
+    /// can be ticked.
     private func spoken(_ line: Line) -> SpokenLine {
         let marked = line.part.map { self.marks.markedParts(of: self.result.item).contains($0) }
         return SpokenLine(
             name: line.name,
             size: SizeText.of(kilobytes: line.kilobytes),
-            details: [line.status, line.detail],
+            details: [
+                line.status,
+                line.detail,
+                self.isOpened(line.part) ? self.opened?.note(in: self.result) : nil,
+            ],
             marked: self.selectable ? marked : nil,
         )
     }

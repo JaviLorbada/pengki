@@ -64,7 +64,7 @@ struct ItemDetailsView: View {
                     selectable: self.row.result != nil && [.measured, .cleaning].contains(self.row.state),
                 )
             }
-            KeptListView(item: item)
+            KeptListView(item: item, result: self.row.shownResult)
             UnrecognizedListView(item: item)
         }
         .padding(.horizontal, 18)
@@ -102,6 +102,8 @@ struct ItemDetailsView: View {
 
     private func location(_ row: ScanRow) -> some View {
         let paths = row.shownResult?.paths ?? []
+        let opened = self.overview.openedPart(of: row.item)
+        let first = FirstRows(paths, limit: self.showsAllPaths ? nil : Self.pathsShown) { opened?.part == .folder($0) }
         return VStack(alignment: .leading, spacing: 5) {
             EyebrowView(text: "Where", isHeading: true)
             Text(row.shownResult?.location ?? "")
@@ -112,17 +114,25 @@ struct ItemDetailsView: View {
             // A build item's folders are listed with their sizes further down.
             if paths.count > 1, !(row.shownResult.map(PartsListView.listsFolders) ?? false) {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(self.showsAllPaths ? paths : Array(paths.prefix(Self.pathsShown)), id: \.self) { path in
-                        Text(self.scan.tilde(path))
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .contextMenu {
-                                FolderMenuView(path: path)
+                    ForEach(first.shown, id: \.self) { path in
+                        let isOpened = opened?.part == .folder(path)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(self.scan.tilde(path))
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if isOpened, let opened, let result = row.shownResult {
+                                OpenedNoteView(opened: opened, result: result)
                             }
+                        }
+                        .padding(.vertical, isOpened ? 4 : 0)
+                        .openedLine(isOpened)
+                        .contextMenu {
+                            FolderMenuView(path: path)
+                        }
                     }
-                    if paths.count > Self.pathsShown {
-                        Button(self.showsAllPaths ? "Show fewer" : "and \(paths.count - Self.pathsShown) more") {
+                    if !first.rest.isEmpty || (self.showsAllPaths && paths.count > Self.pathsShown) {
+                        Button(self.showsAllPaths ? "Show fewer" : "and \(first.rest.count) more") {
                             withAnimation(self.reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                                 self.showsAllPaths.toggle()
                             }

@@ -63,6 +63,16 @@ Clean takes what is ticked in the list on show, and the footer says how many
 more are ticked in other caches, in fewer words in a narrow window. Those stay
 ticked, and stay. Mark all and Mark none keep to the list too.
 
+## The opened part
+
+A folder opened from Biggest things is pointed out in its item's inspector
+until another item is selected: always listed, even past the five largest, on
+the gray of a selected row in a window behind others, with "Opened from Biggest
+things" under it. It isn't the selection color, which would read as what Clean
+takes: only a tick says that, and while others are ticked the line adds "not
+ticked". Muted text on that gray is a step stronger, to stay at 4.5:1 or more.
+Opening one never changes a tick.
+
 ## Status colors
 
 A status has one color, the same on every screen, so a badge, a dot or a

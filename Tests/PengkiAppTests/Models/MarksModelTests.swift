@@ -24,6 +24,19 @@ struct MarksModelTests {
     }
 
     @Test
+    func `a clean of what is ticked leaves a part only when others are and it isn't`() {
+        let marks = MarksModel(scan: self.scan)
+        #expect(!marks.leaves(.other, of: .derivedData), "nothing is ticked, so Clean takes the item")
+        marks.setMarked(.compilationCache, of: .derivedData, true)
+        #expect(marks.leaves(.other, of: .derivedData))
+        #expect(!marks.leaves(.compilationCache, of: .derivedData))
+
+        marks.reset()
+        marks.setMarked(UnrecognizedFolder(path: "/w/App", isRepository: false), of: .derivedData, true)
+        #expect(marks.leaves(.other, of: .derivedData), "a folder Xcode didn't make")
+    }
+
+    @Test
     func `toggling an item ticks it, toggling it again unticks it`() {
         let marks = MarksModel(scan: self.scan)
         marks.toggle(.npmCache)

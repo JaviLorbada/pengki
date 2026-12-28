@@ -73,6 +73,19 @@ extension PaletteTests {
     }
 
     @Test
+    func `muted text reads at 4.5 to 1 or more on an opened line's gray, and 7 to 1 with Increase Contrast`() {
+        for dark in [false, true] {
+            // The system's gray under a selected row in a window behind.
+            let gray = NSColor(rgb: dark ? 0x464646 : 0xDCDCDC)
+            for increased in [false, true] {
+                let muted = NSColor(rgb: MutedStyle.rgb(dark: dark, increasedContrast: increased, onOpenedLine: true))
+                let ratio = self.contrast(muted, gray)
+                #expect(ratio >= (increased ? 7 : 4.5), "dark \(dark), increased \(increased): \(ratio):1")
+            }
+        }
+    }
+
+    @Test
     func `every item's color stands 2 to 1 or more from the card its palette was made for, light and dark`() {
         let white = NSColor(rgb: 0xFFFFFF)
         let darkCard = NSColor(rgb: 0x27272B)

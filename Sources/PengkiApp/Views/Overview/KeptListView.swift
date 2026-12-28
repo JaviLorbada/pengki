@@ -7,7 +7,14 @@ import SwiftUI
 /// the item kept none.
 struct KeptListView: View {
     @Environment(KeptFoldersViewModel.self) private var kept
+    @Environment(OverviewViewModel.self) private var overview
     let item: Item
+    let result: ItemResult?
+
+    /// The kept folder opened from the biggest things.
+    private func opened(_ line: KeptFoldersViewModel.Line) -> OpenedPart? {
+        self.overview.openedPart(of: self.item).flatMap { $0.part == line.part ? $0 : nil }
+    }
 
     var body: some View {
         let lines = self.kept.lines(of: self.item)
@@ -62,9 +69,13 @@ struct KeptListView: View {
                     .font(.caption)
                     .foregroundStyle(.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                if let result, let opened = self.opened(line) {
+                    OpenedNoteView(opened: opened, result: result)
+                }
             }
         }
         .padding(.vertical, 4)
+        .openedLine(self.opened(line) != nil)
         .inspectorLine(self.spoken(line), isStop: self.kept.showsTicks(for: self.item)) {
             self.kept.toggle(line, of: self.item)
         }
@@ -81,7 +92,7 @@ struct KeptListView: View {
         return SpokenLine(
             name: line.name,
             size: line.size,
-            details: [line.reason, line.path],
+            details: [line.reason, line.path, self.result.flatMap { self.opened(line)?.note(in: $0) }],
             marked: ticks ? self.kept.isMarked(line, of: self.item) : nil,
         )
     }
