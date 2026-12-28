@@ -23,11 +23,19 @@ struct SymbolicLink {
         let aside = SymbolicLink(path: "\(self.path).\(UUID().uuidString)")
         try self.check(unsafe rename(self.path, aside.path))
         guard aside.destination == destination else {
-            try self.check(unsafe renamex_np(aside.path, self.path, UInt32(RENAME_EXCL)))
+            try self.putBack(aside.path)
             return
         }
 
         try self.check(unsafe unlink(aside.path))
+    }
+
+    /// Gives what was set aside at `path` the link's name again, replacing
+    /// nothing. When it can't, it stays there, and the error says so.
+    func putBack(_ path: String) throws(SetAsideError) {
+        guard unsafe renamex_np(path, self.path, UInt32(RENAME_EXCL)) == 0 else {
+            throw SetAsideError(path: path)
+        }
     }
 
     /// Throws the system's reason when a call to it failed.

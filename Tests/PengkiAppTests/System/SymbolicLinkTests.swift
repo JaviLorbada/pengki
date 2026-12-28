@@ -52,6 +52,20 @@ struct SymbolicLinkTests {
     }
 
     @Test
+    func `what can't go back since its name was taken again stays where it was set aside, and the error says where`(
+    ) throws {
+        let aside = "\(self.path).aside"
+        try "first".write(toFile: aside, atomically: true, encoding: .utf8)
+        try "second".write(toFile: self.path, atomically: true, encoding: .utf8)
+        let error = #expect(throws: SetAsideError(path: aside)) {
+            try SymbolicLink(path: self.path).putBack(aside)
+        }
+        #expect(error?.localizedDescription.contains(aside) == true)
+        #expect(try String(contentsOfFile: aside, encoding: .utf8) == "first")
+        #expect(try String(contentsOfFile: self.path, encoding: .utf8) == "second")
+    }
+
+    @Test
     func `removing a link that is gone says so`() {
         #expect(throws: POSIXError.self) {
             try SymbolicLink(path: self.path).remove(leadingTo: "/a/skill")

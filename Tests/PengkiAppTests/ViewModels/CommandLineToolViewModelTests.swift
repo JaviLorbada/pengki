@@ -94,4 +94,22 @@ struct CommandLineToolViewModelTests {
         #expect(tool.skillError == "The skill for Claude Code didn't change: Permission denied")
         #expect(tool.error == nil)
     }
+
+    @Test
+    func `what couldn't go back is named as it is, without saying nothing changed`() {
+        let refusal = SetAsideError(path: "/home/pengki.aside")
+        let link = FakeAppLink()
+        link.refusal = refusal
+        let skills = FakeSkillLinks()
+        skills.agents = [.codex]
+        skills.links[.codex]?.refusal = refusal
+        let tool = CommandLineToolViewModel(toolLink: link, skillLinks: skills)
+
+        let words = "Something else took the link's place while Pengki was changing it, and couldn't be put back. "
+            + "Pengki didn't delete it: it's now at /home/pengki.aside. Move it back if you need it."
+        tool.remove()
+        #expect(tool.error == words)
+        tool.remove(for: .codex)
+        #expect(tool.skillError == words)
+    }
 }

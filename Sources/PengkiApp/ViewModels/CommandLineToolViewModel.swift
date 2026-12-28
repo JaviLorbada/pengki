@@ -12,9 +12,9 @@ final class CommandLineToolViewModel {
     private(set) var status = LinkStatus.notInApp
     /// The coding agents on this Mac, each with its link to the skill.
     private(set) var skills: [(agent: CodingAgent, status: LinkStatus)] = []
-    /// Why macOS refused the last change to the tool, until the next change.
+    /// Why the last change to the tool failed, until the next change.
     private(set) var error: String?
-    /// Why macOS refused the last change to a skill, until the next change.
+    /// Why the last change to a skill failed, until the next change.
     private(set) var skillError: String?
     @ObservationIgnored private let toolLink: any AppLinking
     @ObservationIgnored private let skillLinks: any SkillLinking
@@ -57,11 +57,14 @@ final class CommandLineToolViewModel {
         do {
             try change()
         } catch {
+            let reason = error.localizedDescription
+            // What was set aside did change, so its error speaks for itself.
+            let isSetAside = error is SetAsideError
             switch part {
             case .tool:
-                self.error = "The command line tool didn't change: \(error.localizedDescription)"
+                self.error = isSetAside ? reason : "The command line tool didn't change: \(reason)"
             case let .skill(agent):
-                self.skillError = "The skill for \(agent.name) didn't change: \(error.localizedDescription)"
+                self.skillError = isSetAside ? reason : "The skill for \(agent.name) didn't change: \(reason)"
             }
         }
         self.refresh()
