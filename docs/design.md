@@ -42,6 +42,11 @@ System Settings' three sidebar icon sizes. What is inside a group starts where
 the group's name does: `SidebarRowView` takes back the 12 points the list
 would move it, and a test measures it at each size.
 
+The disk meter is the list's bar (`safeAreaBar`), as each panel's foot is. While
+rows are under it, it has the hard scroll edge effect: it is bare text, and
+through the soft one their names could be made out. With nothing there it has
+the automatic one, which draws no line.
+
 ## One cache on show
 
 A cache in the sidebar is a screen, as the rows under it are: the row stays
