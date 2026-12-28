@@ -8,6 +8,68 @@ version's notes from its section. A section can end with a Before and after
 table of its pull requests' screenshots, which the release page shows and the
 update window leaves out.
 
+## 0.14.0
+
+### ✨ Highlights
+
+- 🧭 **Look at one cache at a time.** Click one in the sidebar to see all its
+  items and nothing else, and Clean takes only what you marked there. The
+  sidebar's names line up now too, and it opens a little wider so long ones fit.
+- 🍩 **Every clean takes a bite.** The blocks are eaten from a corner now, as
+  the ring is. Clean only some of an item's folders, and just their share goes,
+  with tooth marks on what stays.
+- 📂 **Clear out what Xcode didn't make.** If you chose your own DerivedData
+  folder, tick a folder under Not made by Xcode to clean it. Pengki asks first,
+  tells you about any git repository in it, and always uses the Trash, so you
+  can put it back.
+- 🤖 **Let your coding agent ask Pengki.** Settings > Command Line installs the
+  skill that lets Claude Code and Codex ask what takes up space, and removes it
+  again.
+- ⚡ **The daily scan keeps out of your way.** It gives way to your builds and
+  apps while it runs. A scan you start yourself is as fast as before.
+
+### 🧹 Also in this release
+
+- 🍩 The crunch with each bite is now a person biting a crisp. It's off until
+  you turn it on in Settings.
+- ⚡ The ring's total counts down in place as an item goes, then rolls once, in
+  half the time.
+- ⚡ Going from one item to the next in a clean takes the window half the work.
+- 🗂️ Worktrees are listed sooner when you keep many git repositories.
+- ⌨️ The arrow keys keep the selected row in view, however long the list, and
+  lists such as Simulators open with the row you chose before in view.
+- 🛟 When something takes a folder's place just as it goes to the Trash, Pengki
+  tries to put it back. If it can't, it says where the folder went.
+- 🛟 A build folder stays when you made a git worktree inside one of its package
+  checkouts.
+- 🛟 A folder under "Other" in DerivedData that something makes again during a
+  clean stays.
+- 🐞 Deleting more of an item's folders right after some others counts from the
+  right size.
+- 🐞 When you leave the selected item out in Settings, the next scan selects the
+  biggest one left, instead of leaving the inspector empty.
+- 📂 Put Back remembers every folder of an item you moved to the Trash since the
+  last scan, not only the last ones. If you then moved the rest of the item
+  there too, put that back first.
+- 🐞 When Put Back leaves a folder in the Trash, the message covers one more
+  reason: Pengki can't tell if it's the one it cleaned.
+- 🐞 The inspector's Put Back waits while a runtime, a simulator or a worktree is
+  being removed, instead of doing nothing.
+- 💻 Settings > Command Line gives the right reason when it can't add a link:
+  Pengki was moved while open, or macOS keeps it out of the folder.
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| The sidebar | <img width="200" alt="Before: names start in three different places" src="https://github.com/user-attachments/assets/e08b4a42-8f4c-4640-a469-170965456830" /> | <img width="200" alt="After: marks, names and sizes each line up in one column" src="https://github.com/user-attachments/assets/14e65c16-4120-4068-b6e8-cfe839e9fda9" /> |
+| Clicking a cache | <img width="400" alt="Before: Homebrew clicked in the sidebar, with Overview still selected and every item listed" src="https://github.com/user-attachments/assets/2bd14822-3da0-4f5b-95bc-2b611eb9ba45" /> | <img width="400" alt="After: Homebrew stays selected in the sidebar, and the list shows only its items" src="https://github.com/user-attachments/assets/eccd6075-fa83-4121-9d7e-b1d80d501783" /> |
+| Cleaning, in the blocks | <img width="400" alt="Before: a block vanishes as its clean starts" src="https://github.com/user-attachments/assets/4f36722b-e894-47db-ad69-cc4646f730d2" /> | <img width="400" alt="After: a block is eaten from its corner" src="https://github.com/user-attachments/assets/c0d9c666-fdd2-44b8-8bbd-a64593299117" /> |
+| Cleaning some of an item's folders | <img width="400" alt="Before: the item's whole segment goes gray" src="https://github.com/user-attachments/assets/d1981f9c-1fa5-42b2-b207-c3d11f2d8f16" /> | <img width="400" alt="After: bites go out of the segment as the folders go" src="https://github.com/user-attachments/assets/26dabc80-ed18-4f77-bd77-c365352d6d34" /> |
+| Folders Xcode didn't make | <img width="340" alt="Before: the folders are listed without ticks" src="https://github.com/user-attachments/assets/61422f8e-0545-41e5-ad8f-10f4b08f8ee6" /> | <img width="340" alt="After: each folder has a tick" src="https://github.com/user-attachments/assets/59f14ad0-18ac-459a-8cdc-7962fcaea9a0" /> |
+| The ring's total | <img width="400" alt="Before: the digits roll all through each delete" src="https://github.com/user-attachments/assets/4e66a231-e0ce-4180-abc3-969f5d0d3a28" /> | <img width="400" alt="After: the total counts down in place and rolls once as each item goes" src="https://github.com/user-attachments/assets/00332ed6-1fb6-4aa1-88d5-4dd175dfa470" /> |
+| Settings > Command Line | <img width="400" alt="Before: the tab installs only the tool" src="https://github.com/user-attachments/assets/e4187406-211f-4ce5-b007-643242f0a28e" /> | <img width="400" alt="After: the tab lists Claude Code and Codex too, each with Install" src="https://github.com/user-attachments/assets/f3b880e6-f179-455d-8832-7d9e57200454" /> |
+
 ## 0.13.1
 
 ### ✨ Highlights
