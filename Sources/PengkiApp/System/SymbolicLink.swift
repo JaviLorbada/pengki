@@ -26,8 +26,12 @@ struct SymbolicLink {
             try self.putBack(aside.path)
             return
         }
-
-        try self.check(unsafe unlink(aside.path))
+        guard unsafe unlink(aside.path) == 0 else {
+            // Kept, since putting the link back can change it.
+            let code = errno
+            try self.putBack(aside.path)
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
     }
 
     /// Gives what was set aside at `path` the link's name again, replacing
