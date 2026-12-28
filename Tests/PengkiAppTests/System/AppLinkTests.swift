@@ -135,6 +135,16 @@ struct AppLinkTests {
     }
 
     @Test
+    func `a tool that can't run isn't one to link`() throws {
+        let (bundle, tool) = try self.app()
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: tool)
+        let toolLink = self.toolLink(bundle)
+        #expect(toolLink.status == .notInApp)
+        try toolLink.link()
+        #expect(self.destination == nil)
+    }
+
+    @Test
     func `says so when macOS refuses the link`() throws {
         let toolLink = try self.toolLink(self.app().0)
         // A file where the folder should go.
