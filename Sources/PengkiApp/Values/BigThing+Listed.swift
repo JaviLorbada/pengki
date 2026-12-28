@@ -26,7 +26,7 @@ extension BigThing {
             kilobytes: runtime.kilobytes,
             freedKilobytes: runtime.kilobytes,
             lastUse: badge ?? runtime.lastUsedDay.map { "used \($0)" } ?? "never used",
-            recency: Recency(unused: badge != nil, isKnown: runtime.lastUsedDay != nil),
+            recency: Recency(unused: badge != nil, isKnown: runtime.daysSinceUsed != nil),
         )
     }
 
@@ -41,13 +41,16 @@ extension BigThing {
             lastUse: simulator.isBooted ? "booted" : badge ?? simulator.lastUse(staleDays: staleDays),
             recency: simulator.isBooted
                 ? .inUse
-                : Recency(unused: badge != nil, isKnown: simulator.lastUsedDay != nil),
+                : Recency(unused: badge != nil, isKnown: simulator.daysSinceUsed != nil),
         )
     }
 
     /// One Pengki keeps frees nothing, and says why.
     init(_ worktree: GitWorktree, staleDays: Int, now: Date) {
         let badge = worktree.badge(staleDays: staleDays, now: now)
+        // Without a badge, an old commit has changes after it, or may have:
+        // nothing says how old those are.
+        let isOld = DaysUnused(since: worktree.lastCommit, now: now, atLeast: staleDays) != nil
         self.init(
             place: .worktree(path: worktree.path),
             name: worktree.name,
@@ -55,7 +58,7 @@ extension BigThing {
             kilobytes: worktree.kilobytes,
             freedKilobytes: worktree.keptBecause == nil ? worktree.kilobytes : 0,
             lastUse: badge ?? worktree.lastCommitText,
-            recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil),
+            recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil && !isOld),
         )
     }
 
@@ -91,7 +94,8 @@ extension BigThing {
 }
 
 extension Recency {
-    /// Flagged, or used at a time that `isKnown`; nil when nothing says.
+    /// Flagged, or recent when how long ago that was `isKnown`; nil when
+    /// nothing says.
     fileprivate init?(unused: Bool, isKnown: Bool) {
         guard unused || isKnown else {
             return nil
