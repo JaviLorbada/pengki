@@ -49,7 +49,8 @@ struct AppLink: AppLinking {
             return
         }
 
-        if let destination = self.place.destination, self.isThisApps(destination) {
+        // Read before the status, so only the link the status is about can go.
+        if let destination = self.place.destination, self.status == .leftBehind {
             try self.place.remove(leadingTo: destination)
         }
         let folder = URL(fileURLWithPath: self.place.path).deletingLastPathComponent()
