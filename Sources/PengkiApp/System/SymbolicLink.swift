@@ -16,10 +16,23 @@ struct SymbolicLink {
         self.destination != nil && !FileManager.default.fileExists(atPath: self.path)
     }
 
-    /// Takes the link away. `unlink` refuses a folder, so one that got the
-    /// link's place meanwhile stays; `removeItem` would delete all it holds.
-    func remove() throws {
-        guard unsafe unlink(self.path) == 0 else {
+    /// Takes the link away if it leads to `destination`. It moves aside first,
+    /// so what is looked at is what goes: a file, a folder or another link that
+    /// got its place meanwhile goes back, replacing nothing.
+    func remove(leadingTo destination: String) throws {
+        let aside = SymbolicLink(path: "\(self.path).\(UUID().uuidString)")
+        try self.check(unsafe rename(self.path, aside.path))
+        guard aside.destination == destination else {
+            try self.check(unsafe renamex_np(aside.path, self.path, UInt32(RENAME_EXCL)))
+            return
+        }
+
+        try self.check(unsafe unlink(aside.path))
+    }
+
+    /// Throws the system's reason when a call to it failed.
+    private func check(_ result: Int32) throws {
+        guard result == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
     }
