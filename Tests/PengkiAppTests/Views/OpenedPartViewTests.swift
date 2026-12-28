@@ -57,4 +57,34 @@ struct OpenedPartViewTests {
         #expect(tree.all.contains { $0.value == paths[9] || $0.label == paths[9] })
         #expect(tree.all.contains { $0.label == "and 1 more" })
     }
+
+    @Test(arguments: ["/dd/Atlas", "/dd/SymbolCache.noindex"])
+    func `once the folder is gone, by a clean or a new scan, nothing is pointed out, the rest neither`(gone: String) {
+        let before = ItemResult(
+            item: .derivedData,
+            paths: ["/dd"],
+            kilobytes: 9,
+            location: "",
+            derivedData: DerivedDataBreakdown(
+                otherKilobytes: 5,
+                otherFolders: ["/dd/SymbolCache.noindex": 2, "/dd/Index.noindex": 3],
+                projects: [DerivedDataProject(
+                    name: "Atlas/Atlas",
+                    status: .gone,
+                    kilobytes: 4,
+                    folder: "/dd/Atlas",
+                    workspacePath: "/w/Atlas",
+                )],
+            ),
+        )
+        func pointedOut(_ result: ItemResult) -> Int {
+            self.inspector([result]).all.count { ($0.label + $0.value).contains("Opened from") }
+        }
+        self.open(.folder(gone), of: .derivedData)
+        #expect(pointedOut(before) == 1)
+        let after = before.removing([.folder(gone)])
+        #expect(after.kilobytes(of: .other) > 0, "Other is still listed")
+        #expect(pointedOut(after) == 0)
+        #expect(pointedOut(before) == 1, "put back")
+    }
 }
