@@ -14,6 +14,8 @@ enum Screen: Hashable {
     case androidSDK
     case gradleCaches
     case worktrees
+    /// The biggest single things of every other screen.
+    case biggestThings
     /// A coding agent or AI tool, by the name the kit gives it.
     case agentTool(String)
 

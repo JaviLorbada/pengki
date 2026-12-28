@@ -11,6 +11,7 @@ struct ContentView: View {
     @Environment(WorktreesViewModel.self) private var worktrees
     @Environment(AndroidViewModel.self) private var android
     @Environment(AgentsViewModel.self) private var agents
+    @Environment(BiggestThingsViewModel.self) private var biggestThings
     @Environment(CleaningModel.self) private var cleaning
     @Environment(ScanModel.self) private var scan
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -62,6 +63,8 @@ struct ContentView: View {
                         GradleCachesView()
                     case .worktrees:
                         WorktreesView()
+                    case .biggestThings:
+                        BiggestThingsView()
                     case .agentTool:
                         ScrollView { AgentToolView() }
                     }
@@ -228,6 +231,8 @@ struct ContentView: View {
             AndroidInspectorView()
         case .worktrees:
             WorktreeInspectorView()
+        case .biggestThings:
+            BigThingInspectorView()
         case .agentTool:
             AgentInspectorView()
         }
@@ -255,6 +260,8 @@ struct ContentView: View {
             self.android.subtitle
         case .worktrees:
             self.worktrees.subtitle
+        case .biggestThings:
+            self.biggestThings.subtitle
         case .agentTool:
             self.agents.subtitle
         }

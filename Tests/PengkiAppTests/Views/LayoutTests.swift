@@ -17,6 +17,10 @@ struct LayoutTests {
         (.simulatorRuntimes, { RuntimesContentView().minimumSize(in: $0).width }),
         (.simulators, { SimulatorsContentView().minimumSize(in: $0).width }),
         (.worktrees, { WorktreesContentView().minimumSize(in: $0).width }),
+        (.biggestThings, { app in
+            app.biggestThings.filter = .everything
+            return BiggestThingsContentView().minimumSize(in: app).width
+        }),
         (.androidStudios, { AndroidStudiosContentView().minimumSize(in: $0).width }),
         (.androidSDK, { AndroidSDKContentView().minimumSize(in: $0).width }),
         (.gradleCaches, { GradleCachesContentView().minimumSize(in: $0).width }),
@@ -54,6 +58,7 @@ struct LayoutTests {
             }
             return heights.max() ?? .infinity
         }),
+        (.biggestThings, { BigThingInspectorView().minimumSize(in: $0).height }),
         (.androidStudios, { AndroidInspectorView().minimumSize(in: $0).height }),
         (.androidSDK, { AndroidInspectorView().minimumSize(in: $0).height }),
         (.gradleCaches, { AndroidInspectorView().minimumSize(in: $0).height }),

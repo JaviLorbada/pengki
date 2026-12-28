@@ -12,6 +12,7 @@ struct ScreenRequest {
         "android-sdk": .androidSDK,
         "gradle": .gradleCaches,
         "worktrees": .worktrees,
+        "biggest": .biggestThings,
     ]
 
     let screen: String?

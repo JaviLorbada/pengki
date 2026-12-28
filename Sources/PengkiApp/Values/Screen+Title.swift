@@ -22,6 +22,8 @@ extension Screen {
             "Gradle caches"
         case .worktrees:
             "Worktrees"
+        case .biggestThings:
+            "Biggest things"
         case let .agentTool(name):
             name
         }
