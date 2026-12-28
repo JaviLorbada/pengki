@@ -165,7 +165,7 @@ gigabytes that take no room and with things last used months ago. The clicks
 mark three items:
 
 ```bash
-CLICK="292,466;292,645;292,736" README=1 RELEASE_LOOK=1 SIDEBAR_WIDTH=240 WIDTH=1280 \
+CLICK="300,466;300,645;300,736" README=1 RELEASE_LOOK=1 SIDEBAR_WIDTH=248 WIDTH=1280 \
   Scripts/snapshot.sh build/snapshots overview overview-light
 ```
 
