@@ -58,6 +58,14 @@ struct WorktreeCopyTests {
     }
 
     @Test
+    func `one whose last commit git couldn't tell isn't said to have none`() {
+        var worktree = sampleWorktrees[2]
+        #expect(worktree.lastCommitText.hasPrefix("committed 20"))
+        worktree.lastCommit = nil
+        #expect(worktree.lastCommitText == "last commit unknown")
+    }
+
+    @Test
     func `changes not committed may be newer than the last commit, so they keep a worktree from being flagged`() {
         let later = (sampleWorktrees[0].lastCommit ?? .distantPast).addingTimeInterval(45 * 24 * 3600)
         #expect(sampleWorktrees[0].badge(staleDays: 30, now: later) == nil)

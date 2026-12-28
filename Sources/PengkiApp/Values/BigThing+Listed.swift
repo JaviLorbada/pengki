@@ -54,7 +54,7 @@ extension BigThing {
             detail: worktree.caption,
             kilobytes: worktree.kilobytes,
             freedKilobytes: worktree.keptBecause == nil ? worktree.kilobytes : 0,
-            lastUse: badge ?? worktree.lastCommit.map { "committed \(DayFormat.utc($0))" } ?? "no commits",
+            lastUse: badge ?? worktree.lastCommitText,
             recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil),
         )
     }

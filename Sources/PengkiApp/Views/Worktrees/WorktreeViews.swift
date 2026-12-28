@@ -95,7 +95,7 @@ private struct WorktreeRowView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
-                Text(self.worktree.lastCommit.map { "committed \(DayFormat.utc($0))" } ?? "no commits")
+                Text(self.worktree.lastCommitText)
                     .font(.callout)
                     .foregroundStyle(.muted)
                     .lineLimit(1)
