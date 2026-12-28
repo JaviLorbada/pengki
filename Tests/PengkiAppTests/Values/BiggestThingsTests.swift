@@ -144,6 +144,39 @@ struct BiggestThingsTests {
         #expect(things.allSatisfy { $0.detail == "Xcode DerivedData" })
     }
 
+    /// As an older version saved it: no dates, and no size for each folder in Other.
+    @Test(arguments: [nil, ["/dd/Atlas": 500, "/dd/SymbolCache.noindex": 300]] as [[String: Int64]?])
+    func `DerivedData from an older scan keeps its Other, and the day a project last built`(
+        folderKilobytes: [String: Int64]?,
+    ) {
+        let things = self.list(rows: [self.row(ItemResult(
+            item: .derivedData,
+            paths: folderKilobytes?.keys.sorted() ?? ["/dd"],
+            kilobytes: 800,
+            location: "",
+            derivedData: DerivedDataBreakdown(otherKilobytes: 300, projects: [DerivedDataProject(
+                name: "atlas/Atlas",
+                status: .built("2026-10-05"),
+                kilobytes: 500,
+                folder: "/dd/Atlas",
+                workspacePath: "/w/atlas/Atlas.xcodeproj",
+            )]),
+            folderKilobytes: folderKilobytes,
+        ))])
+        #expect(things.map(\.name) == ["atlas", "Other"])
+        #expect(things.map(\.kilobytes) == [500, 300])
+        #expect(things.map(\.lastUse) == ["built 2026-10-05", nil])
+    }
+
+    @Test(arguments: [["/w/kite/.build"], ["/w/atlas/.build", "/w/kite/.build"]])
+    func `an item whose folders an older scan didn't measure one by one is listed whole`(_ paths: [String]) {
+        let things = self.list(rows: [
+            self.row(ItemResult(item: .swiftpmBuilds, paths: paths, kilobytes: 70, location: "")),
+        ])
+        #expect(things.map(\.place) == [.item(.swiftpmBuilds, nil)])
+        #expect(things.map(\.kilobytes) == [70])
+    }
+
     @Test
     func `an empty item, one not measured yet and simulators without a runtime aren't listed`() {
         let things = self.list(rows: [

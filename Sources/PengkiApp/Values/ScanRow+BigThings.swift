@@ -4,12 +4,13 @@ import PengkiKit
 extension ScanRow {
     /// Each of the item's folders and shared caches, by the names the
     /// inspector gives them, or the item itself when it is one folder of no
-    /// project, or none. Nothing while it has nothing to clean.
+    /// project, or none, or when an older scan didn't measure each folder.
+    /// Nothing while it has nothing to clean.
     func bigThings(running: Set<DeveloperApp>, now: Date, staleDays: Int) -> [BigThing] {
         guard self.isLive || self.showsPrevious, let result = self.shownResult, !result.isEmpty else {
             return []
         }
-        guard result.derivedData != nil || result.paths.count > 1 || self.item.isInProjects else {
+        guard result.hasSingleParts else {
             let lastUse = LastUse(row: self, running: running, now: now, unusedAfter: staleDays)
             return [BigThing(
                 place: .item(self.item, nil),
@@ -39,11 +40,21 @@ extension ScanRow {
 }
 
 extension ItemResult {
-    /// Its parts, with each folder in DerivedData's rest on its own.
+    /// Whether its parts are listed, rather than the item as one.
+    fileprivate var hasSingleParts: Bool {
+        self.derivedData != nil
+            || (self.folderKilobytes != nil && (self.paths.count > 1 || self.item.isInProjects))
+    }
+
+    /// Its parts, with each folder in DerivedData's rest on its own, or the
+    /// rest as one when an older scan didn't say what each takes.
     fileprivate var singleParts: [ItemPart] {
-        self.parts.flatMap { part in
-            part == .other ? (self.derivedData?.otherFolders ?? [:]).keys.map { .folder($0) } : [part]
+        guard let derivedData else {
+            return self.parts
         }
+
+        let other = derivedData.otherFolders.map { $0.keys.map { ItemPart.folder($0) } } ?? [.other]
+        return [.compilationCache, .moduleCache] + other + derivedData.projects.map { .folder($0.folder) }
     }
 }
 
