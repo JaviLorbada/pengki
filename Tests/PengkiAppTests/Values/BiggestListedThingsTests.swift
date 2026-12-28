@@ -152,4 +152,44 @@ struct BiggestListedThingsTests {
         #expect(things.allSatisfy { $0.recency == nil })
         #expect(self.list(.gatheringDust, extras: extras, agents: agents).isEmpty)
     }
+
+    @Test(arguments: [0, 1, nil])
+    func `a worktree with an old commit is never called recent, whatever git says of its changes`(changes: Int?) {
+        let recencies = [29.0, 45].map { days in
+            var worktree = GitWorktree(named: "kite")
+            worktree.lastCommit = self.daysAgo(days)
+            worktree.changes = changes
+            return self.list(extras: Extras(worktrees: [worktree])).first?.recency
+        }
+        #expect(recencies == [.recent, changes == 0 ? .unused : nil])
+    }
+
+    @Test
+    func `a last use whose age isn't known is never called recent`() {
+        let runtime = SimulatorRuntime(
+            id: "ios",
+            identifier: "com.apple.CoreSimulator.SimRuntime.iOS-27-1",
+            platform: "iOS",
+            version: "27.1",
+            build: "1",
+            kilobytes: 2,
+            lastUsedDay: "yesterday",
+            daysSinceUsed: nil,
+            simulatorCount: 1,
+        )
+        let simulator = Simulator(
+            id: "phone",
+            name: "iPhone",
+            runtime: "iOS 27.1",
+            state: "Shutdown",
+            kilobytes: 1,
+            lastUsedDay: "yesterday",
+            daysSinceUsed: nil,
+            deviceSet: .default,
+            isAvailable: true,
+        )
+        let things = self.list(extras: Extras(runtimes: [runtime], simulators: [simulator]))
+        #expect(things.map(\.lastUse) == ["used yesterday", "used yesterday"])
+        #expect(things.allSatisfy { $0.recency == nil })
+    }
 }
