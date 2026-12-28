@@ -47,10 +47,12 @@ would move it, and a test measures it at each size.
 A cache in the sidebar is a screen, as the rows under it are: the row stays
 selected, the title is its name, and the list has all its items and no other.
 One with nothing to clean is listed too, and what Settings leaves out is named
-under the list. The ring, its legend and the blocks open a cache as well, and
-picking it there again goes back to them all. They still draw every cache, the
-one on show in full and the others dimmed. On the selection's color a cache's
-dot turns white, or Xcode's blue one would vanish on it.
+under the list. The legend and the ring's inner circle open a cache as well,
+and picking it there again goes back to them all. A block, or a segment of the
+ring's outer circle, selects its item instead, and opens a cache only when
+another one is on show. The charts still draw every cache, the one on show in
+full and the others dimmed. On the selection's color a cache's dot turns
+white, or Xcode's blue one would vanish on it.
 
 Clean takes what is ticked in the list on show, and the footer says how many
 more are ticked in other caches, in fewer words in a narrow window. Those stay
