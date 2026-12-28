@@ -9,9 +9,18 @@ struct OpenedPart: Equatable {
     let part: ItemPart
 
     /// The line of `result`'s inspector it is on: a folder in DerivedData that
-    /// is no project's is on the one for the rest.
-    func line(in result: ItemResult) -> ItemPart {
-        result.listed(self.part)
+    /// is no project's is on the one for the rest. Nil once a clean or a new
+    /// scan leaves it out, or when the scan didn't say what the rest holds.
+    func line(in result: ItemResult) -> ItemPart? {
+        guard case let .folder(path) = self.part else {
+            return result.kilobytes(of: self.part) > 0 ? self.part : nil
+        }
+        guard let derivedData = result.derivedData else {
+            return result.paths.contains(path) || result.keeps(self.part) ? self.part : nil
+        }
+
+        let line = result.listed(self.part)
+        return line != .other || derivedData.otherFolders?[path] != nil ? line : nil
     }
 
     /// What its line says, for VoiceOver too, with its own name where the

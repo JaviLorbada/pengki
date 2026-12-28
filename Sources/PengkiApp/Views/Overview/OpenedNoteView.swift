@@ -10,7 +10,7 @@ struct OpenedNoteView: View {
     let result: ItemResult
 
     var body: some View {
-        let isLeft = self.marks.leaves(self.opened.line(in: self.result), of: self.opened.item)
+        let isLeft = self.opened.line(in: self.result).map { self.marks.leaves($0, of: self.opened.item) } ?? false
         Text(self.opened.note(in: self.result) + (isLeft ? ", not ticked" : ""))
             .font(.caption)
             .foregroundStyle(.muted)
