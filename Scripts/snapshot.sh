@@ -9,6 +9,7 @@
 # Usage: Scripts/snapshot.sh [output folder] [screen...]
 #   screens: overview scanning blocks runtimes xcodes remove-runtime cleaned putback,
 #            about, menubar (the menu bar item over its panel),
+#            cache:<family> (xcode swiftPackages homebrew npm otherTools),
 #            any with -light (default: overview); with WIDTH also
 #            simulators android-studios android-sdk gradle worktrees
 #   cleaned and putback clean DerivedData, the compilation cache and the

@@ -6,9 +6,9 @@ import SwiftUI
 /// Development aid: with `PENGKI_SNAPSHOT=/path/file.png` set, waits for the
 /// scan to finish, draws the window's content into that file and quits.
 /// `PENGKI_SNAPSHOT_SCREEN` picks `overview`, `scanning`, `blocks`, `runtimes`,
-/// `xcodes`, `about` (the About window's content), `menubar` (the menu bar
-/// item over its panel), `remove-runtime` (shows the removal sheet, never confirms it),
-/// `cleaned` (cleans DerivedData, the compilation cache and the SwiftPM
+/// `xcodes`, `cache:npm` (one cache's items), `about` (the About window's
+/// content), `menubar` (the menu bar item over its panel), `remove-runtime`
+/// (shows the removal sheet, never confirms it), `cleaned` (cleans DerivedData, the compilation cache and the SwiftPM
 /// cache first) or `putback` (then puts the SwiftPM cache back). Cleaning must only ever run against a fake home,
 /// with `PENGKI_TRASH_FOLDER` set;
 /// `PENGKI_SNAPSHOT_APPEARANCE` picks `dark` or `light`;
@@ -33,7 +33,11 @@ enum Snapshotter {
         while app.scan.isScanning || app.scan.isLoadingExtras || app.scan.isScanTaskRunning {
             try? await Task.sleep(for: .milliseconds(200))
         }
-        await SnapshotScreen(rawValue: environment["PENGKI_SNAPSHOT_SCREEN"] ?? "")?.prepare(in: app)
+        let screen = environment["PENGKI_SNAPSHOT_SCREEN"] ?? ""
+        if let cache = Screen(cacheNamed: screen) {
+            app.window.screen = cache
+        }
+        await SnapshotScreen(rawValue: screen)?.prepare(in: app)
         if let id = environment["PENGKI_SNAPSHOT_SELECT"], !id.isEmpty {
             app.select(snapshotID: id)
         }
