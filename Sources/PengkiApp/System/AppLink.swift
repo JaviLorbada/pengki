@@ -41,10 +41,7 @@ struct AppLink: AppLinking {
             return .taken(destination: destination)
         }
 
-        // Only where an app of this name would have it: another name may be
-        // Pengki Dev's.
-        let isLeftBehind = destination.hasSuffix("/\(self.bundle.lastPathComponent)/\(self.part.pathInApp)")
-        return isLeftBehind ? .leftBehind : .broken(destination: destination)
+        return self.isThisApps(destination) ? .leftBehind : .broken(destination: destination)
     }
 
     func link() throws {
@@ -52,8 +49,8 @@ struct AppLink: AppLinking {
             return
         }
 
-        if self.place.destination != nil {
-            try self.place.remove()
+        if let destination = self.place.destination, self.isThisApps(destination) {
+            try self.place.remove(leadingTo: destination)
         }
         let folder = URL(fileURLWithPath: self.place.path).deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -66,7 +63,7 @@ struct AppLink: AppLinking {
             return
         }
 
-        try self.place.remove()
+        try self.place.remove(leadingTo: self.target)
     }
 
     /// Whether this copy carries the part, and the tool as one that can run.
@@ -74,6 +71,12 @@ struct AppLink: AppLinking {
         self.part == .tool
             ? FileManager.default.isExecutableFile(atPath: self.target)
             : FileManager.default.fileExists(atPath: self.target)
+    }
+
+    /// Whether `destination` is where an app of this name would have the
+    /// part: another name may be Pengki Dev's.
+    private func isThisApps(_ destination: String) -> Bool {
+        destination.hasSuffix("/\(self.bundle.lastPathComponent)/\(self.part.pathInApp)")
     }
 
     private var target: String {
