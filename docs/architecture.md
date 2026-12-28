@@ -82,7 +82,7 @@ The Trash goes by a path, so another folder can take that path after the
 checks. A clean notes a folder's `FileID` before them and compares it with
 what landed in the Trash (`Engine+Trash.swift`). Another one goes back and
 counts as kept; when it can't, the warning says where in the Trash it is, or
-was. There is nothing to compare when the volume doesn't keep IDs, such as
+was last. There is nothing to compare when the volume doesn't keep IDs, such as
 exFAT, when the Trash is on another volume, or when the ID of what landed there
 can't be read: the folder then counts as cleaned. Deleting for good has no such
 check.
