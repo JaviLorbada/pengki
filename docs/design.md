@@ -86,6 +86,10 @@ clean has none, and a row too narrow for the words leaves them out whole. The
 cache's name isn't there: its color, the sidebar and the legend say it, and
 VoiceOver reads it.
 
+In the inspector the same words lead What happens, in the primary text color.
+The text under them says what else happens, such as the packages a build
+fetches.
+
 ## Status colors
 
 A status has one color, the same on every screen, so a badge, a dot or a

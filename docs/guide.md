@@ -137,7 +137,7 @@ The names in the first column are the ones `--skip` takes.
 | `node-modules` | `node_modules` folders next to a `package.json` | your project folders |
 | `npm-cache` | npm's download cache | `~/.npm/_cacache`, `~/.npm/_npx` |
 | `homebrew` | Old versions and downloads | removed by `brew cleanup --prune=all` |
-| `tool-caches` | CocoaPods, Carthage, Sourcery, Playwright and JetBrains Toolbox downloads; Playwright MCP's browser profiles stay | `~/Library/Caches` |
+| `tool-caches` | CocoaPods, Carthage, Sourcery, Playwright and JetBrains Toolbox caches; Playwright MCP's browser profiles stay | `~/Library/Caches` |
 
 Project folders default to `~/Developer`, `~/Development`, `~/dev`,
 `~/Documents/Workspace` and `~/Projects`; Settings changes them. A build
