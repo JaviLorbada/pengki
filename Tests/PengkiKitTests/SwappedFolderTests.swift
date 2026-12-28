@@ -131,10 +131,26 @@ struct SwappedFolderTests {
         #expect(outcome.removed.isEmpty)
         #expect(outcome.skipped == result.paths)
         #expect(outcome.warnings.count == 1)
-        #expect(outcome.warnings
-            .contains { $0.contains("another folder took its place") && $0.contains("~/.Trash/_cacache") })
+        #expect(outcome.warnings.contains { $0.contains("another folder took its place") })
+        #expect(outcome.warnings.contains { $0.contains("is in the Trash: ~/.Trash/_cacache") })
         #expect(self.home.isDirectory(self.home.path(".Trash/_cacache/New")))
         #expect(self.home.isDirectory(self.home.path(".npm/_cacache/Newer")))
+    }
+
+    @Test
+    func `one gone from the Trash before it could go back isn't said to be there`() async throws {
+        let (scan, result) = try await self.scanned(.npmCache)
+        let engine = try self.engine(scan, trash: HookedTrash(
+            trash: self.trash,
+            onTrash: { try self.swap($0) },
+            onPutBack: { try FileManager.default.removeItem(atPath: $0) },
+        ))
+
+        let outcome = await engine.clean(result, mode: .trash)
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.skipped == result.paths)
+        #expect(outcome.warnings.count == 1)
+        #expect(outcome.warnings.contains { $0.contains("is no longer where the Trash had it: ~/.Trash/_cacache") })
     }
 
     @Test
