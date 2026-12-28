@@ -36,6 +36,27 @@ struct OverviewViewModelTests {
     }
 
     @Test
+    func `the opened part is pointed out until another item is selected`() {
+        let overview = self.overview
+        let part = ItemPart.folder("/w/kite/.build")
+        overview.open(part, of: .swiftpmBuilds)
+        #expect(overview.selection == .swiftpmBuilds)
+        #expect(overview.openedPart(of: .swiftpmBuilds)?.part == part)
+        #expect(overview.openedPart(of: .derivedData) == nil)
+
+        overview.keepSelection()
+        overview.select(.swiftpmBuilds)
+        #expect(overview.openedPart(of: .swiftpmBuilds)?.part == part, "the same item")
+        overview.select(.derivedData)
+        overview.select(.swiftpmBuilds)
+        #expect(overview.openedPart(of: .swiftpmBuilds) == nil)
+
+        overview.open(part, of: .swiftpmBuilds)
+        overview.open(nil, of: .swiftpmBuilds)
+        #expect(overview.openedPart(of: .swiftpmBuilds) == nil, "the whole item")
+    }
+
+    @Test
     func `a scan's end selects the biggest item, only when nothing is selected`() {
         let overview = self.overview
         overview.selectFirstIfNone()

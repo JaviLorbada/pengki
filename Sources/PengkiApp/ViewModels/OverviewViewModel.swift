@@ -9,7 +9,16 @@ import PengkiKit
 final class OverviewViewModel {
     /// The item selected last, which the list may not show, or the last scan
     /// may have left out.
-    private var chosen: Item?
+    private var chosen: Item? {
+        didSet {
+            if self.opened?.item != self.chosen {
+                self.opened = nil
+            }
+        }
+    }
+
+    /// The part of the chosen item opened from the biggest things.
+    private var opened: OpenedPart?
     /// The list's order; its header's picker sets it, and the preferences
     /// keep it for the next launch.
     var order: ItemsOrder {
@@ -72,6 +81,18 @@ final class OverviewViewModel {
         if let item, !self.isListed(item) {
             self.window.show(.cache(item.family))
         }
+    }
+
+    /// Selects `item` and points out `part` of it, as opening one of the
+    /// biggest things does, until another item is selected. Ticks nothing.
+    func open(_ part: ItemPart?, of item: Item) {
+        self.select(item)
+        self.opened = part.map { OpenedPart(item: item, part: $0) }
+    }
+
+    /// The part the inspector points out in `item`; nil when none was opened.
+    func openedPart(of item: Item) -> OpenedPart? {
+        self.opened.flatMap { $0.item == item ? $0 : nil }
     }
 
     /// The list shows another cache, or all, or a scan ended: what is selected

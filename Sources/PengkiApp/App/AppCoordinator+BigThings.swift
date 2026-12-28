@@ -5,8 +5,8 @@ extension AppCoordinator {
     /// One the last listing no longer has leaves that screen as it was.
     func select(_ place: BigThing.Place) {
         switch place {
-        case let .item(item, _):
-            self.pass(self.scan.scanOrder.contains(item) ? item : nil) { self.overview.select($0) }
+        case let .item(item, part):
+            self.pass(self.scan.scanOrder.contains(item) ? item : nil) { self.overview.open(part, of: $0) }
         case let .xcode(path):
             self.pass(self.xcodes.xcodes.first { $0.path == path }) { self.xcodes.select($0) }
         case let .runtime(id):
