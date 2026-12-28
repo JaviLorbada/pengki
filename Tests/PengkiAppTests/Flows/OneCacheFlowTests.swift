@@ -65,4 +65,32 @@ struct OneCacheFlowTests {
         let elsewhere = asked.count == 4 ? "" : " · \(4 - asked.count) in other caches"
         #expect(tree.all.contains { $0.value == "\(asked.count) marked, \(size)\(elsewhere)" })
     }
+
+    @Test(arguments: [false, true])
+    func `what a scan brings to an open cache stays selected through its clean, a stopped scan's too`(
+        _ stopped: Bool,
+    ) async {
+        self.fake.writeFourItems()
+        // Two versions, since the newest is kept: the old one is the next biggest.
+        self.fake.write(64, to: "Library/Developer/Xcode/iOS DeviceSupport/iPhone17,1 27.0 (24A435)")
+        self.fake.write(64, to: "Library/Developer/Xcode/iOS DeviceSupport/iPhone17,1 26.4 (23E244)")
+        let app = await self.fake.scannedApp()
+        app.preferences.skippedItems = Set(Family.xcode.items)
+        await app.scan.scanAndWait()
+        app.window.show(.cache(.xcode))
+        app.overview.keepSelection()
+        #expect(app.overview.selection == nil)
+        app.preferences.skippedItems = []
+        if stopped {
+            // What the scan says as it stops, at a time the test can choose.
+            let measured = app.scan.onItemsMeasured
+            app.scan.onItemsMeasured = { _ in measured?(true) }
+        }
+        await app.scan.scanAndWait()
+        #expect(app.overview.selection == .derivedData)
+        #expect(app.scan.rows[.deviceSupport]?.isLive == true)
+        await app.overview.clean([.derivedData])
+        await Condition { app.scan.rows[.derivedData]?.state == .cleaned && !app.scan.isCleaning }.met()
+        #expect(app.overview.selection == .derivedData, "its Put Back stays in the inspector")
+    }
 }

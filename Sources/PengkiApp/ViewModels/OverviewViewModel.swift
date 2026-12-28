@@ -74,9 +74,9 @@ final class OverviewViewModel {
         }
     }
 
-    /// The list shows another cache, or all: what is selected now stays so,
-    /// even once a clean leaves another item the biggest.
-    func familyChanged() {
+    /// The list shows another cache, or all, or a scan ended: what is selected
+    /// now stays so, even once a clean leaves another item the biggest.
+    func keepSelection() {
         self.chosen = self.selection
     }
 
@@ -147,7 +147,8 @@ final class OverviewViewModel {
 
     /// Selects the biggest item when nothing is selected, as a scan ends.
     func selectFirstIfNone() {
-        if self.selection == nil {
+        self.keepSelection()
+        if self.chosen == nil {
             self.chosen = self.scan.tally.ordered.first?.item
         }
     }
