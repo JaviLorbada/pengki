@@ -27,6 +27,11 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   without a runtime wait until Xcode and Simulator have quit. The app offers
   to quit them; `pengki --run` stops and says which to quit. In the app a
   single DerivedData project can go while Xcode is open, after a question.
+- **Homebrew keeps your formulae.** `brew cleanup` would also uninstall the
+  dependencies nothing uses any more. Pengki tells it not to, with
+  `HOMEBREW_NO_AUTOREMOVE`, so only old versions and downloads go. A
+  `brew.env` file that sets it to `0` still wins, since Homebrew reads that
+  last.
 - **It never runs as root.**
 
 ## Your code stays
