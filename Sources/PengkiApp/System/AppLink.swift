@@ -22,7 +22,7 @@ struct AppLink: AppLinking {
     }
 
     var status: LinkStatus {
-        guard FileManager.default.fileExists(atPath: self.target) else {
+        guard self.isInApp else {
             return .notInApp
         }
         guard !self.bundle.isTranslocated else {
@@ -67,6 +67,13 @@ struct AppLink: AppLinking {
         }
 
         try self.place.remove()
+    }
+
+    /// Whether this copy carries the part, and the tool as one that can run.
+    private var isInApp: Bool {
+        self.part == .tool
+            ? FileManager.default.isExecutableFile(atPath: self.target)
+            : FileManager.default.fileExists(atPath: self.target)
     }
 
     private var target: String {
