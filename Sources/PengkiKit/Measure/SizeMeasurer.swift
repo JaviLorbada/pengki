@@ -12,16 +12,30 @@ public struct Measurement: Sendable, Equatable {
     /// The first git repository a `RepositorySearch` found: the folder is
     /// kept, so its size is its own and not the item's.
     public var repository: String?
+    /// The first Xcode archive it found, which keeps the folder too.
+    public let archive: String?
     /// When anything in the folder, the folder and its folders included,
     /// last changed: the newest modification time, in whole seconds as a
     /// saved scan keeps it. Nil when nothing in it could be read.
     public let lastModified: Date?
 
-    public init(kilobytes: Int64, readable: Bool = true, repository: String? = nil, lastModified: Date? = nil) {
+    public init(
+        kilobytes: Int64,
+        readable: Bool = true,
+        repository: String? = nil,
+        archive: String? = nil,
+        lastModified: Date? = nil,
+    ) {
         self.kilobytes = kilobytes
         self.readable = readable
         self.repository = repository
+        self.archive = archive
         self.lastModified = lastModified
+    }
+
+    /// Whether what the search found keeps the folder.
+    var isKept: Bool {
+        self.repository != nil || self.archive != nil
     }
 }
 
@@ -45,8 +59,8 @@ public struct SizeMeasurer: Sendable {
         self.measure(path, search: nil, progress: progress)
     }
 
-    /// Measures one path, naming the first git repository `search` finds in
-    /// it. Progress counts nothing of a folder from then on.
+    /// Measures one path, naming the first git repository and the first Xcode
+    /// archive `search` finds in it. Progress counts nothing of a folder from then on.
     func measure(_ path: String, search: RepositorySearch?, progress: ((Int64) -> Void)?) -> Measurement {
         self.measure(path, search: search, shouldStop: { Task.isCancelled }, progress: progress)
     }
@@ -59,7 +73,7 @@ public struct SizeMeasurer: Sendable {
         await self.measureOffPool(path, search: nil, progress: progress)
     }
 
-    /// `measureOffPool`, naming a git repository `search` finds.
+    /// `measureOffPool`, naming what `search` finds.
     func measureOffPool(
         _ path: String,
         search: RepositorySearch?,
@@ -93,12 +107,11 @@ public struct SizeMeasurer: Sendable {
         var hardLinks = HardLinks()
         var visited = 0
         var readable = true
-        var repository: String?
+        var reasons = KeepReasons()
         var newest: Int?
 
         FileTree().walk(path) { entry in
-            if repository == nil, let found = search?.repository(at: entry, in: path) {
-                repository = found
+            if let search, reasons.note(entry, in: path, search: search) {
                 progress?(0)
             }
             visited += 1
@@ -106,7 +119,7 @@ public struct SizeMeasurer: Sendable {
                 if shouldStop() {
                     return .stop
                 }
-                if repository == nil {
+                if reasons.isEmpty {
                     progress?((blocks + 1) / 2 * 1024)
                 }
             }
@@ -136,13 +149,14 @@ public struct SizeMeasurer: Sendable {
 
         let kilobytes = (blocks + 1) / 2
         interval.end(kilobytes: kilobytes)
-        if repository == nil {
+        if reasons.isEmpty {
             progress?(kilobytes * 1024)
         }
         return Measurement(
             kilobytes: kilobytes,
             readable: readable,
-            repository: repository,
+            repository: reasons.repository,
+            archive: reasons.archive,
             lastModified: newest.map { Date(timeIntervalSince1970: TimeInterval($0)) },
         )
     }

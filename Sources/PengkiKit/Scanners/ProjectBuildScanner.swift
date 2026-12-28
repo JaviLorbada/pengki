@@ -2,13 +2,13 @@
 /// `build` folders Xcode wrote, `build` folders next to a Gradle file, and
 /// other languages' folders next to their project's file. Each is listed
 /// only when git provably tracks nothing in it, and it holds no git
-/// repository.
+/// repository and no Xcode archive.
 public struct ProjectBuildScanner: Scanner {
     public let item: Item
     let folderName: String
     let describe: String
     let qualifies: @Sendable (String) -> Bool
-    /// Finds a git repository that keeps the folder.
+    /// Finds a git repository or an Xcode archive that keeps the folder.
     let repositories: RepositorySearch
 
     public func location(in context: ScanContext) async -> String {
@@ -24,14 +24,21 @@ public struct ProjectBuildScanner: Scanner {
     /// Lists and measures, one walk per folder, each folder as soon as the
     /// search finds it, so the count climbs while the search goes on. A
     /// folder holding a git repository is kept, with its size: left out with
-    /// a warning, or for the app listed with the others.
+    /// a warning, or for the app listed with the others. One holding an Xcode
+    /// archive is always left out with a warning, since archives never go.
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
         let (found, finding) = AsyncStream.makeStream(of: String.self)
         async let listing: Void = self.list(in: context, to: finding)
         let search = context.config.keepsFoldersWithRepositories ? self.repositories : nil
-        let measured = await context.measure(found, search: search, progress: progress)
+        let all = await context.measure(found, search: search, progress: progress)
             .sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
         await listing
+        for (folder, measurement) in all {
+            if let archive = measurement.archive {
+                context.warn(self.warning(folder, holding: archive, policy: context.policy))
+            }
+        }
+        let measured = all.filter { $0.measurement.archive == nil }
         let folders = measured.map(\.path)
         let sizes = measured.map(\.measurement)
         let kept = measured.compactMap { folder, measurement in
@@ -80,10 +87,10 @@ public struct ProjectBuildScanner: Scanner {
         finding.finish()
     }
 
-    /// Asks git's two questions again about a folder the scan listed, right
-    /// before it goes: the warning that says why it stays, or nil. A folder
-    /// the scan said holds a repository isn't searched again, since whoever
-    /// cleans it was told.
+    /// Asks again what the scan asked about a folder it listed, right before
+    /// it goes: the warning that says why it stays, or nil. A repository in a
+    /// folder the scan said holds one doesn't keep it, since whoever cleans
+    /// it was told; an archive does.
     func reasonToKeep(
         _ folder: String,
         of result: ItemResult,
@@ -102,9 +109,12 @@ public struct ProjectBuildScanner: Scanner {
         guard untracked else {
             return warning ?? "Skipped \(policy.tilde(folder)): git tracks files in it."
         }
-        guard result.keptFolder(folder) == nil,
-              let repository = await self.repositories.firstRepository(in: folder)
-        else {
+
+        let reasons = await self.repositories.reasonsToKeep(folder)
+        if let archive = reasons.archive {
+            return self.warning(folder, holding: archive, policy: policy)
+        }
+        guard result.keptFolder(folder) == nil, let repository = reasons.repository else {
             return nil
         }
 
@@ -116,6 +126,12 @@ public struct ProjectBuildScanner: Scanner {
     func warning(_ folder: KeptFolder, policy: PathPolicy) -> String {
         let reason = folder.repositoryInside.map { "it holds a git repository, \($0)" } ?? "it is a git repository"
         return "Skipped \(policy.tilde(folder.path)): \(reason)."
+    }
+
+    /// Why a folder holding an Xcode archive is kept.
+    private func warning(_ folder: String, holding archive: String, policy: PathPolicy) -> String {
+        let inside = archive.removingPrefix("\(folder)/")
+        return "Skipped \(policy.tilde(folder)): it holds an Xcode archive, \(inside)."
     }
 
     public static let swiftpm = ProjectBuildScanner(

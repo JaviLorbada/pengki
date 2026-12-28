@@ -103,7 +103,7 @@ is one that is neither that folder, nor around it, nor inside it; when that
 can't be told, it's protected. A development build is a debug one, Pengki Dev,
 or the tool inside it; for the app, anything but the one packaged for release.
 
-Build folders in projects have two more checks. `GitTracking` lists one
+Build folders in projects have three more checks. `GitTracking` lists one
 only when git provably tracks nothing in it. `RepositorySearch` keeps one
 that holds a git repository, a `.git` of any kind at any depth, since the
 project's repository ignores the folder and can't see that clone's edits or
@@ -112,16 +112,19 @@ as it resolves packages, and Xcode through it, don't count: each sits in a
 `checkouts` folder next to the `repositories` it was cloned from, at any
 depth, and resolving the packages clones it again. `PackageClones` tells
 them from what someone made in one, such as a worktree, which counts. The
+same search keeps one that holds an Xcode archive, a folder named
+`*.xcarchive`: it may be the only copy of a build that shipped. The
 search runs inside the measurer's walk, so a scan walks no folder twice.
 `pengki` leaves a kept folder out with a warning; the app's scan lists it
 with the others, flagged in the result's `kept`
-(`ScanConfig.listsKeptFolders`), and warns at its row.
-A clean asks both questions again right before each build folder goes
+(`ScanConfig.listsKeptFolders`), and warns at its row. One with an archive is
+left out in both, since nobody can tick what never goes.
+A clean asks all three again right before each build folder goes
 (`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and
-skips one with a new answer, with a warning. It doesn't search a folder the
-scan already flagged. The search is a walk of its own, about a second for
-250,000 files and folders. Under the script's name there is no repository
-search and no second question, as [parity.md](parity.md) says.
+skips one with a new answer, with a warning. In a folder the scan already
+flagged, only an archive is a new answer. The search is a walk of its own,
+about a second for 250,000 files and folders. Under the script's name there is
+no search and no second question, as [parity.md](parity.md) says.
 
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's
