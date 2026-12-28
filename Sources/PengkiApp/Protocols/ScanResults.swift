@@ -8,6 +8,9 @@ import PengkiKit
 /// `Sendable` because an App Intent, which isn't on the main actor, keeps it.
 @MainActor
 protocol ScanResults: AnyObject, Sendable {
+    /// The items scanned, in the order they are measured. It changes only as
+    /// a scan starts, not with every size as the tally does.
+    var scanOrder: [Item] { get }
     /// The rows' order, totals and weights.
     var tally: Tally { get }
     /// What the status lines are written from.

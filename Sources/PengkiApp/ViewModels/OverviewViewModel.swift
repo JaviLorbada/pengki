@@ -7,7 +7,8 @@ import PengkiKit
 @MainActor
 @Observable
 final class OverviewViewModel {
-    /// The item selected last, which the list may not show.
+    /// The item selected last, which the list may not show, or the last scan
+    /// may have left out.
     private var chosen: Item?
     /// The list's order; its header's picker sets it, and the preferences
     /// keep it for the next launch.
@@ -58,7 +59,7 @@ final class OverviewViewModel {
     /// The item the inspector shows; the chart and the list select it. One
     /// the list doesn't show gives way to the biggest it does.
     var selection: Item? {
-        if let chosen = self.chosen, self.isListed(chosen) {
+        if let chosen = self.chosen, self.isListed(chosen), self.scan.scanOrder.contains(chosen) {
             return chosen
         }
         return self.family.flatMap(self.biggest)

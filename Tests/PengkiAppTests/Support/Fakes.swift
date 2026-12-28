@@ -23,6 +23,10 @@ final class FakeScanResults: ScanResults {
     /// What a delete has removed so far, by item.
     var removed: [Item: Int64] = [:]
 
+    var scanOrder: [Item] {
+        self.tally.rows.map(\.item)
+    }
+
     init(_ results: [ItemResult] = []) {
         self.tally = Tally(measured: results)
     }
