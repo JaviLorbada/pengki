@@ -150,7 +150,27 @@ struct SwappedFolderTests {
         #expect(outcome.removed.isEmpty)
         #expect(outcome.skipped == result.paths)
         #expect(outcome.warnings.count == 1)
-        #expect(outcome.warnings.contains { $0.contains("is no longer where the Trash had it: ~/.Trash/_cacache") })
+        #expect(outcome.warnings.contains { $0.contains("The Trash last had it here: ~/.Trash/_cacache") })
+    }
+
+    @Test
+    func `one in a Trash that can't be read any more isn't said to be gone`() async throws {
+        let (scan, result) = try await self.scanned(.npmCache)
+        let folder = self.mac.tools.trashFolder
+        defer { unsafe chmod(folder, 0o755) }
+        let engine = try self.engine(scan, trash: HookedTrash(
+            trash: self.trash,
+            onTrash: { try self.swap($0) },
+            onPutBack: { _ in unsafe chmod(folder, 0) },
+        ))
+
+        let outcome = await engine.clean(result, mode: .trash)
+        unsafe chmod(folder, 0o755)
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.skipped == result.paths)
+        #expect(outcome.warnings.count == 1)
+        #expect(outcome.warnings.contains { $0.contains("The Trash last had it here: ~/.Trash/_cacache") })
+        #expect(self.home.isDirectory("\(folder)/_cacache/New"))
     }
 
     @Test
