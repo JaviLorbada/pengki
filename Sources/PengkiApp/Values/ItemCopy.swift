@@ -40,7 +40,7 @@ extension Item {
         }
     }
 
-    /// What cleaning it does, for the inspector.
+    /// What cleaning it does, for the inspector, under its cost.
     var whatHappens: String {
         switch self {
         case .derivedData:
@@ -48,16 +48,16 @@ extension Item {
                 + "build after cleaning is slower. Swift packages come back from the SwiftPM cache, or from the "
                 + "internet if they aren't in it."
         case .compilationCache:
-            "Compilation results that Xcode builds share across checkouts, outside DerivedData. Builds fill "
-                + "it again, so the first build after cleaning is slower."
+            "Compilation results that Xcode builds share across checkouts, outside DerivedData. The first "
+                + "build after cleaning is slower."
         case .sourcePackages:
-            "Package checkouts and artifacts that Xcode builds share. The next package resolve downloads what it "
-                + "needs again."
+            "Package checkouts and artifacts that Xcode builds share. The next package resolve fetches what it "
+                + "needs."
         case .swiftpmCache:
-            "Shared clones of every package you have resolved. The next package resolve downloads what it needs again."
+            "Shared clones of every package you have resolved. The next package resolve fetches what it needs."
         case .deviceSupport:
-            "Debug symbols for OS versions your devices no longer run. The newest version per device model stays; "
-                + "Xcode copies symbols again when a device connects."
+            "Debug symbols for older OS versions. The newest version per device model stays; Xcode copies an older "
+                + "one's symbols again when a device that runs it connects."
         case .simulators:
             "Simulator devices whose iOS version is no longer installed, so they cannot boot. Removed through "
                 + "simctl, never with rm, so they can't be put back."
@@ -66,8 +66,7 @@ extension Item {
                 + "swift build is slower. Swift packages come back from the SwiftPM cache, or from the internet if "
                 + "they aren't in it."
         case .homebrew:
-            "Outdated formula versions and the download cache. Homebrew measures and removes these itself, so they "
-                + "can't be put back."
+            "Old versions and downloads. Homebrew measures and removes them itself, so they can't be put back."
         case .xcodeBuilds:
             "Output xcodebuild left next to a project. Only folders holding real Xcode output count; other folders "
                 + "called build are left alone. The next xcodebuild there is slower. Swift packages come back from the "
@@ -75,12 +74,12 @@ extension Item {
         case .npmCache:
             "Downloaded packages and npx runs. npm fetches again on the next install."
         case .deviceInstalls:
-            "Cached app installs for physical devices. Rebuilt on the next install to a device."
+            "Cached app installs for physical devices. The next install to a device makes them again."
         case .toolCaches:
-            "Download caches of CocoaPods, Carthage, Sourcery, Playwright and JetBrains Toolbox. Each tool downloads "
-                + "again when needed."
+            "Caches of CocoaPods, Carthage, Sourcery, Playwright and JetBrains Toolbox: mostly downloads, and the "
+                + "code Sourcery parsed. Each tool fills its own again when needed."
         case .gradleBuilds:
-            "Build output next to a Gradle file. Gradle rebuilds it on the next build."
+            "Build output next to a Gradle file. The next Gradle build is slower."
         case .cocoapodsPods:
             "Libraries CocoaPods installed for an Xcode project. Folders tracked in git are skipped. Run pod "
                 + "install to get them back from the Podfile.lock; the project doesn't build until then."
@@ -168,6 +167,11 @@ extension CleaningCost {
         case .download:
             "downloads again"
         }
+    }
+
+    /// The same on a line of its own, as the inspector has it: "Rebuilds".
+    var line: String {
+        self.text.prefix(1).uppercased() + self.text.dropFirst()
     }
 }
 

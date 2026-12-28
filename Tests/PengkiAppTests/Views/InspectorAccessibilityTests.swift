@@ -27,6 +27,14 @@ struct InspectorAccessibilityTests {
     }
 
     @Test
+    func `what happens starts with what cleaning costs, unless there is nothing to clean`() {
+        let (_, tree) = self.inspector()
+        #expect(tree.all.contains { $0.value == "Rebuilds" })
+        let (_, empty) = self.inspector([ItemResult(item: .derivedData, paths: [], kilobytes: 0, location: "")])
+        #expect(!empty.all.contains { $0.value == "Rebuilds" })
+    }
+
+    @Test
     func `each line is one element saying its size, status and mark, and pressing ticks it`() throws {
         let (app, tree) = self.inspector()
         let line = try #require(tree.all.first { $0.label == "AVeryLongFolderName-1" })

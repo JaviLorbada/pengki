@@ -38,5 +38,13 @@ struct CleaningCostTests {
     @Test
     func `each cost says what comes next in few words`() {
         #expect(CleaningCost.allCases.map(\.text) == ["nothing to redo", "rebuilds", "downloads again"])
+        #expect(CleaningCost.allCases.map(\.line) == ["Nothing to redo", "Rebuilds", "Downloads again"])
+    }
+
+    @Test
+    func `the words under a cost say what else happens where an item mixes two`() {
+        #expect(Item.toolCaches.whatHappens.contains("mostly downloads, and the code Sourcery parsed"))
+        #expect(Item.homebrew.whatHappens.hasPrefix("Old versions and downloads. Homebrew measures and removes them "))
+        #expect(Item.deviceSupport.whatHappens.hasSuffix("again when a device that runs it connects."))
     }
 }

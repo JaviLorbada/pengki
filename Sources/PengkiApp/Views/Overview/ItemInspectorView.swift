@@ -50,6 +50,10 @@ struct ItemDetailsView: View {
             self.location(self.row, pointedOut)
             VStack(alignment: .leading, spacing: 5) {
                 EyebrowView(text: "What happens", isHeading: true)
+                if let cost = self.row.cleaningCost {
+                    Text(cost.line)
+                        .font(.callout.weight(.medium))
+                }
                 Text(item.whatHappens)
                     .font(.callout)
                     .foregroundStyle(.muted)
