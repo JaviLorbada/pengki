@@ -1,9 +1,8 @@
 import Foundation
 import PengkiKit
 
-/// The biggest single things on the Mac in one list, whatever screen they
-/// are on, what frees the most first. macOS's own purgeable space and
-/// snapshots aren't in it: Pengki can't free them.
+/// The biggest single things the Overview's items hold in one list, what
+/// frees the most first.
 struct BiggestThings {
     private let things: [BigThing]
 

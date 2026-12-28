@@ -15,7 +15,8 @@ struct BigThing: Identifiable, Equatable {
     /// What tells it from others with its name, as its item does.
     var detail: String?
     let kilobytes: Int64
-    /// What removing it frees: its size, or nothing while Pengki keeps it.
+    /// What removing it frees: its size, also for a folder Pengki keeps until
+    /// someone ticks it.
     let freedKilobytes: Int64
     /// When it was last used, as its screen says it: "144 days unused",
     /// "booted"; nil when nothing says.
