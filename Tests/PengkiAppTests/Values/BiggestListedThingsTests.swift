@@ -73,7 +73,7 @@ struct BiggestListedThingsTests {
     }
 
     @Test
-    func `gathering dust has only what its own screen would flag, in its words`() {
+    func `gathering dust has only what is flagged as unused, in its screen's words`() {
         let things = self.list(
             .gatheringDust,
             extras: Extras(
@@ -91,6 +91,26 @@ struct BiggestListedThingsTests {
             "156 days unused", "601 days unused", "235 days unused, no simulators", "54 days unused",
             "98 days unused", "601 days unused", "30 days unused", "runtime gone",
         ])
+    }
+
+    @Test
+    func `an Android Studio not opened for 30 days is flagged, as an Xcode is`() {
+        let studios = [("Old", 30.0), ("New", 29)].map { name, days in
+            AndroidEntry(
+                kind: .studio,
+                path: "/Applications/\(name).app",
+                title: name,
+                kilobytes: 5,
+                lastUsed: self.daysAgo(days),
+            )
+        }
+        let extras = Extras(xcodes: [
+            self.xcode("26.4", kilobytes: 4, opened: 30),
+            self.xcode("27.0", kilobytes: 4, opened: 29),
+        ])
+        let dust = self.list(.gatheringDust, extras: extras, android: AndroidReport(studios: studios))
+        #expect(dust.map(\.name) == ["Old", "Xcode 26.4 (1)"])
+        #expect(dust.map(\.lastUse) == ["30 days unused", "30 days unused"])
     }
 
     @Test
