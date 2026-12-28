@@ -131,6 +131,33 @@ struct OverviewViewModelCacheTests {
         #expect(overview.selection == .swiftpmCache)
     }
 
+    /// A scan's rows after Settings took DerivedData out of it.
+    private func scanWithoutDerivedData() {
+        self.scan.tally = Tally(measured: [
+            ItemResult(.deviceSupport, kilobytes: 32),
+            ItemResult(.swiftpmCache, kilobytes: 192),
+        ])
+    }
+
+    @Test
+    func `an item a scan leaves out gives way to its cache's biggest`() {
+        let overview = self.overview()
+        overview.select(.derivedData)
+        self.scanWithoutDerivedData()
+        self.window.show(.cache(.xcode))
+        #expect(overview.selection == .deviceSupport)
+    }
+
+    @Test
+    func `on the overview, an item a scan leaves out gives way to the biggest of all`() {
+        let overview = self.overview()
+        overview.select(.derivedData)
+        self.scanWithoutDerivedData()
+        #expect(overview.selection == nil)
+        overview.selectFirstIfNone()
+        #expect(overview.selection == .swiftpmCache)
+    }
+
     @Test
     func `the arrows stay within the cache`() {
         let overview = self.overview()
