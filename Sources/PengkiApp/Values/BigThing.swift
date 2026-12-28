@@ -17,8 +17,8 @@ struct BigThing: Identifiable, Equatable {
 
         var screen: Screen {
             switch self {
-            case .item:
-                .overview
+            case let .item(item, _):
+                .cache(item.family)
             case .xcode:
                 .xcodeVersions
             case .runtime:

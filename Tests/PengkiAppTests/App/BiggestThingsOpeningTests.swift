@@ -52,4 +52,39 @@ struct BiggestThingsOpeningTests {
         app.biggestThings.onOpen?(.item(.homebrew, nil))
         #expect(app.overview.selection == .npmCache)
     }
+
+    @Test(arguments: Family.allCases)
+    func `a cache's folder opens the cache's own list, selected and pointed out, and stays the one to come back to`(
+        family: Family,
+    ) throws {
+        let app = FakeApp().app()
+        let results = Item.allCases.map { item in
+            let paths = ["/w/one/\(item.rawValue)", "/w/two/\(item.rawValue)"]
+            return ItemResult(
+                item: item,
+                paths: paths,
+                kilobytes: 30,
+                location: "",
+                folderKilobytes: [paths[0]: 10, paths[1]: 20],
+            )
+        }
+        app.showResults(results)
+        app.biggestThings.filter = .everything
+        // The cache's last item, never the one its list would select itself.
+        let item = try #require(app.scan.tally.ordered.last { $0.item.family == family }?.item)
+        let place = BigThing.Place.item(item, .folder("/w/one/\(item.rawValue)"))
+        let thing = try #require(app.biggestThings.things.first { $0.place == place })
+
+        app.window.show(.biggestThings)
+        app.biggestThings.open(thing)
+        #expect(app.window.screen == .cache(family))
+        // As the overview does once its list is another cache's.
+        app.overview.keepSelection()
+        #expect(app.overview.selection == item)
+        let row = try #require(app.scan.rows[item])
+        #expect(app.overview.pointedOut(in: row)?.line == .folder("/w/one/\(item.rawValue)"))
+
+        app.window.show(.biggestThings)
+        #expect(app.biggestThings.current == thing)
+    }
 }
