@@ -40,16 +40,19 @@ public struct Tools: Sendable {
     /// - Parameters:
     ///   - passthroughOutput: let `simctl delete` print to the terminal.
     ///   - command: under the original script's name, free space is read the
-    ///     script's way, through `osascript`; otherwise macOS is asked directly.
+    ///     script's way, through `osascript`, and `brew cleanup` also removes
+    ///     the dependencies nothing uses, as the script's does. Otherwise
+    ///     macOS is asked directly, and brew keeps them.
     public static func live(
         environment: [String: String],
         passthroughOutput: Bool = false,
         command: CommandName = .product,
     ) -> Tools {
         let runner = LiveProcessRunner(environment: environment)
+        let brewRunner = command == .original ? runner : runner.setting("HOMEBREW_NO_AUTOREMOVE", to: "1")
         return Tools(
             simctl: LiveSimctlClient(runner: runner, passthroughDeletes: passthroughOutput),
-            brew: LiveBrewClient(runner: runner),
+            brew: LiveBrewClient(runner: brewRunner),
             xcodeDefaults: LiveXcodeDefaults(runner: runner),
             xcodeSelect: LiveXcodeSelect(runner: runner),
             git: LiveGitClient(runner: runner),

@@ -160,7 +160,9 @@ and stats only folders and `.git`: the search needs no file's size, where the
 measurer's walk, `FileTree`, stats them all.
 
 Homebrew measures its own leftovers: `HomebrewScanner` reads what
-`brew cleanup --prune=all --dry-run` says it would free. brew can wait
+`brew cleanup --prune=all --dry-run` says it would free. The dry run and the
+clean both run with `HOMEBREW_NO_AUTOREMOVE=1`, so neither counts nor removes
+the dependencies nothing uses (`Tools.live`). brew can wait
 forever, as git under it does when its config links to a folder macOS asks
 permission for, so a scan gives the dry run a minute
 (`ScanConfig.homebrewTimeLimit`), and then the row's size is unknown.

@@ -65,6 +65,10 @@ under the script's name it does what the script does:
   waits as long as they take.
 - **Warns about a project folder macOS refused**, or one it gave up on. The
   script's `find` says nothing (`explainsGuardedFolders`).
+- **Keeps the dependencies nothing uses** when it runs `brew cleanup`, which
+  uninstalls them unless `HOMEBREW_NO_AUTOREMOVE` is set. The script leaves
+  that to the environment, so they go. Its output is the same either way
+  (`Tools.live`).
 - **Cleans only what Xcode made in a custom DerivedData location**, and warns
   that the rest stays. The script removes the whole folder
   (`keepsOthersInCustomDerivedData`).
