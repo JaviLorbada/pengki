@@ -8,6 +8,8 @@ struct SidebarView: View {
     @State private var showsAndroid = true // swiftlint:disable:this unused_declaration - used as $showsAndroid
     @State private var showsGit = true // swiftlint:disable:this unused_declaration - used as $showsGit
     @State private var showsAgents = true // swiftlint:disable:this unused_declaration - used as $showsAgents
+    /// Whether rows reach under the disk meter, scrolled there or by default.
+    @State private var hasRowsUnderMeter = false
 
     private func row(
         _ title: String,
@@ -88,9 +90,19 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) {
+        // The meter is bare text, and only the hard style blurs the names
+        // behind it past reading. With nothing there it still draws its line,
+        // which scrollEdgeEffectHidden leaves; the automatic one draws none.
+        .scrollEdgeEffectStyle(self.hasRowsUnderMeter ? .hard : .automatic, for: .bottom)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentSize.height > geometry.bounds.maxY - geometry.contentInsets.bottom + 1
+        } action: { _, isUnder in
+            self.hasRowsUnderMeter = isUnder
+        }
+        .safeAreaBar(edge: .bottom) {
             // From the headers' leading edge to the sizes' trailing one.
             DiskMeterView()
+                .padding(.top, 8)
                 .padding(.leading, 14)
                 .padding(.trailing, 16)
                 .padding(.bottom, 16)

@@ -1,0 +1,1 @@
+- The last rows of the sidebar no longer show through the disk space at its foot.
