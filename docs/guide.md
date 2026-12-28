@@ -14,10 +14,10 @@ line. What it will and won't delete is in [safety.md](safety.md).
 Pengki scans when it opens. Mark items and press Clean at the bottom of the
 window, or click Clean on a row to clean that whole item.
 
-- **Look at one cache.** Click it in the sidebar, the ring or its legend: the
-  list then has only its items, and so do Mark all, Mark none and Clean. What
-  you marked in other caches stays marked, and the bottom of the window says
-  how many there are. Overview brings them all back.
+- **Look at one cache.** Click it in the sidebar, the ring's inner circle or
+  its legend: the list then has only its items, and so do Mark all, Mark none
+  and Clean. What you marked in other caches stays marked, and the bottom of
+  the window says how many there are. Overview brings them all back.
 - **Clean part of an item.** Select it, tick single DerivedData projects,
   shared caches or build folders in the inspector, and press the inspector's
   Clean.
