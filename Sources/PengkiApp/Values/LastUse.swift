@@ -9,10 +9,13 @@ import PengkiKit
 /// the date says, "changed 3 weeks ago". Once it is unused after Settings'
 /// "Flag as unused after", it counts the days, "144 days unused", as the
 /// other screens' flags do. A DerivedData project whose project is gone
-/// says so.
+/// says so, and one from a scan saved before dates says the day it was built.
 struct LastUse {
     private let item: Item
     private let date: Date?
+    /// What says when without a date: "built 2026-10-19" for a DerivedData
+    /// project; nil for anything else.
+    private let undated: String?
     /// Whether Xcode is open, for a row with something to clean or a part
     /// every project shares: which folders the open Xcode works in, it
     /// doesn't say.
@@ -30,6 +33,7 @@ struct LastUse {
         let shows = !(result?.isEmpty ?? true)
         self.item = row.item
         self.date = shows ? result?.lastModified : nil
+        self.undated = nil
         self.xcodeOpen = shows && running.contains(.xcode)
         self.gone = false
         self.now = now
@@ -43,6 +47,7 @@ struct LastUse {
         case let .folder(path):
             let project = result.derivedData?.projects.first { $0.folder == path }
             self.date = project?.lastModified ?? result.folderLastModified?[path]
+            self.undated = project?.statusText
             // A shared cache outside DerivedData is every project's; a
             // folder in DerivedData can be of one Xcode doesn't have open.
             self.xcodeOpen = running.contains(.xcode) && result.item != .derivedData
@@ -51,6 +56,7 @@ struct LastUse {
              .moduleCache,
              .other:
             self.date = nil
+            self.undated = nil
             self.xcodeOpen = running.contains(.xcode)
             self.gone = false
         }
@@ -59,7 +65,7 @@ struct LastUse {
     }
 
     /// "in use now", "used 3 weeks ago", "changed yesterday", "144 days
-    /// unused", "project gone"; nil when there is no date to go by.
+    /// unused", "project gone", "built 2026-10-19"; nil when nothing says.
     var text: String? {
         if self.gone {
             return "project gone"
@@ -68,7 +74,7 @@ struct LastUse {
             return "in use now"
         }
         guard let date else {
-            return nil
+            return self.undated
         }
 
         let days = self.days(since: date)

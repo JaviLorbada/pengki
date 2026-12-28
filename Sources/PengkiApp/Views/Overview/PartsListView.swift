@@ -152,16 +152,10 @@ struct PartsListView: View {
         let shown = self.showsAll ? breakdown.projects[...] : breakdown.projects.prefix(Self.shown)
         for project in shown {
             let lastUse = self.overview.lastUse(of: .folder(project.folder), in: self.result)
-            // A scan saved before dates says only the day it last built.
-            let built = if case let .built(day) = project.status {
-                "built \(day)"
-            } else {
-                ""
-            }
             lines.append(Line(
                 id: project.folder,
                 name: DerivedDataParts.displayName(project),
-                status: lastUse.text ?? built,
+                status: lastUse.text ?? "",
                 recency: lastUse.recency,
                 kilobytes: project.kilobytes,
                 help: self.scan.tilde(project.workspacePath),
