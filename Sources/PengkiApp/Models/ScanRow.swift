@@ -92,6 +92,12 @@ struct ScanRow: Identifiable {
         self.state == .measured && !(self.result?.isEmpty ?? true)
     }
 
+    /// What cleaning it costs afterwards; nil when this scan, or the last one
+    /// until this one reaches it, found nothing to clean.
+    var cleaningCost: CleaningCost? {
+        self.shownResult?.isEmpty == true ? nil : self.item.cleaningCost
+    }
+
     var sizeKnown: Bool {
         self.result?.sizeKnown ?? true
     }

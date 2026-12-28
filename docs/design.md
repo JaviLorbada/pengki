@@ -74,6 +74,16 @@ what Clean takes: only a tick says that, and while others are ticked the line
 adds "not ticked". Muted text on that gray is a step stronger, to stay at 4.5:1
 or more. Opening one never changes a tick.
 
+## What cleaning costs
+
+Under each item's name, after its last use, muted words say what comes after
+cleaning it: "nothing to redo", "rebuilds" or "downloads again". An item that
+mixes two takes the one with most of the wait, and one that may have something
+to redo never says it has nothing. It is no status, so it has no color, badge
+or symbol. An item with nothing to clean has none, and a row too narrow for the
+words leaves them out whole. The cache's name isn't there: its color, the
+sidebar and the legend say it, and VoiceOver reads it.
+
 ## Status colors
 
 A status has one color, the same on every screen, so a badge, a dot or a
