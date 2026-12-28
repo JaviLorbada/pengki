@@ -92,6 +92,7 @@ The words:
   | ↕️ | sorting |
   | 🗂️ | worktrees |
   | 🔐 | macOS permissions |
+  | 🧭 | getting around the window |
 
   A meaning none of these has gets a new emoji here first.
 

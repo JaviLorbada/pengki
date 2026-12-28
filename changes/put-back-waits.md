@@ -1,1 +1,0 @@
-- The inspector's Put Back waits while a runtime, a simulator or a worktree is being removed. It could be pressed then, and did nothing.
