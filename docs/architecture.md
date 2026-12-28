@@ -87,6 +87,14 @@ exFAT, when the Trash is on another volume, or when the ID of what landed there
 can't be read: the folder then counts as cleaned. Deleting for good has no such
 check.
 
+Put Back, the person's or a clean's own, has one way back, `Engine.putBack`.
+It checks where the folder goes, then moves it with a rename that refuses a
+symlink anywhere in the path and never replaces anything
+(`FileManager+ExactMove.swift`), so a folder that turns into a link after the
+checks leads it nowhere. To another volume, or on one without such a rename,
+such as exFAT, `FileManager` does the move, and a link that appears right then
+is followed.
+
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
 home folder, checked when it is listed and again right before it goes.

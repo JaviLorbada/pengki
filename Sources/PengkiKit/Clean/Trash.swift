@@ -4,7 +4,7 @@ import Foundation
 public protocol TrashService: Sendable {
     /// Moves `path` to the Trash and returns where it ended up.
     func trash(_ path: String) throws -> String
-    /// Moves an item from the Trash back to `original`.
+    /// Moves an item from the Trash back to `original`, and nowhere a link leads.
     func putBack(_ trashed: String, to original: String) throws
 }
 
@@ -25,7 +25,7 @@ public struct SystemTrash: TrashService {
     }
 
     public func putBack(_ trashed: String, to original: String) throws {
-        try FileManager.default.moveItem(atPath: trashed, toPath: original)
+        try FileManager.default.moveExactly(from: trashed, to: original)
     }
 }
 
@@ -53,6 +53,6 @@ public struct FolderTrash: TrashService {
     }
 
     public func putBack(_ trashed: String, to original: String) throws {
-        try FileManager.default.moveItem(atPath: trashed, toPath: original)
+        try FileManager.default.moveExactly(from: trashed, to: original)
     }
 }
