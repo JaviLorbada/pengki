@@ -32,6 +32,17 @@ struct ScanRowTests {
     }
 
     @Test
+    func `a row says its cost until it has nothing to clean, by this scan or the last`() {
+        let states: [ScanRow.State] = [.waiting, .measuring, .notMeasured, .measured, .cleaning, .cleaned]
+        for state in states {
+            #expect(ScanRow(.npmCache, state, kilobytes: 4).cleaningCost == .download)
+        }
+        #expect(ScanRow(.npmCache, .waiting, kilobytes: 0, previous: 4).cleaningCost == .download)
+        #expect(ScanRow(.npmCache, .waiting, kilobytes: 0, previous: 0).cleaningCost == nil)
+        #expect(ScanRow(.npmCache, .measured, kilobytes: 0, previous: 4).cleaningCost == nil)
+    }
+
+    @Test
     func `a row holding a kept folder counts it`() {
         let row = ScanRow(item: .swiftpmBuilds, state: .measured, result: self.found)
         #expect(row.isLive)

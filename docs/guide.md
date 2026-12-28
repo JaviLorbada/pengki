@@ -21,6 +21,11 @@ window, or click Clean on a row to clean that whole item.
 - **Clean part of an item.** Select it, tick single DerivedData projects,
   shared caches or build folders in the inspector, and press the inspector's
   Clean.
+- **See what comes after.** Under an item's name, "rebuilds" means your next
+  build makes it again and takes longer, or Xcode does for a device.
+  "Downloads again" means it comes from the internet when you next need it;
+  `node_modules` and Pods wait for you to install them. "Nothing to redo" means
+  you can forget about it.
 - **See what you still use.** "In use now" means Xcode is open and working in
   the item. An orange "144 days unused" means it has sat for a while, or
   "unchanged" where Pengki only knows when it last changed. The inspector says
