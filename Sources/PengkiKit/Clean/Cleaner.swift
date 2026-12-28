@@ -109,7 +109,7 @@ extension Engine {
     /// Cleans one scanned item. Every path is checked again with the policy
     /// right before it goes; one that no longer resolves to the same place is
     /// skipped with a warning. So is a build folder that git tracks since the
-    /// scan, or that got a git repository since. With
+    /// scan, or that got a git repository or an Xcode archive since. With
     /// `retriesFailedRemovals`, each path that couldn't go is tried once more
     /// after the others; the warnings stay in the paths' order. Simulators go
     /// through `simctl delete unavailable` and Homebrew through `brew
@@ -255,8 +255,8 @@ extension Engine {
         }
     }
 
-    /// Why git keeps a build folder the scan listed, nil when it can go or
-    /// isn't one.
+    /// Why git or an Xcode archive keeps a build folder the scan listed, nil
+    /// when it can go or isn't one.
     private func reasonToKeep(_ path: String, of result: ItemResult) async -> String? {
         guard config.keepsFoldersWithRepositories,
               let scanner = Scanners.scanner(for: result.item) as? ProjectBuildScanner

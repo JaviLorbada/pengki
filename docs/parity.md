@@ -54,6 +54,9 @@ under the script's name it does what the script does:
   folder. A clean asks again, about this and about what git tracks, right
   before each build folder goes; the script checks only the path again
   (`keepsFoldersWithRepositories`).
+- **Keeps a build folder that holds an Xcode archive**, with a warning, and
+  looks again before a clean. The script removes the archive with the folder
+  (`keepsFoldersWithRepositories`).
 - **Tries a failed removal once more**, after the item's others, and warns
   only about a folder that failed twice. The script gives each folder one
   `rm -rf` (`retriesFailedRemovals`).

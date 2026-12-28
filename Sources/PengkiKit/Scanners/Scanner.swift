@@ -66,7 +66,8 @@ public struct ScanContext: Sendable {
 
     /// Measures each path, reporting the running total of all of them in
     /// bytes. The results come back in the order of `paths`. With a `search`,
-    /// a path holding a git repository names it, and the total leaves it out.
+    /// a path holding a git repository or an archive names it, and the total
+    /// leaves the path out.
     func measure(
         _ paths: [String],
         search: RepositorySearch? = nil,
@@ -109,7 +110,7 @@ public struct ScanContext: Sendable {
                 }
                 let base = done * 1024
                 let measured = self.measurer.measure(path, search: search) { progress(base + $0) }
-                done += measured.repository == nil ? measured.kilobytes : 0
+                done += measured.isKept ? 0 : measured.kilobytes
                 results.append((path, measured))
             }
             return results

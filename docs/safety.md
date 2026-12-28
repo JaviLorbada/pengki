@@ -47,6 +47,11 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   Xcode make of your packages don't count, since resolving the packages makes
   them again, but a worktree you made in one does. If you've edited one in a
   `checkouts` folder, save your edits before cleaning.
+- **No Xcode archive in a build folder.** A script can leave an `.xcarchive` in
+  a project's `build` folder, and it may be the only copy of a version you
+  shipped. A folder in your projects that holds one, at any depth, stays whole,
+  and a note names the archive. Pengki looks again right before a folder goes.
+  Move the archive somewhere else to clean the folder.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that
@@ -89,6 +94,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 ## Never
 
 - Xcode Archives: they hold the symbols that make your crash reports readable.
+  The exception is one you, or a script, put inside a DerivedData project or a
+  worktree's build folder: Pengki doesn't look for it there, and it goes with
+  that folder.
 - Installed Xcodes, and Android Studio with its SDK and emulators. The app
   lists them, for you to remove.
 - Build folders tracked in git.
