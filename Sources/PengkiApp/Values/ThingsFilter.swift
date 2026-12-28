@@ -1,6 +1,7 @@
 /// Which of the biggest things a list shows.
 enum ThingsFilter: CaseIterable, Identifiable {
-    /// Those flagged as unused on their own screen.
+    /// Those flagged as unused. An Xcode or an Android Studio is only here:
+    /// its own screen just says when it was last opened.
     case gatheringDust
     case everything
 
