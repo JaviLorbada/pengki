@@ -213,11 +213,11 @@ final class AppCoordinator {
             }
         }
         self.scan.onItemsMeasured = { [weak self] stopped in
-            guard let self, !stopped else {
-                return
+            if stopped {
+                self?.overview.keepSelection()
+            } else {
+                self?.overview.selectFirstIfNone()
             }
-
-            self.overview.selectFirstIfNone()
         }
         self.scan.onFinished = { [weak self] in
             self?.checkGrowth()

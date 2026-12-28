@@ -23,7 +23,7 @@ struct OverviewView: View {
         }
         .animation(Motion.animation(.easeInOut(duration: 0.4)), value: self.window.chartStyle)
         .onChange(of: self.overview.family, initial: true) {
-            self.overview.familyChanged()
+            self.overview.keepSelection()
         }
     }
 }

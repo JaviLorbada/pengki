@@ -100,9 +100,9 @@ struct OverviewViewModelCacheTests {
         overview.select(.derivedData)
         self.window.show(.cache(.swiftPackages))
         #expect(overview.selection == .swiftpmCache)
-        overview.familyChanged()
+        overview.keepSelection()
         self.window.show(.overview)
-        overview.familyChanged()
+        overview.keepSelection()
         #expect(overview.selection == .swiftpmCache)
         // Nothing of npm's can be cleaned: its row is still selected.
         self.window.show(.cache(.npm))
@@ -123,7 +123,7 @@ struct OverviewViewModelCacheTests {
     func `once a clean takes the biggest item, it stays selected, for its Put Back`() {
         let overview = self.overview()
         self.window.show(.cache(.swiftPackages))
-        overview.familyChanged()
+        overview.keepSelection()
         self.scan.tally = Tally(ordered: [
             ScanRow(.swiftpmCache, .cleaned, kilobytes: 192),
             ScanRow(.swiftpmBuilds, .measured, kilobytes: 64),
@@ -156,6 +156,25 @@ struct OverviewViewModelCacheTests {
         #expect(overview.selection == nil)
         overview.selectFirstIfNone()
         #expect(overview.selection == .swiftpmCache)
+    }
+
+    @Test
+    func `what a scan brings to an empty cache stays selected once a clean takes it`() {
+        let overview = self.overview()
+        self.scan.tally = Tally(measured: [ItemResult(.npmCache, kilobytes: 16)])
+        self.window.show(.cache(.xcode))
+        overview.keepSelection()
+        #expect(overview.selection == nil)
+        self.scan.tally = Tally(measured: [
+            ItemResult(.derivedData, kilobytes: 256),
+            ItemResult(.deviceSupport, kilobytes: 32),
+        ])
+        overview.selectFirstIfNone()
+        self.scan.tally = Tally(ordered: [
+            ScanRow(.derivedData, .cleaned, kilobytes: 256),
+            ScanRow(.deviceSupport, .measured, kilobytes: 32),
+        ])
+        #expect(overview.selection == .derivedData)
     }
 
     @Test
