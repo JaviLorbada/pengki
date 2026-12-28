@@ -303,16 +303,23 @@ extension Engine {
                 continue
             }
 
-            do {
-                try tools.trash.putBack(trashed, to: removed.original)
+            if self.moveBack(trashed, to: removed.original) {
                 result.restored.append(removed.original)
-            } catch {
+            } else {
                 // Only the folder made for it just now, not one that was there.
                 remade?.removeIfEmpty()
                 result.failed.append(removed.original)
             }
         }
         return result
+    }
+
+    /// Moves `trashed` back, and says whether it could.
+    private func moveBack(_ trashed: String, to original: String) -> Bool {
+        // The move refuses links, and the Trash may always have been behind one.
+        let trash = FileSystem.dirname(trashed)
+        let source = "\(FileSystem.physicalDirectory(trash) ?? trash)/\(FileSystem.basename(trashed))"
+        return (try? tools.trash.putBack(source, to: original)) != nil
     }
 
     /// Whether `folder` still resolves to itself, inside home or home itself.
