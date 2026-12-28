@@ -143,6 +143,9 @@ private struct SnapshotLayout: View {
                 case .worktrees:
                     WorktreesContentView()
                     Spacer(minLength: 0)
+                case .biggestThings:
+                    BiggestThingsContentView()
+                    Spacer(minLength: 0)
                 case .agentTool:
                     AgentToolView()
                     Spacer(minLength: 0)
@@ -196,6 +199,8 @@ private struct SnapshotLayout: View {
                 AndroidInspectorView()
             case .worktrees:
                 WorktreeInspectorView()
+            case .biggestThings:
+                BigThingInspectorView()
             case .agentTool:
                 AgentInspectorView()
             }
