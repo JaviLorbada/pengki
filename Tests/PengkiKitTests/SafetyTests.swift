@@ -105,6 +105,29 @@ struct ProcessRunnerTests {
         #expect(output.text.split(separator: "\n").contains("LC_ALL=C"))
     }
 
+    @Test(arguments: [nil, "0"])
+    func `brew keeps the dependencies nothing uses, whatever the environment says`(given: String?) async throws {
+        var environment = ["PATH": "/usr/bin:/bin"]
+        environment["HOMEBREW_NO_AUTOREMOVE"] = given
+        #expect(try await self.autoremoveSetting(of: Tools.live(environment: environment)) == "1")
+    }
+
+    @Test(arguments: [nil, "0"])
+    func `brew gets the environment as it is under the original script's name`(given: String?) async throws {
+        var environment = ["PATH": "/usr/bin:/bin"]
+        environment["HOMEBREW_NO_AUTOREMOVE"] = given
+        let tools = Tools.live(environment: environment, command: .original)
+        #expect(try await self.autoremoveSetting(of: tools) == given)
+    }
+
+    @Test
+    func `the brew a scan stops is one the app waits for as it quits`() throws {
+        let tools = Tools.live(environment: [:])
+        let brew = try #require(tools.brew as? LiveBrewClient)
+        let runner = try #require(brew.runner as? LiveProcessRunner)
+        #expect(runner.stopping === tools.stopping)
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func `cancelling a run that stops when cancelled ends the tool and everything it started`() async throws {
         let home = FakeHome()
@@ -244,6 +267,17 @@ struct ProcessRunnerTests {
         #expect(!LiveSimctlClient(runner: runner).isAvailable)
         #expect(!LiveBrewClient(runner: runner).isAvailable)
         #expect(await LiveSimctlClient(runner: runner).deleteUnavailable() == false)
+    }
+
+    /// What a tool started as `tools` starts brew finds in
+    /// `HOMEBREW_NO_AUTOREMOVE`, nil when it isn't set.
+    private func autoremoveSetting(of tools: Tools) async throws -> String? {
+        let brew = try #require(tools.brew as? LiveBrewClient)
+        let output = try #require(await brew.runner.run("env", []))
+        return output.text
+            .split(separator: "\n")
+            .first { $0.hasPrefix("HOMEBREW_NO_AUTOREMOVE=") }
+            .map { String($0.drop { $0 != "=" }.dropFirst()) }
     }
 
     /// A script whose child ignores SIGTERM and holds the output open, as git

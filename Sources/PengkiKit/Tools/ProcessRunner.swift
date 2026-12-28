@@ -67,7 +67,7 @@ extension ProcessRunning {
 /// fixed paths, so tests can put stubs in front of `xcrun`, `brew` and the rest.
 /// Children get `LC_ALL=C` so their output parses the same in every locale.
 public struct LiveProcessRunner: ProcessRunning {
-    public let environment: [String: String]
+    public private(set) var environment: [String: String]
     /// The tools this runner stopped that haven't ended yet.
     let stopping = StoppingTools()
 
@@ -75,6 +75,14 @@ public struct LiveProcessRunner: ProcessRunning {
         var environment = environment
         environment["LC_ALL"] = "C"
         self.environment = environment
+    }
+
+    /// The same runner, stopping its tools with this one's, whose tools also
+    /// find `value` in `variable`.
+    func setting(_ variable: String, to value: String) -> LiveProcessRunner {
+        var runner = self
+        runner.environment[variable] = value
+        return runner
     }
 
     public func locate(_ name: String) -> String? {
