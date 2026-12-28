@@ -105,8 +105,8 @@ struct CommandLineToolViewModelTests {
         skills.links[.codex]?.refusal = refusal
         let tool = CommandLineToolViewModel(toolLink: link, skillLinks: skills)
 
-        let words = "Something else took the link's place while Pengki was changing it, and couldn't be put back. "
-            + "Pengki didn't delete it: it's now at /home/pengki.aside. Move it back if you need it."
+        let words = "Pengki moved what was in the link's place aside, and couldn't put it back. Nothing was deleted: "
+            + "it's now at /home/pengki.aside. Move it back if you need it."
         tool.remove()
         #expect(tool.error == words)
         tool.remove(for: .codex)

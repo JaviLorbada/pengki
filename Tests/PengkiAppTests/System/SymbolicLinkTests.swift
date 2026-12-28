@@ -66,6 +66,20 @@ struct SymbolicLinkTests {
     }
 
     @Test
+    func `what macOS won't let go back stays where it was set aside, and the error says where`() throws {
+        let aside = "\(self.path).aside"
+        try "mine".write(toFile: aside, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: self.temp.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.temp.path)
+        }
+        #expect(throws: SetAsideError(path: aside)) {
+            try SymbolicLink(path: self.path).putBack(aside)
+        }
+        #expect(try self.names == ["pengki.aside"])
+    }
+
+    @Test
     func `removing a link that is gone says so`() {
         #expect(throws: POSIXError.self) {
             try SymbolicLink(path: self.path).remove(leadingTo: "/a/skill")
