@@ -129,7 +129,10 @@ search runs inside the measurer's walk, so a scan walks no folder twice.
 `pengki` leaves a kept folder out with a warning; the app's scan lists it
 with the others, flagged in the result's `kept`
 (`ScanConfig.listsKeptFolders`), and warns at its row. One with an archive is
-left out in both, since nobody can tick what never goes.
+left out in both, since nobody can tick what never goes. So is one the walk
+couldn't read whole, for lack of permission or a path too long for macOS: it
+may hold either (`KeepReasons.sawAll`). Something gone by the time the walk
+gets to it doesn't count.
 A clean asks all three again right before each build folder goes
 (`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and
 skips one with a new answer, with a warning. In a folder the scan already

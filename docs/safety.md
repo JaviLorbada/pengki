@@ -51,7 +51,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   a project's `build` folder, and it may be the only copy of a version you
   shipped. A folder in your projects that holds one, at any depth, stays whole,
   and a note names the archive. Pengki looks again right before a folder goes.
-  Move the archive somewhere else to clean the folder.
+  Move the archive somewhere else to clean the folder. A folder Pengki can't
+  look all through stays too, since it can't tell what else is in it.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that

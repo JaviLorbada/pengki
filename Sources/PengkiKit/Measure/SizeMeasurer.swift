@@ -14,6 +14,9 @@ public struct Measurement: Sendable, Equatable {
     public var repository: String?
     /// The first Xcode archive it found, which keeps the folder too.
     public let archive: String?
+    /// False when it searched but couldn't look all through the folder, which
+    /// keeps the folder too.
+    public let searchedAll: Bool
     /// When anything in the folder, the folder and its folders included,
     /// last changed: the newest modification time, in whole seconds as a
     /// saved scan keeps it. Nil when nothing in it could be read.
@@ -24,18 +27,20 @@ public struct Measurement: Sendable, Equatable {
         readable: Bool = true,
         repository: String? = nil,
         archive: String? = nil,
+        searchedAll: Bool = true,
         lastModified: Date? = nil,
     ) {
         self.kilobytes = kilobytes
         self.readable = readable
         self.repository = repository
         self.archive = archive
+        self.searchedAll = searchedAll
         self.lastModified = lastModified
     }
 
     /// Whether what the search found keeps the folder.
     var isKept: Bool {
-        self.repository != nil || self.archive != nil
+        self.repository != nil || self.archive != nil || !self.searchedAll
     }
 }
 
@@ -108,6 +113,7 @@ public struct SizeMeasurer: Sendable {
         var visited = 0
         var readable = true
         var reasons = KeepReasons()
+        var stopped = false
         var newest: Int?
 
         FileTree().walk(path) { entry in
@@ -117,6 +123,7 @@ public struct SizeMeasurer: Sendable {
             visited += 1
             if visited.isMultiple(of: self.progressInterval) {
                 if shouldStop() {
+                    stopped = true
                     return .stop
                 }
                 if reasons.isEmpty {
@@ -149,16 +156,17 @@ public struct SizeMeasurer: Sendable {
 
         let kilobytes = (blocks + 1) / 2
         interval.end(kilobytes: kilobytes)
-        if reasons.isEmpty {
-            progress?(kilobytes * 1024)
-        }
-        return Measurement(
+        let measurement = Measurement(
             kilobytes: kilobytes,
             readable: readable,
             repository: reasons.repository,
             archive: reasons.archive,
+            // A cancelled walk says nothing of the folder.
+            searchedAll: search == nil || stopped || reasons.sawAll,
             lastModified: newest.map { Date(timeIntervalSince1970: TimeInterval($0)) },
         )
+        progress?(measurement.isKept ? 0 : kilobytes * 1024)
+        return measurement
     }
 
     /// The files with more than one hard link met so far, so each counts
