@@ -29,10 +29,11 @@ struct RemovalSheetsModifier: ViewModifier {
                     .environment(self.simulators)
                     .environment(self.scan)
             }
-            .sheet(item: $worktreeRemoval.pending) { worktree in
-                RemoveWorktreeSheetView(worktree: worktree)
+            .sheet(item: $worktreeRemoval.pending) { question in
+                RemoveWorktreeSheetView(question: question)
                     .environment(self.worktrees)
                     .environment(self.scan)
             }
+            .modifier(WorktreeAlertModifier())
     }
 }

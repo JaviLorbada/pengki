@@ -9,7 +9,14 @@ import PengkiKit
 final class WorktreesViewModel {
     /// The worktree selected, by its path.
     private(set) var selectedPath: String?
-    let removal = Removal<GitWorktree>()
+    /// The sheet's, for a worktree with more than one thing to lose.
+    let removal = Removal<WorktreeQuestion>()
+    /// What the alert asks about, for any other; nil while it is closed.
+    private(set) var alert: WorktreeQuestion?
+    /// The name of the worktree going since the alert closed; nil otherwise.
+    private(set) var removing: String?
+    /// What went wrong with the last removal the alert asked about.
+    private(set) var problem: String?
     private let scan: any Listings
     private let preferences: Preferences
     private let finder: any FileRevealing
@@ -66,46 +73,66 @@ final class WorktreesViewModel {
         worktree.wouldLose.map { "\($0), so it stays." } ?? self.removalBlock
     }
 
-    /// Selects `worktree` and opens the removal sheet for it.
+    /// Selects `worktree` and asks before removing it.
     func askToRemove(_ worktree: GitWorktree) {
         guard self.removalBlock == nil else {
             return
         }
 
         self.select(worktree)
-        self.removal.ask(worktree)
+        self.problem = nil
+        self.ask(WorktreeQuestion(worktree: worktree, loss: WorktreeLoss()))
     }
 
-    /// Removes the worktree on the sheet with git, then lists worktrees again.
-    /// One that got another disk since stays, and the sheet says so instead.
-    func remove(_ worktree: GitWorktree) async {
-        guard self.removalBlock == nil else {
+    private func ask(_ question: WorktreeQuestion) {
+        if question.isBrief {
+            self.alert = question
+        } else {
+            self.removal.ask(question)
+        }
+    }
+
+    func dismissAlert() {
+        self.alert = nil
+    }
+
+    /// Removes the worktree the alert asked about, which has closed: what
+    /// goes wrong is said above the list. One that got another disk since
+    /// stays, and an alert says so instead.
+    func confirm(_ asked: WorktreeQuestion) async {
+        if let block = self.removalBlock {
+            self.problem = String(localized: block)
             return
         }
 
-        var removal = WorktreeRemoval.failed
-        await self.removal.run(
-            worktree,
-            failure: "Git didn't remove it. It may have changed since it was listed, or hold a submodule; run the "
-                + "command in Terminal to see why.",
-        ) { worktree in
-            removal = await self.scan.removeWorktree(worktree, accepting: WorktreeLoss())
-            if case let .holdsMore(loss) = removal {
-                return loss.mountedDisks != []
-            }
-            return removal.isGone
-        }
-        switch removal {
+        self.removing = asked.worktree.name
+        defer { self.removing = nil }
+        switch await self.scan.removeWorktree(asked.worktree, accepting: asked.loss) {
         case .removed,
              .trashed:
             self.selectedPath = nil
         case let .holdsMore(loss) where loss.mountedDisks != []:
-            self.removal.ask(worktree.replacing(mountedDisks: loss.mountedDisks))
+            self.ask(WorktreeQuestion(worktree: asked.worktree, loss: loss, isAgain: true))
         case .holdsMore,
              .kept,
              .failed:
-            break
+            self.problem = asked.failure
         }
+    }
+
+    /// Removes the worktree the sheet asks about, and closes it.
+    func remove(_ asked: WorktreeQuestion) async {
+        guard self.removalBlock == nil else {
+            return
+        }
+
+        if await self.removal.run(asked, failure: asked.failure, remove: self.isRemoved) {
+            self.selectedPath = nil
+        }
+    }
+
+    private func isRemoved(_ asked: WorktreeQuestion) async -> Bool {
+        await self.scan.removeWorktree(asked.worktree, accepting: asked.loss) == .removed
     }
 
     /// The git command that removes `worktree`, to run in Terminal.
