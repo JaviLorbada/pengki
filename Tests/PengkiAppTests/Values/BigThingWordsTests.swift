@@ -13,6 +13,7 @@ struct BigThingWordsTests {
             freedKilobytes: frees,
             lastUse: lastUse,
             recency: nil,
+            status: .neutral,
         )
     }
 

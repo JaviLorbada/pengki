@@ -53,7 +53,7 @@ struct RuntimesContentView: View {
     }
 }
 
-private struct RuntimeRowView: View {
+struct RuntimeRowView: View {
     @Environment(WindowViewModel.self) private var window
     @Environment(RuntimesViewModel.self) private var runtimes
     @Environment(\.extrasColumns) private var columns

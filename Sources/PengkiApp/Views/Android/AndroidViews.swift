@@ -161,7 +161,7 @@ private struct AndroidCardView: View {
     }
 }
 
-private struct AndroidRowView: View {
+struct AndroidRowView: View {
     @Environment(AndroidViewModel.self) private var android
     @Environment(\.extrasColumns) private var columns
     let entry: AndroidEntry

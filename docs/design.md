@@ -65,6 +65,9 @@ line of text says it before its words are read. The words always say it too,
 for anyone the colors don't reach. Views take a status's color from
 `StatusColor`, by what it means, and `make lint` stops a view that names a
 hue. A better color changes in `StatusColor`, on every screen at once.
+What a row's dot and bar say about a simulator, a worktree or another listed
+thing is written once, in `StatusColor+Listed`, so it has the same dot in the
+biggest things as on its own screen.
 
 | Meaning | Color | Where |
 |---|---|---|
