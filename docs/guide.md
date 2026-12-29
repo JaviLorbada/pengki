@@ -56,7 +56,7 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 
 | Screen | What it shows | What you can remove |
 |---|---|---|
-| Biggest things | The biggest single things of every cache and every screen below, in one list | What its own screen lets you, a click away: a cache's folder in that cache's list |
+| Biggest things | The biggest single things of every cache and every screen below, in one list | What its own screen lets you: the inspector's button shows it there, a cache's folder in that cache's list |
 | Xcode versions | The Xcodes you have installed | View only |
 | Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
 | Simulators | Each simulator's runtime, state, size and last use | See below |

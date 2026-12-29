@@ -39,7 +39,7 @@ struct BiggestThingsContentView: View {
                         fraction: Double(thing.kilobytes) / Double(largest),
                         isSelected: thing.id == current?.id,
                     ) {
-                        self.model.open(thing)
+                        self.model.select(thing)
                     }
                     .accessibilityFocused(self.$spoken, equals: thing.id)
                 }
@@ -50,10 +50,6 @@ struct BiggestThingsContentView: View {
             chosen: self.model.selectedPlace,
             spoken: self.$spoken,
             move: self.model.select,
-        ) {
-            if let current {
-                self.model.open(current)
-            }
-        }
+        )
     }
 }

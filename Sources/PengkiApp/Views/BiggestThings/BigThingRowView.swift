@@ -2,14 +2,14 @@ import PengkiKit
 import SwiftUI
 
 /// One of the biggest things: its name, when it was last used, its size and
-/// the screen a click opens it on.
+/// the screen it is on. A click selects it.
 struct BigThingRowView: View {
     @Environment(\.extrasColumns) private var columns
     let thing: BigThing
     /// Its size beside the largest listed.
     let fraction: Double
     let isSelected: Bool
-    let open: @MainActor () -> Void
+    let select: @MainActor () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -43,11 +43,7 @@ struct BigThingRowView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .frame(width: 64, alignment: .trailing)
-            Image(systemName: "chevron.forward")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.muted)
-                .accessibilityHidden(true)
         }
-        .selectableRow(selected: self.isSelected, label: self.thing.accessibilityLabel, select: self.open)
+        .selectableRow(selected: self.isSelected, label: self.thing.accessibilityLabel, select: self.select)
     }
 }

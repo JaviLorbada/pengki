@@ -1,2 +1,2 @@
-- A click on a cache's folder in Biggest things opens that cache's own list, such
-  as npm's, with the folder pointed out.
+- From Biggest things, a cache's folder opens in that cache's own list, such as
+  npm's, with the folder pointed out.
