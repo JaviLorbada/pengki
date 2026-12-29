@@ -92,6 +92,37 @@ struct TreeRemoverTests {
     }
 
     @Test
+    func `only the original script's name empties a mounted disk`() {
+        let files = [CommandName.product, .original].map { name in
+            Dependencies.live(environment: [:], command: name).files as? LiveFileSystem
+        }
+        #expect(files.map { $0?.emptiesMountedDisks } == [false, true])
+    }
+
+    @Test
+    func `the remover doesn't go into another disk, and says so whatever else failed`() throws {
+        let home = FakeHome()
+        let tree = home.outside("build")
+        home.fill("\(tree)/own")
+        home.fill("\(tree)/mnt/folder")
+        // Stands in for a disk mounted at `mnt`.
+        let device: @Sendable (Int32) -> dev_t? = { directory in
+            var path = [CChar](repeating: 0, count: Int(PATH_MAX))
+            _ = unsafe fcntl(directory, F_GETPATH, &path)
+            return String(decoding: path.prefix { $0 != 0 }.map(UInt8.init), as: UTF8.self).contains("/mnt") ? 2 : 1
+        }
+
+        #expect(throws: Errno.improperLink) { try TreeRemover(device: device).remove(tree) }
+        #expect(home.isFile("\(tree)/mnt/folder/file"))
+        #expect(!home.exists("\(tree)/own"))
+        #expect(Errno.improperLink.explanation == "another disk is mounted in it")
+
+        // As the script's `rm -rf` does, under its name.
+        try TreeRemover(emptiesMountedDisks: true, device: device).remove(tree)
+        #expect(!home.exists(tree))
+    }
+
+    @Test
     func `cleaning reports the bytes deleted across an item's folders, never going back`() async throws {
         let mac = FakeMac()
         let home = mac.home
