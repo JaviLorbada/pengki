@@ -6,7 +6,7 @@ extension GitWorktree {
     /// What its row says after its name: why it stays, "Holds .env, which
     /// git ignores", or else its repository and branch, "Atlas, fix-login".
     var caption: String {
-        self.keptBecause ?? "\(self.repositoryName), \(self.branch ?? "detached")"
+        self.wouldLose ?? "\(self.repositoryName), \(self.branch ?? "detached")"
     }
 
     /// When its last commit was: "committed 2026-10-19". Without a date it
@@ -90,7 +90,7 @@ extension GitWorktree {
             self.name,
             SizeText.of(kilobytes: self.kilobytes),
             self.badge(staleDays: staleDays, now: now),
-            self.keptBecause,
+            self.wouldLose,
         ]
         .compactMap(\.self)
         .joined(separator: ", ")

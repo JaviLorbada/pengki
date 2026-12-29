@@ -73,7 +73,7 @@ struct WorktreeRowView: View {
     let largest: Double
 
     var body: some View {
-        let kept = self.worktree.keptBecause
+        let kept = self.worktree.wouldLose
         let badge = self.worktree.badge(staleDays: self.worktrees.staleDays)
         let selected = self.window.screen == .worktrees && self.worktrees.current?.id == self.worktree.id
         let tint = StatusColor(self.worktree).color
@@ -179,7 +179,7 @@ struct WorktreeDetailsView: View {
     let worktree: GitWorktree
 
     var body: some View {
-        let kept = self.worktree.keptBecause
+        let kept = self.worktree.wouldLose
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
                 DotView(color: StatusColor(self.worktree).color)
@@ -301,8 +301,8 @@ enum WorktreeWords {
     /// stays. "1.2 GB in 2 worktrees with nothing to lose. 3 more, 1.9 GB,
     /// keep work, so they stay." With none, the list itself says so.
     static func summary(_ worktrees: [GitWorktree]) -> String {
-        let removable = worktrees.filter { $0.keptBecause == nil }
-        let kept = worktrees.filter { $0.keptBecause != nil }
+        let removable = worktrees.filter { $0.wouldLose == nil }
+        let kept = worktrees.filter { $0.wouldLose != nil }
         let stays = kept.count == 1 ? "keeps work, so it stays" : "keep work, so they stay"
         switch (removable.isEmpty, kept.isEmpty) {
         case (true, true):

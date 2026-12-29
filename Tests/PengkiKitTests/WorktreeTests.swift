@@ -71,15 +71,15 @@ struct WorktreeTests {
         #expect(worktrees.allSatisfy { FileSystem.basename($0.repository) == "App" })
 
         let cleanOne = try #require(byName["clean"])
-        #expect(cleanOne.branch == "clean" && cleanOne.changes == 0 && cleanOne.keptBecause == nil)
+        #expect(cleanOne.branch == "clean" && cleanOne.changes == 0 && cleanOne.wouldLose == nil)
         #expect(cleanOne.kilobytes > 0 && cleanOne.lastCommit != nil)
         // The ignored build folder isn't a change; the untracked notes are.
-        #expect(byName["changed"]?.keptBecause == "1 change not committed")
+        #expect(byName["changed"]?.wouldLose == "1 change not committed")
         #expect(byName["detached"]?.branch == nil)
-        #expect(byName["detached"]?.keptBecause == "Commits on no branch")
+        #expect(byName["detached"]?.wouldLose == "Commits on no branch")
         // Detached at a commit main holds: nothing to lose.
-        #expect(byName["detached-at-main"]?.keptBecause == nil)
-        #expect(byName["locked"]?.keptBecause == "Locked")
+        #expect(byName["detached-at-main"]?.wouldLose == nil)
+        #expect(byName["locked"]?.wouldLose == "Locked")
         // The repository's own working copy is never listed as one.
         #expect(byName["App"] == nil)
     }
@@ -146,7 +146,7 @@ struct WorktreeTests {
         let clean = fixture.add(home.path(".tool/worktrees/clean"), branch: "clean")
         let engine = try mac.engine()
         let worktree = try #require(await engine.extras().worktrees.first)
-        #expect(worktree.keptBecause == nil)
+        #expect(worktree.wouldLose == nil)
 
         home.write("\(clean)/notes.txt", "draft\n")
         #expect(await engine.removeWorktree(worktree) != .removed)
@@ -330,7 +330,7 @@ extension WorktreeTests {
 
         let worktree = try #require(await engine.extras().worktrees.first)
         #expect(worktree.changes == 0 && worktree.ignoredFiles == [".env"])
-        #expect(worktree.keptBecause == "Holds .env, which git ignores")
+        #expect(worktree.wouldLose == "Holds .env, which git ignores")
         #expect(await engine.removeWorktree(worktree) != .removed)
         #expect(home.exists("\(secrets)/.env"))
         #expect(!mac.tools.log.calls.contains { $0.contains("worktree remove") })
@@ -353,7 +353,7 @@ extension WorktreeTests {
         let engine = try mac.engine()
 
         let worktree = try #require(await engine.extras().worktrees.first)
-        #expect(worktree.ignoredFiles == [] && worktree.keptBecause == nil)
+        #expect(worktree.ignoredFiles == [] && worktree.wouldLose == nil)
         #expect(await engine.removeWorktree(worktree) == .removed)
         #expect(!home.exists(built))
     }
@@ -401,8 +401,8 @@ extension WorktreeTests {
                 isLocked: false,
             )
         }
-        #expect(worktree([".env", ".idea/"]).keptBecause == "Holds .env and .idea/, which git ignores")
-        #expect(worktree([".env", ".idea/", "notes.md"]).keptBecause == "Holds .env and 2 more that git ignores")
+        #expect(worktree([".env", ".idea/"]).wouldLose == "Holds .env and .idea/, which git ignores")
+        #expect(worktree([".env", ".idea/", "notes.md"]).wouldLose == "Holds .env and 2 more that git ignores")
         let extras = Extras(worktrees: [worktree([".env"])])
         let report = Report(style: .plain, command: .product).extras(extras, staleDays: 90, policy: policy)
         #expect(report.contains("Holds .env, which git ignores, so it stays."))

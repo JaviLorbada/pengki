@@ -55,7 +55,7 @@ struct WorktreeCopyTests {
         // A scan saved before Pengki looked can't say.
         var unknown = sampleWorktrees[2]
         unknown.ignoredFiles = nil
-        #expect(unknown.keptBecause == "Couldn't check it for changes")
+        #expect(unknown.wouldLose == "Couldn't check it for changes")
         #expect(unknown.whatHappens == "Git couldn't say whether it has changes, so it stays.")
     }
 

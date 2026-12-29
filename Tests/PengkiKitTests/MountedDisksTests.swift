@@ -90,19 +90,19 @@ struct MountedDisksTests {
         let path = fixture.add(self.mac.home.path(".tool/worktrees/clean"), branch: "clean")
         let engine = try self.engine()
         let before = try #require(await engine.extras().worktrees.first)
-        #expect(before.keptBecause == nil)
+        #expect(before.wouldLose == nil)
 
         let real = try #require(FileSystem.physicalDirectory(path))
         self.mounts.mount(at: "\(real)/build/mnt")
         let after = try #require(await engine.extras().worktrees.first)
-        #expect(after.keptBecause == "Another disk is mounted in it, build/mnt")
+        #expect(after.wouldLose == "Another disk is mounted in it, build/mnt")
         #expect(await engine.loss(of: before) == WorktreeLoss(mountedDisks: ["build/mnt"]))
         #expect(await engine.removeWorktree(before) == .holdsMore(WorktreeLoss(mountedDisks: ["build/mnt"])))
 
         self.mounts.fail()
         let unknown = try #require(await engine.extras().worktrees.first)
         #expect(await engine.loss(of: before) == WorktreeLoss(mountedDisks: nil))
-        #expect(unknown.keptBecause == "Couldn't check whether another disk is mounted in it")
+        #expect(unknown.wouldLose == "Couldn't check whether another disk is mounted in it")
         #expect(await engine.removeWorktree(before) == .holdsMore(WorktreeLoss(mountedDisks: nil)))
         #expect(self.mac.home.exists(path))
     }

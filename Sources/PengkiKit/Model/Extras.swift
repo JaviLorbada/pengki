@@ -44,8 +44,9 @@ public struct Extras: Sendable, Codable, Equatable {
 
 /// A linked git worktree: a second working copy of a repository, the kind
 /// coding tools make for each task and leave behind. Its dependencies and
-/// build output can make it large. Pengki removes one only when asked, with
-/// git's own `worktree remove`, and only when nothing in it would be lost.
+/// build output can make it large. Pengki removes one only when asked: with
+/// git's own `worktree remove` when nothing in it would be lost, otherwise to
+/// the Trash.
 public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     /// The worktree's folder, as git lists it.
     public var path: String
@@ -118,8 +119,8 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         FileSystem.basename(self.repository)
     }
 
-    /// Why Pengki keeps it, or nil when it may be removed.
-    public var keptBecause: String? {
+    /// What removing it would lose, the first of it, or nil when nothing.
+    public var wouldLose: String? {
         if self.isLocked {
             return "Locked"
         }
@@ -155,8 +156,8 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         return nil
     }
 
-    /// The command that removes it, the one Pengki runs when asked, with
-    /// paths from `~/` where that reads the same.
+    /// The command that removes it when it has nothing to lose, the one Pengki
+    /// runs when asked, with paths from `~/` where that reads the same.
     public func removalCommand(policy: PathPolicy) -> String {
         "git -C \(ShellWord.path(self.repository, policy: policy)) worktree remove "
             + ShellWord.path(self.path, policy: policy)

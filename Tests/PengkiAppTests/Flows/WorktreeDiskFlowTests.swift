@@ -37,7 +37,7 @@ struct WorktreeDiskFlowTests {
             finder: fake.finder,
         )
         let worktree = try #require(worktrees.current)
-        #expect(worktree.keptBecause == nil)
+        #expect(worktree.wouldLose == nil)
 
         worktrees.askToRemove(worktree)
         // As macOS lists it, with symlinks resolved.
@@ -46,6 +46,6 @@ struct WorktreeDiskFlowTests {
         await worktrees.remove(worktree)
         #expect(FileManager.default.fileExists(atPath: "\(folder)/.git"))
         #expect(worktrees.removal.pending?.mountedDisks == ["build/mnt"])
-        #expect(worktrees.current?.keptBecause == "Another disk is mounted in it, build/mnt")
+        #expect(worktrees.current?.wouldLose == "Another disk is mounted in it, build/mnt")
     }
 }

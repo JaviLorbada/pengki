@@ -17,8 +17,8 @@ struct WorktreeHiddenFilesTests {
         let worktrees = await engine.extras().worktrees
         let cleanOne = try #require(worktrees.first { $0.name == "clean" })
         let changedOne = try #require(worktrees.first { $0.name == "changed" })
-        #expect(cleanOne.keptBecause == nil)
-        #expect(changedOne.keptBecause == "1 change not committed")
+        #expect(cleanOne.wouldLose == nil)
+        #expect(changedOne.wouldLose == "1 change not committed")
         #expect(await engine.removeWorktree(cleanOne) == .removed)
         #expect(!home.exists(clean))
         #expect(await engine.removeWorktree(changedOne) != .removed)

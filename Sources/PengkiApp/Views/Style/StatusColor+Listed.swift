@@ -21,7 +21,7 @@ extension StatusColor {
 
     /// Flagged when nothing keeps it, however recent its last commit.
     init(_ worktree: GitWorktree) {
-        self.init(flagged: worktree.keptBecause == nil)
+        self.init(flagged: worktree.wouldLose == nil)
     }
 
     init(_ entry: AndroidEntry, staleDays: Int, now: Date = Date()) {

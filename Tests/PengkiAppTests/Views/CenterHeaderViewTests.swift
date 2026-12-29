@@ -131,7 +131,7 @@ struct CenterHeaderViewTests {
         let controls: CGFloat = 48 + 10 + 48
         let room = WindowLayout.centerMinimumWidth - 2 * CenterHeaderView.horizontalPadding
             - CenterHeaderView.textGap - controls
-        let kept = sampleWorktrees.filter { $0.keptBecause != nil }
+        let kept = sampleWorktrees.filter { $0.wouldLose != nil }
         let statuses = [
             StatusText.runtimes(sampleExtras.runtimes, isLoading: false),
             StatusText.xcodes(sampleExtras.xcodes, isLoading: false),

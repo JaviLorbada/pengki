@@ -100,7 +100,7 @@ struct RowOrderTests {
     @Test(arguments: [416, 600, 900])
     func `why a worktree stays is whole beside a long name`(width: CGFloat) throws {
         let worktree = GitWorktree(named: self.long, changes: 3)
-        let reason = try #require(worktree.keptBecause)
+        let reason = try #require(worktree.wouldLose)
         let row = { (name: String) in WorktreeRowView(worktree: GitWorktree(named: name, changes: 3), largest: 1) }
         let tree = self.tree(row(self.long), width: width)
         let drawn = try self.name(reason, in: tree)
