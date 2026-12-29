@@ -40,7 +40,8 @@ enum StatusText {
         if facts.isScanning {
             let progress = "Scanning, \(facts.measured) of \(facts.items) items measured"
             if let previousScanDate = facts.previousScanDate, facts.showsPrevious {
-                return "Last scanned \(self.relative(previousScanDate, to: facts.now)). \(progress)."
+                // The progress first: the header drops the last sentence first.
+                return "\(progress). Last scanned \(self.relative(previousScanDate, to: facts.now))."
             }
             // Full stops throughout: the build note can follow.
             return "\(progress)."

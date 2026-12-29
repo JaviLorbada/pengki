@@ -70,9 +70,9 @@ final class BiggestThingsViewModel {
     var subtitle: String {
         switch self.filter {
         case .gatheringDust:
-            "Flagged as unused on any screen, what frees the most first."
+            "Flagged as unused on any screen. What frees the most comes first."
         case .everything:
-            "From every screen, what frees the most first."
+            "From every screen. What frees the most comes first."
         }
     }
 
