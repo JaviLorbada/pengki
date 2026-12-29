@@ -32,12 +32,12 @@ struct RepositorySearch: Sendable {
         self.ignored = ignored
     }
 
-    /// The search for a folder in a worktree, where a change in the day
-    /// before `now` keeps it too.
+    /// The search for a folder in a worktree, where a change in the
+    /// `QuietTime` before `now` keeps it too.
     func forWorktree(now: Date) -> RepositorySearch {
         RepositorySearch(
             skipsPackageClones: self.skipsPackageClones,
-            recentChanges: RecentChanges(since: now.addingTimeInterval(-86400)),
+            recentChanges: RecentChanges(before: now),
             ignored: self.ignored,
         )
     }

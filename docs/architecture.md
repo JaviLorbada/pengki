@@ -146,8 +146,8 @@ question, as [parity.md](parity.md) says.
 
 A build folder in a worktree outside the project folders, where a coding agent
 may be building, has two checks more (`ItemResult.worktrees` tells which those
-are). The same search keeps one in which anything changed in the last day
-(`RecentChanges`), and ends there, so a scan spends no time on it. A running
+are). The same search keeps one in which anything changed in the last two hours
+(`QuietTime`, `RecentChanges`), and ends there, so a scan spends no time on it. A running
 build writes in its folder, but at any depth, and tools give what they write old
 dates. So every entry counts, by its status change time, which macOS sets and no
 tool can set back. The folder itself goes by its modification date, since Put

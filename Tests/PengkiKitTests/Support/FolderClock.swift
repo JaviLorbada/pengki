@@ -19,9 +19,14 @@ struct FolderClock {
         self.lastChange = Date(timeIntervalSince1970: newest)
     }
 
-    /// A day and ten milliseconds later: the folder has settled, and what
+    /// Two hours and ten milliseconds later: the folder has settled, and what
     /// changes in it from now on is new.
-    var aDayOn: Date {
-        self.lastChange.addingTimeInterval(86400 + 0.01)
+    var settled: Date {
+        self.lastChange.addingTimeInterval(2 * 3600 + 0.01)
+    }
+
+    /// Ten milliseconds before two hours have passed: a build may still run.
+    var almostSettled: Date {
+        self.lastChange.addingTimeInterval(2 * 3600 - 0.01)
     }
 }

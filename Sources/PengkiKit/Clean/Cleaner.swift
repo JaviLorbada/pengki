@@ -194,8 +194,8 @@ extension Engine {
 
     /// Tries each path that failed once more, after the item's others: what
     /// held one up, like a folder something was still writing to, has often
-    /// passed by then. One in a worktree isn't: after the first try it did
-    /// change in the last day, and what held it up may be a build.
+    /// passed by then. One in a worktree isn't: the first try did change it,
+    /// so it is recent now, and what held it up may be a build.
     private func retry(
         _ attempts: inout [CleanOutcome.Attempt],
         of result: ItemResult,

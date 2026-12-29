@@ -4,7 +4,7 @@ import System
 import Testing
 @testable import PengkiKit
 
-@Suite("Changes in the last day")
+@Suite("Changes in the last two hours")
 struct RecentChangesTests {
     private let home = FakeHome()
 
@@ -28,8 +28,9 @@ struct RecentChangesTests {
     func `a change counts at any depth, whatever date the file was given`(_ asking: Asking) async throws {
         let folder = self.home.fill(self.home.path(".build/debug/App.build"))
         let build = self.home.path(".build")
-        let quiet = FolderClock(after: build).aDayOn
+        let quiet = FolderClock(after: build).settled
         #expect(await !asking.findsChange(in: build, now: quiet))
+        #expect(await asking.findsChange(in: build, now: FolderClock(after: build).almostSettled))
 
         try await Task.sleep(for: .milliseconds(20))
         // Written in place, so no folder's date changes, and dated as npm and tar do.
@@ -38,13 +39,13 @@ struct RecentChangesTests {
         try file.close()
         self.home.setModifiedThroughout(build, Date(timeIntervalSince1970: 0))
         #expect(await asking.findsChange(in: build, now: quiet))
-        #expect(await !asking.findsChange(in: build, now: FolderClock(after: build).aDayOn))
+        #expect(await !asking.findsChange(in: build, now: FolderClock(after: build).settled))
     }
 
     @Test(arguments: Asking.allCases)
     func `moving the folder is no change in it`(_ asking: Asking) async throws {
         let folder = self.home.fill(self.home.path(".build"))
-        let quiet = FolderClock(after: folder).aDayOn
+        let quiet = FolderClock(after: folder).settled
         try await Task.sleep(for: .milliseconds(20))
 
         let moved = self.home.path("elsewhere")

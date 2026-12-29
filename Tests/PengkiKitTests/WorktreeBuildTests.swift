@@ -30,7 +30,7 @@ struct WorktreeBuildTests {
     }
 
     @Test
-    func `one changed in the last day stays and counts nothing, whatever dates it was given`() async throws {
+    func `one changed in the last 2 hours stays and counts nothing, whatever dates it was given`() async throws {
         let folder = self.builds.build(in: self.builds.worktree)
         let own = self.builds.build(in: "\(self.builds.home)/Workspace/App")
         // As npm and tar date what they write.
@@ -40,7 +40,7 @@ struct WorktreeBuildTests {
         #expect(result.paths == [own])
         #expect(result.kilobytes == SizeMeasurer().measure(own).kilobytes)
         #expect(warnings == [
-            "Skipped \(folder): it changed in the last day, so a build may be running in it.",
+            "Skipped \(folder): it changed in the last 2 hours, so a build may be running in it.",
         ])
     }
 
@@ -224,12 +224,12 @@ struct WorktreeBuildTests {
     }
 
     @Test
-    func `pengki --run cleans them, but not one changed in the last day`() async {
+    func `pengki --run cleans them, but not one changed in the last 2 hours`() async {
         let home = self.builds.mac.home
         let folder = self.builds.build(in: self.builds.worktree)
 
         let kept = await self.builds.mac.run(["--run", "--yes"], as: .product)
-        #expect(kept.standardError.contains("Skipped \(folder): it changed in the last day"))
+        #expect(kept.standardError.contains("Skipped \(folder): it changed in the last 2 hours"))
         #expect(home.exists(folder))
 
         let cleaned = await self.builds.mac.run(["--run", "--yes"], as: .product, clock: self.builds.later)

@@ -31,10 +31,10 @@ struct WorktreeBuilds {
         FixedClock(date: Date(timeIntervalSinceNow: 2 * 86400))
     }
 
-    /// A clock a day after the last change in `folder`: what changes in it
+    /// A clock two hours after the last change in `folder`: what changes in it
     /// from now on is new.
-    func aDay(after folder: String) -> FixedClock {
-        FixedClock(date: FolderClock(after: folder).aDayOn)
+    func settled(_ folder: String) -> FixedClock {
+        FixedClock(date: FolderClock(after: folder).settled)
     }
 
     /// The SwiftPM item as a scan that found only `folder`, in the worktree,

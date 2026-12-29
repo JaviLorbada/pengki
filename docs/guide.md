@@ -179,8 +179,8 @@ hidden folders coding agents work in, wherever in your home folder they are but
 `~/Library/Caches` and what Pengki cleans as Xcode's DerivedData: the default
 folder, or in one you chose, only what Xcode clearly made. What is in those
 [goes with the folder around it](safety.md#your-code-stays).
-A build folder there waits until nothing in it has changed for a day, so a
-build that runs now keeps its folder, and a warning says so. The worktree and
+A build folder there waits until nothing in it has changed for two hours, so
+a build that runs now keeps its folder, and a warning says so. The worktree and
 its work stay.
 
 ## Command line
