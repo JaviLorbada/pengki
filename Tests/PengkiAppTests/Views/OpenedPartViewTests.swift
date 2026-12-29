@@ -1,7 +1,7 @@
 import CoreGraphics // swiftlint:disable:this unused_import - the file's only source of CGFloat
-import PengkiKit
 import Testing
 @testable import PengkiApp
+@testable import PengkiKit
 
 /// What the inspector says of the part opened from the biggest things.
 @MainActor
@@ -91,6 +91,27 @@ struct OpenedPartViewTests {
     /// How many lines say where they were opened from.
     private func pointedOut(in tree: AccessibilityTree) -> Int {
         tree.all.count { ($0.label + $0.value).contains("Opened from") }
+    }
+
+    @Test(arguments: [Item.swiftpmBuilds, .toolCaches, .cargoBuilds])
+    func `a clean of the whole item points nothing out in any of its lists, and Put Back does again`(item: Item) {
+        let folders = ["/w/ferris/target", "/w/site/target"]
+        let result = ItemResult(
+            item: item,
+            paths: folders,
+            kilobytes: 8,
+            location: "",
+            folderKilobytes: item == .toolCaches ? nil : ["/w/ferris/target": 6, "/w/site/target": 2],
+            kept: item == .cargoBuilds
+                ? [KeptFolder(path: folders[0], repository: folders[0], kilobytes: 6)]
+                : nil,
+        )
+        self.open(.folder(folders[0]), of: item)
+        #expect(self.pointedOut(in: self.inspector([result])) == 1)
+        self.app.scan.finishCleaning(item, outcome: CleanOutcome(item: item, mode: .trash))
+        #expect(self.pointedOut(in: self.inspector([])) == 0)
+        self.app.scan.putBack(item)
+        #expect(self.pointedOut(in: self.inspector([])) == 1)
     }
 
     @Test

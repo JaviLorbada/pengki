@@ -20,9 +20,9 @@ struct PointedOut: Equatable {
     let note: String
 
     /// The list that says the most of the part has it. Nil when the row no
-    /// longer lists it.
+    /// longer has it: once cleaned, it still shows what went, to put back.
     init?(_ opened: OpenedPart, in row: ScanRow) {
-        guard let result = row.shownResult, let line = opened.line(in: result) else {
+        guard row.state != .cleaned, let result = row.shownResult, let line = opened.line(in: result) else {
             return nil
         }
 
