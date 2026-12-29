@@ -15,27 +15,31 @@ import System
 /// to the file comes or goes, as pnpm can share its files between projects:
 /// then a folder waits when it didn't need to.
 struct RecentChanges: Sendable {
+    /// When the search began.
+    private let now: Date
     private let start: Date
 
     init(before now: Date) {
+        self.now = now
         self.start = QuietTime().start(before: now)
     }
 
-    /// Whether `entry`, from a walk through the folder, shows one. One that
-    /// can't be read shows none: `KeepReasons` keeps its folder for that.
-    func includes(_ entry: FileTree.Entry) -> Bool {
+    /// When the change was that `entry`, from a walk through the folder,
+    /// shows; nil when it shows none. One that can't be read shows none:
+    /// `KeepReasons` keeps its folder for that.
+    func date(of entry: FileTree.Entry) -> Date? {
         // Listed, and gone when the walk got to it.
         if entry.error == .noSuchFileOrDirectory {
-            return entry.level > 0
+            return entry.level > 0 ? self.now : nil
         }
         guard let status = entry.status else {
-            return false
+            return nil
         }
 
         // Moving the folder, as Put Back does, changes its own status and
         // nothing in it, and leaves its modification date.
         let time = entry.level == 0 ? status.st_mtimespec : status.st_ctimespec
-        return Date(timeIntervalSince1970: TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1_000_000_000)
-            >= self.start
+        let date = Date(timeIntervalSince1970: TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1_000_000_000)
+        return date >= self.start ? date : nil
     }
 }

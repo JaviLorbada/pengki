@@ -47,6 +47,13 @@ struct SavedScanTests {
                         repository: "\(home)/App/.build/Clone",
                         kilobytes: 146,
                     )],
+                    worktrees: ["\(home)/.agent/task/.build": "task"],
+                    recent: [RecentFolder(
+                        path: "\(home)/.agent/task/.build",
+                        kilobytes: 97,
+                        lastChange: Date(timeIntervalSince1970: 1_791_999_000),
+                        repository: "\(home)/.agent/task/.build/Clone",
+                    )],
                     folderLastModified: [:],
                 ),
                 ItemResult(

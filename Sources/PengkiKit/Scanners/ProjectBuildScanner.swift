@@ -1,3 +1,19 @@
+extension RecentFolder {
+    /// The folder at `path`, as measured; nil when it hasn't changed lately.
+    fileprivate init?(path: String, _ measurement: Measurement) {
+        guard let lastChange = measurement.recentChange else {
+            return nil
+        }
+
+        self.init(
+            path: path,
+            kilobytes: measurement.kilobytes,
+            lastChange: lastChange,
+            repository: measurement.repository,
+        )
+    }
+}
+
 /// Build folders in the project folders, and in the git worktrees outside
 /// them: `.build` next to a `Package.swift`, `build` folders Xcode wrote,
 /// `build` folders next to a Gradle file, and other languages' folders next
@@ -28,7 +44,8 @@ public struct ProjectBuildScanner: Scanner {
     /// left out with a warning, or for the app listed with the others. One
     /// holding an Xcode archive is always left out with a warning, since
     /// archives never go. So is one that couldn't be looked all through, which
-    /// may hold one, and one in a worktree that changed in the last `QuietTime`.
+    /// may hold one. One in a worktree that changed in the last `QuietTime` is
+    /// left out with a warning, or for the app listed apart from the others.
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
         let search = context.config.keepsFoldersWithRepositories ? self.repositories : nil
         var measured = await self.measure(context.projects, search: search, in: context, progress: progress)
@@ -42,6 +59,8 @@ public struct ProjectBuildScanner: Scanner {
             measured += found
         }
         measured.sort { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
+        let recent = measured.compactMap { RecentFolder(path: $0.path, $0.measurement) }
+        measured.removeAll { $0.measurement.recentChange != nil }
         let folders = measured.map(\.path)
         let sizes = measured.map(\.measurement)
         let kept = measured.compactMap { folder, measurement in
@@ -51,7 +70,7 @@ public struct ProjectBuildScanner: Scanner {
         }
         let missed = context.projects.hasMissedFolders || worktrees?.hasMissedFolders ?? false
         if context.config.listsKeptFolders {
-            return await self.result(
+            var result = await self.result(
                 folders,
                 measured: sizes,
                 mayMissFolders: missed,
@@ -59,6 +78,8 @@ public struct ProjectBuildScanner: Scanner {
                 worktrees: names,
                 in: context,
             )
+            result.recent = worktrees.map { _ in recent }
+            return result
         }
         for folder in kept {
             context.warn(self.warning(folder, policy: context.policy))
@@ -131,7 +152,8 @@ public struct ProjectBuildScanner: Scanner {
     /// folder the scan said holds one doesn't keep it, since whoever cleans
     /// it was told; an archive does, or not having looked all through it. One
     /// in a worktree also has to look like a build folder still, and to have
-    /// been left alone for a `QuietTime`.
+    /// been left alone for a `QuietTime`, unless the scan said it hadn't been:
+    /// whoever cleans that one was told.
     func reasonToKeep(
         _ folder: String,
         of result: ItemResult,
@@ -167,7 +189,7 @@ public struct ProjectBuildScanner: Scanner {
         }
 
         // After git's answer, so a build that starts while it is asked is seen.
-        let search = isInWorktree
+        let search = isInWorktree && result.recentFolder(folder) == nil
             ? self.repositories.forWorktree(now: dependencies.clock.now())
             : self.repositories
         let reasons = await search.reasonsToKeep(folder)
@@ -194,7 +216,8 @@ public struct ProjectBuildScanner: Scanner {
     /// Why a measured folder is left out whoever scans: nil for one that
     /// isn't, or that is kept for its git repository.
     private func warning(_ folder: String, _ measurement: Measurement, in context: ScanContext) -> String? {
-        if measurement.changedRecently {
+        // The app would list it.
+        if measurement.recentChange != nil, !context.config.listsKeptFolders {
             return self.changedWarning(folder, policy: context.policy)
         }
         if let archive = measurement.archive {

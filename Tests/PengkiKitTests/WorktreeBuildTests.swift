@@ -45,6 +45,43 @@ struct WorktreeBuildTests {
     }
 
     @Test
+    func `the app gets one that just changed apart, with its size and when, and counts it nowhere`() async throws {
+        let (engine, _, settled, recent) = try await self.builds.scanned()
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.paths == [settled])
+        #expect(result.kilobytes == SizeMeasurer().measure(settled).kilobytes)
+        #expect(result.recent == [
+            RecentFolder(
+                path: recent,
+                kilobytes: SizeMeasurer().measure(recent).kilobytes,
+                lastChange: FolderClock(after: recent).lastWholeSecond,
+            ),
+        ])
+        #expect(result.worktrees == [recent: "feature"])
+        #expect(result.folderKilobytes?.keys.sorted() == [settled])
+        #expect(result.lastModified == result.folderLastModified?[settled])
+        #expect(warnings.isEmpty)
+    }
+
+    @Test
+    func `of those, the app gets no archive, and hears of a repository`() async throws {
+        let home = self.builds.mac.home
+        let cloned = self.builds.build(in: "\(self.builds.worktree)/Cloned")
+        home.fill("\(cloned)/dependency/.git")
+        let shipped = self.builds.build(in: "\(self.builds.worktree)/Shipped")
+        home.fill("\(shipped)/App.xcarchive")
+
+        let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(listsKeptFolders: true))
+        #expect(result.recent?.map(\.path) == [cloned])
+        #expect(result.recent?.first?.repository == "\(cloned)/dependency")
+        #expect(result.keeps(.folder(cloned)))
+        #expect(result.kept == [])
+        #expect(warnings == [
+            "Skipped \(shipped): it holds an Xcode archive, App.xcarchive. Move the archive out to clean this folder.",
+        ])
+    }
+
+    @Test
     func `one Pengki can't read all of stays, and says so`() async throws {
         let folder = self.builds.build(in: self.builds.worktree)
         let engine = try self.builds.mac.engine(clock: self.builds.later)

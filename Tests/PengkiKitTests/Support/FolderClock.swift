@@ -19,6 +19,11 @@ struct FolderClock {
         self.lastChange = Date(timeIntervalSince1970: newest)
     }
 
+    /// The same in whole seconds, as a scan says it.
+    var lastWholeSecond: Date {
+        Date(timeIntervalSince1970: self.lastChange.timeIntervalSince1970.rounded(.down))
+    }
+
     /// Two hours and ten milliseconds later: the folder has settled, and what
     /// changes in it from now on is new.
     var settled: Date {

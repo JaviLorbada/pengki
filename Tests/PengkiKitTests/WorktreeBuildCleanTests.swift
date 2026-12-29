@@ -52,6 +52,62 @@ struct WorktreeBuildCleanTests {
         self.expectStays(folder, outcome, because: "it changed in the last 2 hours, so a build may be running in it")
     }
 
+    @Test(arguments: [CleanMode.trash, .delete])
+    func `one that had just changed at the scan goes only picked by itself`(_ mode: CleanMode) async throws {
+        let home = self.builds.mac.home
+        let (engine, result, settled, recent) = try await self.builds.scanned()
+
+        let whole = await engine.clean(result, mode: mode)
+        #expect(whole.removed.map(\.original) == [settled])
+        #expect(home.exists(recent))
+        let every = await engine.clean(Set(result.parts), of: result, mode: mode)
+        #expect(every.outcome.gone == [settled])
+        #expect(home.exists(recent))
+
+        let left = result.emptied
+        #expect(left.recent == result.recent)
+        let picked = await engine.clean([.folder(recent)], of: left, mode: mode)
+        #expect(picked.cleaned == [.folder(recent)])
+        #expect(!home.exists(recent))
+        #expect(home.exists("\(self.builds.worktree)/README"))
+    }
+
+    @Test
+    func `its size never counts, gone or put back`() async throws {
+        let (engine, result, settled, recent) = try await self.builds.scanned()
+        let parts: Set<ItemPart> = [.folder(settled), .folder(recent)]
+        #expect(result.kilobytes(of: .folder(recent)) > 0)
+        #expect(result.countedKilobytes(of: parts) == result.kilobytes)
+
+        let outcome = await engine.clean([.folder(recent)], of: result, mode: .trash)
+        let left = result.removing(outcome.cleaned)
+        #expect(left.kilobytes == result.kilobytes)
+        #expect(left.recent == [])
+        #expect(left.worktrees == [:])
+
+        let restored = await outcome.restored(by: engine.putBack(outcome.outcome))
+        #expect(left.restoring(restored, from: result) == result)
+        #expect(result.removing(parts).kilobytes == 0)
+        #expect(result.removing(parts).restoring(parts, from: result) == result)
+    }
+
+    @Test
+    func `picked by itself, it stays for what the question didn't name`() async throws {
+        let home = self.builds.mac.home
+        let (engine, result, _, recent) = try await self.builds.scanned()
+        home.fill("\(recent)/dependency/.git")
+        let cloned = await engine.clean([.folder(recent)], of: result, mode: .delete)
+        self.expectStays(recent, cloned.outcome, because: "it holds a git repository, dependency")
+
+        home.fill("\(recent)/App.xcarchive")
+        let shipped = await engine.clean([.folder(recent)], of: result, mode: .delete)
+        self.expectStays(
+            recent,
+            shipped.outcome,
+            because: "it holds an Xcode archive, App.xcarchive. Move the archive out to clean this folder",
+        )
+    }
+
     @Test
     func `one that is no build folder any more, or not only that, stays`() async throws {
         let home = self.builds.mac.home
