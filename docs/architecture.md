@@ -287,9 +287,10 @@ Back has the date of its clean in `putBack`, and counts on that day
 (`CleanedLine.counted`): counted on its own, a week could have more put back
 than cleaned. The app and the tool may write at once, so each only adds at the
 end, and `CleanedFile` holds the folder's lock while it adds a line and drops
-the old ones. The reader gets a `CleanedHistory`, which says how many lines are
-broken or a newer Pengki's. Those have no date to go by, so each stays until a
-line added after it is over 90 days old.
+the old ones, all but the last: `CleanedHistory.began` tells days before the
+record from days with nothing cleaned. The reader gets a `CleanedHistory`, which
+also says how many lines are broken or a newer Pengki's. Those have no date to go
+by, so each stays until a line added after it is over 90 days old.
 
 In code, a scan and a clean read like this:
 

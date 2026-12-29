@@ -62,12 +62,13 @@ struct CleanedFileTests {
     @Test
     func `a line goes after 90 days, and a Put Back with the clean it takes from`() async throws {
         let file = self.file()
-        let kept = [self.line(daysAgo: 89.9), self.line(daysAgo: 89, of: 89.8)]
-        try await file.add([self.line(daysAgo: 90.1), self.line(daysAgo: 0, of: 90.1)] + kept)
+        let kept = [self.line(daysAgo: 90.1), self.line(daysAgo: 89.9), self.line(daysAgo: 89, of: 89.8)]
+        try await file.add([self.line(daysAgo: 95), kept[0], self.line(daysAgo: 0, of: 90.1)] + kept[1...])
         let history = try await file.load()
-        #expect(history.lines == kept)
-        #expect(history.lines.map(\.change) == [16, -16])
-        #expect(history.lines.map(\.counted) == [89.9, 89.8].map { self.now.addingTimeInterval(-$0 * 86400) })
+        #expect(history.lines == kept, "the last of the old ones says the record goes back further")
+        #expect(history.began == kept[0].date)
+        #expect(history.lines.map(\.change) == [16, 16, -16])
+        #expect(history.lines.map(\.counted) == [90.1, 89.9, 89.8].map { self.now.addingTimeInterval(-$0 * 86400) })
     }
 
     @Test
@@ -82,18 +83,18 @@ struct CleanedFileTests {
 
     @Test
     func `a line is in even when the old ones can't go`() async throws {
-        let lines = [self.line(daysAgo: 80), self.line(daysAgo: 0)]
-        try await self.file().add([lines[0]])
+        let lines = [self.line(daysAgo: 80), self.line(daysAgo: 79), self.line(daysAgo: 0)]
+        try await self.file().add([lines[0], lines[1]])
         let in20Days = CleanedFile(home: self.home.home, clock: FixedClock(date: self.now + 20 * 86400))
         let folder = in20Days.url.deletingLastPathComponent().path(percentEncoded: false)
         let mode = { try FileManager.default.setAttributes([.posixPermissions: $0], ofItemAtPath: folder) }
         // As a full disk may, it takes a line but not the file that trimming writes.
         try mode(0o555)
-        try await in20Days.add([lines[1]])
+        try await in20Days.add([lines[2]])
         try mode(0o755)
         #expect(try await in20Days.load().lines == lines)
         try await in20Days.add([])
-        #expect(try await in20Days.load().lines == [lines[1]], "the next time it can")
+        #expect(try await in20Days.load().lines == [lines[1], lines[2]], "the next time it can")
     }
 
     @Test
@@ -128,14 +129,14 @@ struct CleanedFileTests {
         let in20Days = CleanedFile(home: self.home.home, clock: FixedClock(date: self.now + 20 * 86400))
         try await in20Days.add([])
         let history = try await in20Days.load()
-        #expect(history.lines == [self.line(daysAgo: 0)], "the oldest is gone")
+        #expect(history.lines == [self.line(daysAgo: 80), self.line(daysAgo: 0)])
         #expect(history.newer == newer)
         #expect(history.broken == 1 - newer)
         #expect(try String(contentsOf: in20Days.url, encoding: .utf8).contains("\(text)\n"))
 
         let in91Days = CleanedFile(home: self.home.home, clock: FixedClock(date: self.now + 91 * 86400))
         try await in91Days.add([])
-        #expect(try await in91Days.load() == CleanedHistory([]))
+        #expect(try await in91Days.load() == CleanedHistory(lines: [self.line(daysAgo: 0)]))
     }
 
     @Test
@@ -156,7 +157,8 @@ struct CleanedFileTests {
         }
         let history = try await files[0].load()
         #expect(history.broken == 0)
-        #expect(Dictionary(grouping: history.lines, by: \.item).mapValues(\.count)
+        #expect(history.lines.count { $0 == old } == 1)
+        #expect(Dictionary(grouping: history.lines.filter { $0 != old }, by: \.item).mapValues(\.count)
             == Dictionary(uniqueKeysWithValues: Item.allCases.map { ($0, 10) }))
     }
 
