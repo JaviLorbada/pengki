@@ -106,7 +106,7 @@ struct ContentView: View {
                         .frame(maxHeight: .infinity)
                         .panel()
                         .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
-                        .padding(.top, CenterHeaderView.height(sidebarHidden: self.sidebarHidden))
+                        .padding(.top, CenterHeaderView.floatingInspectorTop)
                         .padding(
                             .bottom,
                             (self.window.screen.isOverview ? self.window.overviewFooterHeight : 0) + WindowLayout.gap,

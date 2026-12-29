@@ -168,30 +168,26 @@ extension LayoutTests {
         // Centered on the traffic lights' line, 26 points from the window's
         // top, the controls came within 2 to 4 points of the panel's edge.
         #expect(WindowLayout.controlInset >= 14)
-        #expect(CenterHeaderView.rowHeight >= ChartStylePickerView.height)
+        #expect(CenterHeaderView.rowHeight >= CenterHeaderView.controlHeight)
         #expect(WindowLayout.controlInset + CenterHeaderView.rowHeight / 2 == WindowLayout.topRowLine)
         // The eyebrow's line is about 13 points.
         #expect(WindowLayout.inspectorTopPadding + 13 / 2 == WindowLayout.topRowLine)
-        // The inset, the row and the status under it fit the header.
-        #expect(WindowLayout.controlInset + CenterHeaderView.rowHeight + 16
-            <= CenterHeaderView.height(sidebarHidden: false))
+        // The floating inspector stays clear of the controls, in reach over it.
+        let controlsEnd = WindowLayout.topRowLine + CenterHeaderView.controlHeight / 2
+        #expect(CenterHeaderView.floatingInspectorTop == controlsEnd + 10)
     }
 
     @Test
-    func `with the sidebar hidden the title goes under the window's controls, and the controls after them`() {
+    func `with the sidebar hidden the header starts after the window's controls`() {
         // The traffic lights and the sidebar's plain toggle end 124 points in.
-        let controlsStart = WindowLayout.gap + CenterHeaderView.horizontalPadding + CenterHeaderView.insetWithoutSidebar
-        #expect(controlsStart >= 124 + 12)
-        // The title's line starts below the row, which is below the traffic
-        // lights, centered 26 points down and 14 tall.
-        #expect(WindowLayout.gap + WindowLayout.controlInset + CenterHeaderView.rowHeight >= 26 + 7)
-        #expect(CenterHeaderView.height(sidebarHidden: true)
-            == CenterHeaderView.height(sidebarHidden: false) + CenterHeaderView.titleLineHeight)
-        // The controls drop their words by what the inset takes: in the
-        // screenshot's 686-point window, with the center 670 wide, the
-        // progress drops its text and Ring and Blocks keep theirs.
-        let fit = CenterHeaderView.Fit(width: 670 - CenterHeaderView.insetWithoutSidebar)
-        #expect(!fit.capsuleText && fit.pickerText)
+        let start = WindowLayout.gap + CenterHeaderView.horizontalPadding + CenterHeaderView.insetWithoutSidebar
+        #expect(start >= 124 + 12)
+        // In the narrowest window the center is a gap from each side of it.
+        let center = WindowLayout.minimumWidth - 2 * WindowLayout.gap
+        #expect(!CenterHeaderView.Fit(width: center - CenterHeaderView.insetWithoutSidebar).words)
+        // At 720 points it has 704: words, and no bar beside them.
+        let fit = CenterHeaderView.Fit(width: 704 - CenterHeaderView.insetWithoutSidebar)
+        #expect(fit.words && !fit.bar)
     }
 
     @Test
