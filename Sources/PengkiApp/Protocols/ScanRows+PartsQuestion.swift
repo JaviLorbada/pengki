@@ -1,21 +1,25 @@
 import PengkiKit
 
 extension ScanRows {
-    /// The question about cleaning `parts` of `item`, and `folders` with them.
+    /// The question about cleaning `parts` of `item`, and `folders` with them,
+    /// with the programs at work right now in those that had just changed.
     func partsQuestion(
         _ parts: Set<ItemPart>,
         _ folders: [CheckedFolder],
         of item: Item,
         apps: any RunningApps,
         stage: PendingClean.Stage,
-    ) -> PendingClean {
-        CleanPrompt.partsQuestion(
+    ) async -> PendingClean {
+        let recent = self.rows[item]?.recentFolders(among: parts) ?? []
+        let programs = recent.isEmpty ? [:] : await self.programs(in: recent)
+        return CleanPrompt.partsQuestion(
             parts,
             folders: folders,
             of: item,
             in: self.rows[item]?.result,
             xcodeOpen: apps.running.contains(.xcode),
             now: self.now,
+            programs: programs,
             stage: stage,
         )
     }

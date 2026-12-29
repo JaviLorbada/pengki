@@ -71,6 +71,13 @@ final class FakeScanRows: ScanRows {
     /// it is stopped.
     var repositories: [String: RepositoryFinding] = [:]
 
+    /// The programs at work, by the folder they are in.
+    var programs: [String: String] = [:]
+
+    func programs(in folders: [String]) async -> [String: String] {
+        self.programs.filter { folders.contains($0.key) }
+    }
+
     /// How many searches of a folder ended.
     private(set) var searchesEnded = 0
 

@@ -403,6 +403,10 @@ extension ScanModel {
         await self.engine?.check(folder) ?? FolderCheck()
     }
 
+    func programs(in folders: [String]) async -> [String: String] {
+        await self.engine?.programs(in: folders) ?? [:]
+    }
+
     /// Hands over the rows and the engine for a clean or a put back, which
     /// writes down what each took, when scanning, cleaning and listing
     /// removal are idle and there is a home.

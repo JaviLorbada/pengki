@@ -8,14 +8,15 @@ struct RecentNote {
     /// its name when others go too; empty when the clean takes none.
     let text: String
 
-    /// The recent folders among `parts` of `result`, as of `now`.
-    init(_ parts: [ItemPart], of result: ItemResult, now: Date) {
-        let recent = parts.compactMap { part -> (name: String, lastChange: Date)? in
+    /// The recent folders among `parts` of `result`, as of `now`. `programs`
+    /// are the ones known to be at work in one, by folder.
+    init(_ parts: [ItemPart], of result: ItemResult, now: Date, programs: [String: String] = [:]) {
+        let recent = parts.compactMap { part -> (name: String, lastChange: Date, program: String?)? in
             guard case let .folder(path) = part, let folder = result.recentFolder(path) else {
                 return nil
             }
 
-            return (part.sentenceName(in: result), folder.lastChange)
+            return (part.sentenceName(in: result), folder.lastChange, programs[path])
         }
         guard let newest = recent.max(by: { $0.lastChange < $1.lastChange }) else {
             self.text = ""
@@ -24,11 +25,15 @@ struct RecentNote {
 
         let ago = StatusText.relative(min(newest.lastChange, now), to: now)
         guard recent.count == 1 else {
+            let used = recent.first { $0.program != nil }
             self.text = "\(recent.count) of the folders changed lately, \(newest.name) \(ago), "
                 + "so something may be building in them."
+                + (used.flatMap { used in used.program.map { " \($0) is using \(used.name) now." } } ?? "")
             return
         }
 
-        self.text = "\(parts.count == 1 ? "It" : newest.name) changed \(ago), so something may be building in it."
+        self.text = "\(parts.count == 1 ? "It" : newest.name) changed \(ago), "
+            + (newest.program.map { "and \($0) is using it now: cleaning it can break a build." }
+                ?? "so something may be building in it.")
     }
 }

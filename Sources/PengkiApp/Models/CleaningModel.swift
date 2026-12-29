@@ -144,7 +144,7 @@ extension CleaningModel {
 
         let open = self.apps.open
         if parts.contains(where: { $0.needsXcodeClosed(in: item) }), !open.isEmpty {
-            self.pendingClean = self.scan.partsQuestion(
+            self.pendingClean = await self.scan.partsQuestion(
                 parts,
                 folders,
                 of: item,
@@ -256,7 +256,7 @@ extension CleaningModel {
                     try? await Task.sleep(for: .milliseconds(300))
                 }
                 if let item = items.first, !parts.isEmpty || !folders.isEmpty {
-                    self.pendingClean = self.scan.partsQuestion(
+                    self.pendingClean = await self.scan.partsQuestion(
                         parts,
                         folders,
                         of: item,

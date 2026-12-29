@@ -156,10 +156,12 @@ goes by its modification date, since Put Back changes the other.
 `ItemResult.recent`, with its size and its last change: it isn't among `paths`
 and counts in no size, so whatever cleans the item, or everything, can't take
 it. Only a clean of that one `ItemPart` does, which someone picked, and
-`CleaningModel` always asks first (`RecentNote`). A clean asks the rest again,
-once the manifest is seen to be there, and keeps a folder that was settled at
-the scan and changed since. It never tries one in a worktree twice: what held
-it up may be a build.
+`CleaningModel` always asks first (`RecentNote`). Right before, it looks for a
+program with a file open in the folder (`OpenFilesReading`), to name it. Finding
+none proves nothing, so the question then only says what may be. A clean asks
+the rest again, once the manifest is seen to be there, and keeps a folder that
+was settled at the scan and changed since. It never tries one in a worktree
+twice: what held it up may be a build.
 
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's
@@ -323,6 +325,7 @@ The kit's public entry points, `Engine.init(config:dependencies:)` and
 | Processes: simctl, brew, defaults, xcode-select, git | `SimctlClient`, `BrewClient`, `XcodeDefaultsReading`, `XcodeSelectReading`, `GitClient`, over `ProcessRunning` | Found through `PATH` | `FakeTools` records calls and answers |
 | Spotlight's last-used dates | `LastUsedDateReading` | `SpotlightLastUsedDates` | A dictionary |
 | Running apps | `RunningAppsChecking` | `PgrepRunningApps`; the app's `WorkspaceRunningApps` | A set |
+| The files programs have open | `OpenFilesReading` | `LiveOpenFiles` | None, or a dictionary behind `ScanRows` |
 | The Trash | `TrashService` | `SystemTrash` | `FolderTrash`, a folder inside the temp home |
 | Files: list, attributes, read, remove | `FileSystemAccess` | `LiveFileSystem` | The temp folder itself, or a recording fake |
 | Mounted disks | `MountPointsReading` | `SystemMountPoints`, through `getfsstat` | `FakeMounts`, the mount points a test names |
@@ -511,7 +514,7 @@ view model's test needs no scan.
 |---|---|---|---|
 | `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `BiggestThingsViewModel`, `CleanedViewModel`, `MenuBarViewModel`, `ReclaimableSpaceIntent` |
 | `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, what a worktree would lose and putting it back, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android, agents and biggest things view models |
-| `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, and the search of a folder Xcode didn't make for a git repository. | `ScanModel` | `CleaningModel` |
+| `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, the search of a folder Xcode didn't make for a git repository, and the programs at work in a folder. | `ScanModel` | `CleaningModel` |
 | `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | `RecordingCleaner`, around the kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
 | `Marking` | The ticked parts and folders Xcode didn't make, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel` |
 | `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel`, `BiggestThingsViewModel`, `MenuBarViewModel` |

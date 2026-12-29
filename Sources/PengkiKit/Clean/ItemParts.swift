@@ -346,6 +346,12 @@ public struct PartsCleanOutcome: Sendable {
 }
 
 extension Engine {
+    /// The name of a program at work in each of `folders` right now, by
+    /// folder; none for one without, as far as Pengki can tell.
+    public func programs(in folders: [String]) async -> [String: String] {
+        await tools.openFiles.programs(in: folders)
+    }
+
     /// Cleans some parts of a scanned item: some of its folders, or parts of
     /// DerivedData. Each part's folders go as a whole item's do, checked
     /// with the policy right before. A folder that isn't one of the item's,

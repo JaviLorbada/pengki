@@ -68,6 +68,17 @@ struct CleaningModelRecentTests {
     }
 
     @Test
+    func `a program at work in it as the question is asked is named, and one elsewhere isn't`() async throws {
+        let rows = self.rows()
+        rows.programs = [self.builds.recent: "swift-package", self.builds.settled: "cargo"]
+        let cleaning = self.cleaning(rows)
+        self.marks.parts[.swiftpmBuilds] = [.folder(self.builds.recent), .folder(self.builds.settled)]
+        let question = try await self.question(cleaning)
+        #expect(question.recentNote.contains("swift-package is using it now"))
+        #expect(!question.recentNote.contains("cargo"))
+    }
+
+    @Test
     func `the question names its git repository too`() async throws {
         let cleaning = self.cleaning(self.rows(repository: "\(self.builds.recent)/Tool"))
         self.marks.parts[.swiftpmBuilds] = [.folder(self.builds.recent)]

@@ -152,6 +152,7 @@ extension Tools {
             xcodeSelect: UnavailableTool(),
             git: UnavailableTool(),
             runningApps: UnavailableTool(),
+            openFiles: UnavailableTool(),
             lastUsedDates: UnavailableTool(),
             trash: UnavailableTool(),
             freeSpace: UnavailableTool(),
@@ -160,7 +161,7 @@ extension Tools {
 }
 
 private struct UnavailableTool: SimctlClient, BrewClient, XcodeDefaultsReading, XcodeSelectReading, GitClient,
-    RunningAppsChecking, LastUsedDateReading, TrashService, FreeSpaceReading
+    RunningAppsChecking, OpenFilesReading, LastUsedDateReading, TrashService, FreeSpaceReading
 {
     struct Refused: Error {}
 
@@ -169,6 +170,7 @@ private struct UnavailableTool: SimctlClient, BrewClient, XcodeDefaultsReading, 
     }
 
     func unavailableDevicesListing() async -> String { "" }
+    func programs(in folders: [String]) async -> [String: String] { [:] }
     func runtimesJSON() async -> Data? { nil }
     func devicesJSON(in set: Simulator.DeviceSet) async -> Data? { nil }
     func deleteUnavailable() async -> Bool { false }

@@ -6,6 +6,7 @@ public struct Tools: Sendable {
     public var xcodeSelect: any XcodeSelectReading
     public var git: any GitClient
     public var runningApps: any RunningAppsChecking
+    public var openFiles: any OpenFilesReading
     public var lastUsedDates: any LastUsedDateReading
     public var trash: any TrashService
     public var freeSpace: any FreeSpaceReading
@@ -19,6 +20,7 @@ public struct Tools: Sendable {
         xcodeSelect: any XcodeSelectReading,
         git: any GitClient,
         runningApps: any RunningAppsChecking,
+        openFiles: any OpenFilesReading,
         lastUsedDates: any LastUsedDateReading,
         trash: any TrashService,
         freeSpace: any FreeSpaceReading,
@@ -30,6 +32,7 @@ public struct Tools: Sendable {
         self.xcodeSelect = xcodeSelect
         self.git = git
         self.runningApps = runningApps
+        self.openFiles = openFiles
         self.lastUsedDates = lastUsedDates
         self.trash = trash
         self.freeSpace = freeSpace
@@ -57,6 +60,7 @@ public struct Tools: Sendable {
             xcodeSelect: LiveXcodeSelect(runner: runner),
             git: LiveGitClient(runner: runner),
             runningApps: PgrepRunningApps(runner: runner),
+            openFiles: LiveOpenFiles(),
             lastUsedDates: SpotlightLastUsedDates(),
             trash: SystemTrash(),
             freeSpace: command == .original ? OsascriptFreeSpace(runner: runner) : SystemFreeSpace(),
