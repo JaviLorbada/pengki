@@ -453,7 +453,7 @@ bringing the app forward, and opening at login.
 | `XcodesViewModel` | The selected Xcode, the screen's subtitle, and Reveal in Finder. | Xcode versions |
 | `RuntimesViewModel` | The selected runtime, its removal sheet, the subtitle. | Simulator runtimes |
 | `SimulatorsViewModel` | The selected simulator and its delete or erase sheet, and the sheet that deletes all the previews and tests ones; the ones Xcode and Simulator show, apart from those Xcode made for previews and tests; the subtitle and what each card says. | Simulators |
-| `WorktreesViewModel` | The worktrees by project (`WorktreeProjects`), the selected worktree, the question before it goes (an alert, or a sheet when there is more to name), those moved to the Trash and Put Back, the subtitle, the git command, how long without a commit flags one, and Reveal in Finder. | Worktrees |
+| `WorktreesViewModel` | The worktrees by project (`WorktreeProjects`) and the only one shown, the selected worktree, the question before it goes (an alert, or a sheet when there is more to name), those moved to the Trash and Put Back, the subtitle, the git command, how long without a commit flags one, and Reveal in Finder. | Worktrees |
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles, and Reveal in Finder. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `BiggestThingsViewModel` | The biggest single things of every screen in one list, those flagged as unused or all of them, the one selected, and opening it on its own screen, where it is cleaned. | Biggest things |

@@ -343,7 +343,7 @@ extension WorktreesViewModelTests {
     }
 }
 
-/// The list by project.
+/// The list by project, and the filter that shows only one.
 extension WorktreesViewModelTests {
     private var pebble: GitWorktree {
         GitWorktree(named: "only", repository: "/Users/someone/Code/Pebble", kilobytes: 4_000_000)
@@ -354,11 +354,40 @@ extension WorktreesViewModelTests {
     }
 
     @Test
-    func `the arrows go through one project into the next`() {
+    func `the arrows go through one section into the next, and only through what the filter shows`() {
         let worktrees = self.byProject()
         #expect(worktrees.projects.all.map(\.name) == ["Pebble", "portfolio"])
         worktrees.select(self.pebble)
         #expect(worktrees.select(.down) == sampleWorktrees[0].path)
         #expect(worktrees.select(.up) == self.pebble.path)
+
+        worktrees.project = self.pebble.repository
+        #expect(worktrees.select(.down) == self.pebble.path)
+    }
+
+    @Test
+    func `under a filter only what it shows can be selected, counted or removed`() {
+        let worktrees = self.byProject()
+        worktrees.select(sampleWorktrees[0])
+        worktrees.project = self.pebble.repository
+        #expect(worktrees.current == self.pebble)
+        #expect(worktrees.subtitle
+            == "\(SizeText.of(kilobytes: 4_000_000)) in 1 worktree.")
+
+        // One opened from Biggest things shows, whatever the filter hid.
+        worktrees.select(sampleWorktrees[3])
+        #expect(worktrees.project == nil)
+        #expect(worktrees.current == sampleWorktrees[3])
+        #expect(worktrees.subtitle.hasSuffix("in 6 worktrees. 3 hold work that's nowhere else."))
+    }
+
+    @Test
+    func `a project left without worktrees gives way to all of them`() {
+        let listings = FakeListings(extras: sampleExtras.replacing(worktrees: [self.pebble] + sampleWorktrees))
+        let worktrees = self.model(listings)
+        worktrees.project = self.pebble.repository
+        #expect(worktrees.projects.shown.map(\.name) == ["Pebble"])
+        listings.extras = sampleExtras
+        #expect(worktrees.project == nil && worktrees.projects.rows == sampleWorktrees)
     }
 }

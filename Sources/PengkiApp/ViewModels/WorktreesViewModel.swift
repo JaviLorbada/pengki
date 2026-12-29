@@ -10,6 +10,8 @@ import PengkiKit
 final class WorktreesViewModel {
     /// The worktree selected, by its path.
     private(set) var selectedPath: String?
+    /// The project chosen in the header, by its repository's path.
+    private var chosenProject: String?
     /// The sheet's, for a worktree with more than one thing to lose.
     let removal = Removal<WorktreeQuestion>()
     /// What the alert asks about, for any other; nil while it is closed.
@@ -38,9 +40,16 @@ final class WorktreesViewModel {
         self.scan.extras?.worktrees ?? []
     }
 
-    /// The worktrees by project, as the list shows them.
+    /// The worktrees by project, with the one chosen.
     var projects: WorktreeProjects {
-        WorktreeProjects(self.worktrees)
+        WorktreeProjects(self.worktrees, chosen: self.chosenProject)
+    }
+
+    /// The only project the list shows, by its repository's path; nil for all,
+    /// also once the one chosen has no worktrees left. The header's menu sets it.
+    var project: String? {
+        get { self.projects.chosen?.path }
+        set { self.chosenProject = newValue }
     }
 
     /// Days without a commit before a worktree is flagged.
@@ -48,7 +57,8 @@ final class WorktreesViewModel {
         self.preferences.staleDays
     }
 
-    /// The selected worktree, or the first with nothing to lose, or the first.
+    /// The selected worktree while the list shows it, or the first with
+    /// nothing to lose, or the first.
     var current: GitWorktree? {
         let rows = self.projects.rows
         return rows.first { $0.path == self.selectedPath }
@@ -56,8 +66,12 @@ final class WorktreesViewModel {
             ?? rows.first
     }
 
+    /// Selects `worktree`, showing every project if the one chosen hides it.
     func select(_ worktree: GitWorktree) {
         self.selectedPath = worktree.path
+        if worktree.repository != self.project {
+            self.project = nil
+        }
     }
 
     /// Selects the worktree above or below the one shown, as an arrow key
@@ -198,7 +212,9 @@ final class WorktreesViewModel {
         self.scan.policy.map { worktree.removalCommand(policy: $0) } ?? ""
     }
 
+    /// What the screen says under its title: of the project chosen alone, whose
+    /// name the header's menu shows.
     var subtitle: String {
-        StatusText.worktrees(self.scan.extras?.worktrees, isLoading: self.scan.isLoadingWorktrees)
+        StatusText.worktrees(self.scan.extras.map { _ in self.projects.rows }, isLoading: self.scan.isLoadingWorktrees)
     }
 }

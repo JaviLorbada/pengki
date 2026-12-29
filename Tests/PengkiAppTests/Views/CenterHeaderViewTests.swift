@@ -26,7 +26,7 @@ struct CenterHeaderViewTests {
         let view = CenterHeaderView(title: "Simulator runtimes", subtitle: status, sidebarHidden: sidebarHidden)
         let tree = AccessibilityTree(view.environment(models: app), width: width, height: CenterHeaderView.height)
         let texts = tree.all.filter { $0.role == "AXStaticText" }
-        let controls = tree.all.filter { !$0.label.isEmpty && $0.role != "AXStaticText" }
+        let controls = tree.all.filter { !($0.label + $0.title).isEmpty && $0.role != "AXStaticText" }
         let frame = tree.root.frame
         return (texts, controls, CGPoint(x: frame.minX, y: frame.maxY))
     }
@@ -78,6 +78,52 @@ struct CenterHeaderViewTests {
             #expect(status.frame.width >= self.width(of: first) - 1, "\(first) at \(width)")
         }
         app.scan.stopScan()
+    }
+
+    @Test(arguments: widths, [false, true])
+    func `a project with a long name leaves the worktrees' status as much room`(
+        width: CGFloat,
+        sidebarHidden: Bool,
+    ) throws {
+        guard !sidebarHidden || width >= WindowLayout.minimumWidth - 2 * WindowLayout.gap else {
+            return
+        }
+
+        let name = "a-project-with-a-very-long-name"
+        let long = GitWorktree(named: "fix", repository: "/Users/someone/Code/\(name)")
+        let fake = FakeApp()
+        let app = fake.app(extras: sampleExtras.replacing(worktrees: sampleWorktrees + [long]))
+        app.window.screen = .worktrees
+        app.worktrees.project = long.repository
+        app.scan.scan()
+        let first = "Scanning, 12 of 16 items measured."
+        let header = self.header(app, "\(first) Built from 506cc8c.", width: width, sidebarHidden: sidebarHidden)
+        let status = try #require(header.texts.last)
+        #expect(status.frame.width >= self.width(of: first) - 1, "at \(width)")
+        let menu = try #require(header.controls.first { $0.role == "AXMenuButton" })
+        #expect(menu.title == name, "said by its symbol too, at \(width)")
+        #expect(menu.frame.height == CenterHeaderView.controlHeight, "at \(width)")
+        #expect(menu.frame.minX - status.frame.maxX >= CenterHeaderView.textGap - 0.5, "at \(width)")
+        app.scan.stopScan()
+    }
+
+    @Test(arguments: [460, 700] as [CGFloat])
+    func `the one project shown is named by its menu, or else over its list`(width: CGFloat) throws {
+        let fake = FakeApp()
+        let pebble = GitWorktree(named: "fix", repository: "/Users/someone/Code/Pebble")
+        let app = fake.app(extras: sampleExtras.replacing(worktrees: sampleWorktrees + [pebble]))
+        app.window.screen = .worktrees
+        app.worktrees.project = pebble.repository
+        let menu = try #require(self.header(app, "", width: width, sidebarHidden: false)
+            .controls
+            .first { $0.role == "AXMenuButton" })
+        let screen = WorktreesContentView()
+            .environment(models: app)
+            .environment(\.cardWidth, WindowLayout.cardWidth(forCenterWidth: width))
+        let list = AccessibilityTree(screen, width: width, height: 300)
+        let isSymbol = menu.frame.width <= 48
+        #expect(isSymbol == (width == 460))
+        #expect(list.all.contains { $0.label.hasPrefix("Pebble, 1 worktree, ") } == isSymbol, "at \(width)")
     }
 
     @Test(arguments: widths)
