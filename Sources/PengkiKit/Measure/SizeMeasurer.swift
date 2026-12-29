@@ -17,6 +17,9 @@ public struct Measurement: Sendable, Equatable {
     /// False when it searched but couldn't look all through the folder, which
     /// keeps the folder too.
     public let searchedAll: Bool
+    /// Whether it ended at a change the search keeps the folder for, before
+    /// it had the folder's size.
+    public let changedRecently: Bool
     /// When anything in the folder, the folder and its folders included,
     /// last changed: the newest modification time, in whole seconds as a
     /// saved scan keeps it. Nil when nothing in it could be read.
@@ -28,6 +31,7 @@ public struct Measurement: Sendable, Equatable {
         repository: String? = nil,
         archive: String? = nil,
         searchedAll: Bool = true,
+        changedRecently: Bool = false,
         lastModified: Date? = nil,
     ) {
         self.kilobytes = kilobytes
@@ -35,12 +39,13 @@ public struct Measurement: Sendable, Equatable {
         self.repository = repository
         self.archive = archive
         self.searchedAll = searchedAll
+        self.changedRecently = changedRecently
         self.lastModified = lastModified
     }
 
     /// Whether what the search found keeps the folder.
     var isKept: Bool {
-        self.repository != nil || self.archive != nil || !self.searchedAll
+        self.repository != nil || self.archive != nil || !self.searchedAll || self.changedRecently
     }
 }
 
@@ -120,6 +125,9 @@ public struct SizeMeasurer: Sendable {
             if let search, reasons.note(entry, in: path, search: search) {
                 progress?(0)
             }
+            if reasons.hasChanged {
+                return .stop
+            }
             visited += 1
             if visited.isMultiple(of: self.progressInterval) {
                 if shouldStop() {
@@ -161,8 +169,10 @@ public struct SizeMeasurer: Sendable {
             readable: readable,
             repository: reasons.repository,
             archive: reasons.archive,
-            // A cancelled walk says nothing of the folder.
-            searchedAll: search == nil || stopped || reasons.sawAll,
+            // A cancelled walk says nothing of the folder, nor does one that
+            // ended at a change.
+            searchedAll: search == nil || stopped || reasons.hasChanged || reasons.sawAll,
+            changedRecently: reasons.hasChanged,
             lastModified: newest.map { Date(timeIntervalSince1970: TimeInterval($0)) },
         )
         progress?(measurement.isKept ? 0 : kilobytes * 1024)
