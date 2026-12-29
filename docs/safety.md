@@ -89,9 +89,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 ## Never
 
 - Xcode Archives: they hold the symbols that make your crash reports readable.
-  The exception is one you, or a script, put inside a DerivedData project or a
-  worktree's build folder: Pengki doesn't look for it there, and it goes with
-  that folder.
+  Pengki looks for one only in the build and dependency folders of your
+  projects. One that you, or a script, put in any other folder Pengki cleans or
+  removes can go with that folder.
 - Installed Xcodes, and Android Studio with its SDK and emulators. The app
   lists them, for you to remove.
 - Build folders tracked in git.
