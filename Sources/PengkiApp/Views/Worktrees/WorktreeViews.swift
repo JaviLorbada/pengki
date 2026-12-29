@@ -312,7 +312,7 @@ enum WorktreeWords {
         case (true, true):
             return "Nothing to remove."
         case (true, false):
-            return "\(self.size(kept)) in \(self.count(kept)) that \(stays)."
+            return "\(self.size(kept)) in \(self.count(kept)). \(kept.count == 1 ? "It" : "They") \(stays)."
         case (false, true):
             return "\(self.size(removable)) in \(self.count(removable)) with nothing to lose."
         case (false, false):

@@ -24,14 +24,14 @@ struct StatusTextTests {
     }
 
     @Test
-    func `while scanning it counts, after the last launch's date while that is still shown`() {
+    func `while scanning it counts, before the last launch's date while that is still shown`() {
         var facts = StatusText.Facts(isScanning: true, measured: 3, items: 11, now: self.now)
         #expect(StatusText.overview(facts, runningApps: [], trashedKilobytes: 0, deletedKilobytes: 0)
             == "Scanning, 3 of 11 items measured.")
         facts.previousScanDate = self.now.addingTimeInterval(-30)
         facts.showsPrevious = true
         #expect(StatusText.overview(facts, runningApps: [], trashedKilobytes: 0, deletedKilobytes: 0)
-            == "Last scanned just now. Scanning, 3 of 11 items measured.")
+            == "Scanning, 3 of 11 items measured. Last scanned just now.")
         #expect(StatusText.menuBar(facts) == "Scanning, 3 of 11 items measured.")
     }
 
