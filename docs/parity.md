@@ -56,8 +56,9 @@ under the script's name it does what the script does:
   (`keepsFoldersWithRepositories`).
 - **Keeps a build folder that holds an Xcode archive**, with a warning, and
   looks again before a clean. It keeps one it couldn't look all through too,
-  which may hold either. The script removes the folder with all in it
-  (`keepsFoldersWithRepositories`).
+  which may hold either. The script's `rm -rf` removes the archive with the
+  folder, and all in a path too long for macOS. It leaves only a subfolder it
+  can't read, and ends with an error (`keepsFoldersWithRepositories`).
 - **Keeps a folder with another disk mounted in it**, with a warning. The
   script's `rm -rf` empties the disk, and then can't remove the folder it is
   mounted on (`keepsFoldersWithDisks`, `LiveFileSystem.emptiesMountedDisks`).
