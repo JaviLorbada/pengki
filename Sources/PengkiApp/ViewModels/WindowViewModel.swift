@@ -5,6 +5,8 @@ import PengkiKit
 /// The screens the sidebar lists, one on show at a time.
 enum Screen: Hashable {
     case overview
+    /// What was cleaned in the last days.
+    case cleaned
     /// The overview with only one cache's items.
     case cache(Family)
     case xcodeVersions
@@ -31,6 +33,11 @@ enum Screen: Hashable {
     /// The overview, whole or of one cache.
     var isOverview: Bool {
         self == .overview || self.family != nil
+    }
+
+    /// Whether it lists things the inspector says more about.
+    var hasInspector: Bool {
+        self != .cleaned
     }
 }
 
@@ -66,7 +73,7 @@ final class WindowViewModel: Navigation {
     /// All; closing the sheet clears it.
     var listedNotice: CleanNotice?
     /// Whether you want the inspector. It shows whenever you do, beside the
-    /// center or over it (`inspectorPlacement`).
+    /// center or over it (`inspectorPlacement`), on a screen that has one.
     private(set) var wantsInspector = true
     /// Whether the detail area has room for the inspector beside the center
     /// at its minimum: `detailWidthChanged(_:)` keeps it.
@@ -80,7 +87,7 @@ final class WindowViewModel: Navigation {
     private(set) var openRequests = 0
 
     var inspectorPlacement: InspectorPlacement {
-        guard self.wantsInspector else {
+        guard self.wantsInspector, self.screen.hasInspector else {
             return .hidden
         }
 

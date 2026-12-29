@@ -31,6 +31,7 @@ behind. Pengki shows you where they are, and cleans only what you pick.
 - **Find what you forgot:** old simulators, runtimes and git worktrees, flagged
   for you, with the biggest things in one list.
 - **See what coding agents keep,** like Claude's and Codex's caches.
+- **See what you cleaned** in the last 7, 30 or 90 days, cache by cache.
 - **Keep an eye on it** from the menu bar, with your free space, a scan once a
   day, and ticks for what to clean.
 
@@ -117,7 +118,7 @@ make lint
 flowchart TB
   subgraph Views["Views · SwiftUI"]
     direction LR
-    Screens["Overview · Xcodes · Runtimes<br/>Simulators · Worktrees · Android<br/>coding agents"]
+    Screens["Overview · Cleaned · Xcodes · Runtimes<br/>Simulators · Worktrees · Android<br/>coding agents"]
     Chrome["Sidebar · header · inspector<br/>menu bar · Settings"]
   end
 

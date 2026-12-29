@@ -44,7 +44,7 @@ struct CenterHeaderViewTests {
     func `no words come within 24 points of a control, at any width`(width: CGFloat, sidebarHidden: Bool) throws {
         let fake = FakeApp()
         let app = fake.app(extras: sampleExtras)
-        for screen in [Screen.overview, .worktrees, .biggestThings, .simulatorRuntimes] {
+        for screen in [Screen.overview, .cleaned, .worktrees, .biggestThings, .simulatorRuntimes] {
             app.window.screen = screen
             for status in [Self.longest, String(repeating: "one long sentence ", count: 20)] {
                 let header = self.header(app, status, width: width, sidebarHidden: sidebarHidden)
@@ -144,7 +144,7 @@ struct CenterHeaderViewTests {
     func `the status has as much room under it as the title has over it`(width: CGFloat) throws {
         let fake = FakeApp()
         let app = fake.app(extras: sampleExtras)
-        for screen in [Screen.overview, .worktrees] {
+        for screen in [Screen.overview, .cleaned, .worktrees] {
             app.window.screen = screen
             let header = self.header(app, Self.longest, width: width, sidebarHidden: false)
             let title = try #require(header.texts.first).frame

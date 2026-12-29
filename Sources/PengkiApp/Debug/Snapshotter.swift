@@ -132,6 +132,9 @@ private struct SnapshotLayout: View {
                         OverviewFooterView()
                             .padding(.horizontal, 22)
                             .padding(.vertical, 12)
+                    case .cleaned:
+                        CleanedContentView()
+                        Spacer(minLength: 0)
                     case .simulatorRuntimes:
                         RuntimesContentView()
                         Spacer(minLength: 0)
@@ -190,6 +193,8 @@ private struct SnapshotLayout: View {
                         InspectorActionView(row: row).padding(18)
                     }
                 }
+            case .cleaned:
+                EmptyView()
             case .simulatorRuntimes:
                 RuntimeInspectorView()
             case .simulators:

@@ -3,10 +3,11 @@ import SwiftUI
 /// The center panel's top: the screen's title and its status as one block
 /// and, on the right, what acts on the scan, its progress, Ring or Blocks,
 /// and Scan Again or Stop, then the inspector's toggle unless the inspector is
-/// docked. The block is centered on the controls' line and ends before them,
-/// so no words go under a control. While the sidebar is hidden, the window's
-/// controls take the leading end, and the block starts after them, a little
-/// higher, with its title on their line.
+/// docked; or, over what was cleaned, how many days it looks back. The block
+/// is centered on the controls' line and ends before them, so no words go
+/// under a control. While the sidebar is hidden, the window's controls take
+/// the leading end, and the block starts after them, a little higher, with its
+/// title on their line.
 ///
 /// Sized from the width it is given, like the footer, so the controls turn
 /// into symbols and the status drops sentences instead of asking the column
@@ -114,30 +115,40 @@ struct CenterHeaderView: View {
     }
 
     private func controls(fit: Fit) -> some View {
-        @Bindable var window = self.window
-        return GlassEffectContainer(spacing: 10) {
+        GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
-                if self.scan.isScanning, fit.bar {
-                    // With the container's default transition, the capsule
-                    // appearing when a scan starts stayed invisible and took
-                    // no room.
-                    ScanCapsuleView()
-                        .glassEffectTransition(.identity)
-                }
-                if window.screen.isOverview {
-                    ChartStylePickerView(selection: $window.chartStyle, showsText: fit.words)
-                        // Made anew as words turn into symbols, or the glass
-                        // under the chosen one keeps its old width.
-                        .id(fit.words)
-                }
-                if window.screen == .worktrees, self.worktrees.projects.canChoose {
-                    WorktreeProjectMenuView(fit: fit)
-                }
-                ScanButtonView(showsText: fit.words)
-                if window.inspectorPlacement != .docked {
-                    InspectorToggleView()
+                if self.window.screen == .cleaned {
+                    CleanedPeriodPickerView()
+                } else {
+                    self.scanControls(fit: fit)
                 }
             }
+        }
+    }
+
+    /// What acts on the scan, and the inspector's toggle.
+    @ViewBuilder
+    private func scanControls(fit: Fit) -> some View {
+        @Bindable var window = self.window
+        if self.scan.isScanning, fit.bar {
+            // With the container's default transition, the capsule
+            // appearing when a scan starts stayed invisible and took
+            // no room.
+            ScanCapsuleView()
+                .glassEffectTransition(.identity)
+        }
+        if window.screen.isOverview {
+            ChartStylePickerView(selection: $window.chartStyle, showsText: fit.words)
+                // Made anew as words turn into symbols, or the glass
+                // under the chosen one keeps its old width.
+                .id(fit.words)
+        }
+        if window.screen == .worktrees, self.worktrees.projects.canChoose {
+            WorktreeProjectMenuView(fit: fit)
+        }
+        ScanButtonView(showsText: fit.words)
+        if window.inspectorPlacement != .docked {
+            InspectorToggleView()
         }
     }
 }

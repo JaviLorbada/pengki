@@ -80,7 +80,7 @@ struct SidebarNamesTests {
         for screen in [Screen.overview, .simulatorRuntimes, .androidSDK] {
             app.window.show(screen)
             let heights = try self.rowHeights(app, width: width)
-            #expect(heights.count == 22)
+            #expect(heights.count == 23)
             #expect(self.wrapped(heights) == 0, "\(screen)")
         }
     }

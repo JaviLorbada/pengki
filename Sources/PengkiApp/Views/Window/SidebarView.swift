@@ -27,6 +27,8 @@ struct SidebarView: View {
         List(selection: $window.screen.optional) {
             Label("Overview", systemImage: "chart.pie")
                 .tag(Screen.overview)
+            Label(Screen.cleaned.title, systemImage: "chart.bar")
+                .tag(Screen.cleaned)
 
             Section("Caches") {
                 ForEach(Family.allCases) { family in

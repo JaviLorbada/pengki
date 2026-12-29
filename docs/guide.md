@@ -49,6 +49,19 @@ window, or click Clean on a row to clean that whole item.
   cleans, like Xcode's Archives, says why and has no tick. If it only finds
   that out once it looks deeper, the folder stays and Pengki says why.
 
+## What you cleaned
+
+Cleaned, under Overview, shows how much you cleaned with the app in the last 7,
+30 or 90 days: a bar for each day, or for each week of the 90, and under them
+each cache's share. Point at a bar, or walk them with ← and →, and the
+numbers are its own.
+
+What you put back isn't counted, and what you moved to the Trash is, though it
+takes up space until you empty it: Pengki doesn't know when you do. When it
+couldn't tell all that went, the number says "At least" and a line under it
+says why. It starts counting with your first clean, and what you clean from the
+command line isn't in it yet.
+
 ## Also worth a look
 
 Below the caches, the sidebar lists what else takes space, with sizes, and
@@ -121,6 +134,7 @@ taken out of the chart, scanning on opening, and installing the command line too
 | ⌘1, ⌘2 | Show the ring, or the blocks |
 | ⌥⌘I | Show or hide the inspector |
 | ↑, ↓ | Move through a screen's list, the inspector following, or through the sidebar |
+| ←, → | On Cleaned, go from one bar to the next |
 | Tab | Move from the items to the inspector's lines |
 | Space | Mark the item selected, or the line focused |
 

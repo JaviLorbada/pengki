@@ -6,6 +6,8 @@ extension Screen {
         switch self {
         case .overview:
             "Overview"
+        case .cleaned:
+            "Cleaned"
         case let .cache(family):
             family.name
         case .xcodeVersions:
