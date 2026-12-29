@@ -8,6 +8,8 @@ import Testing
 struct BuildArchiveTests {
     static let kinds = RepositorySearchTests.kinds + [(item: Item.xcodeBuilds, folder: "build", file: "Package.swift")]
 
+    private let advice = "Move the archive out to clean this folder."
+
     @Test(arguments: kinds, [false, true])
     func `an archive at any depth leaves the folder out with a warning, in the app too`(
         _ kind: (item: Item, folder: String, file: String),
@@ -30,8 +32,9 @@ struct BuildArchiveTests {
         #expect(result.kilobytes == SizeMeasurer().measure(clean).kilobytes)
         #expect(result.kept == [])
         #expect(events.warnings == [
-            "Skipped \(projects)/Nested/\(kind.folder): it holds an Xcode archive, ios/archive/Runner.XCArchive.",
-            "Skipped \(projects)/Shipped/\(kind.folder): it holds an Xcode archive, App.xcarchive.",
+            "Skipped \(projects)/Nested/\(kind.folder): it holds an Xcode archive, ios/archive/Runner.XCArchive. "
+                + self.advice,
+            "Skipped \(projects)/Shipped/\(kind.folder): it holds an Xcode archive, App.xcarchive. \(self.advice)",
         ])
     }
 
@@ -50,7 +53,7 @@ struct BuildArchiveTests {
         let build = "\(engine.policy.homeReal)/Workspace/App/build"
         #expect(outcome.removed.isEmpty)
         #expect(outcome.skipped == [build])
-        #expect(outcome.warnings == ["Skipped \(build): it holds an Xcode archive, App.xcarchive."])
+        #expect(outcome.warnings == ["Skipped \(build): it holds an Xcode archive, App.xcarchive. \(self.advice)"])
         #expect(mac.home.isFile("\(project)/build/App.xcarchive/dSYMs/file"))
         #expect(mac.home.isDirectory("\(project)/build/XCBuildData"))
     }

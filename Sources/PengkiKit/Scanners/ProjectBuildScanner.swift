@@ -147,10 +147,11 @@ public struct ProjectBuildScanner: Scanner {
         "Skipped \(policy.tilde(folder)): Pengki couldn't look all through it for a git repository or an Xcode archive."
     }
 
-    /// Why a folder holding an Xcode archive is kept.
+    /// Why a folder holding an Xcode archive is kept, and what to do about it.
     private func warning(_ folder: String, holding archive: String, policy: PathPolicy) -> String {
         let inside = archive.removingPrefix("\(folder)/")
-        return "Skipped \(policy.tilde(folder)): it holds an Xcode archive, \(inside)."
+        return "Skipped \(policy.tilde(folder)): it holds an Xcode archive, \(inside). "
+            + "Move the archive out to clean this folder."
     }
 
     public static let swiftpm = ProjectBuildScanner(
