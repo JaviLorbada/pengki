@@ -21,10 +21,14 @@ struct TreeRemover {
     private let threads = 4
     /// Whether it empties a disk mounted in the folder, as `rm -rf` does.
     var emptiesMountedDisks = false
-    /// The device an open directory is on, nil when that can't be read.
-    var device: @Sendable (Int32) -> dev_t? = { directory in
+    /// The device an open directory is on.
+    var device: @Sendable (Int32) throws(Errno) -> dev_t = { directory throws(Errno) in
         var status = stat()
-        return unsafe fstat(directory, &status) == 0 ? status.st_dev : nil
+        guard unsafe fstat(directory, &status) == 0 else {
+            throw Errno(rawValue: errno)
+        }
+
+        return status.st_dev
     }
 
     /// Removes everything it can, then throws the first error it met, if
@@ -37,7 +41,7 @@ struct TreeRemover {
         }
 
         defer { close(base) }
-        let anyDevice: @Sendable (Int32) -> dev_t? = { _ in 0 }
+        let anyDevice: @Sendable (Int32) throws(Errno) -> dev_t = { _ in 0 }
         let removal = Removal(
             base: base,
             threads: self.threads,
@@ -92,7 +96,7 @@ private final class Removal: Sendable {
     let base: Int32
     /// The threads sharing the work, each woken when it is all done.
     let threads: Int
-    let device: @Sendable (Int32) -> dev_t?
+    let device: @Sendable (Int32) throws(Errno) -> dev_t
     /// The device of the folder itself, noted as it is listed, first of all.
     let ownDevice = Atomic<dev_t>(0)
     let progress: (@Sendable (Int64) -> Void)?
@@ -106,7 +110,7 @@ private final class Removal: Sendable {
     init(
         base: Int32,
         threads: Int,
-        device: @escaping @Sendable (Int32) -> dev_t?,
+        device: @escaping @Sendable (Int32) throws(Errno) -> dev_t,
         progress: (@Sendable (Int64) -> Void)?,
     ) {
         self.base = base
@@ -176,17 +180,21 @@ private final class Removal: Sendable {
             return fd
         }
 
-        let device = self.device(fd)
-        if directory.parent == nil, let device {
-            self.ownDevice.store(device, ordering: .relaxed)
-        }
-        guard let device, device == self.ownDevice.load(ordering: .relaxed) else {
+        do throws(Errno) {
+            let device = try self.device(fd)
+            if directory.parent == nil {
+                self.ownDevice.store(device, ordering: .relaxed)
+            }
+            guard device == self.ownDevice.load(ordering: .relaxed) else {
+                throw .improperLink
+            }
+
+            return fd
+        } catch {
             close(fd)
-            errno = EXDEV
+            errno = error.rawValue
             return -1
         }
-
-        return fd
     }
 
     private func list(_ directory: Directory) {
