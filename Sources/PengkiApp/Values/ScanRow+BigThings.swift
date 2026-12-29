@@ -5,13 +5,15 @@ extension ScanRow {
     /// Each of the item's folders and shared caches, by the names the
     /// inspector gives them, or the item itself when it is one folder of no
     /// project, or none, or when an older scan didn't measure each folder.
-    /// Nothing while it has nothing to clean.
+    /// Nothing while it has nothing to clean. Until a scan has measured it, what
+    /// the last one found, so the list keeps its place while Pengki scans.
     func bigThings(running: Set<DeveloperApp>, now: Date, staleDays: Int) -> [BigThing] {
-        guard self.isLive || self.showsPrevious, let result = self.shownResult, !result.isEmpty else {
+        let row = self.untilMeasured
+        guard row.isLive || row.showsPrevious, let result = row.shownResult, !result.isEmpty else {
             return []
         }
         guard result.hasSingleParts else {
-            let lastUse = LastUse(row: self, running: running, now: now, unusedAfter: staleDays)
+            let lastUse = LastUse(row: row, running: running, now: now, unusedAfter: staleDays)
             return [BigThing(
                 place: .item(self.item, nil),
                 name: self.item.name,
@@ -38,6 +40,18 @@ extension ScanRow {
                 status: StatusColor(lastUse: lastUse.recency),
             )
         }
+    }
+}
+
+extension ScanRow {
+    /// The row with what the last scan found also while this one measures it,
+    /// as before its turn.
+    private var untilMeasured: ScanRow {
+        var row = self
+        if row.state == .measuring {
+            row.state = .waiting
+        }
+        return row
     }
 }
 

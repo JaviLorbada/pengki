@@ -82,6 +82,25 @@ struct BiggestThingsViewModelTests {
         #expect(model.current == booted)
     }
 
+    @Test(arguments: [ScanRow.State.waiting, .measuring, .measured])
+    func `a cache stays selected all through a new scan`(_ state: ScanRow.State) throws {
+        let scan = FakeScanResults()
+        let model = BiggestThingsViewModel(
+            window: self.window,
+            scan: scan,
+            listings: self.listings,
+            apps: FakeRunningApps(),
+            preferences: self.preferences,
+        )
+        model.filter = .everything
+        let place = BigThing.Place.item(.npmCache, nil)
+        scan.tally = Tally(ordered: [ScanRow(.npmCache, .measured, kilobytes: 9)])
+        try model.select(#require(model.things.first { $0.place == place }))
+
+        scan.tally = Tally(ordered: [ScanRow(.npmCache, state, kilobytes: 9, previous: 9)])
+        #expect(model.current?.place == place)
+    }
+
     @Test
     func `opening one shows its own screen before selecting it there, and it stays selected here`() throws {
         let model = self.model()
