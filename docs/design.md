@@ -163,7 +163,7 @@ biggest things as on its own screen.
 |---|---|---|
 | Active | The accent | A booted simulator, the selected Xcode, an item in use now |
 | Nothing to flag | Gray, or muted words | The dot of anything listed with nothing flagged; an item used recently, in plain words |
-| Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a simulator never used and made that long ago, a simulator whose runtime is gone, a runtime with no simulators, a gone project, a worktree with nothing to lose, an action that was blocked or failed, the waiting update's dot |
+| Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a simulator never used and made that long ago, a simulator whose runtime is gone, a runtime with no simulators, a gone project, an action that was blocked or failed, the waiting update's dot |
 | Done | Green | "In Trash" and "Deleted" after a clean |
 | Caution | Yellow | A folder that holds a git repository, the scan's notes |
 
@@ -178,7 +178,7 @@ Differentiate Without Color is on, and no other badge has a symbol, so its
 color is never the only sign.
 
 In a row too narrow for all it says, what the row is there for stays: the
-flag's words, or what only a worktree has. What comes after them, such as a branch,
+flag's words, or what only a worktree has. What comes after them, such as a runtime,
 goes first, whole once only a few letters of it would show. The name is never
 cut: once it and the flag don't fit on one line, it takes the width, on as many
 lines as it needs, and the flag goes under it, as an item's last use does on the

@@ -6,68 +6,66 @@ import Testing
 @Suite("Worktree words")
 struct WorktreeCopyTests {
     @Test
-    func `a row says what its worktree would lose, or else its repository and branch`() {
-        #expect(GitWorktree(named: "env", ignoredFiles: [".env"]).caption == "Holds .env, which git ignores")
-        #expect(sampleWorktrees[0].caption == "15 changes not committed")
-        #expect(sampleWorktrees[1].caption == "portfolio, detached")
+    func `a worktree goes by its branch, or its folder without one`() {
+        let worktree = GitWorktree(
+            path: "/Users/someone/tool/t3-30d62014",
+            repository: "/Users/someone/Atlas",
+            branch: "fix-login",
+            kilobytes: 1,
+            lastCommit: nil,
+            changes: 0,
+            ignoredFiles: [],
+            commitsKept: true,
+            isLocked: false,
+        )
+        #expect(worktree.title == "fix-login" && worktree.caption == "Atlas")
+        #expect(GitWorktree(named: "code-7HNyPm", detached: true).title == "code-7HNyPm")
     }
 
-    @Test
-    func `each worktree says what only it has, and that removing it asks and moves it to the Trash`() {
-        func words(_ index: Int) -> String { sampleWorktrees[index].whatHappens }
-        let asks = " Pengki lists all you would lose and asks, then moves the worktree to the Trash."
-        #expect(words(0) == "It has 15 changes not committed." + asks)
-        var one = sampleWorktrees[0]
-        one.changes = 1
-        #expect(one.whatHappens == "It has a change not committed." + asks)
-        #expect(words(1).contains("A branch already holds its commits, so nothing committed is lost."))
-        #expect(words(2).contains("The branch javi/feature-with-a-long-branch-name stays in the repository"))
-        #expect(words(3) == "It has commits on no branch." + asks)
-        #expect(words(4) == "It's locked with git worktree lock." + asks)
+    @Test(arguments: [
+        (GitWorktree(named: "a"), nil),
+        (GitWorktree(named: "a", changes: 1), "1 change not committed"),
+        (GitWorktree(named: "a", changes: 4, ignoredFiles: [".env"]), "4 changes not committed"),
+        (GitWorktree(named: "a", ignoredFiles: [".env"]), ".env, ignored by git"),
+        (GitWorktree(named: "a", ignoredFiles: [".env", "b", "c"]), ".env and 2 more, ignored by git"),
+        (GitWorktree(named: "a", commitsKept: false), "commits on no branch"),
+        (GitWorktree(named: "a", locked: true, archive: "b"), "locked"),
+        (GitWorktree(named: "a", archive: "build/A.xcarchive"), "an Xcode archive, build/A.xcarchive"),
+        (GitWorktree(named: "a", innerRepository: "build/kit"), "a git repository, build/kit"),
+        (GitWorktree(named: "a", sawAll: false), "couldn't look all through it"),
+        (GitWorktree(named: "a", sawAll: nil), "couldn't look all through it"),
+    ])
+    func `a row says what its worktree would lose, the first of it`(worktree: GitWorktree, loss: String?) {
+        #expect(worktree.loss == loss)
+        #expect((worktree.loss == nil) == (worktree.wouldLose == nil))
+        #expect(worktree.whatHappens.hasPrefix(loss == nil ? "Git removes the folder" : "It moves to the Trash"))
     }
 
     @Test
     func `a worktree with another disk in it, or that may have one, says so and shows no command`() {
-        let disk = GitWorktree(named: "disk", mountedDisks: ["build/mnt"])
+        let disk = GitWorktree(named: "disk", locked: true, mountedDisks: ["build/mnt"])
+        #expect(disk.loss == "another disk, mounted at build/mnt" && disk.lossHeading == "In the way")
         #expect(disk.whatHappens == "Another disk is mounted in it, at build/mnt, and removing it would delete that "
             + "disk's files too. Eject the disk, and it can go.")
         let unknown = GitWorktree(named: "unknown", mountedDisks: nil)
+        #expect(unknown.loss == "couldn't check whether another disk is mounted in it")
         #expect(unknown.whatHappens == "Pengki couldn't check whether another disk is mounted in it. "
             + "It looks again before removing it.")
         #expect([disk, unknown, sampleWorktrees[0], sampleWorktrees[2]].map(\.showsCommand)
             == [false, false, false, true])
+        #expect(sampleWorktrees[0].lossHeading == "Only here")
     }
 
     @Test
-    func `a worktree with an archive or a repository in its build folders names it`() {
-        let archive = GitWorktree(named: "archive", archive: "build/App.xcarchive", innerRepository: "build/kit")
-        #expect(archive.caption == "Holds an Xcode archive, build/App.xcarchive")
-        #expect(archive.whatHappens.hasPrefix("It holds an Xcode archive, build/App.xcarchive. Pengki lists all"))
-        let repository = GitWorktree(named: "repository", innerRepository: "node_modules/kit")
-        #expect(repository.caption == "Holds a git repository, node_modules/kit")
-        #expect(repository.whatHappens.hasPrefix("It holds a git repository, node_modules/kit. Pengki lists all"))
-        // Not looked all through, or in a scan saved before Pengki looked.
-        for sawAll in [false, nil] {
-            let unknown = GitWorktree(named: "unknown", sawAll: sawAll)
-            #expect(unknown.caption == "Couldn't look all through it")
-            #expect(unknown.whatHappens.hasPrefix("Pengki couldn't look all through it. Pengki lists all"))
-        }
-    }
-
-    @Test
-    func `a worktree holding files git ignores says so and lists them`() {
-        let env = GitWorktree(named: "env", ignoredFiles: [".env"])
-        #expect(env.whatHappens.hasPrefix("It holds a file git ignores."))
-        #expect(env.ignoredFilesList == ".env")
-        let two = GitWorktree(named: "two", ignoredFiles: [".env", ".idea/"])
-        #expect(two.whatHappens.hasPrefix("It holds 2 files git ignores."))
-        #expect(two.ignoredFilesList == ".env\n.idea/")
+    func `the inspector says where the commits stay, and lists the files git ignores`() {
+        #expect(sampleWorktrees[2].whatHappens.hasSuffix("The branch stays in portfolio, with all its commits."))
+        #expect(sampleWorktrees[1].whatHappens.hasSuffix("A branch already holds its commits."))
+        #expect(GitWorktree(named: "a", ignoredFiles: [".env", ".idea/"]).ignoredFilesList == ".env\n.idea/")
         #expect(sampleWorktrees[2].ignoredFilesList == nil)
         // A scan saved before Pengki looked can't say.
         var unknown = sampleWorktrees[2]
         unknown.ignoredFiles = nil
-        #expect(unknown.wouldLose == "Couldn't check it for changes")
-        #expect(unknown.whatHappens.hasPrefix("Git couldn't say whether it has changes."))
+        #expect(unknown.loss == "couldn't check it for changes")
     }
 
     @Test
@@ -103,14 +101,11 @@ struct WorktreeCopyTests {
     }
 
     @Test
-    func `VoiceOver hears a row's name, size, flag and what it would lose`() {
+    func `VoiceOver hears a row's name, size, last commit and what it would lose`() {
         let later = (sampleWorktrees[0].lastCommit ?? .distantPast).addingTimeInterval(45 * 24 * 3600)
         let size = SizeText.of(kilobytes: 623_000)
-        #expect(sampleWorktrees[2].accessibilityLabel(staleDays: 30, now: later)
-            == "marble-game-exploration-2c9287, \(size), 45 days unchanged")
-        #expect(sampleWorktrees[4].accessibilityLabel(staleDays: 30, now: later)
-            == "sync-integration-review-workflow-264975, \(size), 45 days unchanged, Locked")
-        #expect(sampleWorktrees[0].accessibilityLabel(staleDays: 30, now: later)
-            == "portfolio-copy-typography-ec440f, \(size), 15 changes not committed")
+        #expect(sampleWorktrees[2].accessibilityLabel(now: later)
+            == "marble-game-exploration-2c9287, \(size), \(WorktreeCommit(sampleWorktrees[2], now: later).text)")
+        #expect(sampleWorktrees[4].accessibilityLabel(now: later).hasSuffix(" days ago, locked"))
     }
 }

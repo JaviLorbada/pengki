@@ -137,7 +137,7 @@ struct BiggestListedThingsTests {
         #expect(things.map(\.freedKilobytes) == [623_000, 0])
         let kept = try #require(things.last)
         #expect(kept.kilobytes == 623_000)
-        #expect(kept.detail == "Holds .env, which git ignores")
+        #expect(kept.detail == ".env, ignored by git")
     }
 
     @Test

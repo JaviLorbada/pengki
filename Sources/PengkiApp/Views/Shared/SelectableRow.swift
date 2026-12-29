@@ -7,13 +7,14 @@ struct SelectableRow: ViewModifier {
     let isSelected: Bool
     /// What VoiceOver reads for the row.
     let label: String
+    /// Around what it says, when that takes several lines; one line has more.
+    let padding: CGFloat
     let select: @MainActor () -> Void
 
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 14)
-            // Around a name of several lines; one line has more.
-            .padding(.vertical, 8)
+            .padding(.vertical, self.padding)
             .frame(minHeight: 40)
             .fixedSize(horizontal: false, vertical: true)
             .tableRowSelection(self.isSelected)
@@ -30,8 +31,9 @@ extension View {
     func selectableRow(
         selected: Bool,
         label: String,
+        padding: CGFloat = 8,
         select: @escaping @MainActor () -> Void,
     ) -> some View {
-        modifier(SelectableRow(isSelected: selected, label: label, select: select))
+        modifier(SelectableRow(isSelected: selected, label: label, padding: padding, select: select))
     }
 }

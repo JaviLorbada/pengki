@@ -38,6 +38,11 @@ final class WorktreesViewModel {
         self.scan.extras?.worktrees ?? []
     }
 
+    /// The worktrees by project, as the list shows them.
+    var projects: WorktreeProjects {
+        WorktreeProjects(self.worktrees)
+    }
+
     /// Days without a commit before a worktree is flagged.
     var staleDays: Int {
         self.preferences.staleDays
@@ -45,9 +50,10 @@ final class WorktreesViewModel {
 
     /// The selected worktree, or the first with nothing to lose, or the first.
     var current: GitWorktree? {
-        self.worktrees.first { $0.path == self.selectedPath }
-            ?? self.worktrees.first { $0.wouldLose == nil }
-            ?? self.worktrees.first
+        let rows = self.projects.rows
+        return rows.first { $0.path == self.selectedPath }
+            ?? rows.first { $0.wouldLose == nil }
+            ?? rows.first
     }
 
     func select(_ worktree: GitWorktree) {
@@ -57,7 +63,7 @@ final class WorktreesViewModel {
     /// Selects the worktree above or below the one shown, as an arrow key
     /// does, and gives its path, for the list to scroll to.
     func select(_ move: RowMove) -> String? {
-        guard let worktree = move.row(in: self.worktrees, from: self.current?.id) else {
+        guard let worktree = move.row(in: self.projects.rows, from: self.current?.id) else {
             return nil
         }
 
@@ -91,7 +97,7 @@ final class WorktreesViewModel {
             return
         }
         guard let loss else {
-            self.problem = "Couldn't check what \(worktree.name) holds, so it stays. Scan again, in case it changed "
+            self.problem = "Couldn't check what \(worktree.title) holds, so it stays. Scan again, in case it changed "
                 + "since it was listed."
             return
         }
@@ -120,7 +126,7 @@ final class WorktreesViewModel {
             return
         }
 
-        self.removing = asked.worktree.name
+        self.removing = asked.worktree.title
         defer { self.removing = nil }
         switch await self.scan.removeWorktree(asked.worktree, accepting: asked.loss) {
         case let .holdsMore(loss):
@@ -169,7 +175,7 @@ final class WorktreesViewModel {
         }
 
         let size = SizeText.of(kilobytes: self.trashed.reduce(0) { $0 + $1.worktree.kilobytes })
-        let what = self.trashed.count == 1 ? self.trashed[0].worktree.name : "\(self.trashed.count) worktrees"
+        let what = self.trashed.count == 1 ? self.trashed[0].worktree.title : "\(self.trashed.count) worktrees"
         return "Moved \(what) to the Trash, \(size)."
     }
 

@@ -27,19 +27,21 @@ struct WorktreesKeyboardTests {
         keyboard.tab()
         let list = try #require(keyboard.tree.all.first { $0.role == "AXGroup" && $0.label == "Worktrees" })
         #expect(list.isFocused)
-        #expect(list.children.count == sampleWorktrees.count)
-        for (row, worktree) in zip(list.children, sampleWorktrees) {
-            #expect(row.label.hasPrefix("\(worktree.name), "))
+        #expect(list.children.first?.label.hasPrefix("portfolio, 5 worktrees, ") == true, "the project's heading")
+        let rows = Array(list.children.dropFirst())
+        #expect(rows.count == sampleWorktrees.count)
+        for (row, worktree) in zip(rows, sampleWorktrees) {
+            #expect(row.label.hasPrefix("\(worktree.title), "))
             #expect(!row.isFocused)
         }
-        #expect(list.children.filter(\.isSelected).map(\.label) == [list.children[1].label])
+        #expect(rows.filter(\.isSelected).map(\.label) == [rows[1].label])
 
         keyboard.press(.down)
         await Condition { app.worktrees.current == sampleWorktrees[2] }.met()
         let moved = try #require(keyboard.tree.all.first { $0.role == "AXGroup" && $0.label == "Worktrees" })
-        #expect(moved.children.filter(\.isSelected).map(\.label) == [moved.children[2].label])
+        #expect(moved.children.filter(\.isSelected).map(\.label) == [moved.children[3].label])
         // Its own button is still there, for VoiceOver to press.
-        #expect(moved.children[2].all.contains { $0.role == "AXButton" && $0.label == "Remove Worktree" })
+        #expect(moved.children[3].all.contains { $0.role == "AXButton" && $0.label == "Remove" })
     }
 
     @Test

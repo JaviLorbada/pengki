@@ -7,11 +7,11 @@ struct WorktreeReturnNote {
 
     init(_ worktrees: [TrashedWorktree], _ returns: [WorktreeReturn]) {
         let pairs = zip(worktrees, returns)
-        let left = pairs.filter { $0.1 == .failed }.map(\.0.worktree.name)
-        let replaced = pairs.filter { $0.1 == .replaced }.map(\.0.worktree.name)
-        let missing = pairs.filter { $0.1 == .missing }.map(\.0.worktree.name)
-        let incomplete = pairs.filter { $0.1 == .incomplete }.map(\.0.worktree.name)
-        let forgotten = pairs.filter { $0.1 == .forgotten }.map(\.0.worktree.name)
+        let left = pairs.filter { $0.1 == .failed }.map(\.0.worktree.title)
+        let replaced = pairs.filter { $0.1 == .replaced }.map(\.0.worktree.title)
+        let missing = pairs.filter { $0.1 == .missing }.map(\.0.worktree.title)
+        let incomplete = pairs.filter { $0.1 == .incomplete }.map(\.0.worktree.title)
+        let forgotten = pairs.filter { $0.1 == .forgotten }.map(\.0.worktree.title)
         var sentences: [String] = []
         // In the words `CleanNotice` has for folders.
         if !replaced.isEmpty {

@@ -16,7 +16,7 @@ struct WorktreeQuestionTests {
         #expect(question.title == "Remove try-cache?")
         #expect(question.text == "This frees \(self.size). The branch stays, with all its commits.")
         #expect(question.action == "Remove" && question.isBrief)
-        let detached = WorktreeQuestion(worktree: GitWorktree(named: "old", branch: nil), loss: WorktreeLoss())
+        let detached = WorktreeQuestion(worktree: GitWorktree(named: "old", detached: true), loss: WorktreeLoss())
         #expect(detached.text == "This frees \(self.size). A branch already holds its commits.")
     }
 

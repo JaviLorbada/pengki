@@ -43,22 +43,17 @@ struct ListedColorsTests {
         )
     }
 
-    @Test(arguments: [(false, false, StatusColor.flagged), (true, true, .neutral), (false, true, .flagged)])
-    func `a worktree, flagged when nothing keeps it and not when it is old`(
-        isKept: Bool,
-        isOld: Bool,
-        status: StatusColor,
-    ) throws {
-        var worktree = GitWorktree(named: "fix-login", ignoredFiles: isKept ? [".env"] : [])
-        worktree.lastCommit = isOld ? self.longAgo : Date()
-        let thing = BigThing(worktree, staleDays: self.staleDays, now: Date())
-        #expect(thing.recency == (isOld ? .unused : .recent))
-        try self.expectSameColors(
-            thing,
-            status,
-            row: WorktreeRowView(worktree: worktree, largest: 1),
-            details: WorktreeDetailsView(worktree: worktree),
-        )
+    /// Its own row has a badge and no dot, so only the status is compared.
+    @Test(arguments: [true, false])
+    func `a worktree, flagged only when it is old, whatever it would lose`(isOld: Bool) {
+        for ignoredFiles in [[], [".env"]] {
+            var worktree = GitWorktree(named: "fix-login", ignoredFiles: ignoredFiles)
+            worktree.lastCommit = isOld ? self.longAgo : Date()
+            let thing = BigThing(worktree, staleDays: self.staleDays, now: Date())
+            #expect(thing.recency == (isOld ? .unused : .recent))
+            #expect(thing.status == (isOld ? .flagged : .neutral))
+            #expect(WorktreeCommit(worktree).isOld(staleDays: self.staleDays) == isOld)
+        }
     }
 
     @Test(arguments: [(98, StatusColor.flagged), (1, .neutral)])

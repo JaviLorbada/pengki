@@ -8,26 +8,27 @@ struct WorktreeDetailsView: View {
     let worktree: GitWorktree
 
     var body: some View {
-        let losesNothing = self.worktree.wouldLose == nil
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 7) {
-                DotView(color: StatusColor(self.worktree).color)
-                EyebrowView(text: "Git worktree")
+            EyebrowView(text: "Worktree of \(self.worktree.repositoryName)")
+            Text(self.worktree.title).font(.title3.weight(.semibold))
+            Text(SizeText.of(kilobytes: self.worktree.kilobytes))
+                .font(.largeTitle.weight(.bold))
+                .monospacedDigit()
+            if let loss = self.worktree.loss {
+                InspectorSectionView(self.worktree.lossHeading) {
+                    WorktreeCautionView(text: loss)
+                    if let files = self.worktree.ignoredFilesList {
+                        Text(files)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    }
+                }
             }
-            Text(self.worktree.name).font(.title3.weight(.semibold))
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(SizeText.of(kilobytes: self.worktree.kilobytes))
-                    .font(.largeTitle.weight(.bold))
-                    .monospacedDigit()
-                Text(losesNothing ? "nothing to lose" : "something to lose")
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(losesNothing ? AnyShapeStyle(StatusColor.flagged.words) : AnyShapeStyle(.muted))
+            InspectorSectionView("What happens") {
+                Text(self.worktree.whatHappens)
             }
-            InspectorSectionView("Repository") {
-                Text("\(self.worktree.repositoryName), " + (self.worktree.branch.map { "branch \($0)" } ?? "detached"))
-                Text(self.scan.tilde(self.worktree.repository))
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
+            InspectorSectionView("Last commit") {
+                Text(WorktreeCommit(self.worktree).detail)
             }
             InspectorSectionView("Where") {
                 Text(self.scan.tilde(self.worktree.path))
@@ -37,20 +38,12 @@ struct WorktreeDetailsView: View {
                     self.worktrees.reveal(self.worktree)
                 }
                 .buttonStyle(.link)
-            }
-            InspectorSectionView("What happens") {
-                Text(self.worktree.whatHappens)
-            }
-            if let ignored = self.worktree.ignoredFilesList {
-                InspectorSectionView("Files git ignores") {
-                    Text(ignored)
-                        .font(.caption.monospaced())
-                        .textSelection(.enabled)
-                }
+                // The section's muted would gray it.
+                .foregroundStyle(.link)
             }
             if self.worktree.showsCommand {
                 InspectorSectionView("Runs") {
-                    Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
+                    Text(self.worktrees.removalCommand(for: self.worktree))
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
                 }

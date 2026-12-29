@@ -7,28 +7,29 @@ import Testing
 @MainActor
 @Suite("Long names in a row")
 struct RowOrderTests {
-    typealias Row = (list: String, row: @MainActor @Sendable (String) -> AnyView)
+    typealias Row = (list: String, height: CGFloat, row: @MainActor @Sendable (String) -> AnyView)
 
     private let long = "a-folder-name-that-goes-on-and-on-until-it-is-far-too-long-for-any-row"
     private let app = FakeApp().app()
 
-    /// Flagged rows of every list, each with the name it is given.
+    /// Flagged rows of every list, each with the name it is given, and how tall
+    /// it is with a short one.
     nonisolated static let flagged: [Row] = [
-        ("worktrees", { name in
+        ("worktrees", 48, { name in
             var worktree = GitWorktree(named: name)
             worktree.lastCommit = Date(timeIntervalSince1970: 1_780_000_000)
-            return AnyView(WorktreeRowView(worktree: worktree, largest: 1e9))
+            return AnyView(WorktreeRowView(worktree: worktree, isSelected: false))
         }),
-        ("simulators", { name in
+        ("simulators", 40, { name in
             let simulator = Simulator(named: name, kilobytes: 9, daysAgo: 98)
             return AnyView(SimulatorRowView(simulator: simulator, largest: 1e9, staleDays: 30, isSelected: false) {})
         }),
-        ("Android", { name in
+        ("Android", 40, { name in
             let used = Date(timeIntervalSince1970: 1_740_000_000)
             let entry = AndroidEntry(kind: .emulator, path: "/a", title: name, kilobytes: 9, lastUsed: used)
             return AnyView(AndroidRowView(entry: entry, largest: 1e9))
         }),
-        ("biggest things", { name in
+        ("biggest things", 40, { name in
             let thing = BigThing(Simulator(named: name, kilobytes: 9, daysAgo: 98), staleDays: 30)
             return AnyView(BigThingRowView(thing: thing, fraction: 0, isSelected: false) {})
         }),
@@ -66,7 +67,7 @@ struct RowOrderTests {
     @Test(arguments: flagged, widths)
     func `a long name is whole, and so are the flag's words`(_ flagged: Row, width: CGFloat) throws {
         let flag = { (element: AccessibilityElement) in
-            self.text(element).wholeMatch(of: /\d+ days (unused|unchanged)/) != nil
+            self.text(element).wholeMatch(of: /\d+ days unused|committed \d+ days ago/) != nil
         }
         let short = self.tree(flagged.row("a"), width: width)
         let tree = self.tree(flagged.row(self.long), width: width)
@@ -81,17 +82,18 @@ struct RowOrderTests {
 
     @Test(arguments: flagged, widths)
     func `a row is taller only for a name that needs it`(_ flagged: Row, width: CGFloat) {
-        #expect(self.height(flagged.row("web"), width: width) == 40)
-        let name = Array(repeating: self.long, count: 3).joined(separator: " ")
-        #expect(self.height(flagged.row(name), width: width) > 56)
+        #expect(self.height(flagged.row("web"), width: width) == flagged.height)
+        let name = Array(repeating: self.long, count: 4).joined(separator: " ")
+        #expect(self.height(flagged.row(name), width: width) > flagged.height + 16)
     }
 
     /// The columns are in the middle of the row, whatever its height.
     @Test(arguments: flagged, [416, 600, 900])
     func `the size is in the middle of a tall row`(_ flagged: Row, width: CGFloat) throws {
-        let height = self.height(flagged.row(self.long), width: width)
-        #expect(height > 40)
-        let tree = self.tree(flagged.row(self.long), width: width, height: height)
+        let name = "\(self.long) \(self.long)"
+        let height = self.height(flagged.row(name), width: width)
+        #expect(height > flagged.height)
+        let tree = self.tree(flagged.row(name), width: width, height: height)
         let sizes = [9, 623_000].map { SizeText.of(kilobytes: $0) }
         let size = try #require(tree.all.first { sizes.contains(self.text($0)) })
         #expect(abs(size.frame.midY - tree.root.frame.midY) <= 1, "\(size.frame) in \(tree.root.frame)")
@@ -100,9 +102,8 @@ struct RowOrderTests {
     @Test(arguments: [416, 600, 900])
     func `what only a worktree has is whole beside a long name`(width: CGFloat) throws {
         let worktree = GitWorktree(named: self.long, changes: 3)
-        let reason = try #require(worktree.wouldLose)
-        let row = { (name: String) in WorktreeRowView(worktree: GitWorktree(named: name, changes: 3), largest: 1) }
-        let tree = self.tree(row(self.long), width: width)
+        let reason = try #require(worktree.loss)
+        let tree = self.tree(WorktreeRowView(worktree: worktree, isSelected: false), width: width)
         let drawn = try self.name(reason, in: tree)
         let whole = NSHostingController(rootView: Text(reason).font(.caption))
             .sizeThatFits(in: CGSize(width: drawn.width + 1, height: 10000))
