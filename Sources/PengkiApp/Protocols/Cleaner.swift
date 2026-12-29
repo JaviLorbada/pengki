@@ -5,8 +5,8 @@ import PengkiKit
 /// rows, from `ScanRows.beginCleaning()`, so nothing is cleaned or put back
 /// while a scan or another clean runs.
 ///
-/// `Engine` conforms. `CleaningModel` uses it; its tests hand it a fake that
-/// never touches the disk.
+/// `Engine` conforms, and `RecordingCleaner`, which writes down what it took.
+/// `CleaningModel` uses it; its tests hand it a fake that never touches the disk.
 protocol Cleaner: Sendable {
     /// Cleans one scanned item, to the Trash or for good. `progress` gets the
     /// bytes removed so far, from any thread.

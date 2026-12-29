@@ -169,7 +169,11 @@ few developer tools to find and clean what they own: `xcrun simctl`,
 `git`. The command line tool also runs `pgrep`, to see whether Xcode is open.
 
 **What it keeps.** Its last scan, in `~/Library/Application Support/Pengki`,
-and its settings, in its preferences.
+and its settings, in its preferences. Beside the last scan, `cleaned.jsonl` is a
+record of what the app cleaned: a line for each clean and each Put Back, with
+when it was, which cache, how much, and whether it went to the Trash or for
+good. It never names a folder or a project, and never leaves your Mac. A line
+goes once it is 90 days old, the next time you clean or put something back.
 
 **Reporting a problem.** Report a Problem… and Suggest an Idea… in the Help
 menu open GitHub's issue form in your browser. The link carries Pengki's
