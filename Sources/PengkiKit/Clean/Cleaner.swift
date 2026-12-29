@@ -292,34 +292,43 @@ extension Engine {
             guard !FileSystem.existsOrIsSymlink(removed.original),
                   let known = removed.trashedID, FileID(trashed) == known
             else {
-                result.failed.append(removed.original)
+                result = result.adding(PutBackOutcome(failed: [removed.original]))
                 continue
             }
 
             let remade = self.isIntact(parent) ? nil : self.makeAgain(parent, for: outcome)
             guard self.isIntact(parent) else {
                 remade?.removeIfEmpty()
-                result.failed.append(removed.original)
+                result = result.adding(PutBackOutcome(failed: [removed.original]))
                 continue
             }
 
-            if self.moveBack(trashed, to: removed.original) {
-                result.restored.append(removed.original)
-            } else {
+            let moved = self.moveBack(trashed, to: removed.original, known: known)
+            if moved.restored.isEmpty {
                 // Only the folder made for it just now, not one that was there.
                 remade?.removeIfEmpty()
-                result.failed.append(removed.original)
             }
+            result = result.adding(moved)
         }
         return result
     }
 
-    /// Moves `trashed` back, and says whether it could.
-    private func moveBack(_ trashed: String, to original: String) -> Bool {
+    /// Moves `trashed` back, which counts only when it is the `known` folder
+    /// that came. The move goes by name, so another one can take that name in
+    /// the Trash right before it: that one stays at `original`, since another
+    /// move would go by name too, and could take what nobody checked.
+    private func moveBack(_ trashed: String, to original: String, known: FileID) -> PutBackOutcome {
         // The move refuses links, and the Trash may always have been behind one.
         let trash = FileSystem.dirname(trashed)
         let source = "\(FileSystem.physicalDirectory(trash) ?? trash)/\(FileSystem.basename(trashed))"
-        return (try? tools.trash.putBack(source, to: original)) != nil
+        guard (try? tools.trash.putBack(source, to: original)) != nil, let landed = FileID(original) else {
+            return PutBackOutcome(failed: [original])
+        }
+        guard known.isAnother(than: landed, keepsIDs: FileSystem.keepsFileIDs(original)) else {
+            return PutBackOutcome(restored: [original])
+        }
+
+        return PutBackOutcome(failed: [original], strays: [original])
     }
 
     /// Whether `folder` still resolves to itself, inside home or home itself.
@@ -366,9 +375,4 @@ private final class Tally: Sendable {
             $0.current = 0
         }
     }
-}
-
-public struct PutBackOutcome: Sendable, Equatable {
-    public var restored: [String] = []
-    public var failed: [String] = []
 }

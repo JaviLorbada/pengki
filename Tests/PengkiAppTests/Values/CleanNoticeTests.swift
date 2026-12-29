@@ -90,6 +90,34 @@ struct CleanNoticeTests {
     }
 
     @Test
+    func `where something else from the Trash stands, the notice says that, and not to look in the Trash`() {
+        let line = "Something else, probably from the Trash, is now at ~/a. "
+            + "Pengki can't tell where the folder you cleaned is now."
+        let tilde = { (path: String) in path.replacing("/h", with: "~") }
+        let alone = CleanNotice(PutBackOutcome(failed: ["/h/a"], strays: ["/h/a"]), tilde: tilde)
+        #expect(alone.message == line)
+        #expect(!alone.isEmpty)
+
+        let both = CleanNotice(PutBackOutcome(failed: ["/h/a", "/h/b"], strays: ["/h/a"]), tilde: tilde)
+        #expect(both.message.hasPrefix("\(line)\n\nSomething now stands where they were"))
+        #expect(both.message.hasSuffix("Look for them there:\n\n~/b"))
+    }
+
+    @Test(arguments: [(3, 2, false), (5, 1, true), (1, 5, true)])
+    func `the list is there only when the message leaves out strays or folders`(
+        strays: Int,
+        folders: Int,
+        isListed: Bool,
+    ) {
+        let notice = CleanNotice.notPutBack(
+            (0..<folders).map { "~/folder\($0)" },
+            strays: (0..<strays).map { "~/stray\($0)" },
+        )
+        #expect(notice.message.contains("more.") == isListed)
+        #expect(notice.list.count == (isListed ? strays + folders : 0))
+    }
+
+    @Test
     func `many folders not put back show three, and the list holds every one`() {
         let folders = (1...46).map { "~/Projects/app\($0)/.build" }
         let notice = CleanNotice.notPutBack(folders)

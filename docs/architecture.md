@@ -91,9 +91,12 @@ Put Back, the person's or a clean's own, has one way back, `Engine.putBack`.
 It checks where the folder goes, then moves it with a rename that refuses a
 symlink anywhere in the path and never replaces anything
 (`FileManager+ExactMove.swift`), so a folder that turns into a link after the
-checks leads it nowhere. To another volume, or on one without such a rename,
-such as exFAT, `FileManager` does the move, and a link that appears right then
-is followed.
+checks leads it nowhere. The rename goes by name in the Trash too, so the
+`FileID` is compared once more after it. Something else counts as not put back
+and is in `PutBackOutcome.strays`, for the warning to say it is there. It stays:
+moving it back would go by name once more, and could take what nobody checked.
+To another volume, or on one without such a rename, such as exFAT, `FileManager`
+does the move, and a link that appears right then is followed.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved
