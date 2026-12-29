@@ -170,7 +170,7 @@ private struct AndroidRowView: View {
     var body: some View {
         let badge = self.entry.badge(staleDays: self.android.staleDays)
         let selected = self.android.current?.path == self.entry.path
-        let tint = StatusColor(flagged: badge != nil).color
+        let tint = StatusColor(self.entry, staleDays: self.android.staleDays).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // The detail or badge gives way first, then the title truncates.
@@ -275,7 +275,7 @@ struct AndroidDetailsView: View {
         let badge = self.entry.badge(staleDays: self.android.staleDays)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: StatusColor(flagged: badge != nil).color)
+                DotView(color: StatusColor(self.entry, staleDays: self.android.staleDays).color)
                 EyebrowView(text: AndroidWords.kind(self.entry.kind))
             }
             Text(self.entry.title).font(.title3.weight(.semibold))

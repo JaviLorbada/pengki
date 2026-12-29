@@ -82,7 +82,7 @@ private struct XcodeRowView: View {
     var body: some View {
         let selected = self.window.screen == .xcodeVersions && self.xcodes.current?.path == self.xcode.path
         HStack(spacing: 12) {
-            DotView(color: StatusColor.neutral.color)
+            DotView(color: StatusColor(self.xcode).color)
             // Everything here can shrink: the path gives way first, then the
             // title truncates. Nothing in a row may insist on its full width.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -110,7 +110,7 @@ private struct XcodeRowView: View {
             if self.columns.showsBar {
                 ThinBarView(
                     fraction: Double(self.xcode.kilobytes) / max(self.largest, 1),
-                    color: StatusColor.neutral.color,
+                    color: StatusColor(self.xcode).color,
                 )
                 .frame(width: 100)
             }
@@ -190,7 +190,7 @@ struct XcodeDetailsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: StatusColor.neutral.color)
+                DotView(color: StatusColor(self.xcode).color)
                 EyebrowView(text: "Xcode")
             }
             Text(self.xcode.title).font(.title3.weight(.semibold))
