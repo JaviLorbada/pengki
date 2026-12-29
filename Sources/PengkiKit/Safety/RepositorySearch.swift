@@ -1,4 +1,5 @@
 import Dispatch
+import Foundation
 import Synchronization
 
 /// Looks for a git repository or an Xcode archive in a build folder, while a
@@ -16,22 +17,35 @@ struct RepositorySearch: Sendable {
     /// packages clones them again at the commits `Package.resolved` pins, but
     /// not what someone made in one, such as a worktree: that counts.
     let skipsPackageClones: Bool
+    /// The changes that keep the folder too, for one in a worktree; nil for
+    /// any other.
+    let recentChanges: RecentChanges?
 
-    init(skipsPackageClones: Bool = false) {
+    init(skipsPackageClones: Bool = false, recentChanges: RecentChanges? = nil) {
         self.skipsPackageClones = skipsPackageClones
+        self.recentChanges = recentChanges
     }
 
-    /// What keeps `folder`: its first archive, where the search ends, and the
-    /// first repository that counts before it, from a walk of its own, on a GCD thread as the measurer's
-    /// is. Cancelling the task doesn't stop it: half a search can't say a
-    /// folder is safe to delete.
+    /// The search for a folder in a worktree, where a change in the day
+    /// before `now` keeps it too.
+    func forWorktree(now: Date) -> RepositorySearch {
+        RepositorySearch(
+            skipsPackageClones: self.skipsPackageClones,
+            recentChanges: RecentChanges(since: now.addingTimeInterval(-86400)),
+        )
+    }
+
+    /// What keeps `folder`: its first archive or recent change, where the
+    /// search ends, and the first repository that counts before it, from a walk
+    /// of its own, on a GCD thread as the measurer's is. Cancelling the task
+    /// doesn't stop it: half a search can't say a folder is safe to delete.
     func reasonsToKeep(_ folder: String) async -> KeepReasons {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 var reasons = KeepReasons()
                 FileTree().walk(folder) { entry in
                     _ = reasons.note(entry, in: folder, search: self)
-                    return reasons.archive == nil ? .proceed : .stop
+                    return reasons.archive == nil && !reasons.hasChanged ? .proceed : .stop
                 }
                 continuation.resume(returning: reasons)
             }
