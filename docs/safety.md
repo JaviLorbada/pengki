@@ -102,7 +102,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 
 - Xcode Archives: they hold the symbols that make your crash reports readable.
   Pengki looks for one only in the build and dependency folders of your
-  projects. One that you, or a script, put in any other folder Pengki cleans or
+  projects, and in the folders Xcode didn't make in a DerivedData folder you
+  chose. One that you, or a script, put in any other folder Pengki cleans or
   removes can go with that folder.
 - Installed Xcodes, and Android Studio with its SDK and emulators. The app
   lists them, for you to remove.
