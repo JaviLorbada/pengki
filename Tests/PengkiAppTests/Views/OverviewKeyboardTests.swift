@@ -17,7 +17,8 @@ import Testing
 )
 struct OverviewKeyboardTests {
     @Test
-    func `Down and Up move the selection through the rows largest first, and Space marks the one selected`() async {
+    func `Down and Up move the selection through the rows largest first, and Space marks the one selected`(
+    ) async throws {
         let fake = FakeApp()
         let app = fake.app()
         app.showResults(sampleResults)
@@ -30,7 +31,8 @@ struct OverviewKeyboardTests {
         for item in ordered[0...3] {
             keyboard.press(.down)
             await Condition { app.overview.selection == item }.met()
-            #expect(app.overview.selection == item)
+            // Stops here, rather than wait as long for each row after it.
+            try #require(app.overview.selection == item)
         }
         keyboard.press(.up)
         await Condition { app.overview.selection == ordered[2] }.met()
