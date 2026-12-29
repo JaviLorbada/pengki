@@ -48,6 +48,17 @@ enum FileSystem {
         return [.noSuchFileOrDirectory, .notDirectory].contains(reason) ? nil : reason
     }
 
+    /// Whether the folder at `path`, or one around it, is closed, so that its
+    /// entries can't be read: no when nothing is there. Nor for one macOS
+    /// guards, its errno `EPERM`, where a walk says so.
+    static func isClosedFolder(_ path: String) -> Bool {
+        guard unsafe access("\(path)/.", R_OK | X_OK) != 0 else {
+            return false
+        }
+
+        return ![.noSuchFileOrDirectory, .notDirectory, .notPermitted].contains(Errno(rawValue: errno))
+    }
+
     /// Whether what is moved within the volume `path` is on keeps its
     /// `FileID`; false when the volume doesn't say.
     static func keepsFileIDs(_ path: String) -> Bool {

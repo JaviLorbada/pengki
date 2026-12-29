@@ -172,7 +172,8 @@ The listing and the search for build folders share git's answer
 worktrees no project folder holds, once the first has ended. It leaves out
 those in DerivedData, which go with it, goes through one inside another only
 once, and keeps out of a project folder inside a worktree, so nothing is
-listed or counted twice. When git can't list a repository's worktrees, a
+listed or counted twice. When git can't list a repository's worktrees, or one
+can't be opened, which git tells no differently from one that is gone, a
 warning says that folders may be missing, and the items' sizes aren't known.
 
 A read in a folder macOS guards, like ~/Documents, can wait on macOS's

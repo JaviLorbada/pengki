@@ -4,10 +4,11 @@ struct WorktreeSearch: Sendable {
     let folders: ProjectSearch
     /// What each worktree it goes through is called, by its resolved folder.
     private let names: [String: String]
-    /// Whether git couldn't list the worktrees of a repository.
+    /// Whether git couldn't list the worktrees of a repository, or one of them
+    /// can't be opened.
     private let missesWorktrees: Bool
 
-    /// Nil when there is nothing more to search, and git left nothing unsaid.
+    /// Nil when there is nothing more to search, and no worktree was missed.
     init?(_ linked: LinkedWorktrees, in context: ScanContext) async {
         // The search through a project folder was in the worktrees it holds.
         var outside = linked.outside(context.projects.roots)
