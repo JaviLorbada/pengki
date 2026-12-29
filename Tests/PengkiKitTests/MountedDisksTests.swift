@@ -59,7 +59,9 @@ struct MountedDisksTests {
         let events = await engine.scan().collected()
         #expect(events.result(item)?.paths == [])
         #expect(events.result(item)?.kilobytes == 0)
-        #expect(events.warnings == ["Skipped \(real): another disk is mounted in it, App/mnt."])
+        #expect(events
+            .warnings ==
+            ["Skipped \(real): another disk is mounted in it, App/mnt. Eject the disk to clean this folder."])
     }
 
     @Test(arguments: [CleanMode.trash, .delete])
@@ -71,7 +73,8 @@ struct MountedDisksTests {
         self.mounts.mount(at: "\(build)/mnt")
         let mounted = await engine.clean(result, mode: mode)
         #expect(mounted.skipped == [build])
-        #expect(mounted.warnings == ["Skipped \(build): another disk is mounted in it, mnt."])
+        #expect(mounted
+            .warnings == ["Skipped \(build): another disk is mounted in it, mnt. Eject the disk to clean this folder."])
 
         self.mounts.fail()
         let unknown = await engine.clean(result, mode: mode)

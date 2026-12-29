@@ -26,11 +26,13 @@ struct MountedDisks {
         path.hasPrefix("/System/Volumes/Data/") ? path.removingPrefix("/System/Volumes/Data") : path
     }
 
-    /// The warning that says why `folder` stays, or nil when it can go.
+    /// The warning that says why `folder` stays, and what to do about a disk
+    /// in it, or nil when it can go.
     func reasonToKeep(_ folder: String, policy: PathPolicy) -> String? {
         do throws(Errno) {
             return try self.disks(in: folder).first.map {
-                "Skipped \(policy.tilde(folder)): another disk is mounted in it, \($0)."
+                "Skipped \(policy.tilde(folder)): another disk is mounted in it, \($0). "
+                    + "Eject the disk to clean this folder."
             }
         } catch {
             return "Skipped \(policy.tilde(folder)): Pengki couldn't tell whether another disk is mounted in it."
