@@ -22,10 +22,10 @@ struct SimulatorsSubtitle {
         case 0:
             ""
         case 1:
-            "; the one \(unused) holds \(staleSize)"
+            " The one \(unused) holds \(staleSize)."
         default:
-            "; the \(stale.count) \(unused) hold \(staleSize)"
+            " The \(stale.count) \(unused) hold \(staleSize)."
         }
-        return "\(total) in \(count)\(held). \(ProductInfo.name) never removes these on its own."
+        return "\(total) in \(count).\(held) \(ProductInfo.name) never removes these on its own."
     }
 }
