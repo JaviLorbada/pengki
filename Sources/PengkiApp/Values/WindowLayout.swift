@@ -34,18 +34,17 @@ enum WindowLayout {
     /// sidebar's toggle sit over the center header's leading corner, with no
     /// title bar strip above it. The toggle, a plain icon there, ends 124
     /// points from the window's edge, measured in a debug window; the
-    /// header's controls may start 16 points after it, and its title goes
-    /// on a line of its own below.
+    /// header's title and status start 16 points after it.
     static let windowControlsEnd: CGFloat = 124 + 16
     /// The room between a panel's top or bottom edge and the glass controls
     /// along it: the center header's row, the docked inspector's toggle and
     /// the overview's footer. The header's row used to be centered on the
     /// traffic lights' line, 26 points below the window's top, which left its
-    /// 32-point controls 2 to 4 points under the panel's edge while text sits
+    /// controls, then 32 points tall, 2 to 4 points under the panel's edge while text sits
     /// 18 to 22 in from the sides. AppKit keeps the traffic lights where they
     /// are, so they stay on their own line in the sidebar's corner.
     static let controlInset: CGFloat = 16
-    /// The panels' top row: as tall as its tallest control, the chart picker.
+    /// The panels' top row. Its controls are 28 points tall, centered in it.
     static let topRowHeight: CGFloat = 32
     /// The line the panels' top rows are centered on, from a panel's top
     /// edge: the center's title and controls, and the docked inspector's
