@@ -15,8 +15,8 @@ import System
 /// Nor does it go into another disk mounted in the folder: the device of each
 /// directory it opens, one `fstat` each, has to be the folder's own.
 /// Directories are listed with `getattrlistbulk`, which also gives each
-/// file's allocated size for the progress at no extra cost; a `stat` per file
-/// made the whole thing 40% slower.
+/// file's allocated size and hard links for the progress at no extra cost; a
+/// `stat` per file made the whole thing 40% slower.
 struct TreeRemover {
     private let threads = 4
     /// Whether it empties a disk mounted in the folder, as `rm -rf` does.
@@ -33,7 +33,8 @@ struct TreeRemover {
 
     /// Removes everything it can, then throws the first error it met, if
     /// any. `progress` receives the bytes removed so far, from any of the
-    /// threads.
+    /// threads. A file with several hard links counts once the last one goes,
+    /// so never when it has one outside the folder.
     func remove(_ path: String, progress: (@Sendable (Int64) -> Void)? = nil) throws(Errno) {
         let base = unsafe open(FileSystem.dirname(path), O_RDONLY | O_DIRECTORY | O_CLOEXEC)
         guard base >= 0 else {
@@ -72,6 +73,9 @@ private final class Removal: Sendable {
 
     struct File: Sendable {
         let name: String
+        let inode: UInt64
+        /// Its hard links when it was listed, this one included.
+        let links: Int
         let bytes: Int64
     }
 
@@ -106,6 +110,9 @@ private final class Removal: Sendable {
     /// The errno of the first step that failed; zero while none has.
     let firstErrno = Atomic<CInt>(0)
     let removedBytes = Atomic<Int64>(0)
+    /// The links left of each file listed with several, by inode. Noted before
+    /// any of them goes, so the first note has them all.
+    let linksLeft = Mutex<[UInt64: Int]>([:])
 
     init(
         base: Int32,
@@ -219,6 +226,10 @@ private final class Removal: Sendable {
         }
 
         let (files, subdirectories) = self.entries(fd)
+        let linked = files.filter { $0.links > 1 }
+        if !linked.isEmpty {
+            self.linksLeft.withLock { $0.merge(linked.map { ($0.inode, $0.links) }) { first, _ in first } }
+        }
         var work: [Work] = []
         if files.count <= Self.chunk {
             self.unlink(files[...], in: fd)
@@ -245,12 +256,12 @@ private final class Removal: Sendable {
         list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
         list.commonattr = attrgroup_t(ATTR_CMN_RETURNED_ATTRS) | attrgroup_t(ATTR_CMN_NAME)
             | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_FILEID)
-        list.fileattr = attrgroup_t(ATTR_FILE_ALLOCSIZE)
+        list.fileattr = attrgroup_t(ATTR_FILE_LINKCOUNT) | attrgroup_t(ATTR_FILE_ALLOCSIZE)
         let size = 128 * 1024
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 8)
         defer { unsafe buffer.deallocate() }
 
-        var files: [(file: File, inode: UInt64)] = []
+        var files: [File] = []
         var subdirectories: [String] = []
         while true {
             let count = unsafe getattrlistbulk(fd, &list, buffer, size, 0)
@@ -278,26 +289,46 @@ private final class Removal: Sendable {
                 if type == VDIR.rawValue {
                     subdirectories.append(name)
                 } else {
+                    var links = 1
+                    if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 {
+                        links = unsafe Int(field.loadUnaligned(as: UInt32.self))
+                        unsafe field += MemoryLayout<UInt32>.size
+                    }
                     let bytes = unsafe returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0
                         ? field.loadUnaligned(as: off_t.self)
                         : 0
-                    files.append((File(name: name, bytes: bytes), inode))
+                    files.append(File(name: name, inode: inode, links: links, bytes: bytes))
                 }
                 unsafe entry += Int(entry.loadUnaligned(as: UInt32.self))
             }
         }
         files.sort { $0.inode < $1.inode }
-        return (files.map(\.file), subdirectories)
+        return (files, subdirectories)
     }
 
     private func unlink(_ files: ArraySlice<File>, in fd: Int32) {
         var removed: Int64 = 0
+        var linked: [File] = []
         for file in files {
             // A name from the listing is one component; the flag makes sure.
             if unsafe Darwin.unlinkat(fd, file.name, AT_SYMLINK_NOFOLLOW_ANY) == 0 {
-                removed += file.bytes
+                if file.links > 1 {
+                    linked.append(file)
+                } else {
+                    removed += file.bytes
+                }
             } else if errno != ENOENT {
                 self.fail(errno)
+            }
+        }
+        if !linked.isEmpty {
+            self.linksLeft.withLock { left in
+                for file in linked {
+                    left[file.inode]? -= 1
+                    if left[file.inode] == 0 {
+                        removed += file.bytes
+                    }
+                }
             }
         }
         let total = self.removedBytes.wrappingAdd(removed, ordering: .relaxed).newValue
