@@ -57,6 +57,32 @@ struct BiggestThingsViewModelTests {
     }
 
     @Test
+    func `selecting one stays in the list, and the arrows go on from it`() throws {
+        self.window.show(.biggestThings)
+        let model = self.model()
+        model.onOpen = { _ in Issue.record("It opened") }
+        let places = model.things.map(\.place)
+        try model.select(#require(model.things.dropFirst(2).first))
+        #expect(model.current?.place == places[2])
+        #expect(model.select(.up) == places[1])
+        #expect(self.window.screen == .biggestThings)
+    }
+
+    @Test
+    func `the picker and new listings keep the one selected while it is listed`() throws {
+        let model = self.model()
+        model.filter = .everything
+        let booted = try #require(model.things.last)
+        model.select(booted)
+        model.filter = .gatheringDust
+        #expect(model.current == model.things.first, "it isn't flagged")
+        model.filter = .everything
+        #expect(model.current == booted)
+        self.listings.extras = Extras(simulators: sampleSimulators.reversed())
+        #expect(model.current == booted)
+    }
+
+    @Test
     func `opening one shows its own screen before selecting it there, and it stays selected here`() throws {
         let model = self.model()
         var opened: [(place: BigThing.Place, on: Screen)] = []

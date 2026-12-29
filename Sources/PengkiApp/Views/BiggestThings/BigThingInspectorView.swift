@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The inspector for the biggest things: the one the arrows are on, and
-/// opening it on its own screen.
+/// The inspector for the biggest things: the one selected, and a button
+/// that opens it on its own screen.
 struct BigThingInspectorView: View {
     @Environment(BiggestThingsViewModel.self) private var model
 

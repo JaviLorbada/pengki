@@ -2,8 +2,8 @@ import Observation
 import PengkiKit
 
 /// The biggest things' own state: which of them the list shows, the one
-/// selected, and what the screen says about them. Opening one shows it on
-/// its own screen, where it is cleaned; nothing is removed from here.
+/// selected, and what the screen says about them. Only opening one leaves the
+/// list, for its own screen, where it is cleaned; nothing is removed from here.
 @MainActor
 @Observable
 final class BiggestThingsViewModel {
@@ -47,6 +47,11 @@ final class BiggestThingsViewModel {
         return things.first { $0.place == self.selectedPlace } ?? things.first
     }
 
+    /// Selects `thing`, as a click does, for the inspector to show.
+    func select(_ thing: BigThing) {
+        self.selectedPlace = thing.place
+    }
+
     /// Selects the thing above or below the one shown, as an arrow key does,
     /// and gives its place, for the list to scroll to.
     func select(_ move: RowMove) -> BigThing.Place? {
@@ -54,14 +59,14 @@ final class BiggestThingsViewModel {
             return nil
         }
 
-        self.selectedPlace = thing.place
+        self.select(thing)
         return thing.place
     }
 
     /// Shows `thing` selected on its own screen. It stays selected here too,
     /// for coming back to the list.
     func open(_ thing: BigThing) {
-        self.selectedPlace = thing.place
+        self.select(thing)
         self.window.show(thing.place.screen)
         self.onOpen?(thing.place)
     }
