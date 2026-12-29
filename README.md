@@ -135,6 +135,7 @@ flowchart TB
     AndroidVM[AndroidViewModel]
     AgentsVM[AgentsViewModel]
     BiggestVM[BiggestThingsViewModel]
+    CleanedVM[CleanedViewModel]
     MenuBarVM[MenuBarViewModel]
     SettingsVM[SettingsViewModel]
     ToolVM[CommandLineToolViewModel]
@@ -144,6 +145,7 @@ flowchart TB
     direction LR
     Scan[ScanModel]
     Cleaning[CleaningModel]
+    Cleaned[CleanedModel]
     Marks[MarksModel]
     Apps[RunningAppsModel]
     Updates[UpdatesModel]

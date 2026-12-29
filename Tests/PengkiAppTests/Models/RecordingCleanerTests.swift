@@ -35,6 +35,21 @@ struct RecordingCleanerTests {
     }
 
     @Test
+    func `the Cleaned screen adds up what a clean took, and takes off what is put back`() async {
+        self.fake.write(64, to: ".npm/_cacache")
+        let app = await self.fake.scannedApp()
+        await app.cleaned.refresh()
+        #expect(app.cleaned.summary?.figures().number == "Nothing yet")
+
+        await app.cleaning.requestClean([.npmCache])
+        await Condition { app.cleaned.summary?.whole.sum?.kilobytes == 64 }.met()
+        await Condition { !app.scan.isCleaning }.met()
+        await app.cleaning.putBack(.npmCache)
+        await Condition { app.cleaned.summary?.whole.sum?.putBack == 64 }.met()
+        #expect(app.cleaned.summary?.whole.sum?.kilobytes == 0)
+    }
+
+    @Test
     func `parts, and folders Xcode didn't make, are written down too`() async throws {
         self.fake.write(64, to: "Developer/ModuleCache.noindex")
         self.fake.write(32, to: "Developer/Notes")
