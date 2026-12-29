@@ -1,7 +1,7 @@
 /// Build folders in the project folders: `.build` next to a `Package.swift`,
 /// `build` folders Xcode wrote, `build` folders next to a Gradle file, and
 /// other languages' folders next to their project's file. Each is listed
-/// only when git provably tracks nothing in it, and it holds no git
+/// only when git provably tracks nothing in it, and it provably holds no git
 /// repository and no Xcode archive.
 public struct ProjectBuildScanner: Scanner {
     public let item: Item
@@ -25,7 +25,8 @@ public struct ProjectBuildScanner: Scanner {
     /// search finds it, so the count climbs while the search goes on. A
     /// folder holding a git repository is kept, with its size: left out with
     /// a warning, or for the app listed with the others. One holding an Xcode
-    /// archive is always left out with a warning, since archives never go.
+    /// archive is always left out with a warning, since archives never go, and
+    /// so is one that couldn't be looked all through, which may hold one.
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
         let (found, finding) = AsyncStream.makeStream(of: String.self)
         async let listing: Void = self.list(in: context, to: finding)
@@ -33,12 +34,14 @@ public struct ProjectBuildScanner: Scanner {
         let all = await context.measure(found, search: search, progress: progress)
             .sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
         await listing
-        for (folder, measurement) in all {
-            if let archive = measurement.archive {
-                context.warn(self.warning(folder, holding: archive, policy: context.policy))
+        let measured = all.filter { folder, measurement in
+            guard let warning = self.warning(folder, measurement, in: context) else {
+                return true
             }
+
+            context.warn(warning)
+            return false
         }
-        let measured = all.filter { $0.measurement.archive == nil }
         let folders = measured.map(\.path)
         let sizes = measured.map(\.measurement)
         let kept = measured.compactMap { folder, measurement in
@@ -90,7 +93,7 @@ public struct ProjectBuildScanner: Scanner {
     /// Asks again what the scan asked about a folder it listed, right before
     /// it goes: the warning that says why it stays, or nil. A repository in a
     /// folder the scan said holds one doesn't keep it, since whoever cleans
-    /// it was told; an archive does.
+    /// it was told; an archive does, or not having looked all through it.
     func reasonToKeep(
         _ folder: String,
         of result: ItemResult,
@@ -115,7 +118,7 @@ public struct ProjectBuildScanner: Scanner {
             return self.warning(folder, holding: archive, policy: policy)
         }
         guard result.keptFolder(folder) == nil, let repository = reasons.repository else {
-            return nil
+            return reasons.sawAll ? nil : self.unsearchedWarning(folder, policy: policy)
         }
 
         let kilobytes = result.folderKilobytes?[folder] ?? 0
@@ -126,6 +129,22 @@ public struct ProjectBuildScanner: Scanner {
     func warning(_ folder: KeptFolder, policy: PathPolicy) -> String {
         let reason = folder.repositoryInside.map { "it holds a git repository, \($0)" } ?? "it is a git repository"
         return "Skipped \(policy.tilde(folder.path)): \(reason)."
+    }
+
+    /// Why a measured folder is left out whoever scans: nil for one that
+    /// isn't, or that is kept for its git repository.
+    private func warning(_ folder: String, _ measurement: Measurement, in context: ScanContext) -> String? {
+        if let archive = measurement.archive {
+            return self.warning(folder, holding: archive, policy: context.policy)
+        }
+        // A repository keeps it from pengki. The app would list it.
+        let isKept = measurement.repository != nil && !context.config.listsKeptFolders
+        return measurement.searchedAll || isKept ? nil : self.unsearchedWarning(folder, policy: context.policy)
+    }
+
+    /// Why a folder that couldn't be read whole is kept.
+    private func unsearchedWarning(_ folder: String, policy: PathPolicy) -> String {
+        "Skipped \(policy.tilde(folder)): Pengki couldn't look all through it for a git repository or an Xcode archive."
     }
 
     /// Why a folder holding an Xcode archive is kept.

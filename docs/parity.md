@@ -55,7 +55,8 @@ under the script's name it does what the script does:
   before each build folder goes; the script checks only the path again
   (`keepsFoldersWithRepositories`).
 - **Keeps a build folder that holds an Xcode archive**, with a warning, and
-  looks again before a clean. The script removes the archive with the folder
+  looks again before a clean. It keeps one it couldn't look all through too,
+  which may hold either. The script removes the folder with all in it
   (`keepsFoldersWithRepositories`).
 - **Tries a failed removal once more**, after the item's others, and warns
   only about a folder that failed twice. The script gives each folder one
