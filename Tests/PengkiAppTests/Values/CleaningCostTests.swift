@@ -21,6 +21,13 @@ struct CleaningCostTests {
         ])
     }
 
+    @Test(arguments: [Item.derivedData, .swiftpmBuilds, .xcodeBuilds])
+    func `a build that holds package checkouts says where they come back from`(item: Item) {
+        #expect(item.whatHappens.hasSuffix(
+            "Swift packages come back from the SwiftPM cache, or from the internet if they aren't in it.",
+        ))
+    }
+
     @Test
     func `packages and tools' caches download again`() {
         #expect(self.items(.download) == [
