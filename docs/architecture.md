@@ -196,6 +196,25 @@ item's others (`ScanConfig.retriesFailedRemovals`), and the warning about one
 that still couldn't says why in plain words, `Errno.explanation`
 (`ScanConfig.explainsFailedRemovals`).
 
+`CleanedFile` is the record of what was cleaned in the last 90 days:
+`cleaned.jsonl`, beside the last scan. It has a `CleanedLine` for each clean and
+each Put Back:
+
+```json
+{"atLeast":false,"by":"app","date":"2026-12-29T21:14:03Z","item":"npm-cache","kilobytes":2048,"to":"trash","version":1}
+{"atLeast":false,"by":"app","date":"2026-12-29T21:20:41Z","item":"npm-cache","kilobytes":2048,"putBack":"2026-12-29T21:14:03Z","to":"trash","version":1}
+```
+
+`to` is `trash` or `for-good`, and `by` is `app` or `tool`. A line without
+`kilobytes` is of an unknown size, and with `atLeast` there may be more. A Put
+Back has the date of its clean in `putBack`, and counts on that day
+(`CleanedLine.counted`): counted on its own, a week could have more put back
+than cleaned. The app and the tool may write at once, so each only adds at the
+end, and `CleanedFile` holds the folder's lock while it adds a line and drops
+the old ones. The reader gets a `CleanedHistory`, which says how many lines are
+broken or a newer Pengki's. Those have no date to go by, so each stays until a
+line added after it is over 90 days old.
+
 In code, a scan and a clean read like this:
 
 ```swift
