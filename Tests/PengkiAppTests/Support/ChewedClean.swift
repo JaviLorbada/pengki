@@ -16,7 +16,7 @@ final class ChewedClean {
     /// Waits until `bites` have been drawn in, and then nothing for a while.
     /// The bites move for under two seconds, but a busy Mac may draw few of
     /// their frames, and late; still drawing after `timeout`, they never stop.
-    func settle(with bites: Int, within timeout: Duration = .seconds(60)) async throws {
+    func settle(with bites: Int, within timeout: Duration = .seconds(120)) async throws {
         let deadline = ContinuousClock.now + timeout
         var before = -1
         while before != self.drawn.count || self.drawn.bitesIn != bites {
