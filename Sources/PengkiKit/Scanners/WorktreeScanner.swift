@@ -231,17 +231,23 @@ struct WorktreeScanner: ListingScanner {
         let status = await git.status(in: entry.path).map { GitStatus($0) }
         let refs = await git.refsContainingHead(in: entry.path)
         let time = await git.headCommitTime(in: entry.path)
-        return await GitWorktree(
+        // In the walk that measures it, so a scan walks no worktree twice.
+        let search = RepositorySearch(skipsPackageClones: true, ignored: status?.ignored ?? [])
+        let measured = await context.measurer.measureOffPool(real, search: search, progress: nil)
+        return GitWorktree(
             path: self.fromHome(entry.path, policy: context.policy),
             repository: repository,
             branch: entry.branch,
-            kilobytes: context.measurer.measureOffPool(real).kilobytes,
+            kilobytes: measured.kilobytes,
             lastCommit: time.flatMap { TimeInterval($0) }.map { Date(timeIntervalSince1970: $0) },
             changes: status?.changes,
             ignoredFiles: status?.ignoredFiles,
             commitsKept: entry.branch != nil || !(refs ?? "").isEmpty,
             isLocked: entry.isLocked,
             mountedDisks: try? MountedDisks(reader: context.dependencies.mounts).disks(in: real),
+            archive: measured.archive?.removingPrefix("\(real)/"),
+            innerRepository: measured.repository?.removingPrefix("\(real)/"),
+            sawAll: measured.searchedAll,
         )
     }
 }

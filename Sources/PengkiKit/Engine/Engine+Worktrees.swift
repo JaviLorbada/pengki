@@ -160,11 +160,15 @@ extension Engine {
             ? await git.newFiles(in: entry.path)?.split(separator: "\0").map(String.init)
             : []
         let gitFolder = GitFile("\(entry.path)/.git")?.gitFolder ?? ""
+        let finds = await IgnoredFinds(in: entry.path, ignored: status?.ignored ?? [])
         return await WorktreeLoss(
             changedFiles: status?.changedFiles,
             newFiles: newFiles,
             ignoredFiles: status?.ignoredFiles,
             commits: entry.branch == nil ? git.commitsOnNoBranch(in: entry.path) : 0,
+            archives: finds.archives,
+            repositories: finds.repositories,
+            sawAll: finds.sawAll,
             hasSubmodules: FileSystem.isDirectory("\(gitFolder)/modules"),
             lock: entry.isLocked ? FileSystem.gitText(of: "\(gitFolder)/locked") ?? "" : nil,
             // Last, as close as it gets to the folder going.

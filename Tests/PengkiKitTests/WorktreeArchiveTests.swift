@@ -1,0 +1,113 @@
+import Testing
+@testable import PengkiKit
+
+/// What a worktree holds in the build folders git ignores that no build makes
+/// again: an Xcode archive, or a git repository someone cloned there.
+@Suite("Worktrees holding an Xcode archive or a repository")
+struct WorktreeArchiveTests {
+    private let mac = FakeMac()
+    private let path: String
+    private let fixture: WorktreeFixture
+
+    init() {
+        self.fixture = WorktreeFixture(self.mac.home)
+        self.path = self.fixture.add(self.mac.home.path(".tool/worktrees/ship"), branch: "ship")
+        self.mac.home.fill("\(self.path)/build/output")
+    }
+
+    @Test(arguments: ["build/App.xcarchive", "node_modules/a/b/Runner.XCArchive", "Cafe\u{301}/build/App.xcarchive"])
+    func `an archive made since the listing is named, and goes to the Trash only once that is accepted`(
+        archive: String,
+    ) async throws {
+        let engine = try self.mac.engine()
+        let before = try #require(await engine.extras().worktrees.first)
+        #expect(before.wouldLose == nil)
+        self.mac.home.fill("\(self.path)/\(archive)/dSYMs")
+
+        let loss = WorktreeLoss(archives: [archive])
+        #expect(await engine.removeWorktree(before) == .holdsMore(loss))
+        #expect(self.mac.home.isFile("\(self.path)/\(archive)/dSYMs/file"))
+        let after = try #require(await engine.extras().worktrees.first)
+        #expect(after.wouldLose == "Holds an Xcode archive, \(archive)")
+        let report = await self.mac.run([], as: .product).standardOutput
+        #expect(report.contains("Holds an Xcode archive") && !report.contains("worktree remove"))
+
+        guard case .trashed = await engine.removeWorktree(after, accepting: loss) else {
+            Issue.record("not moved to the Trash")
+            return
+        }
+
+        #expect(!self.mac.home.exists(self.path))
+        #expect(!self.mac.tools.log.calls.contains { $0.contains("worktree remove") })
+    }
+
+    @Test
+    func `every archive and repository is named, but no package's clone`() async throws {
+        let home = self.mac.home
+        for name in ["build/B.xcarchive", "build/A.xcarchive", "dist/C.xcarchive"] {
+            home.fill("\(self.path)/\(name)/dSYMs")
+        }
+        for name in ["node_modules/kit", "build/api"] {
+            _ = WorktreeFixture(home, at: "\(self.path)/\(name)")
+        }
+        // What resolving a Swift package's dependencies makes, and makes again.
+        home.mkdir("\(self.path)/.build/checkouts/parser/.git")
+        home.makeBareRepository("\(self.path)/.build/repositories/parser-09d89c53")
+        let engine = try self.mac.engine()
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(await engine.loss(of: worktree) == WorktreeLoss(
+            archives: ["build/A.xcarchive", "build/B.xcarchive", "dist/C.xcarchive"],
+            repositories: ["build/api", "node_modules/kit"],
+        ))
+    }
+
+    @Test
+    func `a repository in a build folder is named`() async throws {
+        _ = WorktreeFixture(self.mac.home, at: "\(self.path)/node_modules/kit")
+        let engine = try self.mac.engine()
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.wouldLose == "Holds a git repository, node_modules/kit")
+        #expect(await engine.removeWorktree(worktree) == .holdsMore(WorktreeLoss(repositories: ["node_modules/kit"])))
+    }
+
+    @Test
+    func `an archive whose files git ignores one by one is named too`() async throws {
+        self.mac.home.write("\(self.path)/.gitignore", "*.bin\nfile\n")
+        self.fixture.git(["-C", self.path, "commit", "-qam", "Ignore less"])
+        self.mac.home.write("\(self.path)/build/App.xcarchive/symbols.bin", "symbols")
+
+        let worktree = try #require(await self.mac.engine().extras().worktrees.first)
+        #expect(worktree.changes == 0)
+        #expect(worktree.wouldLose == "Holds an Xcode archive, build/App.xcarchive")
+    }
+
+    @Test
+    func `an archive git tracks, a link to one or a file called like one is nothing to lose`() async throws {
+        self.mac.home.write("\(self.path)/Fixtures/Sample.xcarchive/Info.plist", "sample")
+        self.fixture.git(["-C", self.path, "add", "Fixtures"])
+        self.fixture.commit(in: self.path, "Add a sample")
+        let archive = self.mac.home.path("Archives/App.xcarchive")
+        self.mac.home.fill("\(archive)/dSYMs")
+        self.mac.home.symlink(archive, at: "\(self.path)/build/Latest.xcarchive")
+        self.mac.home.touch("\(self.path)/build/Notes.xcarchive")
+
+        let engine = try self.mac.engine()
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.wouldLose == nil)
+        #expect(await engine.removeWorktree(worktree) == .removed)
+        #expect(self.mac.home.isFile("\(archive)/dSYMs/file"))
+    }
+
+    @Test(arguments: HiddenArchive.Obstacle.allCases)
+    func `one that can't be looked all through says so`(obstacle: HiddenArchive.Obstacle) async throws {
+        let engine = try self.mac.engine()
+        let before = try #require(await engine.extras().worktrees.first)
+        let hidden = HiddenArchive(in: "\(self.path)/build", behind: obstacle)
+        defer { hidden.close() }
+
+        #expect(await engine.removeWorktree(before) == .holdsMore(WorktreeLoss(sawAll: false)))
+        #expect(hidden.hasItsFile)
+        let after = try #require(await engine.extras().worktrees.first)
+        #expect(after.wouldLose == "Couldn't look all through it")
+    }
+}

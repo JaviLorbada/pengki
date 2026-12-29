@@ -99,8 +99,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 - **No worktree goes without saying what you'd lose.** You can remove any git
   worktree, one at a time, and only by asking: marking everything never takes
   one. Its branch stays. If only the worktree has something, the app names it
-  and asks: changes you haven't committed, files git ignores, like a `.env`,
-  commits on no branch, submodules, a lock, or that git couldn't say. Then the
+  and asks: changes you haven't committed, files git ignores, like a `.env`, an
+  Xcode archive or a git repository in a build folder, commits on no branch,
+  submodules, a lock, or that Pengki couldn't tell. Then the
   whole worktree goes to the Trash, even when Settings says to delete for good,
   and a new branch named `pengki-` and the worktree's name keeps commits no
   branch had. When git can't say whether it has any, there may be no such
@@ -117,8 +118,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   submodule. One with nothing to lose goes for good, with `git worktree remove`.
   A `.DS_Store`, and what sits in a folder that is made again, don't count:
   `.build`, `build`, `target`, `dist`, `node_modules`, `Pods`, `.venv`, `.astro`
-  or `.swiftpm`. Pengki goes by those names and doesn't look inside. A
-  repository's main folder is never listed.
+  or `.swiftpm`. Pengki goes by those names, and looks inside only for
+  Xcode archives and git repositories. Those a branch has, and the clones of
+  Swift packages, don't count. A repository's main folder is never listed.
 - **Inside your home folder only.** Pengki acts on a folder only if it is a
   real directory, not a symlink, and sits strictly inside your home folder. It
   checks the path again right before the folder goes, and skips one that now
@@ -139,9 +141,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 
 - Xcode Archives: they hold the symbols that make your crash reports readable.
   Pengki looks for one only in the build and dependency folders of your
-  projects, and in the folders Xcode didn't make in a DerivedData folder you
-  chose. One that you, or a script, put in any other folder Pengki cleans or
-  removes can go with that folder.
+  projects, in the worktrees you remove, and in the folders Xcode didn't make in
+  a DerivedData folder you chose. One that you, or a script, put in any other
+  folder Pengki cleans or removes can go with that folder.
 - Installed Xcodes, and Android Studio with its SDK and emulators. The app
   lists them, for you to remove.
 - Build folders tracked in git.

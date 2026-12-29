@@ -42,7 +42,7 @@ struct KeepReasons: Sendable {
             self.repository = found
             return true
         }
-        if self.archive == nil, let found = search.archive(at: entry) {
+        if self.archive == nil, let found = search.archive(at: entry, in: folder) {
             self.archive = found
             return true
         }

@@ -12,6 +12,12 @@ public struct WorktreeLoss: Sendable, Equatable {
     public let ignoredFiles: [String]?
     /// How many commits no branch holds; nil when git couldn't tell.
     public let commits: Int?
+    /// The Xcode archives in what git ignores, by their paths in it.
+    public let archives: [String]
+    /// The git repositories there, other than the clones of packages.
+    public let repositories: [String]
+    /// Whether Pengki looked all through it for those.
+    public let sawAll: Bool
     /// Whether git keeps submodules for it, with any commits made in them.
     public let hasSubmodules: Bool
     /// Why it is locked, empty when nobody said; nil when it isn't.
@@ -25,6 +31,9 @@ public struct WorktreeLoss: Sendable, Equatable {
         newFiles: [String]? = [],
         ignoredFiles: [String]? = [],
         commits: Int? = 0,
+        archives: [String] = [],
+        repositories: [String] = [],
+        sawAll: Bool = true,
         hasSubmodules: Bool = false,
         lock: String? = nil,
         mountedDisks: [String]? = [],
@@ -33,6 +42,9 @@ public struct WorktreeLoss: Sendable, Equatable {
         self.newFiles = newFiles
         self.ignoredFiles = ignoredFiles
         self.commits = commits
+        self.archives = archives
+        self.repositories = repositories
+        self.sawAll = sawAll
         self.hasSubmodules = hasSubmodules
         self.lock = lock
         self.mountedDisks = mountedDisks
@@ -50,6 +62,9 @@ public struct WorktreeLoss: Sendable, Equatable {
             && self.isCovered(self.newFiles, by: known.newFiles)
             && self.isCovered(self.ignoredFiles, by: known.ignoredFiles)
             && self.commits.map { $0 <= known.commits ?? 0 } ?? (known.commits == nil)
+            && self.isCovered(self.archives, by: known.archives)
+            && self.isCovered(self.repositories, by: known.repositories)
+            && (self.sawAll || !known.sawAll)
             && (!self.hasSubmodules || known.hasSubmodules)
             && (self.lock == nil || self.lock == known.lock)
             && self.mountedDisks == []
