@@ -185,8 +185,14 @@ struct BiggestThingsTests {
             self.row(ItemResult(.simulators, kilobytes: 8192)),
             self.row(ItemResult(.toolCaches, kilobytes: 0)),
             ScanRow(.npmCache, .measuring, kilobytes: 50),
-            ScanRow(.deviceSupport, .waiting, kilobytes: 0, previous: 5),
         ])
-        #expect(things.map(\.place) == [.item(.homebrew, nil), .item(.deviceSupport, nil)])
+        #expect(things.map(\.place) == [.item(.homebrew, nil)])
+    }
+
+    @Test(arguments: [ScanRow.State.waiting, .measuring])
+    func `an item stays listed with the last scan's size until this scan has measured it`(_ state: ScanRow.State) {
+        let things = self.list(rows: [ScanRow(.deviceSupport, state, kilobytes: 2, previous: 5)])
+        #expect(things.map(\.place) == [.item(.deviceSupport, nil)])
+        #expect(things.map(\.kilobytes) == [5])
     }
 }
