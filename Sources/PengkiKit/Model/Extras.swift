@@ -68,6 +68,9 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     /// removing it loses none.
     public var commitsKept: Bool
     public var isLocked: Bool
+    /// Where another disk is mounted in it, `build/mnt`: git would empty that
+    /// too. Nil when none is, and in scans saved before.
+    public let mountedDisk: String?
 
     public init(
         path: String,
@@ -79,6 +82,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         ignoredFiles: [String]?,
         commitsKept: Bool,
         isLocked: Bool,
+        mountedDisk: String? = nil,
     ) {
         self.path = path
         self.repository = repository
@@ -89,6 +93,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         self.ignoredFiles = ignoredFiles
         self.commitsKept = commitsKept
         self.isLocked = isLocked
+        self.mountedDisk = mountedDisk
     }
 
     public var id: String {
@@ -116,6 +121,9 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     public var keptBecause: String? {
         if self.isLocked {
             return "Locked"
+        }
+        if let mountedDisk {
+            return "Another disk is mounted in it, \(mountedDisk)"
         }
         guard let changes, let ignoredFiles else {
             return "Couldn't check it for changes"

@@ -1,0 +1,90 @@
+import Testing
+@testable import PengkiKit
+
+/// A folder with another disk mounted in it stays whole: deleting it would
+/// empty that disk too.
+@Suite("Folders with another disk mounted in them")
+struct MountedDisksTests {
+    private let mac = FakeMac()
+    private let mounts = FakeMounts()
+
+    private func engine() throws -> Engine {
+        var config = ScanConfig.fromEnvironment(self.mac.home.environment)
+        config.environment = self.mac.home.environment
+        return try Engine(config: config, dependencies: Dependencies(tools: self.mac.tools.tools, mounts: self.mounts))
+    }
+
+    /// Makes a package's Xcode build folder, and gives its resolved path.
+    private func makeBuild(_ engine: Engine) -> String {
+        self.mac.home.touch("\(self.mac.home.projects)/App/Package.swift")
+        self.mac.home.fillXcodeBuild("\(self.mac.home.projects)/App/build")
+        return "\(engine.policy.homeReal)/Workspace/App/build"
+    }
+
+    @Test
+    func `the folder is found by its path, whatever the letter case, and not by one beside it or itself`() throws {
+        let disks = MountedDisks(reader: FakeMounts("/Home/App/Build/Mnt/disk", "/home/App/build2/mnt", "/home/Web"))
+        #expect(try disks.disk(in: "/home/App/build") == "Mnt/disk")
+        #expect(try disks.disk(in: "/home/App/buil") == nil)
+        #expect(try disks.disk(in: "/home/Web") == nil)
+    }
+
+    @Test
+    func `macOS lists the disk this runs from`() throws {
+        #expect(try SystemMountPoints().mountPoints().contains("/"))
+    }
+
+    @Test(arguments: [
+        (Item.xcodeBuilds, "Workspace/App/build"),
+        (.derivedData, FakeHome.derivedData),
+        (.swiftpmCache, "Library/Caches/org.swift.swiftpm"),
+    ])
+    func `a scan leaves the folder out and says why`(item: Item, folder: String) async throws {
+        let engine = try self.engine()
+        _ = self.makeBuild(engine)
+        self.mac.home.fill(self.mac.home.path("\(folder)/App"))
+        let real = "\(engine.policy.homeReal)/\(folder)"
+        #expect(await engine.scan().collected().result(item)?.paths == [real])
+
+        self.mounts.mount(at: "\(real)/App/mnt")
+        let events = await engine.scan().collected()
+        #expect(events.result(item)?.paths == [])
+        #expect(events.result(item)?.kilobytes == 0)
+        #expect(events.warnings == ["Skipped \(real): another disk is mounted in it, App/mnt."])
+    }
+
+    @Test(arguments: [CleanMode.trash, .delete])
+    func `a disk mounted since the scan keeps the folder whole, and so does not knowing`(mode: CleanMode) async throws {
+        let engine = try self.engine()
+        let build = self.makeBuild(engine)
+        let result = try #require(await engine.scan().collected().result(.xcodeBuilds))
+
+        self.mounts.mount(at: "\(build)/mnt")
+        let mounted = await engine.clean(result, mode: mode)
+        #expect(mounted.skipped == [build])
+        #expect(mounted.warnings == ["Skipped \(build): another disk is mounted in it, mnt."])
+
+        self.mounts.fail()
+        let unknown = await engine.clean(result, mode: mode)
+        #expect(unknown.warnings == [
+            "Skipped \(build): Pengki couldn't tell whether another disk is mounted in it.",
+        ])
+        #expect(self.mac.home.isFile("\(build)/App.build/file"))
+    }
+
+    @Test
+    func `a worktree with a disk in it stays, and the report gives no command to remove it`() async throws {
+        let fixture = WorktreeFixture(self.mac.home)
+        let path = fixture.add(self.mac.home.path(".tool/worktrees/clean"), branch: "clean")
+        let engine = try self.engine()
+        let before = try #require(await engine.extras().worktrees.first)
+        #expect(before.keptBecause == nil)
+
+        let real = try #require(FileSystem.physicalDirectory(path))
+        self.mounts.mount(at: "\(real)/build/mnt")
+        let after = try #require(await engine.extras().worktrees.first)
+        #expect(after.keptBecause == "Another disk is mounted in it, build/mnt")
+        #expect(await !engine.removeWorktree(before))
+        #expect(self.mac.home.exists(path))
+    }
+}

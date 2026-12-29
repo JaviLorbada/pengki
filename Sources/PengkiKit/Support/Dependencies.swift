@@ -15,6 +15,8 @@ public struct Dependencies: Sendable {
     /// Walking the project folders.
     public var walker: any FolderWalking
     public var clock: any WallClock
+    /// Where other disks are mounted.
+    public var mounts: any MountPointsReading
     /// The home folder where deleting for good says that a development build asks.
     public var protectedHome: ProtectedHome
 
@@ -23,12 +25,14 @@ public struct Dependencies: Sendable {
         files: any FileSystemAccess = LiveFileSystem(),
         walker: any FolderWalking = FolderTree(),
         clock: any WallClock = SystemClock(),
+        mounts: any MountPointsReading = SystemMountPoints(),
         protectedHome: ProtectedHome = .current,
     ) {
         self.tools = tools
         self.files = files
         self.walker = walker
         self.clock = clock
+        self.mounts = mounts
         self.protectedHome = protectedHome
     }
 

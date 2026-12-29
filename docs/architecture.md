@@ -189,13 +189,21 @@ still being stopped (`Tools.stopping`) as it quits, since the SIGKILL comes
 from its own process. What a clean runs is never stopped halfway, and has no
 time limit.
 
+A folder with another disk mounted in it is kept whole (`MountedDisks`). macOS
+lists its mount points without asking any disk, so the check walks nothing: the
+scan leaves such a folder out with a warning before it measures it, and a clean
+asks again as the last thing before each folder goes, to the Trash too, since
+the mounted disk would move along with the folder. Git empties a disk mounted
+in a worktree, so one with a disk in it is kept as well. simctl isn't asked:
+simulators are its own to delete.
+
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each
 directory's files go in the order of their inode numbers, which APFS
 removes fastest. Every step starts from the folder's parent, opened once,
 and refuses a symlink anywhere along the path (`O_NOFOLLOW_ANY`), so the
 walk can't be led out of the folder. Nor does it enter a directory on another
-device, such as a disk image mounted in the folder: that disk's files stay, and
+device, should a disk be mounted there after that check: its files stay, and
 the warning says why the folder couldn't go. `getattrlistbulk` lists directories with
 each file's size, for the progress. Whatever it can't remove, `FileManager`
 tries again; when it can't either, the walk's first errno says why, in the
@@ -250,6 +258,7 @@ The kit's public entry points, `Engine.init(config:dependencies:)` and
 | Running apps | `RunningAppsChecking` | `PgrepRunningApps`; the app's `WorkspaceRunningApps` | A set |
 | The Trash | `TrashService` | `SystemTrash` | `FolderTrash`, a folder inside the temp home |
 | Files: list, attributes, read, remove | `FileSystemAccess` | `LiveFileSystem` | The temp folder itself, or a recording fake |
+| Mounted disks | `MountPointsReading` | `SystemMountPoints`, through `getfsstat` | `FakeMounts`, the mount points a test names |
 | The time | `WallClock` | `SystemClock` | `FixedClock` |
 | The home a development build protects | `ProtectedHome`, a value | The account's own, or none in a released build | A fake home in its place |
 

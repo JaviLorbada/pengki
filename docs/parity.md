@@ -58,9 +58,9 @@ under the script's name it does what the script does:
   looks again before a clean. It keeps one it couldn't look all through too,
   which may hold either. The script removes the folder with all in it
   (`keepsFoldersWithRepositories`).
-- **Leaves the files of a disk mounted in a folder** it deletes. The script's
-  `rm -rf` deletes them, and then can't remove the folder the disk is mounted on
-  (`LiveFileSystem.emptiesMountedDisks`).
+- **Keeps a folder with another disk mounted in it**, with a warning. The
+  script's `rm -rf` empties the disk, and then can't remove the folder it is
+  mounted on (`keepsFoldersWithDisks`, `LiveFileSystem.emptiesMountedDisks`).
 - **Tries a failed removal once more**, after the item's others, and warns
   only about a folder that failed twice. The script gives each folder one
   `rm -rf` (`retriesFailedRemovals`).
