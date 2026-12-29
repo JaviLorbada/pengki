@@ -194,7 +194,9 @@ Deleting for good goes through `TreeRemover`, about twice as fast as
 directory's files go in the order of their inode numbers, which APFS
 removes fastest. Every step starts from the folder's parent, opened once,
 and refuses a symlink anywhere along the path (`O_NOFOLLOW_ANY`), so the
-walk can't be led out of the folder. `getattrlistbulk` lists directories with
+walk can't be led out of the folder. Nor does it enter a directory on another
+device, such as a disk image mounted in the folder: that disk's files stay, and
+the warning says why the folder couldn't go. `getattrlistbulk` lists directories with
 each file's size, for the progress. Whatever it can't remove, `FileManager`
 tries again; when it can't either, the walk's first errno says why, in the
 outcome's `reasons` and the unified log, the path private and the errno

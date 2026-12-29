@@ -14,6 +14,8 @@ extension Errno {
             "something was still writing to it"
         case .resourceBusy:
             "some of it is in use"
+        case .improperLink:
+            "another disk is mounted in it"
         case .tooManyOpenFiles,
              .tooManyOpenFilesInSystem:
             "too many files were open at once"

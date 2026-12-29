@@ -12,11 +12,20 @@ import System
 /// Every step starts from the folder's parent, opened once, and refuses a
 /// symlink anywhere along the way, so nothing the walk meets can lead it out
 /// of the folder. A symlink inside is removed itself, as `rm` does.
+/// Nor does it go into another disk mounted in the folder: the device of each
+/// directory it opens, one `fstat` each, has to be the folder's own.
 /// Directories are listed with `getattrlistbulk`, which also gives each
 /// file's allocated size for the progress at no extra cost; a `stat` per file
 /// made the whole thing 40% slower.
 struct TreeRemover {
     private let threads = 4
+    /// Whether it empties a disk mounted in the folder, as `rm -rf` does.
+    var emptiesMountedDisks = false
+    /// The device an open directory is on, nil when that can't be read.
+    var device: @Sendable (Int32) -> dev_t? = { directory in
+        var status = stat()
+        return unsafe fstat(directory, &status) == 0 ? status.st_dev : nil
+    }
 
     /// Removes everything it can, then throws the first error it met, if
     /// any. `progress` receives the bytes removed so far, from any of the
@@ -28,7 +37,13 @@ struct TreeRemover {
         }
 
         defer { close(base) }
-        let removal = Removal(base: base, threads: self.threads, progress: progress)
+        let anyDevice: @Sendable (Int32) -> dev_t? = { _ in 0 }
+        let removal = Removal(
+            base: base,
+            threads: self.threads,
+            device: self.emptiesMountedDisks ? anyDevice : self.device,
+            progress: progress,
+        )
         removal.push([.list(Removal.Directory(path: FileSystem.basename(path), parent: nil))])
         DispatchQueue.concurrentPerform(iterations: self.threads) { _ in removal.work() }
         if let error = removal.firstError {
@@ -77,6 +92,9 @@ private final class Removal: Sendable {
     let base: Int32
     /// The threads sharing the work, each woken when it is all done.
     let threads: Int
+    let device: @Sendable (Int32) -> dev_t?
+    /// The device of the folder itself, noted as it is listed, first of all.
+    let ownDevice = Atomic<dev_t>(0)
     let progress: (@Sendable (Int64) -> Void)?
     let queue = Mutex(Queue())
     /// Signaled once per queued work, and once per thread when it is all done.
@@ -85,9 +103,15 @@ private final class Removal: Sendable {
     let firstErrno = Atomic<CInt>(0)
     let removedBytes = Atomic<Int64>(0)
 
-    init(base: Int32, threads: Int, progress: (@Sendable (Int64) -> Void)?) {
+    init(
+        base: Int32,
+        threads: Int,
+        device: @escaping @Sendable (Int32) -> dev_t?,
+        progress: (@Sendable (Int64) -> Void)?,
+    ) {
         self.base = base
         self.threads = threads
+        self.device = device
         self.progress = progress
     }
 
@@ -133,7 +157,7 @@ private final class Removal: Sendable {
         case let .list(directory):
             self.list(directory)
         case let .unlink(directory, files):
-            let fd = unsafe openat(self.base, directory.path, Self.openFlags)
+            let fd = self.open(directory)
             if fd >= 0 {
                 self.unlink(files, in: fd)
                 close(fd)
@@ -144,8 +168,29 @@ private final class Removal: Sendable {
         }
     }
 
-    private func list(_ directory: Directory) {
+    /// Opens a directory of the folder's own disk; -1 with `errno` when it
+    /// can't, `EXDEV` for another disk's.
+    private func open(_ directory: Directory) -> Int32 {
         let fd = unsafe openat(self.base, directory.path, Self.openFlags)
+        guard fd >= 0 else {
+            return fd
+        }
+
+        let device = self.device(fd)
+        if directory.parent == nil, let device {
+            self.ownDevice.store(device, ordering: .relaxed)
+        }
+        guard let device, device == self.ownDevice.load(ordering: .relaxed) else {
+            close(fd)
+            errno = EXDEV
+            return -1
+        }
+
+        return fd
+    }
+
+    private func list(_ directory: Directory) {
+        let fd = self.open(directory)
         guard fd >= 0 else {
             let error = errno
             switch error {
@@ -266,7 +311,13 @@ private final class Removal: Sendable {
     }
 
     /// Keeps `code` when it is the first: later ones often follow from it.
+    /// Another disk is always the one to tell of.
     private func fail(_ code: CInt) {
+        guard code != EXDEV else {
+            self.firstErrno.store(code, ordering: .relaxed)
+            return
+        }
+
         _ = self.firstErrno.compareExchange(expected: 0, desired: code, ordering: .relaxed)
     }
 }
