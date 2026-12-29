@@ -239,48 +239,19 @@ struct ScanCapsuleView: View {
     }
 }
 
-/// Ring or Blocks as a glass track with a thumb under the chosen one,
-/// the way macOS 26 draws a segmented control in a toolbar; outside one, the
-/// system control has no glass. Click a segment to choose it, or drag the
-/// thumb and let go nearer the other.
+/// Ring or Blocks, in the overview's header.
 struct ChartStylePickerView: View {
     @Binding var selection: WindowViewModel.ChartStyle
     var showsText = true
-    @Namespace private var glass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Each segment's frame in the track, where the thumb goes.
-    @State private var segmentFrames: [WindowViewModel.ChartStyle: CGRect] = [:]
-    /// Where the thumb's center is while it is dragged.
-    @State private var dragX: CGFloat?
-
-    private nonisolated static let track = "chart style track"
 
     var body: some View {
-        GlassEffectContainer {
-            HStack(spacing: 0) {
-                ForEach(WindowViewModel.ChartStyle.allCases) { style in
-                    self.segment(style, selected: style == self.selection)
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.track)) } action: { frame in
-                            self.segmentFrames[style] = frame
-                        }
-                }
-            }
-            .coordinateSpace(.named(Self.track))
-            .background(alignment: .topLeading) { self.thumb }
-            .highPriorityGesture(self.drag)
-            .padding(2)
-            .frame(height: CenterHeaderView.controlHeight)
-            .glassEffect(.regular, in: .capsule)
-        }
-        .help("Show sizes as a ring or as blocks")
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Chart")
-    }
-
-    private func segment(_ style: WindowViewModel.ChartStyle, selected: Bool) -> some View {
-        Button {
-            withAnimation(self.reduceMotion ? nil : .snappy(duration: 0.25)) { self.selection = style }
-        } label: {
+        GlassPickerView(
+            label: "Chart",
+            help: "Show sizes as a ring or as blocks",
+            choices: WindowViewModel.ChartStyle.allCases,
+            name: \.rawValue,
+            selection: self.$selection,
+        ) { style in
             Group {
                 if self.showsText {
                     Text(style.rawValue)
@@ -288,59 +259,8 @@ struct ChartStylePickerView: View {
                     HeaderSymbolView(name: style.systemImage)
                 }
             }
-            .font(.callout.weight(.medium))
-            .foregroundStyle(selected ? AnyShapeStyle(.primary) : AnyShapeStyle(.muted))
             .padding(.horizontal, self.showsText ? 14 : 5)
-            .frame(maxHeight: .infinity)
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(style.rawValue)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    /// Under the chosen segment, or under the pointer while dragged.
-    @ViewBuilder
-    private var thumb: some View {
-        if let frame = self.thumbFrame {
-            ChosenSegmentView(glass: self.glass)
-                .frame(width: frame.width, height: frame.height)
-                .offset(x: frame.minX, y: frame.minY)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var thumbFrame: CGRect? {
-        guard var frame = self.segmentFrames[self.selection] else {
-            return nil
-        }
-
-        if let dragX, let nearest = self.nearest(to: dragX), let width = self.segmentFrames[nearest]?.width {
-            let frames = self.segmentFrames.values
-            let leading = frames.map(\.minX).min() ?? 0
-            let trailing = frames.map(\.maxX).max() ?? 0
-            frame.size.width = width
-            frame.origin.x = min(max(dragX - width / 2, leading), trailing - width)
-        }
-        return frame
-    }
-
-    /// The segment whose middle is closest to `x`.
-    private func nearest(to x: CGFloat) -> WindowViewModel.ChartStyle? {
-        self.segmentFrames.min { abs($0.value.midX - x) < abs($1.value.midX - x) }?.key
-    }
-
-    /// Moves the thumb with the pointer, then settles it on the nearest segment.
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.track))
-            .onChanged { value in self.dragX = value.location.x }
-            .onEnded { value in
-                let chosen = self.nearest(to: value.location.x) ?? self.selection
-                withAnimation(self.reduceMotion ? nil : .snappy(duration: 0.25)) {
-                    self.selection = chosen
-                    self.dragX = nil
-                }
-            }
     }
 }
 
