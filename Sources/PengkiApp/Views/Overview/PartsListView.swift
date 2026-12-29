@@ -195,7 +195,7 @@ struct PartsListView: View {
         VStack(alignment: .leading, spacing: 6) {
             EyebrowView(text: self.isDerivedData ? "Inside" : "Folders", isHeading: true)
             if let partsClean {
-                self.lastClean(partsClean)
+                LastPartsCleanView(partsClean: partsClean)
             }
             ForEach(lines) { line in
                 self.line(line, largest: largest)
@@ -317,28 +317,6 @@ struct PartsListView: View {
 
     private func toggleAll() {
         withAnimation(Motion.animation(.easeInOut(duration: 0.25))) { self.showsAll.toggle() }
-    }
-
-    /// "Moved 2 projects to the Trash, 25.2 GB. Put Back"
-    private func lastClean(_ partsClean: PartsClean) -> some View {
-        let size = SizeText.of(kilobytes: partsClean.kilobytes)
-        let sentence = partsClean.canPutBack
-            ? "Moved \(partsClean.summary) to the Trash, \(size)."
-            : "Deleted \(partsClean.summary), \(size)."
-        return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(sentence)
-                .foregroundStyle(.muted)
-            if partsClean.canPutBack {
-                Button("Put Back") {
-                    Task {
-                        await self.cleaning.putBackParts(of: self.result.item)
-                    }
-                }
-                .buttonStyle(.link)
-                .disabled(!self.overview.canPutBack)
-            }
-        }
-        .font(.caption)
     }
 }
 
