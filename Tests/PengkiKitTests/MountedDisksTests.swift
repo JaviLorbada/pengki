@@ -24,9 +24,9 @@ struct MountedDisksTests {
     @Test
     func `the folder is found by its path, whatever the letter case, and not by one beside it or itself`() throws {
         let disks = MountedDisks(reader: FakeMounts("/Home/App/Build/Mnt/disk", "/home/App/build2/mnt", "/home/Web"))
-        #expect(try disks.disk(in: "/home/App/build") == "Mnt/disk")
-        #expect(try disks.disk(in: "/home/App/buil") == nil)
-        #expect(try disks.disk(in: "/home/Web") == nil)
+        #expect(try disks.disks(in: "/home/App/build") == ["Mnt/disk"])
+        #expect(try disks.disks(in: "/home/App/buil") == [])
+        #expect(try disks.disks(in: "/home/Web") == [])
     }
 
     @Test
@@ -84,6 +84,11 @@ struct MountedDisksTests {
         self.mounts.mount(at: "\(real)/build/mnt")
         let after = try #require(await engine.extras().worktrees.first)
         #expect(after.keptBecause == "Another disk is mounted in it, build/mnt")
+        #expect(await !engine.removeWorktree(before))
+
+        self.mounts.fail()
+        let unknown = try #require(await engine.extras().worktrees.first)
+        #expect(unknown.keptBecause == "Couldn't check whether another disk is mounted in it")
         #expect(await !engine.removeWorktree(before))
         #expect(self.mac.home.exists(path))
     }

@@ -68,9 +68,10 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     /// removing it loses none.
     public var commitsKept: Bool
     public var isLocked: Bool
-    /// Where another disk is mounted in it, `build/mnt`: git would empty that
-    /// too. Nil when none is, and in scans saved before.
-    public let mountedDisk: String?
+    /// Where other disks are mounted in it, `build/mnt`: git would empty those
+    /// too. Nil when macOS couldn't tell, or in a scan saved before Pengki
+    /// looked.
+    public let mountedDisks: [String]?
 
     public init(
         path: String,
@@ -82,7 +83,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         ignoredFiles: [String]?,
         commitsKept: Bool,
         isLocked: Bool,
-        mountedDisk: String? = nil,
+        mountedDisks: [String]? = [],
     ) {
         self.path = path
         self.repository = repository
@@ -93,7 +94,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         self.ignoredFiles = ignoredFiles
         self.commitsKept = commitsKept
         self.isLocked = isLocked
-        self.mountedDisk = mountedDisk
+        self.mountedDisks = mountedDisks
     }
 
     public var id: String {
@@ -122,8 +123,8 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         if self.isLocked {
             return "Locked"
         }
-        if let mountedDisk {
-            return "Another disk is mounted in it, \(mountedDisk)"
+        if let first = self.mountedDisks?.first {
+            return "Another disk is mounted in it, \(first)"
         }
         guard let changes, let ignoredFiles else {
             return "Couldn't check it for changes"
@@ -147,6 +148,9 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         }
         if !self.commitsKept {
             return "Commits on no branch"
+        }
+        if self.mountedDisks == nil {
+            return "Couldn't check whether another disk is mounted in it"
         }
         return nil
     }

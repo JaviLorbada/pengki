@@ -159,7 +159,7 @@ struct WorktreeScanner: ListingScanner {
             ignoredFiles: status?.ignoredFiles,
             commitsKept: entry.branch != nil || !(refs ?? "").isEmpty,
             isLocked: entry.isLocked,
-            mountedDisk: try? MountedDisks(reader: context.dependencies.mounts).disk(in: real),
+            mountedDisks: try? MountedDisks(reader: context.dependencies.mounts).disks(in: real),
         )
     }
 }
