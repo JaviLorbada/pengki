@@ -14,6 +14,7 @@ extension ItemPart {
             "Other"
         case let .folder(path):
             result.derivedData?.projects.first { $0.folder == path }.map(DerivedDataParts.displayName)
+                ?? result.worktrees?[path].map { WorktreeBuildName(folder: path, worktree: $0).text }
                 ?? URL(fileURLWithPath: path).deletingLastPathComponent().lastPathComponent
         }
     }
@@ -115,7 +116,7 @@ struct PartsListView: View {
             .filter { !self.result.keeps(.folder($0)) }
             .map { (path: $0, kilobytes: self.result.folderKilobytes?[$0] ?? 0) }
             .sorted { $0.kilobytes > $1.kilobytes }
-        let names = Self.folderNames(self.result.paths)
+        let names = Self.folderNames(self.result.paths, worktrees: self.result.worktrees)
         let first = FirstRows(folders, limit: self.showsAll ? nil : Self.shown) { self.isOpened(.folder($0.path)) }
         var lines = first.shown.map { folder in
             let lastUse = self.overview.lastUse(of: .folder(folder.path), in: self.result)
@@ -351,11 +352,14 @@ extension PartsListView {
 
     /// Each folder by the folder it sits in, "kite-1" for
     /// `.../kite-1/.build`, and by the two above it where that name repeats.
-    nonisolated static func folderNames(_ paths: [String]) -> [String: String] {
+    /// One among `worktrees` goes by its git worktree.
+    nonisolated static func folderNames(_ paths: [String], worktrees: [String: String]?) -> [String: String] {
         func parents(_ path: String, _ count: Int) -> String {
             path.split(separator: "/").dropLast().suffix(count).joined(separator: "/")
         }
-        var names = Dictionary(uniqueKeysWithValues: paths.map { ($0, parents($0, 1)) })
+        var names = Dictionary(uniqueKeysWithValues: paths.map { path in
+            (path, worktrees?[path].map { WorktreeBuildName(folder: path, worktree: $0).text } ?? parents(path, 1))
+        })
         let repeated = Dictionary(grouping: names.values) { $0 }.filter { $0.value.count > 1 }
         for path in paths where repeated[names[path] ?? ""] != nil {
             names[path] = parents(path, 2)

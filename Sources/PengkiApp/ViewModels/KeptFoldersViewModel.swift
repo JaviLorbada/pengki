@@ -36,12 +36,12 @@ final class KeptFoldersViewModel {
     /// last one's while this one waits to reach it.
     func lines(of item: Item) -> [Line] {
         guard let row = self.row(of: item), row.showsLists,
-              let kept = row.shownResult?.kept
+              let result = row.shownResult, let kept = result.kept
         else {
             return []
         }
 
-        let names = PartsListView.folderNames(kept.map(\.path))
+        let names = PartsListView.folderNames(kept.map(\.path), worktrees: result.worktrees)
         return kept.map { folder in
             Line(
                 part: .folder(folder.path),

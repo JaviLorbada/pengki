@@ -25,7 +25,9 @@ extension ScanRow {
             )]
         }
 
-        let names = self.item.cleansByFolder ? PartsListView.folderNames(result.paths) : [:]
+        let names = self.item.cleansByFolder
+            ? PartsListView.folderNames(result.paths, worktrees: result.worktrees)
+            : [:]
         return result.singleParts.map { part in
             let lastUse = LastUse(part: part, of: result, running: running, now: now, unusedAfter: staleDays)
             let kilobytes = result.kilobytes(of: part)
