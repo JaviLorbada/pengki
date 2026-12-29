@@ -115,6 +115,20 @@ struct OpenedPartViewTests {
     }
 
     @Test
+    func `the only path left is listed once while it is pointed out, and not otherwise`() {
+        let path = "/caches/CocoaPods"
+        let result = ItemResult(item: .toolCaches, paths: [path], kilobytes: 1, location: "CocoaPods in /caches")
+        func paths() -> Int {
+            self.inspector([result]).all.count { $0.value == path || $0.label == path }
+        }
+        self.app.overview.select(.toolCaches)
+        #expect(paths() == 0)
+        self.open(.folder(path), of: .toolCaches)
+        #expect(paths() == 1)
+        #expect(self.pointedOut(in: self.inspector([result])) == 1)
+    }
+
+    @Test
     func `in a custom DerivedData location a project is pointed out by its size, not among the paths too`() throws {
         let projects = ["Atlas", "Kite"].map { name in
             DerivedDataProject(
