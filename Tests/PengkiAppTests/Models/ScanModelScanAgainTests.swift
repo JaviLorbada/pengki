@@ -29,7 +29,7 @@ struct ScanModelScanAgainTests {
         preferences.skippedItems = [.simulators]
         scan.scan()
         await Condition { scan.rows[.homebrew]?.state == .measuring && runner.stopped.starts(with: firstListing) }
-            .met(within: .seconds(10))
+            .met()
         #expect(scan.isScanning)
         #expect(scan.isScanTaskRunning)
         #expect(scan.isLoadingExtras)
@@ -40,7 +40,7 @@ struct ScanModelScanAgainTests {
 
         scan.stopScan()
         await Condition { !scan.isScanTaskRunning && runner.stopped.contains("brew cleanup --prune=all --dry-run") }
-            .met(within: .seconds(10))
+            .met()
         #expect(scan.rows[.homebrew]?.state == .notMeasured)
         #expect(stops == 1)
     }

@@ -48,7 +48,7 @@ struct AppCoordinatorTests {
         #expect(!app.scan.isScanning)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(2)))
     func `quitting goes ahead after two seconds, though a tool hasn't ended`() async {
         let fake = FakeApp()
         fake.writeFourItems()

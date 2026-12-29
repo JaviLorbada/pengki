@@ -55,7 +55,7 @@ struct UnrecognizedCleaningTests {
         let request = await self.search(cleaning)
         self.marks.folders = [:]
         self.marks.parts = [.derivedData: [.folder("/w/App-abc")]]
-        await Condition { !cleaning.isChecking }.met(within: .seconds(5))
+        await Condition { !cleaning.isChecking }.met()
         await cleaning.requestCleanParts(of: .derivedData)
         await Condition { self.rows.cleansBegun == 1 && !self.rows.isCleaning }.met()
         #expect(self.rows.cleaner.cleaned == [.derivedData])
