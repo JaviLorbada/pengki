@@ -133,9 +133,10 @@ left out in both, since nobody can tick what never goes.
 A clean asks all three again right before each build folder goes
 (`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and
 skips one with a new answer, with a warning. In a folder the scan already
-flagged, only an archive is a new answer. The search is a walk of its own,
-about a second for 250,000 files and folders. Under the script's name there is
-no search and no second question, as [parity.md](parity.md) says.
+flagged, a repository isn't a new answer; the others are, such as files git
+tracks by then. The search is a walk of its own, about a second for 250,000
+files and folders. Under the script's name there is no search and no second
+question, as [parity.md](parity.md) says.
 
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's
