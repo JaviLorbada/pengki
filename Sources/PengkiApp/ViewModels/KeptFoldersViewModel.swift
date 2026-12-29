@@ -35,7 +35,7 @@ final class KeptFoldersViewModel {
     /// `item`'s kept folders once a scan measured them: this scan's, or the
     /// last one's while this one waits to reach it.
     func lines(of item: Item) -> [Line] {
-        guard let row = self.row(of: item), row.wasMeasured || row.showsPrevious,
+        guard let row = self.row(of: item), row.showsLists,
               let kept = row.shownResult?.kept
         else {
             return []
@@ -56,7 +56,7 @@ final class KeptFoldersViewModel {
     /// What `item`'s row warns: "kite-1/.build has a git repository. Check
     /// it before you clean."; nil when it keeps none.
     func warning(for item: Item) -> String? {
-        guard let row = self.row(of: item), row.wasMeasured || row.showsPrevious,
+        guard let row = self.row(of: item), row.showsLists,
               let result = row.shownResult, let kept = result.kept, !kept.isEmpty
         else {
             return nil

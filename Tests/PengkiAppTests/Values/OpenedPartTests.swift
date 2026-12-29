@@ -25,10 +25,10 @@ struct OpenedPartTests {
         )
         let project = OpenedPart(item: .derivedData, part: .folder("/dd/Atlas"))
         #expect(project.line(in: result) == .folder("/dd/Atlas"))
-        #expect(project.note(in: result) == "Opened from Biggest things")
+        #expect(project.note(on: .folder("/dd/Atlas")) == "Opened from Biggest things")
         let rest = OpenedPart(item: .derivedData, part: .folder("/dd/SymbolCache.noindex"))
         #expect(rest.line(in: result) == .other)
-        #expect(rest.note(in: result) == "Opened from Biggest things: SymbolCache.noindex")
+        #expect(rest.note(on: .other) == "Opened from Biggest things: SymbolCache.noindex")
     }
 
     @Test

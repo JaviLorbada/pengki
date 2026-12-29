@@ -23,10 +23,10 @@ struct OpenedPart: Equatable {
         return line != .other || derivedData.otherFolders?[path] != nil ? line : nil
     }
 
-    /// What its line says, for VoiceOver too, with its own name where the
+    /// What `line` says of it, for VoiceOver too, with its own name where the
     /// line is for the rest.
-    func note(in result: ItemResult) -> String {
-        guard case let .folder(path) = self.part, self.line(in: result) == .other else {
+    func note(on line: ItemPart) -> String {
+        guard case let .folder(path) = self.part, line == .other else {
             return "Opened from Biggest things"
         }
 

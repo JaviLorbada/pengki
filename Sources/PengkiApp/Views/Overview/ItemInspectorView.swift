@@ -56,8 +56,8 @@ struct ItemDetailsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Shown empty too after its parts went, to say so and put them back.
-            if let result = row.shownResult, row.wasMeasured || row.showsPrevious,
-               (PartsListView.lists(result) && !result.isEmpty) || self.cleaning.lastPartsClean(of: item) != nil
+            if let result = row.shownResult, row.showsLists,
+               row.showsParts || self.cleaning.lastPartsClean(of: item) != nil
             {
                 PartsListView(
                     result: result,
@@ -116,9 +116,7 @@ struct ItemDetailsView: View {
             // A build item's folders are listed with their sizes further down.
             // One path alone needs no list, unless it is the one opened: the
             // text above names the item's places, not which of them is left.
-            if pointedOut?.list == .paths
-                || (paths.count > 1 && !(row.shownResult.map(PartsListView.listsFolders) ?? false))
-            {
+            if row.showsPaths || pointedOut?.list == .paths {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(first.shown, id: \.self) { path in
                         let isOpened = isOpened(path)
