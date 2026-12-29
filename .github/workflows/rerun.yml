@@ -1,34 +1,33 @@
 name: Re-run
 
-# GitHub's Macs run short. A job that waits too long for one is cancelled:
-# "The job was not acquired by Runner of type hosted even after multiple
-# attempts". None of it ran, so this asks again, four times at most, and a
-# person doesn't have to.
+# GitHub's Macs run short. After 15 minutes without one, GitHub drops the job
+# and its run ends as a failure, though none of it ran. So this cancels the
+# run just before that and starts it again, until a Mac takes the job. A
+# cancelled check keeps a pull request from merging as a failed one does.
 on:
-  # After each run of CI and CodeQL, the names their files give them, and
-  # always from main's copy of this file, whatever the run checked. Nothing
-  # of a pull request's is checked out or run here.
+  # When a run of CI or CodeQL starts, the names their files give them, and
+  # always from main's copy of this file, whatever the run checks. Nothing
+  # of a pull request's is checked out or run here. A release is left alone.
   workflow_run:
     workflows: [CI, CodeQL]
-    types: [completed]
+    types: [requested]
 
 # Nothing by default; the job asks for what it needs.
 permissions: {}
 
 jobs:
   rerun:
-    name: Re-run a job no Mac took
-    # No runner starts for a run that passed. A run with a job GitHub
-    # cancelled for lack of a runner ends as a failure; one that a newer push
-    # or a person cancelled ends as cancelled, and is left alone. A re-run is
-    # another attempt of the same run, so this stops at the fifth attempt.
-    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 5 }}
+    name: Ask again until a Mac takes the job
+    # Once for each run, whose later attempts this same job watches. A fork's
+    # is left to a person.
+    if: >-
+      ${{ github.event.workflow_run.run_attempt == 1
+      && github.event.workflow_run.head_repository.full_name == github.repository }}
     # Pinned: ubuntu-latest moves to a new Ubuntu on GitHub's schedule.
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 350
     permissions:
-      actions: write # Re-runs the job.
-      checks: read # Reads why GitHub cancelled it.
+      actions: write # Cancels the run and starts it again.
       pull-requests: read # Reads the pull request's head.
     env:
       GH_TOKEN: ${{ github.token }}
@@ -36,57 +35,83 @@ jobs:
       # its author's to choose.
       RUN: ${{ github.event.workflow_run.id }}
       WORKFLOW: ${{ github.event.workflow_run.workflow_id }}
-      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
       EVENT: ${{ github.event.workflow_run.event }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      # Minutes a job waits for a Mac before this asks again, and for how
+      # long this goes on. The last time, GitHub drops the job, as a failure.
+      PATIENCE: 12
+      GIVE_UP: 300
     steps:
-      - name: Re-run the job, if GitHub cancelled it for lack of a runner
+      - name: Ask again until a Mac takes the job
         run: |
           api="repos/$GITHUB_REPOSITORY"
+          run="$api/actions/runs/$RUN"
 
-          # A job no runner took was cancelled with no runner and no steps.
-          # One that failed on a runner failed on its own, and stays so. CI
-          # and CodeQL each ask for one Mac, so the first is the only one.
-          job=$(gh api "$api/actions/runs/$RUN/attempts/$ATTEMPT/jobs" --jq '
-            first(.jobs[] | select(.conclusion == "cancelled"
-              and (.runner_id // 0) == 0
-              and (.steps | length) == 0) | .id)')
-          if [[ -z "$job" ]]; then
-            echo "A runner took every job, so the failure is the run's own. Nothing is re-run."
-            exit 0
-          fi
+          # How the run's Mac job is. Only one still in the queue is late, and
+          # only when nothing else of the run is at work.
+          mac() {
+            gh api "$run/jobs" --jq '
+              def macs: .jobs[] | select(any(.labels[]; test("^(xcode|macos)-")) and .conclusion != "skipped");
+              if any(macs; (.runner_id // 0) != 0) then "taken"
+              elif any(macs; .status != "completed") | not then "none"
+              elif any(.jobs[]; .status == "in_progress") then "waiting"
+              elif any(macs; .status == "queued"
+                and now - (.created_at | fromdate) >= (env.PATIENCE | tonumber) * 60) then "late"
+              else "waiting" end'
+          }
 
-          # The reason, in GitHub's words, on the job. If GitHub rewords it,
-          # nothing is re-run, and a person re-runs the job.
-          reason=$(gh api "$api/check-runs/$job/annotations" --jq '.[].message')
-          if [[ "$reason" != *"not acquired by Runner of type hosted"* ]]; then
-            echo "GitHub doesn't say it cancelled the job for lack of a runner. Nothing is re-run."
-            exit 0
-          fi
+          # Whether this is still the run to have. The runs of one pull
+          # request cancel each other, and so do CI's on main, so starting an
+          # older one again would cancel the newest: the newest commit of an
+          # open pull request, or the workflow's newest run on main.
+          newest() {
+            local found
+            if [[ "$EVENT" == "pull_request" ]]; then
+              found=$(gh api --method GET "$api/pulls" -f state=open \
+                -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" --jq '.[].head.sha') || return 1
+              if [[ "$found" == *"$HEAD_SHA"* ]]; then echo yes; else echo no; fi
+            else
+              # Without pull requests, as a fork's branch can be called main too.
+              found=$(gh api "$api/actions/workflows/$WORKFLOW/runs?branch=main&per_page=50" \
+                --jq 'first(.workflow_runs[] | select(.event != "pull_request") | .id)') || return 1
+              if [[ "$found" == "$RUN" ]]; then echo yes; else echo no; fi
+            fi
+          }
 
-          # The runs of one pull request share a concurrency group, and so do
-          # CI's on main, so re-running an older push would cancel the newest
-          # one's. Only the newest is re-run: the newest commit of an open pull
-          # request from this repository, or the workflow's newest run on main,
-          # which can be behind main, as CodeQL scans once a night. A
-          # fork's is left to a person.
-          newest=""
-          if [[ "$EVENT" == "pull_request" ]]; then
-            heads=$(gh api --method GET "$api/pulls" -f state=open \
-              -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" --jq '.[].head.sha')
-            [[ "$heads" == *"$HEAD_SHA"* ]] && newest=yes
-          else
-            # Without pull requests, as a fork's branch can be called main too.
-            latest=$(gh api "$api/actions/workflows/$WORKFLOW/runs?branch=main&per_page=50" \
-              --jq 'first(.workflow_runs[] | select(.event != "pull_request") | .id)')
-            [[ "$latest" == "$RUN" ]] && newest=yes
-          fi
-          if [[ -z "$newest" ]]; then
-            echo "There is a newer run than this one, or its pull request is closed or from a fork. Nothing is re-run."
-            exit 0
-          fi
+          ended() { [[ "$(gh api "$run" --jq .status)" == "completed" ]]; }
 
-          # GitHub re-runs the jobs that need this one with it, such as Parity.
-          gh api --method POST "$api/actions/jobs/$job/rerun" --silent
-          echo "::notice title=Job re-run::No runner took it on attempt $ATTEMPT, so it runs again."
+          stop() { echo "::notice title=Re-run::$1"; exit 0; }
+
+          # A read that fails decides nothing: the next round reads again.
+          times=0
+          while sleep 60; do
+            how=$(mac) || continue
+            [[ "$how" != "taken" ]] || stop "A Mac took the job, after asking again $times times."
+            if [[ "$how" == "none" ]] && ended; then stop "The run ended. Asked again $times times."; fi
+            [[ "$how" == "late" ]] || continue
+
+            (( SECONDS < GIVE_UP * 60 )) || stop "No Mac in $GIVE_UP minutes. GitHub drops the job, and a person re-runs it."
+            still=$(newest) || continue
+            [[ "$still" == "yes" ]] || stop "There is a newer run, or the pull request is closed."
+
+            # Read once more, right before: a Mac may have come meanwhile.
+            [[ "$(mac)" == "late" ]] || continue
+            gh api --method POST "$run/cancel" --silent || continue
+            until ended; do sleep 5; done
+
+            # Someone may have pushed or closed it while it stopped.
+            until still=$(newest); do sleep 10; done
+            [[ "$still" == "yes" ]] || stop "There is a newer run, or the pull request is closed."
+
+            # What failed too, such as a Lint whose tools didn't download.
+            for try in 1 2 3 4 5; do
+              if gh api --method POST "$run/rerun-failed-jobs" --silent; then break; fi
+              if (( try == 5 )); then
+                echo "::error title=Re-run::GitHub cancelled the run but didn't start it again. Re-run it by hand."
+                exit 1
+              fi
+              sleep 10
+            done
+            times=$((times + 1))
+          done

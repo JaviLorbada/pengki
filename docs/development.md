@@ -55,9 +55,11 @@ files the dates that make this work.
 
 CodeQL scans the Swift code each night main's has changed, every Monday, and
 when asked: `gh workflow run codeql.yml`.
-When GitHub cancels a job of CI's or CodeQL's because no Mac was free,
-`.github/workflows/rerun.yml` re-runs it, four times at most. Every Action is
-pinned to a commit, with its release in a comment.
+When no Mac takes a job of CI's or CodeQL's within 12 minutes,
+`.github/workflows/rerun.yml` cancels the run and starts it again, for up to
+five hours, so a red check is about the code. After that, or on a fork's pull
+request, a person re-runs it. Every Action is pinned to a commit, with its
+release in a comment.
 
 ## When CI fails
 
