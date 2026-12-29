@@ -93,19 +93,26 @@ public struct ProjectBuildScanner: Scanner {
     /// Asks again what the scan asked about a folder it listed, right before
     /// it goes: the warning that says why it stays, or nil. A repository in a
     /// folder the scan said holds one doesn't keep it, since whoever cleans
-    /// it was told; an archive does, or not having looked all through it.
+    /// it was told; an archive does, or not having looked all through it. One
+    /// in a worktree also has to look like a build folder still, and to have
+    /// been left alone for a day.
     func reasonToKeep(
         _ folder: String,
         of result: ItemResult,
         config: ScanConfig,
-        git: any GitClient,
+        dependencies: Dependencies,
         policy: PathPolicy,
     ) async -> String? {
+        let isInWorktree = result.worktrees?[folder] != nil
+        guard !isInWorktree || self.qualifies(folder) else {
+            return "Skipped \(policy.tilde(folder)): what makes it a build folder is gone."
+        }
+
         var warning: String?
         let untracked = await GitTracking.isUntracked(
             folder,
             environment: config.environment,
-            git: git,
+            git: dependencies.tools.git,
             policy: policy,
             warn: { warning = $0 },
         )
@@ -113,7 +120,14 @@ public struct ProjectBuildScanner: Scanner {
             return warning ?? "Skipped \(policy.tilde(folder)): git tracks files in it."
         }
 
-        let reasons = await self.repositories.reasonsToKeep(folder)
+        // After git's answer, so a build that starts while it is asked is seen.
+        let search = isInWorktree
+            ? self.repositories.forWorktree(now: dependencies.clock.now())
+            : self.repositories
+        let reasons = await search.reasonsToKeep(folder)
+        if reasons.hasChanged {
+            return self.changedWarning(folder, policy: policy)
+        }
         if let archive = reasons.archive {
             return self.warning(folder, holding: archive, policy: policy)
         }
@@ -145,6 +159,11 @@ public struct ProjectBuildScanner: Scanner {
     /// Why a folder that couldn't be read whole is kept.
     private func unsearchedWarning(_ folder: String, policy: PathPolicy) -> String {
         "Skipped \(policy.tilde(folder)): Pengki couldn't look all through it for a git repository or an Xcode archive."
+    }
+
+    /// Why a worktree's folder that changed in the last day is kept.
+    private func changedWarning(_ folder: String, policy: PathPolicy) -> String {
+        "Skipped \(policy.tilde(folder)): it changed in the last day, so a build may be running in it."
     }
 
     /// Why a folder holding an Xcode archive is kept, and what to do about it.

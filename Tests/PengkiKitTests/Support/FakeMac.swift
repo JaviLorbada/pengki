@@ -20,6 +20,8 @@ struct FakeMac {
         listsKeptFolders: Bool = false,
         includeSimulators: Bool = false,
         projects: [String]? = nil,
+        files: any FileSystemAccess = LiveFileSystem(),
+        clock: any WallClock = SystemClock(),
         protectedHome: ProtectedHome = .current,
     ) throws -> Engine {
         var config = ScanConfig.fromEnvironment(self.home.environment, skipped: skipped, includeExtras: includeExtras)
@@ -31,7 +33,12 @@ struct FakeMac {
         }
         return try Engine(
             config: config,
-            dependencies: Dependencies(tools: self.tools.tools, protectedHome: protectedHome),
+            dependencies: Dependencies(
+                tools: self.tools.tools,
+                files: files,
+                clock: clock,
+                protectedHome: protectedHome,
+            ),
             measurer: SizeMeasurer(progressInterval: 2),
         )
     }
@@ -69,6 +76,7 @@ struct FakeMac {
         environment overrides: [String: String?] = [:],
         input: [String]? = nil,
         files: (any FileSystemAccess)? = nil,
+        clock: any WallClock = SystemClock(),
         protectedHome: ProtectedHome = .current,
         effectiveUserID: uid_t = geteuid(),
     ) async -> SessionResult {
@@ -94,6 +102,7 @@ struct FakeMac {
                 dependencies: Dependencies(
                     tools: self.tools.tools,
                     files: files ?? LiveFileSystem(),
+                    clock: clock,
                     protectedHome: protectedHome,
                 ),
                 terminal: terminal,

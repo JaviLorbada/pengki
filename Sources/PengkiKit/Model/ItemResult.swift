@@ -27,6 +27,11 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     /// make, never among `paths`. Nil for anything else, and in scans saved
     /// before.
     public internal(set) var unrecognized: [UnrecognizedFolder]?
+    /// What the git worktree is called that each folder found outside the
+    /// project folders is in, by the folder's path. Such a folder waits a day
+    /// after its last change, and a clean asks again. Nil when the scan went
+    /// through no such worktree, and in scans saved before.
+    public internal(set) var worktrees: [String: String]?
     /// When anything in its folders last changed. Nil for Homebrew, which
     /// has no folders, and in scans saved before.
     public internal(set) var lastModified: Date?
@@ -61,6 +66,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         folderKilobytes: [String: Int64]? = nil,
         kept: [KeptFolder]? = nil,
         unrecognized: [UnrecognizedFolder]? = nil,
+        worktrees: [String: String]? = nil,
         lastModified: Date? = nil,
         folderLastModified: [String: Date]? = nil,
     ) {
@@ -73,6 +79,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         self.folderKilobytes = folderKilobytes
         self.kept = kept
         self.unrecognized = unrecognized
+        self.worktrees = worktrees
         self.lastModified = lastModified
         self.folderLastModified = folderLastModified
     }
