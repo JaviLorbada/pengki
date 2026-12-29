@@ -178,7 +178,8 @@ extension Engine {
 
     /// Tries each path that failed once more, after the item's others: what
     /// held one up, like a folder something was still writing to, has often
-    /// passed by then.
+    /// passed by then. One in a worktree isn't: after the first try it did
+    /// change in the last day, and what held it up may be a build.
     private func retry(
         _ attempts: inout [CleanOutcome.Attempt],
         of result: ItemResult,
@@ -186,7 +187,9 @@ extension Engine {
         mode: CleanMode,
         tally: Tally,
     ) async {
-        for (index, path) in result.paths.enumerated() where attempts[index].failed {
+        for (index, path) in result.paths.enumerated()
+            where attempts[index].failed && result.worktrees?[path] == nil
+        {
             var attempt = await self.attempt(path, of: result, others: others, mode: mode, tally: tally)
             // Deleting, a path gone now went with the first try's rest.
             if attempt == .gone, mode == .delete {
@@ -270,7 +273,13 @@ extension Engine {
             return nil
         }
 
-        return await scanner.reasonToKeep(path, of: result, config: config, git: tools.git, policy: policy)
+        return await scanner.reasonToKeep(
+            path,
+            of: result,
+            config: config,
+            dependencies: dependencies,
+            policy: policy,
+        )
     }
 
     /// Runs `work` on a GCD thread, so a delete that takes a minute doesn't

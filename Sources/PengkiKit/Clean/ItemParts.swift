@@ -190,6 +190,7 @@ extension ItemResult {
             result.paths.removeAll { $0.bytesEqual(path) }
             result.folderKilobytes?[path] = nil
             result.folderLastModified?[path] = nil
+            result.worktrees?[path] = nil
             result.kept?.removeAll { $0.path.bytesEqual(path) }
         }
         if let changes = result.folderLastModified {
@@ -209,6 +210,9 @@ extension ItemResult {
             result.paths.append(path)
             result.folderKilobytes?[path] = before.folderKilobytes?[path]
             result.folderLastModified?[path] = before.folderLastModified?[path]
+            if let worktree = before.worktrees?[path] {
+                result.worktrees = (result.worktrees ?? [:]).merging([path: worktree]) { _, new in new }
+            }
         }
         if let changes = result.folderLastModified {
             result.lastModified = changes.values.max()

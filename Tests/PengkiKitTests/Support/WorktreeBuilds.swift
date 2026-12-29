@@ -1,0 +1,53 @@
+import Foundation
+@testable import PengkiKit
+
+/// A Mac with a repository in its project folder, and a worktree of it in a
+/// hidden folder of its own, as coding agents keep them.
+struct WorktreeBuilds {
+    let mac = FakeMac()
+    let fixture: WorktreeFixture
+    /// The home folder, resolved, as a scan names what is in it.
+    let home: String
+    /// The worktree, called `feature`.
+    let worktree: String
+
+    init() {
+        self.fixture = WorktreeFixture(self.mac.home)
+        self.home = FileSystem.physicalDirectory(self.mac.home.home) ?? self.mac.home.home
+        self.worktree = "\(self.home)/.agent/worktrees/feature"
+        self.fixture.add(self.worktree, branch: "feature")
+    }
+
+    /// A package's build folder in `project`, next to its manifest.
+    @discardableResult
+    func build(in project: String) -> String {
+        self.mac.home.touch("\(project)/Package.swift")
+        self.mac.home.fill("\(project)/.build/debug/App.build")
+        return "\(project)/.build"
+    }
+
+    /// A clock two days on, when nothing in the fake home is new.
+    var later: FixedClock {
+        FixedClock(date: Date(timeIntervalSinceNow: 2 * 86400))
+    }
+
+    /// A clock a day after the last change in `folder`: what changes in it
+    /// from now on is new.
+    func aDay(after folder: String) -> FixedClock {
+        FixedClock(date: FolderClock(after: folder).aDayOn)
+    }
+
+    /// The SwiftPM item as a scan that found only `folder`, in the worktree,
+    /// would leave it.
+    func result(of folder: String) -> ItemResult {
+        let kilobytes = SizeMeasurer().measure(folder).kilobytes
+        return ItemResult(
+            item: .swiftpmBuilds,
+            paths: [folder],
+            kilobytes: kilobytes,
+            location: "",
+            folderKilobytes: [folder: kilobytes],
+            worktrees: [folder: "feature"],
+        )
+    }
+}
