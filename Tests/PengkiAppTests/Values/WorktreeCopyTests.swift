@@ -26,6 +26,17 @@ struct WorktreeCopyTests {
     }
 
     @Test
+    func `a worktree with another disk in it, or that may have one, says so and shows no command`() {
+        let disk = GitWorktree(named: "disk", mountedDisks: ["build/mnt"])
+        #expect(disk.whatHappens == "Another disk is mounted in it, at build/mnt, and removing it would delete that "
+            + "disk's files too. Eject the disk, and it can go.")
+        let unknown = GitWorktree(named: "unknown", mountedDisks: nil)
+        #expect(unknown.whatHappens == "Pengki couldn't check whether another disk is mounted in it, so it stays. "
+            + "Scan again to check.")
+        #expect([disk, unknown, sampleWorktrees[2]].map(\.showsCommand) == [false, false, true])
+    }
+
+    @Test
     func `a worktree holding files git ignores says so and lists them`() {
         let env = GitWorktree(named: "env", ignoredFiles: [".env"])
         #expect(env.whatHappens == "It holds a file git ignores, which removing it would delete. Move it out of "

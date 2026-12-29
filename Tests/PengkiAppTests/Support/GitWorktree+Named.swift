@@ -10,6 +10,7 @@ extension GitWorktree {
         ignoredFiles: [String] = [],
         commitsKept: Bool = true,
         locked: Bool = false,
+        mountedDisks: [String]? = [],
     ) {
         self.init(
             path: "/Users/someone/Documents/Workspace/portfolio/.tool/worktrees/\(name)",
@@ -21,6 +22,7 @@ extension GitWorktree {
             ignoredFiles: ignoredFiles,
             commitsKept: commitsKept,
             isLocked: locked,
+            mountedDisks: mountedDisks,
         )
     }
 }

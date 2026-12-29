@@ -223,10 +223,12 @@ struct WorktreeDetailsView: View {
                         .textSelection(.enabled)
                 }
             }
-            InspectorSectionView("Runs") {
-                Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
+            if self.worktree.showsCommand {
+                InspectorSectionView("Runs") {
+                    Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                }
             }
         }
         .padding(.horizontal, 18)
