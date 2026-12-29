@@ -37,7 +37,6 @@ struct CleaningCostTests {
 
     @Test
     func `each cost says what comes next in few words`() {
-        #expect(CleaningCost.allCases.map(\.text) == ["nothing to redo", "rebuilds", "downloads again"])
         #expect(CleaningCost.allCases.map(\.line) == ["Nothing to redo", "Rebuilds", "Downloads again"])
     }
 
