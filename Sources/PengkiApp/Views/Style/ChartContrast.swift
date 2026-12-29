@@ -45,6 +45,20 @@ struct ChartContrast {
         .primary.opacity(self.increasedContrast ? 0.24 : 0.12)
     }
 
+    /// The Cleaned chart's bars not pointed at while another one is.
+    var notPointedAt: Double {
+        self.increasedContrast ? 0.6 : 0.3
+    }
+
+    /// The Cleaned chart's lines, but for the one the bars stand on.
+    var line: Color {
+        .primary.opacity(self.increasedContrast ? 0.16 : 0.07)
+    }
+
+    var baseLine: Color {
+        .primary.opacity(self.increasedContrast ? 0.24 : 0.12)
+    }
+
     /// The gap between two ring segments, in points.
     var ringGap: CGFloat {
         self.increasedContrast ? 3 : 1.6
