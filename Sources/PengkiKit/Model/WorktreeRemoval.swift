@@ -8,4 +8,16 @@ public enum WorktreeRemoval: Sendable, Equatable {
     /// again.
     case holdsMore(WorktreeLoss)
     case failed
+
+    /// Whether it is no longer where it was.
+    public var isGone: Bool {
+        switch self {
+        case .removed,
+             .trashed:
+            true
+        case .holdsMore,
+             .failed:
+            false
+        }
+    }
 }
