@@ -24,8 +24,27 @@ struct InspectorTests {
 
     @Test
     func `folders that share a name are told apart by the one above`() {
-        let names = PartsListView.folderNames(["/w/a/Atlas/.build", "/w/b/Atlas/.build", "/w/kite-1/.build"])
-        #expect(names == ["/w/a/Atlas/.build": "a/Atlas", "/w/b/Atlas/.build": "b/Atlas", "/w/kite-1/.build": "kite-1"])
+        let paths = ["/w/a/Atlas/.build", "/w/b/Atlas/.build", "/w/kite-1/.build"]
+        let names = PartsListView.folderNames(paths, worktrees: nil)
+        #expect(names == [paths[0]: "a/Atlas", paths[1]: "b/Atlas", paths[2]: "kite-1"])
+    }
+
+    @Test
+    func `a folder in a worktree goes by the worktree, in the list, the menu and a sentence`() {
+        let paths = ["/w/Atlas/.build", "/h/fix-login/.build", "/h/fix-login/Tool/.build", "/h/task-7/Atlas/.build"]
+        let result = ItemResult(
+            item: .swiftpmBuilds,
+            paths: paths,
+            kilobytes: 4,
+            location: "",
+            folderKilobytes: Dictionary(uniqueKeysWithValues: paths.map { ($0, 1) }),
+            worktrees: [paths[1]: "fix-login", paths[2]: "fix-login", paths[3]: "task-7/Atlas"],
+        )
+        let names = ["Atlas", "fix-login", "fix-login/Tool", "task-7/Atlas"]
+        #expect(PartsListView.folderNames(paths, worktrees: result.worktrees)
+            == Dictionary(uniqueKeysWithValues: zip(paths, names)))
+        #expect(RevealMenu(result) { $0 }.choices.map(\.name) == names)
+        #expect(paths.map { ItemPart.folder($0).sentenceName(in: result) } == names.map { "\($0)/.build" })
     }
 
     @Test

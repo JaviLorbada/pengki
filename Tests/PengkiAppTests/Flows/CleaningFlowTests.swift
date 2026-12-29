@@ -363,7 +363,7 @@ struct FolderCleaningFlowTests {
         let before = try #require(app.scan.rows[.swiftpmBuilds]?.result)
         #expect(PartsListView.listsFolders(before))
         let atlas = try #require(before.paths.first { $0.hasSuffix("/Atlas/.build") })
-        #expect(PartsListView.folderNames(before.paths)[atlas] == "Atlas")
+        #expect(PartsListView.folderNames(before.paths, worktrees: nil)[atlas] == "Atlas")
 
         app.marks.setMarked(.folder(atlas), of: .swiftpmBuilds, true)
         #expect(CleanPrompt.partsSummary(app.marks.markedParts(of: .swiftpmBuilds), in: .swiftpmBuilds) == "1 folder")
@@ -426,7 +426,7 @@ struct FolderCleaningFlowTests {
         let web = try folder("web")
         let docs = try folder("docs")
         let site = try folder("site")
-        #expect(PartsListView.folderNames(before.paths)[web] == "web")
+        #expect(PartsListView.folderNames(before.paths, worktrees: nil)[web] == "web")
 
         app.cleaning.moveToTrash = moveToTrash
         app.marks.setMarked(.folder(web), of: .nodeModules, true)

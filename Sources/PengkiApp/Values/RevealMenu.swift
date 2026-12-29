@@ -23,7 +23,9 @@ struct RevealMenu {
     /// - Parameter tilde: writes a path with a `~` for the home.
     init(_ result: ItemResult, tilde: (String) -> String) {
         let sizes = result.folderKilobytes ?? [:]
-        let names = result.item.cleansByFolder ? PartsListView.folderNames(result.paths) : [:]
+        let names = result.item.cleansByFolder
+            ? PartsListView.folderNames(result.paths, worktrees: result.worktrees)
+            : [:]
         self.choices = result.paths
             .enumerated()
             // Ties keep the scan's order, which is the paths'.
