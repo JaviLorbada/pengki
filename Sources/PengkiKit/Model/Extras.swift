@@ -108,16 +108,9 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         return worktree
     }
 
-    /// The worktree's folder name, with its parent's when it is just the
-    /// repository's name, as when a tool keeps each task's checkout in a
-    /// folder of its own: `fix-login/App` rather than `App`.
+    /// The worktree's folder name, or with its parent's: `fix-login/App`.
     public var name: String {
-        let folder = FileSystem.basename(self.path)
-        guard folder == self.repositoryName else {
-            return folder
-        }
-
-        return "\(FileSystem.basename(FileSystem.dirname(self.path)))/\(folder)"
+        WorktreeName(path: self.path, repository: self.repository).text
     }
 
     /// The repository's folder name.
