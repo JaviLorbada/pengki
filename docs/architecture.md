@@ -141,6 +141,17 @@ tracks by then. The search is a walk of its own, about a second for 250,000
 files and folders. Under the script's name there is no search and no second
 question, as [parity.md](parity.md) says.
 
+A build folder in a worktree outside the project folders, where a coding agent
+may be building, has two checks more (`ItemResult.worktrees` tells which those
+are). The same search keeps one in which anything changed in the last day
+(`RecentChanges`), and ends there, so a scan spends no time on it. A running
+build writes in its folder, but at any depth, and tools give what they write old
+dates. So every entry counts, by its status change time, which macOS sets and no
+tool can set back. The folder itself goes by its modification date, since Put
+Back changes the other. A clean asks that again with the rest, once the manifest
+is seen to be there. It never tries such a folder twice: what held it up may be
+a build.
+
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's
 name, whose search goes inside `.build` and `target`, each name takes a walk
@@ -155,6 +166,14 @@ inside another, and none inside a build folder, where a repository is a
 build's own checkout. It doesn't start git for one whose `.git` holds no
 `worktrees`, as most don't (`RepositoryFolder`), and asks whenever it can't
 be sure.
+
+The listing and the search for build folders share git's answer
+(`SharedAnswer`). `WorktreeSearch` is a second `ProjectSearch`, through the
+worktrees no project folder holds, once the first has ended. It leaves out
+those in DerivedData, which go with it, goes through one inside another only
+once, and keeps out of a project folder inside a worktree, so nothing is
+listed or counted twice. When git can't list a repository's worktrees, a
+warning says that folders may be missing, and the items' sizes aren't known.
 
 A read in a folder macOS guards, like ~/Documents, can wait on macOS's
 access prompt, and can't be interrupted. So each root's walk runs on a

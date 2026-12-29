@@ -44,6 +44,9 @@ under the script's name it does what the script does:
 
 - **Lists git worktrees** after the runtimes. The script doesn't look for
   them (`includeWorktrees`).
+- **Looks for build folders in worktrees** outside the project folders too,
+  and leaves one alone for a day after its last change. The script searches
+  only the project folders (`searchesWorktrees`).
 - **Counts a build folder once.** A search keeps out of every other build
   folder (`.build`, `build`, `target`, `.venv`, `node_modules`, `Pods`), so
   a `.build` in Cargo's `target` is part of the outer one. Of those, the

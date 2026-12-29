@@ -20,6 +20,16 @@ struct RepositoryFolder {
             return true
         }
 
+        return self.keepsLinkedWorktrees
+    }
+
+    /// Whether git keeps something here for a linked worktree, or that can't
+    /// be told. A folder without a `.git` is a repository a worktree led to.
+    var keepsLinkedWorktrees: Bool {
+        guard FileSystem.isDirectory(self.gitFolder) else {
+            return true
+        }
+
         do {
             return try !FileManager.default.contentsOfDirectory(atPath: "\(self.gitFolder)/worktrees").isEmpty
         } catch CocoaError.fileReadNoSuchFile {

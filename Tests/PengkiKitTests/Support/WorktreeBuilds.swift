@@ -50,4 +50,18 @@ struct WorktreeBuilds {
             worktrees: [folder: "feature"],
         )
     }
+
+    /// What a scan says of an item, SwiftPM's build folders unless told, and
+    /// all it warned of.
+    func scan(
+        _ item: Item = .swiftpmBuilds,
+        with engine: Engine,
+    ) async throws -> (result: ItemResult, warnings: [String]) {
+        let events = await engine.scan().collected()
+        guard let result = events.result(item) else {
+            throw CancellationError()
+        }
+
+        return (result, events.warnings)
+    }
 }

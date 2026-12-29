@@ -22,7 +22,7 @@ struct JSONReportTests {
                     item: .swiftpmBuilds,
                     paths: [atlas],
                     kilobytes: 3_145_728,
-                    location: ".build next to a Package.swift, in project folders",
+                    location: ".build next to a Package.swift, in project folders and worktrees",
                     folderKilobytes: [atlas: 3_145_728],
                 ),
                 ItemResult(

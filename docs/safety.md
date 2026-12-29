@@ -60,6 +60,12 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   when it can't tell. A worktree with a disk in it stays too. Eject the disk to
   clean the folder. `simctl` and `brew` remove their own files, and Pengki
   doesn't look for disks in those.
+- **No build folder an agent may be using.** One in a worktree outside your
+  project folders stays while anything in it, at any depth, has changed in the
+  last day, and a warning says so. Pengki looks again right before the folder
+  goes, and doesn't try a second time when something holds the folder up. The
+  worktree itself isn't touched. Build folders in your project folders don't
+  wait.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that

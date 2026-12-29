@@ -20,6 +20,7 @@ public struct ScanContext: Sendable {
     let projects: ProjectSearch
     /// What git says of the worktrees of the repositories `projects` finds.
     let linkedWorktrees = SharedAnswer<LinkedWorktrees>()
+    private let worktrees = SharedAnswer<WorktreeSearch?>()
     let measurer: SizeMeasurer
     /// Folders of one item measured at the same time; 1 measures them in
     /// order on the scanning task, as the report always has.
@@ -40,22 +41,28 @@ public struct ScanContext: Sendable {
         self.config = config
         self.policy = policy
         self.dependencies = dependencies
-        let guarded: (@Sendable (GuardedFolder) -> Void)? = if config.explainsGuardedFolders {
-            { warn($0.warning(policy: policy)) }
-        } else {
-            nil
-        }
         self.projects = ProjectSearch(
             roots: roots,
-            homeReal: policy.homeReal,
-            outermostBuildFolders: config.outermostBuildFolders,
+            config: config,
+            policy: policy,
             walker: dependencies.walker,
-            timeLimit: config.projectSearchTimeLimit,
-            guarded: guarded,
+            warn: warn,
         )
         self.measurer = measurer
         self.concurrentFolders = concurrentFolders
         self.warn = warn
+    }
+
+    /// The search through the worktrees outside the project folders, started
+    /// once a scan; nil when there are none, or the config leaves them out.
+    func worktreeSearch() async -> WorktreeSearch? {
+        guard self.config.searchesWorktrees else {
+            return nil
+        }
+
+        return await self.worktrees.value {
+            await WorktreeSearch(WorktreeScanner().linked(in: self), in: self)
+        }
     }
 
     /// Finds and measures one item's folders with its scanner.
@@ -197,6 +204,7 @@ extension Scanner {
         mayMissFolders: Bool = false,
         kept: [KeptFolder]? = nil,
         unrecognized: [UnrecognizedFolder]? = nil,
+        worktrees: [String: String]? = nil,
         in context: ScanContext,
     ) async -> ItemResult {
         let kilobytes = measured.reduce(0) { $0 + $1.kilobytes }
@@ -213,6 +221,7 @@ extension Scanner {
             folderKilobytes: Dictionary(uniqueKeysWithValues: zip(paths, measured.map(\.kilobytes))),
             kept: kept,
             unrecognized: unrecognized,
+            worktrees: worktrees,
             lastModified: changes.map(\.1).max(),
             folderLastModified: Dictionary(uniqueKeysWithValues: changes),
         )

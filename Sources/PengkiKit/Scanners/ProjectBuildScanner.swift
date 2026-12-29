@@ -1,8 +1,8 @@
-/// Build folders in the project folders: `.build` next to a `Package.swift`,
-/// `build` folders Xcode wrote, `build` folders next to a Gradle file, and
-/// other languages' folders next to their project's file. Each is listed
-/// only when git provably tracks nothing in it, and it provably holds no git
-/// repository and no Xcode archive.
+/// Build folders in the project folders, and in the git worktrees outside
+/// them: `.build` next to a `Package.swift`, `build` folders Xcode wrote,
+/// `build` folders next to a Gradle file, and other languages' folders next
+/// to their project's file. Each is listed only when git provably tracks
+/// nothing in it, and it provably holds no git repository and no Xcode archive.
 public struct ProjectBuildScanner: Scanner {
     public let item: Item
     let folderName: String
@@ -12,36 +12,36 @@ public struct ProjectBuildScanner: Scanner {
     let repositories: RepositorySearch
 
     public func location(in context: ScanContext) async -> String {
-        self.describe
+        "\(self.describe), in project folders" + (context.config.searchesWorktrees ? " and worktrees" : "")
     }
 
+    /// Those in the project folders. One in a worktree is listed only once
+    /// `scan` has seen that nothing in it changed in the last day.
     public func collect(in context: ScanContext) async -> [String] {
         let (found, finding) = AsyncStream.makeStream(of: String.self)
-        await self.list(in: context, to: finding)
+        await self.list(context.projects, in: context, to: finding)
         return await found.reduce(into: []) { $0.append($1) }
     }
 
-    /// Lists and measures, one walk per folder, each folder as soon as the
-    /// search finds it, so the count climbs while the search goes on. A
-    /// folder holding a git repository is kept, with its size: left out with
-    /// a warning, or for the app listed with the others. One holding an Xcode
-    /// archive is always left out with a warning, since archives never go, and
-    /// so is one that couldn't be looked all through, which may hold one.
+    /// Lists and measures, the project folders first and then the worktrees
+    /// outside them. A folder holding a git repository is kept, with its size:
+    /// left out with a warning, or for the app listed with the others. One
+    /// holding an Xcode archive is always left out with a warning, since
+    /// archives never go. So is one that couldn't be looked all through, which
+    /// may hold one, and one in a worktree that changed in the last day.
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
-        let (found, finding) = AsyncStream.makeStream(of: String.self)
-        async let listing: Void = self.list(in: context, to: finding)
         let search = context.config.keepsFoldersWithRepositories ? self.repositories : nil
-        let all = await context.measure(found, search: search, progress: progress)
-            .sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
-        await listing
-        let measured = all.filter { folder, measurement in
-            guard let warning = self.warning(folder, measurement, in: context) else {
-                return true
-            }
-
-            context.warn(warning)
-            return false
+        var measured = await self.measure(context.projects, search: search, in: context, progress: progress)
+        let worktrees = await context.worktreeSearch()
+        var names: [String: String]?
+        if let worktrees {
+            let counted = measured.reduce(0) { $0 + ($1.measurement.isKept ? 0 : $1.measurement.kilobytes) } * 1024
+            let search = self.repositories.forWorktree(now: context.clock.now())
+            let found = await self.measure(worktrees.folders, search: search, in: context) { progress(counted + $0) }
+            names = found.reduce(into: [:]) { $0[$1.path] = worktrees.worktree(of: $1.path) }
+            measured += found
         }
+        measured.sort { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
         let folders = measured.map(\.path)
         let sizes = measured.map(\.measurement)
         let kept = measured.compactMap { folder, measurement in
@@ -49,9 +49,16 @@ public struct ProjectBuildScanner: Scanner {
                 KeptFolder(path: folder, repository: $0, kilobytes: measurement.kilobytes)
             }
         }
-        let missed = context.projects.hasMissedFolders
+        let missed = context.projects.hasMissedFolders || worktrees?.hasMissedFolders ?? false
         if context.config.listsKeptFolders {
-            return await self.result(folders, measured: sizes, mayMissFolders: missed, kept: kept, in: context)
+            return await self.result(
+                folders,
+                measured: sizes,
+                mayMissFolders: missed,
+                kept: kept,
+                worktrees: names,
+                in: context,
+            )
         }
         for folder in kept {
             context.warn(self.warning(folder, policy: context.policy))
@@ -62,15 +69,44 @@ public struct ProjectBuildScanner: Scanner {
             measured: listed.map(\.1),
             mayMissFolders: missed,
             kept: kept,
+            worktrees: names,
             in: context,
         )
     }
 
+    /// Measures what `folders` finds, one walk per folder, each as soon as
+    /// it's found, so the count climbs while the search goes on. Warns of those
+    /// left out whoever scans, and leaves them out.
+    private func measure(
+        _ folders: ProjectSearch,
+        search: RepositorySearch?,
+        in context: ScanContext,
+        progress: @escaping @Sendable (Int64) -> Void,
+    ) async -> [(path: String, measurement: Measurement)] {
+        let (found, finding) = AsyncStream.makeStream(of: String.self)
+        async let listing: Void = self.list(folders, in: context, to: finding)
+        let measured = await context.measure(found, search: search, progress: progress)
+            .sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
+        await listing
+        return measured.filter { folder, measurement in
+            guard let warning = self.warning(folder, measurement, in: context) else {
+                return true
+            }
+
+            context.warn(warning)
+            return false
+        }
+    }
+
     /// Hands over each folder the search finds that the item lists, once git
     /// has answered for it, in the order the search finds them, each once.
-    private func list(in context: ScanContext, to finding: AsyncStream<String>.Continuation) async {
+    private func list(
+        _ folders: ProjectSearch,
+        in context: ScanContext,
+        to finding: AsyncStream<String>.Continuation,
+    ) async {
         var listed = Set<[UInt8]>()
-        for await folder in await context.projects.folders(named: self.folderName) {
+        for await folder in await folders.folders(named: self.folderName) {
             guard let real = context.policy.safePath(folder), qualifies(real) else {
                 continue
             }
@@ -148,6 +184,9 @@ public struct ProjectBuildScanner: Scanner {
     /// Why a measured folder is left out whoever scans: nil for one that
     /// isn't, or that is kept for its git repository.
     private func warning(_ folder: String, _ measurement: Measurement, in context: ScanContext) -> String? {
+        if measurement.changedRecently {
+            return self.changedWarning(folder, policy: context.policy)
+        }
         if let archive = measurement.archive {
             return self.warning(folder, holding: archive, policy: context.policy)
         }
@@ -176,7 +215,7 @@ public struct ProjectBuildScanner: Scanner {
     public static let swiftpm = ProjectBuildScanner(
         item: .swiftpmBuilds,
         folderName: ".build",
-        describe: ".build next to a Package.swift, in project folders",
+        describe: ".build next to a Package.swift",
         qualifies: beside("Package.swift"),
         repositories: RepositorySearch(skipsPackageClones: true),
     )
@@ -184,7 +223,7 @@ public struct ProjectBuildScanner: Scanner {
     public static let xcode = ProjectBuildScanner(
         item: .xcodeBuilds,
         folderName: "build",
-        describe: "build with Xcode output next to a project or Package.swift, in project folders",
+        describe: "build with Xcode output next to a project or Package.swift",
         qualifies: isXcodeBuild,
         repositories: RepositorySearch(skipsPackageClones: true),
     )
@@ -192,7 +231,7 @@ public struct ProjectBuildScanner: Scanner {
     public static let gradle = ProjectBuildScanner(
         item: .gradleBuilds,
         folderName: "build",
-        describe: "build next to a Gradle build file, in project folders",
+        describe: "build next to a Gradle build file",
         qualifies: isGradleBuild,
         repositories: RepositorySearch(),
     )
@@ -203,7 +242,7 @@ public struct ProjectBuildScanner: Scanner {
     public static let cocoapods = ProjectBuildScanner(
         item: .cocoapodsPods,
         folderName: "Pods",
-        describe: "Pods next to a Podfile.lock, in project folders",
+        describe: "Pods next to a Podfile.lock",
         qualifies: beside("Podfile.lock"),
         repositories: RepositorySearch(),
     )
@@ -211,7 +250,7 @@ public struct ProjectBuildScanner: Scanner {
     public static let cargo = ProjectBuildScanner(
         item: .cargoBuilds,
         folderName: "target",
-        describe: "target next to a Cargo.toml, in project folders",
+        describe: "target next to a Cargo.toml",
         qualifies: beside("Cargo.toml"),
         repositories: RepositorySearch(),
     )
@@ -219,7 +258,7 @@ public struct ProjectBuildScanner: Scanner {
     public static let nodeModules = ProjectBuildScanner(
         item: .nodeModules,
         folderName: "node_modules",
-        describe: "node_modules next to a package.json, in project folders",
+        describe: "node_modules next to a package.json",
         qualifies: beside("package.json"),
         repositories: RepositorySearch(),
     )

@@ -24,6 +24,9 @@ actor ProjectSearch {
     /// How long the walk waits on one root before it leaves the rest of it
     /// out; nil waits as long as the disk takes.
     let timeLimit: Duration?
+    /// The project folders, in a search through worktrees: they have their
+    /// own, so this one keeps out of them. Nil in theirs.
+    private let projectFolders: [String]?
     private let walker: any FolderWalking
     /// Hears of each folder macOS kept the walk from; nil, nothing is said.
     private let guarded: (@Sendable (GuardedFolder) -> Void)?
@@ -47,12 +50,14 @@ actor ProjectSearch {
     init(
         roots: [String],
         homeReal: String,
+        projectFolders: [String]? = nil,
         outermostBuildFolders: Bool = true,
         walker: any FolderWalking = FolderTree(),
         timeLimit: Duration? = nil,
         guarded: (@Sendable (GuardedFolder) -> Void)? = nil,
     ) {
         self.roots = roots
+        self.projectFolders = projectFolders
         self.library = "\(homeReal)/Library"
         self.pruned = outermostBuildFolders ? Self.prunedNames.union(Self.buildFolderNames) : Self.prunedNames
         self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([self.gitName]) : []
@@ -122,6 +127,15 @@ actor ProjectSearch {
         if entry.path.bytesEqual(self.library) {
             return .skipChildren
         }
+        if let projectFolders {
+            // A worktree called `build` isn't a build folder.
+            if entry.level == 0, entry.kind == .directory {
+                return .proceed
+            }
+            if projectFolders.contains(where: entry.path.bytesEqual) {
+                return .skipChildren
+            }
+        }
         if names.contains(entry.name),
            entry.kind == .directory || entry.kind == .unreadable || entry.name == self.gitName
         {
@@ -143,5 +157,32 @@ actor ProjectSearch {
     /// it found. Settled once `folders(named:)` has handed over the last one.
     nonisolated var hasMissedFolders: Bool {
         self.missedFolders.withLock { $0 }
+    }
+}
+
+extension ProjectSearch {
+    /// A scan's search through `roots`, as its config asks.
+    init(
+        roots: [String],
+        projectFolders: [String]? = nil,
+        config: ScanConfig,
+        policy: PathPolicy,
+        walker: any FolderWalking,
+        warn: @escaping @Sendable (String) -> Void,
+    ) {
+        let guarded: (@Sendable (GuardedFolder) -> Void)? = if config.explainsGuardedFolders {
+            { warn($0.warning(policy: policy)) }
+        } else {
+            nil
+        }
+        self.init(
+            roots: roots,
+            homeReal: policy.homeReal,
+            projectFolders: projectFolders,
+            outermostBuildFolders: config.outermostBuildFolders,
+            walker: walker,
+            timeLimit: config.projectSearchTimeLimit,
+            guarded: guarded,
+        )
     }
 }
