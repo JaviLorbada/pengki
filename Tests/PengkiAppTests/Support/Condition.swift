@@ -14,7 +14,9 @@ struct Condition {
 
     /// Waits until the condition holds. If it hasn't after `timeout`, a
     /// safety net for a stuck test, the wait records an issue at the caller.
-    func met(within timeout: Duration = .seconds(30), sourceLocation: SourceLocation = #_sourceLocation) async {
+    /// It is long because every test queues for the main actor at once, which
+    /// alone can take most of a minute on a slow Mac.
+    func met(within timeout: Duration = .seconds(120), sourceLocation: SourceLocation = #_sourceLocation) async {
         let isMet = self.isMet
         let waiting = Task { @MainActor in
             for await _ in Observations.untilFinished({ isMet() ? .finish : .next(()) }) {}
