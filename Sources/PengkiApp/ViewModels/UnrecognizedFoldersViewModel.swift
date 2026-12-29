@@ -41,7 +41,7 @@ final class UnrecognizedFoldersViewModel {
     /// `item`'s folders by name, as Finder sorts them, once a scan listed
     /// them: this scan's, or the last one's while this one waits to reach it.
     func lines(of item: Item) -> [Line] {
-        guard let row = self.row(of: item), row.wasMeasured || row.showsPrevious,
+        guard let row = self.row(of: item), row.showsLists,
               let folders = row.shownResult?.unrecognized
         else {
             return []

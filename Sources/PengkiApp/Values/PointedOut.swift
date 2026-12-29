@@ -19,16 +19,31 @@ struct PointedOut: Equatable {
     /// What the line says, for VoiceOver too.
     let note: String
 
-    /// The list that says the most of the part has it. Nil when the row no
-    /// longer has it: once cleaned, it still shows what went, to put back.
+    /// Of the lists the inspector shows now, the one that says the most of
+    /// the part has it. Nil when none does, and when the row no longer has
+    /// the part: once cleaned, it still shows what went, to put back.
     init?(_ opened: OpenedPart, in row: ScanRow) {
         guard row.state != .cleaned, let result = row.shownResult, let line = opened.line(in: result) else {
             return nil
         }
 
-        self.list = result.keeps(line) ? .kept : PartsListView.lists(result) ? .parts : .paths
-        self.line = line
-        self.note = opened.note(in: result)
+        if row.showsLists, result.keeps(line) {
+            self.list = .kept
+            self.line = line
+        } else if row.showsParts {
+            self.list = .parts
+            self.line = line
+        } else if case let .folder(path) = opened.part, result.paths.contains(path),
+                  // The only path is listed for being the one opened, unless
+                  // it has a line in another list, hidden for now.
+                  row.showsPaths || !(PartsListView.lists(result) || result.keeps(line))
+        {
+            self.list = .paths
+            self.line = opened.part
+        } else {
+            return nil
+        }
+        self.note = opened.note(on: self.line)
     }
 
     func isLine(_ part: ItemPart?, of list: List) -> Bool {
