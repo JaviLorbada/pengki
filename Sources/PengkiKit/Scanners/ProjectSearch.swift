@@ -24,9 +24,10 @@ actor ProjectSearch {
     /// How long the walk waits on one root before it leaves the rest of it
     /// out; nil waits as long as the disk takes.
     let timeLimit: Duration?
-    /// The project folders, in a search through worktrees: they have their
-    /// own, so this one keeps out of them. Nil in theirs.
-    private let projectFolders: [String]?
+    /// The project folders and what DerivedData's item has, in a search
+    /// through worktrees: they count there, so this one keeps out of them. Nil
+    /// in the project folders' own.
+    private let claimed: Set<String>?
     private let walker: any FolderWalking
     /// Hears of each folder macOS kept the walk from; nil, nothing is said.
     private let guarded: (@Sendable (GuardedFolder) -> Void)?
@@ -50,14 +51,14 @@ actor ProjectSearch {
     init(
         roots: [String],
         homeReal: String,
-        projectFolders: [String]? = nil,
+        claimed: Set<String>? = nil,
         outermostBuildFolders: Bool = true,
         walker: any FolderWalking = FolderTree(),
         timeLimit: Duration? = nil,
         guarded: (@Sendable (GuardedFolder) -> Void)? = nil,
     ) {
         self.roots = roots
-        self.projectFolders = projectFolders
+        self.claimed = claimed
         self.library = "\(homeReal)/Library"
         self.pruned = outermostBuildFolders ? Self.prunedNames.union(Self.buildFolderNames) : Self.prunedNames
         self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([self.gitName]) : []
@@ -127,12 +128,16 @@ actor ProjectSearch {
         if entry.path.bytesEqual(self.library) {
             return .skipChildren
         }
-        if let projectFolders {
+        if let claimed, entry.kind != .other {
             // A worktree called `build` isn't a build folder.
             if entry.level == 0, entry.kind == .directory {
                 return .proceed
             }
-            if projectFolders.contains(where: entry.path.bytesEqual) {
+            if claimed.contains(entry.path) {
+                return .skipChildren
+            }
+            // A build folder around one would count it again.
+            if names.contains(entry.name), claimed.contains(where: { $0.hasBytePrefix("\(entry.path)/") }) {
                 return .skipChildren
             }
         }
@@ -164,7 +169,7 @@ extension ProjectSearch {
     /// A scan's search through `roots`, as its config asks.
     init(
         roots: [String],
-        projectFolders: [String]? = nil,
+        claimed: Set<String>? = nil,
         config: ScanConfig,
         policy: PathPolicy,
         walker: any FolderWalking,
@@ -178,7 +183,7 @@ extension ProjectSearch {
         self.init(
             roots: roots,
             homeReal: policy.homeReal,
-            projectFolders: projectFolders,
+            claimed: claimed,
             outermostBuildFolders: config.outermostBuildFolders,
             walker: walker,
             timeLimit: config.projectSearchTimeLimit,

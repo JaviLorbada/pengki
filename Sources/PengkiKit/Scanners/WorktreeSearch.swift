@@ -12,9 +12,12 @@ struct WorktreeSearch: Sendable {
     init?(_ linked: LinkedWorktrees, in context: ScanContext) async {
         // The search through a project folder was in the worktrees it holds.
         var outside = linked.outside(context.projects.roots)
+        var claimed = context.projects.roots
         if !outside.worktrees.isEmpty {
             // Everything in DerivedData goes, and counts, with it.
-            outside = await outside.outside(DerivedDataScanner().collect(in: context))
+            let derivedData = await DerivedDataScanner().collect(in: context)
+            outside = outside.outside(derivedData)
+            claimed += derivedData
         }
         guard !outside.worktrees.isEmpty || linked.missesSome else {
             return nil
@@ -25,7 +28,7 @@ struct WorktreeSearch: Sendable {
             roots: outside.worktrees.map(\.real).filter { folder in
                 !outside.worktrees.contains { folder.hasBytePrefix("\($0.real)/") }
             },
-            projectFolders: context.projects.roots,
+            claimed: Set(claimed),
             config: context.config,
             policy: context.policy,
             walker: context.dependencies.walker,
