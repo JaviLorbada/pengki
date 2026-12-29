@@ -28,7 +28,7 @@ struct WorktreeQuestion: Equatable, Identifiable {
     }
 
     var title: String {
-        let name = self.worktree.name
+        let name = self.worktree.title
         guard self.canGo else {
             return self.loss.mountedDisks == nil ? "\(name) can't go right now" : "Eject the disk in \(name) first"
         }
@@ -65,9 +65,9 @@ struct WorktreeQuestion: Equatable, Identifiable {
     /// Why it is still there after going on.
     var failure: String {
         self.loss.isNothing
-            ? "Git didn't remove \(self.worktree.name). It may have changed since it was listed; run the command in "
+            ? "Git didn't remove \(self.worktree.title). It may have changed since it was listed; run the command in "
                 + "Terminal to see why."
-            : "Couldn't move \(self.worktree.name) to the Trash, so it stays as it was."
+            : "Couldn't move \(self.worktree.title) to the Trash, so it stays as it was."
     }
 
     /// Each thing only the worktree has, when it can go.

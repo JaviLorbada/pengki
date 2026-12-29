@@ -1,75 +1,68 @@
 import PengkiKit
 import SwiftUI
 
+/// A worktree: its branch, when it was last committed to, what removing it
+/// would lose, its size and Remove. No name or loss is cut: the row is taller.
 struct WorktreeRowView: View {
-    @Environment(WindowViewModel.self) private var window
     @Environment(WorktreesViewModel.self) private var worktrees
     @Environment(\.extrasColumns) private var columns
     let worktree: GitWorktree
-    let largest: Double
+    let isSelected: Bool
 
     var body: some View {
-        let badge = self.worktree.badge(staleDays: self.worktrees.staleDays)
-        let selected = self.window.screen == .worktrees && self.worktrees.current?.id == self.worktree.id
-        let tint = StatusColor(self.worktree).color
         HStack(spacing: 12) {
-            DotView(color: tint)
-            RowWordsView(name: self.worktree.name) {
-                if let badge {
-                    BadgeView(text: badge, status: .flagged).help(badge).rowReason()
-                }
-                if self.worktree.wouldLose == nil || badge != nil {
-                    RowDetailView(text: self.worktree.caption)
-                } else {
-                    // What only it has is what the row is there to say.
-                    Text(self.worktree.caption).font(.caption).foregroundStyle(.muted).rowReason()
-                }
+            VStack(alignment: .leading, spacing: 3) {
+                WholeNameView(name: self.worktree.title).fontWeight(.medium)
+                self.caption
+                    // As tall with a badge as without, so every name sits on
+                    // the same line.
+                    .frame(minHeight: 15)
             }
-            if self.columns.showsDate {
-                Text(self.worktree.lastCommitText)
-                    .font(.callout)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                    .frame(width: 140, alignment: .leading)
-            }
-            if self.columns.showsBar {
-                ThinBarView(fraction: Double(self.worktree.kilobytes) / max(self.largest, 1), color: tint)
-                    .frame(width: 100)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(SizeText.of(kilobytes: self.worktree.kilobytes))
                 .font(.callout.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .frame(width: 64, alignment: .trailing)
-            Group {
-                if self.columns == .compact {
-                    Button("Remove Worktree", systemImage: "trash") {
-                        self.askToRemove()
-                    }
-                    .labelStyle(.iconOnly)
-                } else {
-                    Button("Remove Worktree") {
-                        self.askToRemove()
-                    }
+            Button("Remove") {
+                Task {
+                    await self.worktrees.askToRemove(self.worktree)
                 }
             }
             .disabled(self.worktrees.removalBlock != nil)
             .help(Text(self.worktrees.removalBlock ?? "Remove Worktree"))
             .controlSize(.small)
             .rowControl()
-            .frame(width: self.columns == .compact ? 28 : 128, alignment: .trailing)
+            .fixedSize()
+            .frame(width: 68, alignment: .trailing)
         }
         .selectableRow(
-            selected: selected,
-            label: self.worktree.accessibilityLabel(staleDays: self.worktrees.staleDays),
+            selected: self.isSelected,
+            label: self.worktree.accessibilityLabel(),
+            // 48 points with one line of each.
+            padding: 7,
         ) {
             self.worktrees.select(self.worktree)
         }
     }
 
-    private func askToRemove() {
-        Task {
-            await self.worktrees.askToRemove(self.worktree)
+    /// When it was last committed to, then what would be lost. Without room for
+    /// both, what would be lost stays, and the inspector has the date.
+    private var caption: some View {
+        let loss = self.worktree.loss
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            if loss == nil || self.columns.showsDate {
+                let commit = WorktreeCommit(self.worktree)
+                if commit.isOld(staleDays: self.worktrees.staleDays) {
+                    BadgeView(text: commit.text, status: .flagged).fixedSize()
+                } else {
+                    Text(commit.text).foregroundStyle(.muted).fixedSize()
+                }
+            }
+            if let loss {
+                WorktreeCautionView(text: loss).fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .font(.caption)
     }
 }

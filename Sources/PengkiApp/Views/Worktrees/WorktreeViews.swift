@@ -25,7 +25,7 @@ struct WorktreeInspectorView: View {
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
                 let blocked = self.worktrees.removalBlock
-                Button("Remove Worktree") {
+                Button(worktree.loss == nil ? "Remove Worktree" : "Move to Trash") {
                     Task {
                         await self.worktrees.askToRemove(worktree)
                     }
@@ -34,9 +34,9 @@ struct WorktreeInspectorView: View {
                 .controlSize(.large)
                 .disabled(blocked != nil)
                 .help(
-                    Text(blocked ?? (worktree.wouldLose == nil
+                    Text(blocked ?? (worktree.loss == nil
                             ? "Removes it with git; the branch stays."
-                            : "Says what would be lost, then moves it to the Trash.")),
+                            : "Asks first, and says what only it holds.")),
                 )
                 .frame(maxWidth: .infinity)
                 .padding(18)
@@ -56,31 +56,17 @@ enum WorktreeWords {
     static let whereFound = "Worktrees show through their repositories in your project folders, wherever they "
         + "live. If a tool keeps its worktrees in a folder of its own, add that folder in Settings > Folders."
 
-    /// The screen's subtitle and the sidebar row's help: those with nothing to
-    /// lose, then the others: "1.2 GB in 2 worktrees with nothing to lose. 1.9 GB
-    /// in 3 more." With none, the list itself says so.
+    /// The screen's subtitle and the sidebar row's help: how much, and how many
+    /// hold what no branch has: "36.7 GB in 18 worktrees. 6 hold work that's
+    /// nowhere else."
     static func summary(_ worktrees: [GitWorktree]) -> String {
-        let removable = worktrees.filter { $0.wouldLose == nil }
-        let others = worktrees.filter { $0.wouldLose != nil }
-        switch (removable.isEmpty, others.isEmpty) {
-        case (true, true):
+        guard !worktrees.isEmpty else {
             return "Nothing to remove."
-        case (true, false):
-            return "\(self.size(others)) in \(self.count(others)). "
-                + "\(others.count == 1 ? "It has" : "They have") something to lose."
-        case (false, true):
-            return "\(self.size(removable)) in \(self.count(removable)) with nothing to lose."
-        case (false, false):
-            return "\(self.size(removable)) in \(self.count(removable)) with nothing to lose. "
-                + "\(self.size(others)) in \(others.count) more."
         }
-    }
 
-    private static func size(_ worktrees: [GitWorktree]) -> String {
-        SizeText.of(kilobytes: worktrees.reduce(0) { $0 + $1.kilobytes })
-    }
-
-    private static func count(_ worktrees: [GitWorktree]) -> String {
-        worktrees.count == 1 ? "1 worktree" : "\(worktrees.count) worktrees"
+        let size = SizeText.of(kilobytes: worktrees.reduce(0) { $0 + $1.kilobytes })
+        let all = "\(size) in \(worktrees.count == 1 ? "1 worktree" : "\(worktrees.count) worktrees")."
+        let losing = worktrees.count { $0.wouldLose != nil }
+        return losing == 0 ? all : "\(all) \(losing == 1 ? "1 holds" : "\(losing) hold") work that's nowhere else."
     }
 }

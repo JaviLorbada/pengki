@@ -2,10 +2,10 @@ import Foundation
 import PengkiKit
 
 extension GitWorktree {
-    /// A worktree of the sample portfolio repository, with a long branch name.
+    /// A worktree of the sample portfolio repository, on a branch of the same name.
     init(
         named name: String,
-        branch: String? = "javi/feature-with-a-long-branch-name",
+        detached: Bool = false,
         changes: Int = 0,
         ignoredFiles: [String] = [],
         commitsKept: Bool = true,
@@ -14,12 +14,14 @@ extension GitWorktree {
         archive: String? = nil,
         innerRepository: String? = nil,
         sawAll: Bool? = true,
+        repository: String = "/Users/someone/Documents/Workspace/portfolio",
+        kilobytes: Int64 = 623_000,
     ) {
         self.init(
-            path: "/Users/someone/Documents/Workspace/portfolio/.tool/worktrees/\(name)",
-            repository: "/Users/someone/Documents/Workspace/portfolio",
-            branch: branch,
-            kilobytes: 623_000,
+            path: "\(repository)/.tool/worktrees/\(name)",
+            repository: repository,
+            branch: detached ? nil : name,
+            kilobytes: kilobytes,
             lastCommit: Date(timeIntervalSince1970: 1_792_000_000),
             changes: changes,
             ignoredFiles: ignoredFiles,

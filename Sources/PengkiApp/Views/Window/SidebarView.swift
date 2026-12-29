@@ -69,10 +69,10 @@ struct SidebarView: View {
                     Label("Android Studio", systemImage: "iphone.gen3")
                 }
                 DisclosureGroup(isExpanded: self.$showsGit) {
-                    // What can go, as the caches show; the help says what stays.
+                    // The help says how many have something to lose.
                     self.row(
                         "Worktrees",
-                        kilobytes: self.scan.extras?.removableWorktreesKilobytes,
+                        kilobytes: self.scan.extras?.worktreesKilobytes,
                         screen: .worktrees,
                         showsZero: false,
                     )

@@ -56,13 +56,13 @@ extension BigThing {
         let isOld = DaysUnused(since: worktree.lastCommit, now: now, atLeast: staleDays) != nil
         self.init(
             place: .worktree(path: worktree.path),
-            name: worktree.name,
+            name: worktree.title,
             detail: worktree.caption,
             kilobytes: worktree.kilobytes,
             freedKilobytes: worktree.wouldLose == nil ? worktree.kilobytes : 0,
             lastUse: badge ?? worktree.lastCommitText,
             recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil && !isOld),
-            status: StatusColor(worktree),
+            status: StatusColor(worktree, staleDays: staleDays, now: now),
         )
     }
 

@@ -1,12 +1,44 @@
 import Foundation
 import PengkiKit
 
-/// The words the Worktrees screen and the removal sheet use for a worktree.
+/// The words the Worktrees screen and the removal's question use for a worktree.
 extension GitWorktree {
-    /// What its row says after its name: what removing it would lose, "Holds
-    /// .env, which git ignores", or else its repository and branch, "Atlas, fix-login".
+    /// Its branch, which a person named; its folder without one.
+    var title: String {
+        self.branch ?? self.name
+    }
+
+    /// What removing it would lose, the first of it, as its row says it:
+    /// ".env and 4 more, ignored by git". Nil when nothing.
+    var loss: String? {
+        if let disk = self.mountedDisks?.first {
+            return "another disk, mounted at \(disk)"
+        }
+        guard !self.isLocked else {
+            return "locked"
+        }
+
+        if let archive {
+            return "an Xcode archive, \(archive)"
+        }
+        if let innerRepository {
+            return "a git repository, \(innerRepository)"
+        }
+        if self.changes == 0, let first = self.ignoredFiles?.first, let count = self.ignoredFiles?.count {
+            return "\(first)\(count == 1 ? "" : " and \(count - 1) more"), ignored by git"
+        }
+        return self.wouldLose.map { "\($0.prefix(1).lowercased())\($0.dropFirst())" }
+    }
+
+    /// What the inspector calls that: another disk's files are elsewhere too.
+    var lossHeading: String {
+        self.mountedDisks?.isEmpty == false ? "In the way" : "Only here"
+    }
+
+    /// What its line in the biggest things says after its name: what removing
+    /// it would lose, or else its repository.
     var caption: String {
-        self.wouldLose ?? "\(self.repositoryName), \(self.branch ?? "detached")"
+        self.loss ?? self.repositoryName
     }
 
     /// When its last commit was: "committed 2026-10-19". Without a date it
@@ -15,53 +47,28 @@ extension GitWorktree {
         self.lastCommit.map { "committed \(DayFormat.utc($0))" } ?? "last commit unknown"
     }
 
-    /// What removing it does, after what only it has.
+    /// What removing it does.
     var whatHappens: String {
         if let disks = self.mountedDisks, let note = MountedDiskNote(disks).text {
             return note
         }
-        if let held = self.held {
-            return "\(held) Pengki lists all you would lose and asks, then moves the worktree to the Trash."
-        }
-        if self.mountedDisks == nil {
+        guard self.mountedDisks != nil else {
             return "Pengki couldn't check whether another disk is mounted in it. It looks again before removing it."
         }
-        let kept = self.branch.map { "The branch \($0) stays in the repository" }
-            ?? "A branch already holds its commits"
-        return "Git removes the folder, with the dependencies and build output in it. \(kept), so nothing "
-            + "committed is lost."
+        guard self.wouldLose == nil else {
+            return "It moves to the Trash with all it holds, and you can put it back until you empty it."
+        }
+
+        let kept = self.branch == nil
+            ? "A branch already holds its commits."
+            : "The branch stays in \(self.repositoryName), with all its commits."
+        return "Git removes the folder, with the dependencies and build output in it. \(kept)"
     }
 
     /// Whether to show the command that removes it: git refuses one with
     /// something to lose, and would empty another disk mounted in it.
     var showsCommand: Bool {
         self.wouldLose == nil
-    }
-
-    private var held: String? {
-        if self.isLocked {
-            return "It's locked with git worktree lock."
-        }
-        if let archive {
-            return "It holds an Xcode archive, \(archive)."
-        }
-        if let innerRepository {
-            return "It holds a git repository, \(innerRepository)."
-        }
-        guard let changes, let ignoredFiles else {
-            return "Git couldn't say whether it has changes."
-        }
-
-        if changes > 0 {
-            return "It has \(changes == 1 ? "a change" : "\(changes) changes") not committed."
-        }
-        if !ignoredFiles.isEmpty {
-            return "It holds \(ignoredFiles.count == 1 ? "a file" : "\(ignoredFiles.count) files") git ignores."
-        }
-        if !self.commitsKept {
-            return "It has commits on no branch."
-        }
-        return self.sawAll == true ? nil : "Pengki couldn't look all through it."
     }
 
     /// "45 days unchanged" once it has gone `staleDays` or more without a
@@ -77,14 +84,14 @@ extension GitWorktree {
         return days >= staleDays ? DaysUnused(days, isUse: false).text : nil
     }
 
-    /// What VoiceOver says for its row: its name, size, flag and what removing
-    /// it would lose.
-    func accessibilityLabel(staleDays: Int, now: Date = Date()) -> String {
+    /// What VoiceOver says for its row: its name, size, last commit and what
+    /// removing it would lose.
+    func accessibilityLabel(now: Date = Date()) -> String {
         [
-            self.name,
+            self.title,
             SizeText.of(kilobytes: self.kilobytes),
-            self.badge(staleDays: staleDays, now: now),
-            self.wouldLose,
+            WorktreeCommit(self, now: now).text,
+            self.loss,
         ]
         .compactMap(\.self)
         .joined(separator: ", ")
@@ -97,15 +104,5 @@ extension GitWorktree {
         }
 
         return ignoredFiles.joined(separator: "\n")
-    }
-}
-
-/// The words the Worktrees screen uses for its list.
-extension [GitWorktree] {
-    /// Said under the list: what Remove does, the same whatever it holds.
-    var removalRule: String {
-        "Remove Worktree keeps the branch. If only the worktree has something, such as changes not committed, files "
-            + "git ignores or commits on no branch, Pengki lists it and asks, then moves the worktree to the Trash. "
-            + "Build output and dependencies don't count."
     }
 }

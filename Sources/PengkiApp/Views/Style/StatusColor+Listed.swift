@@ -19,9 +19,8 @@ extension StatusColor {
         self.init(flagged: simulator.badge(staleDays: staleDays) != nil)
     }
 
-    /// Flagged when it has nothing to lose, however recent its last commit.
-    init(_ worktree: GitWorktree) {
-        self.init(flagged: worktree.wouldLose == nil)
+    init(_ worktree: GitWorktree, staleDays: Int, now: Date = Date()) {
+        self.init(flagged: worktree.badge(staleDays: staleDays, now: now) != nil)
     }
 
     init(_ entry: AndroidEntry, staleDays: Int, now: Date = Date()) {

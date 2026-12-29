@@ -78,9 +78,9 @@ let sampleSimulators = [
 /// commits on no branch, and locked, with long names.
 let sampleWorktrees = [
     GitWorktree(named: "portfolio-copy-typography-ec440f", changes: 15),
-    GitWorktree(named: "readme-credits-readability-9b0801", branch: nil),
+    GitWorktree(named: "readme-credits-readability-9b0801", detached: true),
     GitWorktree(named: "marble-game-exploration-2c9287"),
-    GitWorktree(named: "theme-pr-review-testing-e2049e", branch: nil, commitsKept: false),
+    GitWorktree(named: "theme-pr-review-testing-e2049e", detached: true, commitsKept: false),
     GitWorktree(named: "sync-integration-review-workflow-264975", locked: true),
 ]
 

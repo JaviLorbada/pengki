@@ -55,7 +55,7 @@ struct RowColumnsTests {
 
     /// Rows of the listings with a button at their end.
     nonisolated static let listed: [(name: String, row: @MainActor @Sendable () -> AnyView)] = [
-        ("worktree", { AnyView(WorktreeRowView(worktree: sampleWorktrees[2], largest: 1)) }),
+        ("worktree", { AnyView(WorktreeRowView(worktree: sampleWorktrees[2], isSelected: false)) }),
         ("runtime", { AnyView(RuntimeRowView(runtime: sampleExtras.runtimes[1], largest: 1)) }),
         ("xcode", { AnyView(XcodeRowView(xcode: sampleExtras.xcodes[0], largest: 1)) }),
         ("android", { AnyView(AndroidRowView(entry: sampleAndroid.platforms[0], largest: 1)) }),

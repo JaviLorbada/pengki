@@ -46,23 +46,14 @@ struct WorktreesViewModelTests {
     }
 
     @Test
-    func `the sidebar counts only what can go, and the subtitle says what has something to lose`() {
+    func `the subtitle counts all of them, and how many have something to lose`() {
         let worktrees = self.model(FakeListings(extras: sampleExtras))
-        // Two of the five have nothing to lose.
-        let twoKilobytes: Int64 = 2 * 623_000
-        let twoGo = SizeText.of(kilobytes: twoKilobytes)
-        let threeStay = SizeText.of(kilobytes: 3 * 623_000)
         #expect(worktrees.subtitle
-            == "\(twoGo) in 2 worktrees with nothing to lose. \(threeStay) in 3 more.")
-
-        let oneSize = SizeText.of(kilobytes: 623_000)
-        let kept = sampleWorktrees[0]
-        let removable = sampleWorktrees[1]
-        #expect(WorktreeWords.summary([removable, kept])
-            == "\(oneSize) in 1 worktree with nothing to lose. \(oneSize) in 1 more.")
-        #expect(WorktreeWords.summary([kept]) == "\(oneSize) in 1 worktree. It has something to lose.")
-        #expect(WorktreeWords.summary([removable, removable])
-            == "\(SizeText.of(kilobytes: 2 * 623_000)) in 2 worktrees with nothing to lose.")
+            == "\(SizeText.of(kilobytes: 5 * 623_000)) in 5 worktrees. 3 hold work that's nowhere else.")
+        let one = SizeText.of(kilobytes: 623_000)
+        #expect(WorktreeWords.summary([sampleWorktrees[0]])
+            == "\(one) in 1 worktree. 1 holds work that's nowhere else.")
+        #expect(WorktreeWords.summary([sampleWorktrees[1]]) == "\(one) in 1 worktree.")
         #expect(WorktreeWords.summary([]) == "Nothing to remove.")
     }
 
@@ -89,7 +80,7 @@ struct WorktreesViewModelTests {
         await worktrees.confirm(question)
         #expect(listings.askedToRemove == [worktree.path])
         #expect(worktrees.alert == nil)
-        #expect(worktrees.problem?.hasPrefix("Git didn't remove \(worktree.name).") == true)
+        #expect(worktrees.problem?.hasPrefix("Git didn't remove \(worktree.title).") == true)
 
         // Asking again clears it, and one that goes is no longer selected.
         await worktrees.askToRemove(worktree)
@@ -107,7 +98,7 @@ struct WorktreesViewModelTests {
         let worktree = sampleWorktrees[2]
         await worktrees.askToRemove(worktree)
         #expect(worktrees.alert == nil && worktrees.removal.pending == nil)
-        #expect(worktrees.problem == "Couldn't check what \(worktree.name) holds, so it stays. Scan again, in case it "
+        #expect(worktrees.problem == "Couldn't check what \(worktree.title) holds, so it stays. Scan again, in case it "
             + "changed since it was listed.")
 
         listings.canLook = true
@@ -218,7 +209,7 @@ extension WorktreesViewModelTests {
             #expect(listings.askedToRemove == [self.worktree.path])
             #expect(worktrees.alert == nil && worktrees.removal.pending == nil && worktrees.removing == nil)
             let size = SizeText.of(kilobytes: 623_000)
-            #expect(worktrees.trashedText == "Moved \(self.worktree.name) to the Trash, \(size).")
+            #expect(worktrees.trashedText == "Moved \(self.worktree.title) to the Trash, \(size).")
             #expect(worktrees.selectedPath == nil)
 
             await worktrees.putBack()
@@ -288,19 +279,19 @@ extension WorktreesViewModelTests {
         listings.putsBack = .failed
         await worktrees.putBack()
         #expect(worktrees.problem
-            == "Couldn't put back \(self.worktree.name). Look in the Trash, unless it was emptied.")
+            == "Couldn't put back \(self.worktree.title). Look in the Trash, unless it was emptied.")
         #expect(worktrees.trashed.count == 1)
 
         listings.putsBack = .replaced
         await worktrees.putBack()
         #expect(worktrees.problem == "Something new is in the same place, and Pengki never replaces it. "
-            + "Still in the Trash: \(self.worktree.name).")
+            + "Still in the Trash: \(self.worktree.title).")
         #expect(worktrees.trashed.count == 1)
 
         listings.putsBack = .forgotten
         await worktrees.putBack()
         #expect(
-            worktrees.problem == "\(self.worktree.name): the files are back, but git no longer takes the folder for "
+            worktrees.problem == "\(self.worktree.title): the files are back, but git no longer takes the folder for "
                 + "a worktree.",
         )
         #expect(worktrees.trashed.isEmpty)
@@ -315,7 +306,7 @@ extension WorktreesViewModelTests {
         listings.putsBack = .missing
         await worktrees.putBack()
         #expect(worktrees.problem
-            == "No longer in the Trash, so Pengki can't put back: \(self.worktree.name).")
+            == "No longer in the Trash, so Pengki can't put back: \(self.worktree.title).")
         #expect(worktrees.trashed.isEmpty && worktrees.trashedText == nil)
     }
 
@@ -328,7 +319,7 @@ extension WorktreesViewModelTests {
         listings.putsBack = .incomplete
         await worktrees.putBack()
         #expect(
-            worktrees.problem == "\(self.worktree.name): the files are back, but the branch or lock may not be: the "
+            worktrees.problem == "\(self.worktree.title): the files are back, but the branch or lock may not be: the "
                 + "branch moved on or is in use, or git didn't answer.",
         )
         #expect(worktrees.trashed.isEmpty && worktrees.worktrees.contains(self.worktree))
@@ -349,5 +340,25 @@ extension WorktreesViewModelTests {
         }
         #expect(worktrees.problem == "It is in the Trash: ~/.Trash/task")
         #expect(worktrees.removal.pending == nil && worktrees.removal.error == nil && worktrees.trashed.isEmpty)
+    }
+}
+
+/// The list by project.
+extension WorktreesViewModelTests {
+    private var pebble: GitWorktree {
+        GitWorktree(named: "only", repository: "/Users/someone/Code/Pebble", kilobytes: 4_000_000)
+    }
+
+    private func byProject() -> WorktreesViewModel {
+        self.model(FakeListings(extras: sampleExtras.replacing(worktrees: [self.pebble] + sampleWorktrees)))
+    }
+
+    @Test
+    func `the arrows go through one project into the next`() {
+        let worktrees = self.byProject()
+        #expect(worktrees.projects.all.map(\.name) == ["Pebble", "portfolio"])
+        worktrees.select(self.pebble)
+        #expect(worktrees.select(.down) == sampleWorktrees[0].path)
+        #expect(worktrees.select(.up) == self.pebble.path)
     }
 }
