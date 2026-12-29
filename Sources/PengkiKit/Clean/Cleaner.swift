@@ -1,5 +1,6 @@
 import Darwin
 import Dispatch
+import Foundation
 import Synchronization
 public import System
 
@@ -21,6 +22,13 @@ public struct CleanOutcome: Sendable {
         /// Trash is emptied; nil when it couldn't be read, and then it is
         /// never put back.
         var trashedID: FileID?
+        /// When it went, as a Put Back can take from several cleans at once.
+        var date: Date?
+        /// What it took, nil when unknown.
+        var kilobytes: Int64?
+        /// Whether it may have taken more than that: the scan couldn't read
+        /// it all, or nobody knows.
+        var atLeast = true
     }
 
     public var item: Item
@@ -33,6 +41,9 @@ public struct CleanOutcome: Sendable {
     public var skipped: [String] = []
     /// Paths that could not be fully removed.
     public var failed: [String] = []
+    /// Those of `failed` and `skipped` that a try deleted some of. Nobody can
+    /// tell how much, and the scan's size isn't theirs any more.
+    public internal(set) var stopped: Set<String> = []
     /// Why each of `failed` couldn't go, when the system said: the errno of
     /// the step that failed.
     public var reasons: [String: Errno] = [:]
@@ -173,7 +184,7 @@ extension Engine {
                 outcome.record(attempt, of: path, policy: policy, saysWhy: config.explainsFailedRemovals)
             }
         }
-        return outcome
+        return outcome.weighed(against: result, deleted: tally.deleted, at: dependencies.clock.now())
     }
 
     /// Tries each path that failed once more, after the item's others: what
@@ -250,7 +261,7 @@ extension Engine {
             switch mode {
             case .delete:
                 defer {
-                    tally.finishPath()
+                    tally.finish(path)
                 }
                 try await Self.offPool { [files = dependencies.files] in
                     try files.remove(path, progress: tally.report)
@@ -377,30 +388,33 @@ extension Engine {
     }
 }
 
-/// Adds up the bytes each deleted path reports into one running total.
+/// Adds up the bytes each deleted path reports into one running total, and
+/// keeps each path's own.
 private final class Tally: Sendable {
     private let progress: (@Sendable (Int64) -> Void)?
-    private let bytes = Mutex((finished: Int64(0), current: Int64(0)))
+    private let bytes = Mutex((finished: Int64(0), current: Int64(0), byPath: [String: Int64]()))
 
     init(_ progress: (@Sendable (Int64) -> Void)?) {
         self.progress = progress
     }
 
-    @Sendable func report(_ current: Int64) {
-        guard let progress else {
-            return
-        }
+    /// The bytes that went of each path, over all its tries.
+    var deleted: [String: Int64] {
+        self.bytes.withLock { $0.byPath }
+    }
 
+    @Sendable func report(_ current: Int64) {
         // Threads report out of order now and then; the total only grows,
         // and goes out under the lock so it arrives in order too.
         self.bytes.withLock {
             $0.current = max($0.current, current)
-            progress($0.finished + $0.current)
+            self.progress?($0.finished + $0.current)
         }
     }
 
-    func finishPath() {
+    func finish(_ path: String) {
         self.bytes.withLock {
+            $0.byPath[path, default: 0] += $0.current
             $0.finished += $0.current
             $0.current = 0
         }

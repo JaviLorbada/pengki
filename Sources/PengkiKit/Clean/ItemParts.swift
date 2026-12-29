@@ -327,6 +327,11 @@ extension Engine {
         let paths = self.paths(of: parts, in: result)
         var partial = result
         partial.paths = paths.values.flatMap(\.self).sortedBytewise()
+        // In DerivedData as one folder, only its breakdown has their sizes. A
+        // folder it doesn't know is 0 there, which isn't a size.
+        partial.folderKilobytes = result.folderKilobytes ?? Dictionary(paths.flatMap { part, folders in
+            folders.map { ($0, result.kilobytes(of: part)) }.filter { $0.1 > 0 }
+        }) { first, _ in first }
         let others = Set(paths.filter { result.listed($0.key) == .other }.values.flatMap(\.self))
         var outcome = await self.clean(partial, others: OtherFolders(others), mode: mode, progress: progress)
         outcome.partsFolder = self.isOneFolder(result) ? result.paths.first : nil

@@ -57,6 +57,8 @@ extension Engine {
 
         var alone = result
         alone.paths = [folder.path]
+        // No scan measures it, and the item's size isn't its.
+        alone.folderKilobytes = [:]
         // A second try would come after these checks, without them.
         let asked = OtherFolders(folder, told: told)
         return await self.clean(alone, others: asked, triesAgain: false, mode: .trash, progress: nil)
