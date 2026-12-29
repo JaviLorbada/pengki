@@ -11,7 +11,7 @@ extension ScanRow {
 
     /// Whether the parts are listed with their sizes.
     var showsParts: Bool {
-        self.showsLists && self.shownResult.map { PartsListView.lists($0) && !$0.isEmpty } ?? false
+        self.showsLists && self.shownResult.map { PartsListView.lists($0) && $0.hasPartsToList } ?? false
     }
 
     /// Whether Where lists the paths: a build item's folders are listed with

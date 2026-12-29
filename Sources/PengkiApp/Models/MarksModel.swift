@@ -80,11 +80,13 @@ final class MarksModel: Marking {
         }
     }
 
-    /// Whether a clean of what is ticked in `item` would leave `part`: others
-    /// are ticked, and it isn't.
+    /// Whether a clean of what is ticked in `item`, or of all of it, would
+    /// leave `part`: others are ticked, or it had just changed, and it isn't.
     func leaves(_ part: ItemPart, of item: Item) -> Bool {
         let ticked = self.markedParts(of: item)
-        return !ticked.contains(part) && !(ticked.isEmpty && self.markedFolders(of: item).isEmpty)
+        let takesAll = ticked.isEmpty && self.markedFolders(of: item).isEmpty
+        let result = self.scan.tally.rows.first { $0.item == item }?.result
+        return !ticked.contains(part) && (!takesAll || result?.isRecent(part) == true)
     }
 
     /// Parts wait, ticked or not, while a scan or a clean runs.

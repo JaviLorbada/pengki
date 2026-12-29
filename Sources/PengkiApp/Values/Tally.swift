@@ -22,11 +22,14 @@ struct Tally {
         self.ordered(by: \.kilobytes)
     }
 
-    /// In that order, with the measured ones by `size`; of the same size, as
-    /// the scan measures them.
+    /// In that order, with the measured ones by `size`. Of the same size, the
+    /// ones with folders that don't count yet come before those with nothing at
+    /// all, and the rest as the scan measures them.
     private func ordered(by size: (ScanRow) -> Int64) -> [ScanRow] {
         let byPrevious = { (a: ScanRow, b: ScanRow) in (a.previous?.kilobytes ?? 0) > (b.previous?.kilobytes ?? 0) }
-        let measured = self.rows.filter(\.wasMeasured).sorted { size($0) > size($1) }
+        let measured = self.rows.filter(\.wasMeasured).sorted {
+            (size($0), $0.recentKilobytes) > (size($1), $1.recentKilobytes)
+        }
         return measured + self.rows.filter { $0.state == .measuring }.sorted(by: byPrevious)
             + self.rows.filter { $0.state == .waiting || $0.state == .notMeasured }.sorted(by: byPrevious)
     }

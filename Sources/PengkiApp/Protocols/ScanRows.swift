@@ -1,3 +1,4 @@
+import Foundation
 import PengkiKit
 
 /// The scan's rows as a clean changes or restores them. A clean takes the lock
@@ -11,6 +12,8 @@ protocol ScanRows: AnyObject {
     var rows: [Item: ScanRow] { get }
     var isScanning: Bool { get }
     var isCleaning: Bool { get }
+    /// When it is, as the window tells how long ago something was.
+    var now: Date { get }
 
     /// Whether `folder`, which Xcode didn't make, is or holds a git
     /// repository, and which folder it is. Cancelling the task stops the search.

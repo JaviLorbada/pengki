@@ -57,11 +57,16 @@ struct BigThing: Identifiable, Equatable {
         self.place
     }
 
+    /// Whether something works in it now, or may.
+    private var isBusy: Bool {
+        self.recency == .inUse || self.recency == .justChanged
+    }
+
     /// Whether it comes before `other`: what frees the most first, and
-    /// anything in use now after the rest, however big.
+    /// anything busy after the rest, however big.
     func comes(before other: BigThing) -> Bool {
-        guard (self.recency == .inUse) == (other.recency == .inUse) else {
-            return other.recency == .inUse
+        guard self.isBusy == other.isBusy else {
+            return other.isBusy
         }
         guard self.freedKilobytes == other.freedKilobytes else {
             return self.freedKilobytes > other.freedKilobytes

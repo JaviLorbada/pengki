@@ -169,9 +169,9 @@ sign while the rest goes to the Trash, "Can't be put back, but nothing uses
 it"; with the Trash off nothing can be put back, so it says "Nothing to redo".
 
 What needs care comes after the costs, a sentence each beside the same sign: a
-git repository that goes too, or Xcode being open. Clean is the prominent
-action and answers Return. Delete, which nothing brings back, answers only a
-click.
+git repository that goes too, a folder that just changed, so something may be
+building in it, or Xcode being open. Clean is the prominent action and answers
+Return. Delete, which nothing brings back, answers only a click.
 
 The sheet is 420 points wide with 20 around it, 20 to the first line, 16
 between lines and 24 to the buttons. Signs sit in a 20 by 16 box, so the words
@@ -194,12 +194,15 @@ biggest things as on its own screen.
 | Nothing to flag | Gray, or muted words | The dot of anything listed with nothing flagged; an item used recently, in plain words |
 | Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a simulator never used and made that long ago, a simulator whose runtime is gone, a runtime with no simulators, a gone project, an action that was blocked or failed, the waiting update's dot |
 | Done | Green | "In Trash" and "Deleted" after a clean, "Cleaned" in the menu bar item's panel |
-| Caution | Yellow | A folder that holds a git repository, the scan's notes |
+| Caution | Yellow | A folder that holds a git repository, one in a worktree that just changed, so a build may be running in it, the scan's notes |
 
 A flag has one wording too. What went unused counts its days, "144 days
 unused", in rows, inspectors and VoiceOver on every screen (`DaysUnused`),
 and "144 days unchanged" where a change is all the date says. A simulator
-never used says "never used", and its date says when it was made.
+never used says "never used", and its date says when it was made. A folder that
+changed too recently to count says when, "changed 20 minutes ago". Its size and
+its bar are gray beside the ones that count, and its item's row says how much
+that is, "1.2 GB more not counted yet".
 
 Nothing to flag never sits on a badge, so a badge always says something: in
 use, or worth a look. A flagged badge leads with a small flag, whether or not

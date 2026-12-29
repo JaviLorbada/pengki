@@ -150,6 +150,12 @@ extension ItemResult {
         return result
     }
 
+    /// `paths` and the folders that changed too recently to be among them:
+    /// each can be picked by itself.
+    public var listedPaths: [String] {
+        self.paths + (self.recent ?? []).map(\.path)
+    }
+
     /// The folder at `path` that changed too recently to be among `paths`.
     public func recentFolder(_ path: String) -> RecentFolder? {
         self.recent?.first { $0.path.bytesEqual(path) }
@@ -178,11 +184,11 @@ extension ItemResult {
         return self.keptFolder(path) != nil
     }
 
-    /// The ones among `paths` and the recent folders that `part` is. None when
-    /// DerivedData goes as one folder, whose parts are inside it.
+    /// The ones among `listedPaths` that `part` is. None when DerivedData goes
+    /// as one folder, whose parts are inside it.
     func folders(of part: ItemPart) -> [String] {
         if case let .folder(path) = part {
-            return (self.paths + (self.recent ?? []).map(\.path)).filter { $0.bytesEqual(path) }
+            return self.listedPaths.filter { $0.bytesEqual(path) }
         }
         guard let derivedData, self.folderKilobytes != nil else {
             return []

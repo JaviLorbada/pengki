@@ -194,14 +194,18 @@ struct ItemRowView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     self.name
-                    // The family shows whole or not at all: cut down beside
+                    // Each note shows whole or not at all: cut down beside
                     // the label in a narrow window, it was stray letters.
+                    // The family is the first left out: it never changes. What
+                    // doesn't count yet is the last: nothing else tells of it.
+                    let notes = [self.row.item.family.name, self.row.uncountedNote]
                     ViewThatFits(in: .horizontal) {
                         if self.hasEarlierClean, self.row.isLive {
-                            self.caption(lastUse, family: true, note: "some to put back")
+                            self.caption(lastUse, notes: notes + ["some to put back"])
                         }
-                        self.caption(lastUse, family: true)
-                        self.caption(lastUse, family: false)
+                        self.caption(lastUse, notes: notes)
+                        self.caption(lastUse, notes: [self.row.uncountedNote])
+                        self.caption(self.row.uncountedNote == nil ? lastUse : nil, notes: [self.row.uncountedNote])
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -268,23 +272,20 @@ struct ItemRowView: View {
     }
 
     /// Under the name: when it was last used, on a badge when that is worth
-    /// a look, then its family: "used 3 days ago · Xcode". With room to
-    /// spare, `note` comes last.
-    private func caption(_ lastUse: LastUse, family: Bool, note: String? = nil) -> some View {
-        let status = StatusColor(lastUse: lastUse.recency)
+    /// a look, then its family, what doesn't count yet and what can be put
+    /// back: "used 3 days ago · Xcode · 1.2 GB more not counted yet".
+    private func caption(_ lastUse: LastUse?, notes: [String?]) -> some View {
+        let status = StatusColor(lastUse: lastUse?.recency)
+        let notes = notes.compactMap(\.self)
         return HStack(spacing: 6) {
-            if let text = lastUse.text {
+            if let text = lastUse?.text {
                 BadgeView(text: text, status: status)
-                if family, !status.hasBadge {
-                    // Plain words would run into the family's.
+            }
+            ForEach(notes, id: \.self) { note in
+                // Plain words would run into each other; a badge ends by itself.
+                if note != notes.first || (lastUse?.text != nil && !status.hasBadge) {
                     self.captionText("·")
                 }
-            }
-            if family {
-                self.captionText(self.row.item.family.name)
-            }
-            if let note {
-                self.captionText("·")
                 self.captionText(note)
             }
         }

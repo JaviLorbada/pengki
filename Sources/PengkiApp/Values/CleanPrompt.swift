@@ -64,12 +64,14 @@ enum CleanPrompt {
     ///   - result: what the scan found for the item; the question names
     ///     nothing without it.
     ///   - xcodeOpen: whether Xcode is open, which may have the project open.
+    ///   - now: how long ago a folder changed is told as of then.
     static func partsQuestion(
         _ parts: Set<ItemPart>,
         folders: [CheckedFolder] = [],
         of item: Item,
         in result: ItemResult?,
         xcodeOpen: Bool,
+        now: Date = Date(),
         stage: PendingClean.Stage,
     ) -> PendingClean {
         guard let result else {
@@ -95,6 +97,7 @@ enum CleanPrompt {
             xcodeOpen: item.xcodeBuildsInto && xcodeOpen,
             xcodeName: parts.count == 1 ? sorted[0].listName(in: result) : "",
             keptNote: KeptNote(sorted, of: result).text,
+            recentNote: RecentNote(sorted, of: result, now: now).text,
         )
     }
 
@@ -114,7 +117,7 @@ enum CleanPrompt {
             return (self.names(sorted.map { $0.sentenceName(in: result) }), sorted.count > 1)
         }
         // ".build folders", "build folders": what the item's folders are called.
-        let folders = result.paths.first.map { URL(fileURLWithPath: $0).lastPathComponent } ?? ""
+        let folders = result.listedPaths.first.map { URL(fileURLWithPath: $0).lastPathComponent } ?? ""
         let text = item == .derivedData ? "\(sorted.count) parts of DerivedData" : "\(sorted.count) \(folders) folders"
         return (text, true)
     }

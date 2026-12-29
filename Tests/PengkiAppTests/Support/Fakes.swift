@@ -51,6 +51,7 @@ final class FakeScanRows: ScanRows {
     var rows: [Item: ScanRow]
     var isScanning = false
     private(set) var isCleaning = false
+    var now = Date()
     private(set) var cleansBegun = 0
     private(set) var warnings: [String] = []
     /// Each time a row started cleaning: its item, and what it was to take.

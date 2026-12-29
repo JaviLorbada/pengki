@@ -13,8 +13,10 @@ struct PartsClean {
     let listed: Set<ItemPart>
     /// What is left of the item.
     let left: ItemResult
-    /// What it took from the item's size.
+    /// What went.
     let kilobytes: Int64
+    /// What of it the item's size had: not a folder that had just changed.
+    let countedKilobytes: Int64
     /// "2 projects", "3 folders".
     let summary: String
 
@@ -24,6 +26,7 @@ struct PartsClean {
         self.parts = outcome.cleaned
         self.left = before.removing(self.parts.union(outcome.gone))
         self.kilobytes = self.parts.reduce(0) { $0 + before.kilobytes(of: $1) }
+        self.countedKilobytes = before.countedKilobytes(of: self.parts)
         self.listed = Set(self.parts.map(before.listed))
         self.summary = CleanPrompt.partsSummary(self.listed, in: before.item)
     }
@@ -35,6 +38,11 @@ struct PartsClean {
     /// The item as `current` is, with the parts `putBack` brought back.
     func restoring(_ putBack: PutBackOutcome, into current: ItemResult) -> ItemResult {
         current.restoring(self.outcome.restored(by: putBack), from: self.before)
+    }
+
+    /// What `putBack` brought back takes.
+    func kilobytes(backWith putBack: PutBackOutcome) -> Int64 {
+        self.outcome.restored(by: putBack).reduce(0) { $0 + self.before.kilobytes(of: $1) }
     }
 
     /// This clean and `earlier`, of the same item since the same scan, as one,

@@ -1,9 +1,9 @@
 import PengkiKit
 
 /// What VoiceOver says for an overview row: the item as the row names it,
-/// then its size or what is happening to it, when it was last used,
-/// whether an earlier clean is still to put back, whether it is marked, and
-/// a kept folder's warning.
+/// then its size or what is happening to it, when it was last used, what
+/// doesn't count yet, whether an earlier clean is still to put back, whether
+/// it is marked, and a kept folder's warning.
 struct SpokenRow {
     let row: ScanRow
     /// While deleting, how much of it is gone so far.
@@ -40,7 +40,9 @@ struct SpokenRow {
     var value: String {
         let marks = self.row.isLive ? (self.marked ? "marked" : "not marked") : nil
         let earlier = self.hasEarlierClean ? "some to put back" : nil
-        let sentence = [self.state, self.lastUse, earlier, marks].compactMap(\.self).joined(separator: ", ")
+        let sentence = [self.state, self.lastUse, self.row.uncountedNote, earlier, marks]
+            .compactMap(\.self)
+            .joined(separator: ", ")
         return self.warning.map { "\(sentence). \($0)" } ?? sentence
     }
 
@@ -63,7 +65,7 @@ struct SpokenRow {
         case .measured where !self.row.sizeKnown && self.row.kilobytes == 0:
             "size unknown"
         case .measured where !self.row.isLive:
-            "nothing to clean"
+            self.row.onlyRecentChange == nil ? "nothing to clean" : "nothing to clean yet"
         case .measured:
             SizeText.of(kilobytes: self.row.kilobytes)
         }

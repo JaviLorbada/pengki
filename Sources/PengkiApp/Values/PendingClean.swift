@@ -34,6 +34,9 @@ struct PendingClean: Identifiable {
     /// What goes with the kept folders the clean takes: "Ledger/.build
     /// holds a git repository, Tool: its edits and commits go too."
     let keptNote: String
+    /// That a build may be running in the folders it takes that had just
+    /// changed: "It changed 20 minutes ago, so …"
+    let recentNote: String
     /// Where it goes; nil goes by the window's toggle when it is answered.
     let mode: CleanMode?
 
@@ -50,6 +53,7 @@ struct PendingClean: Identifiable {
         xcodeOpen: Bool = false,
         xcodeName: String = "",
         keptNote: String = "",
+        recentNote: String = "",
         mode: CleanMode? = nil,
     ) {
         self.items = items
@@ -64,6 +68,7 @@ struct PendingClean: Identifiable {
         self.xcodeOpen = xcodeOpen
         self.xcodeName = xcodeName
         self.keptNote = keptNote
+        self.recentNote = recentNote
         self.mode = mode
     }
 

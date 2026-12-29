@@ -237,7 +237,7 @@ struct ItemDetailsView: View {
             if !row.sizeKnown, row.kilobytes == 0 {
                 "size unknown"
             } else if row.result?.isEmpty ?? true {
-                "nothing to clean"
+                row.onlyRecentChange == nil ? "nothing to clean" : "nothing to clean yet"
             } else {
                 "reclaimable"
             }
@@ -256,7 +256,7 @@ struct InspectorActionView: View {
 
     var body: some View {
         let item = self.row.item
-        let parts = self.row.isLive ? self.marks.markedParts(of: item) : []
+        let parts = self.row.hasPartsToClean ? self.marks.markedParts(of: item) : []
         let folders = self.marks.markedFolders(of: item)
         switch self.row.state {
         case .waiting,

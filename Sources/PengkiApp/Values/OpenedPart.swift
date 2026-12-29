@@ -16,7 +16,7 @@ struct OpenedPart: Equatable {
             return result.kilobytes(of: self.part) > 0 ? self.part : nil
         }
         guard let derivedData = result.derivedData else {
-            return result.paths.contains(path) || result.keeps(self.part) ? self.part : nil
+            return result.listedPaths.contains(path) || result.keeps(self.part) ? self.part : nil
         }
 
         let line = result.listed(self.part)

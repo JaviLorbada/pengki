@@ -8,8 +8,10 @@ import PengkiKit
 /// ago"; where it writes only as it installs or downloads, a change is all
 /// the date says, "changed 3 weeks ago". Once it is unused after Settings'
 /// "Flag as unused after", it counts the days, "144 days unused", as the
-/// other screens' flags do. A DerivedData project whose project is gone
-/// says so, and one from a scan saved before dates says the day it was built.
+/// other screens' flags do. A folder that changed too recently to count says
+/// when, "changed 20 minutes ago", whoever wrote it. A DerivedData project
+/// whose project is gone says so, and one from a scan saved before dates says
+/// the day it was built.
 struct LastUse {
     private let item: Item
     private let date: Date?
@@ -23,16 +25,20 @@ struct LastUse {
     /// Whether it is a DerivedData project whose project is gone, so that
     /// nothing builds into it again.
     private let gone: Bool
+    /// Whether it changed so recently that it doesn't count yet.
+    private let justChanged: Bool
     private let now: Date
     /// Settings' "Flag as unused after", in days.
     private let unusedAfter: Int
 
-    /// A row's, while it shows something to clean, this scan's or the last one's.
+    /// A row's, while it shows something to clean, this scan's or the last
+    /// one's, or has only folders that don't count yet.
     init(row: ScanRow, running: Set<DeveloperApp>, now: Date, unusedAfter: Int) {
         let result = row.isLive || row.showsPrevious ? row.shownResult : nil
         let shows = !(result?.isEmpty ?? true)
         self.item = row.item
-        self.date = shows ? result?.lastModified : nil
+        self.date = shows ? result?.lastModified : row.onlyRecentChange
+        self.justChanged = row.onlyRecentChange != nil
         self.undated = nil
         self.xcodeOpen = shows && running.contains(.xcode)
         self.gone = false
@@ -46,7 +52,9 @@ struct LastUse {
         switch part {
         case let .folder(path):
             let project = result.derivedData?.projects.first { $0.folder == path }
-            self.date = project?.lastModified ?? result.folderLastModified?[path]
+            let recent = result.recentFolder(path)
+            self.date = recent?.lastChange ?? project?.lastModified ?? result.folderLastModified?[path]
+            self.justChanged = recent != nil
             self.undated = project?.statusText
             // A shared cache outside DerivedData is every project's; a
             // folder in DerivedData can be of one Xcode doesn't have open.
@@ -56,6 +64,7 @@ struct LastUse {
              .moduleCache,
              .other:
             self.date = nil
+            self.justChanged = false
             self.undated = nil
             self.xcodeOpen = running.contains(.xcode)
             self.gone = false
@@ -78,8 +87,9 @@ struct LastUse {
         }
 
         let days = self.days(since: date)
-        return days < self.unusedAfter
-            ? "\(self.isUse ? "used" : "changed") \(StatusText.relative(min(date, self.now), to: self.now))"
+        return self.justChanged || days < self.unusedAfter
+            ? "\(self.isUse && !self.justChanged ? "used" : "changed") "
+                + StatusText.relative(min(date, self.now), to: self.now)
             : DaysUnused(days, isUse: self.isUse).text
     }
 
@@ -90,6 +100,9 @@ struct LastUse {
         }
         if self.xcodeOpen, self.xcodeWorksIn {
             return .inUse
+        }
+        if self.justChanged {
+            return .justChanged
         }
         return self.date.map { self.days(since: $0) < self.unusedAfter ? .recent : .unused }
     }
