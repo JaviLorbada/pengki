@@ -59,7 +59,9 @@ Fair question, for an app that deletes files.
 - **It asks when there's no way back.** Simulators and Homebrew's files can't
   go to the Trash, so Pengki checks with you first.
 - **When in doubt, it keeps the folder.** It won't clean a build folder that
-  git tracks, or remove a worktree with uncommitted changes.
+  git tracks.
+- **It says what you'd lose.** A worktree with uncommitted changes goes only
+  after Pengki has named them, and to the Trash.
 
 [Every rule it follows](docs/safety.md).
 

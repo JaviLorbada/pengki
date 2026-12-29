@@ -37,12 +37,12 @@ struct BigThing: Identifiable, Equatable {
 
     let place: Place
     let name: String
-    /// What tells it from others with its name: its item, its runtime, or why
-    /// a worktree stays.
+    /// What tells it from others with its name: its item, its runtime, or what
+    /// removing a worktree would lose.
     var detail: String?
     let kilobytes: Int64
     /// What removing it frees: its size, also for a folder Pengki keeps until
-    /// someone ticks it, or nothing for a worktree Pengki keeps.
+    /// someone ticks it, or nothing for a worktree with something to lose.
     let freedKilobytes: Int64
     /// When it was last used, as its screen says it: "144 days unused",
     /// "booted"; nil when nothing says.

@@ -61,7 +61,7 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 | Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
 | Simulators | Each simulator's runtime, state, size and last use | See below |
 | Android Studio | Its versions, SDK, emulators and Gradle caches | View only |
-| Worktrees | The git worktrees of the repositories in your project folders | One that passes [the git checks](safety.md#your-code-stays) |
+| Worktrees | The git worktrees of the repositories in your project folders | One at a time, after a question that [names what you would lose](safety.md#your-code-stays) |
 | Coding agents | What [coding agents and AI tools](coding-agents.md) keep | View only |
 
 **Simulators.** Quit Simulator first. Then delete a shut-down simulator from its
@@ -74,11 +74,13 @@ tests. They are listed apart, and Delete All removes every one that's shut
 down and names the booted ones it leaves. Xcode makes new ones when it needs
 them.
 
-**Worktrees.** Pengki finds them wherever in your home folder they are, as
-long as their repository is in a project folder. The build folders in them,
-such as `.build` and `node_modules`, are with the caches above. One without a
-commit for a while, and with nothing uncommitted, gets an orange flag, "99 days
-unchanged".
+**Worktrees.** Pengki finds them wherever in your home folder they are, as long
+as their repository is in a project folder. The build folders in them, such as
+`.build` and `node_modules`, are with the caches above. You can remove any
+worktree: if only it has something, such as changes you haven't committed,
+Pengki names it, and moves the worktree to the Trash if you go on. Put Back,
+above the list, returns it. One without a commit for a while, and with nothing
+uncommitted, gets an orange flag, "99 days unchanged".
 
 ## Menu bar
 

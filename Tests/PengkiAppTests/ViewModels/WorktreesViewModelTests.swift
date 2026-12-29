@@ -46,21 +46,21 @@ struct WorktreesViewModelTests {
     }
 
     @Test
-    func `the sidebar counts only what can go, and the subtitle says what stays`() {
+    func `the sidebar counts only what can go, and the subtitle says what has something to lose`() {
         let worktrees = self.model(FakeListings(extras: sampleExtras))
         // Two of the five have nothing to lose.
         let twoKilobytes: Int64 = 2 * 623_000
         let twoGo = SizeText.of(kilobytes: twoKilobytes)
         let threeStay = SizeText.of(kilobytes: 3 * 623_000)
         #expect(worktrees.subtitle
-            == "\(twoGo) in 2 worktrees with nothing to lose. 3 more, \(threeStay), keep work, so they stay.")
+            == "\(twoGo) in 2 worktrees with nothing to lose. \(threeStay) in 3 more.")
 
         let oneSize = SizeText.of(kilobytes: 623_000)
         let kept = sampleWorktrees[0]
         let removable = sampleWorktrees[1]
         #expect(WorktreeWords.summary([removable, kept])
-            == "\(oneSize) in 1 worktree with nothing to lose. 1 more, \(oneSize), keeps work, so it stays.")
-        #expect(WorktreeWords.summary([kept]) == "\(oneSize) in 1 worktree. It keeps work, so it stays.")
+            == "\(oneSize) in 1 worktree with nothing to lose. \(oneSize) in 1 more.")
+        #expect(WorktreeWords.summary([kept]) == "\(oneSize) in 1 worktree. It has something to lose.")
         #expect(WorktreeWords.summary([removable, removable])
             == "\(SizeText.of(kilobytes: 2 * 623_000)) in 2 worktrees with nothing to lose.")
         #expect(WorktreeWords.summary([]) == "Nothing to remove.")
@@ -81,7 +81,7 @@ struct WorktreesViewModelTests {
         let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
         let question = WorktreeQuestion(worktree: worktree, loss: WorktreeLoss())
-        worktrees.askToRemove(worktree)
+        await worktrees.askToRemove(worktree)
         #expect(worktrees.alert == question && worktrees.removal.pending == nil)
         #expect(worktrees.selectedPath == worktree.path)
 
@@ -92,7 +92,7 @@ struct WorktreesViewModelTests {
         #expect(worktrees.problem?.hasPrefix("Git didn't remove \(worktree.name).") == true)
 
         // Asking again clears it, and one that goes is no longer selected.
-        worktrees.askToRemove(worktree)
+        await worktrees.askToRemove(worktree)
         #expect(worktrees.problem == nil)
         listings.removes = true
         await worktrees.confirm(question)
@@ -128,27 +128,139 @@ struct WorktreesViewModelTests {
     }
 
     @Test
-    func `Remove says why a worktree can't go: it keeps work, or a scan is running`() async throws {
+    func `nothing is asked or removed while a scan or another removal runs`() async {
         let listings = FakeListings(extras: sampleExtras)
         let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
-        let kept = sampleWorktrees[0]
-        let reason = try #require(kept.wouldLose)
-        #expect(worktrees.removalBlock(for: kept) == "\(reason), so it stays.")
-        #expect(worktrees.removalBlock(for: worktree) == nil)
+        listings.isRemovingListing = true
+        #expect(worktrees.removalBlock == "Wait for the last removal to finish.")
         listings.isScanTaskRunning = true
         #expect(worktrees.removalBlock == "Wait for the scan to finish.")
-        #expect(worktrees.removalBlock(for: worktree) == "Wait for the scan to finish.")
-        worktrees.askToRemove(worktree)
-        #expect(worktrees.alert == nil)
+        await worktrees.askToRemove(worktree)
+        #expect(worktrees.alert == nil && worktrees.removal.pending == nil)
 
-        listings.isScanTaskRunning = false
-        #expect(worktrees.removalBlock == nil)
-        listings.isScanTaskRunning = true
         let question = WorktreeQuestion(worktree: worktree, loss: WorktreeLoss())
         await worktrees.confirm(question)
         await worktrees.remove(question)
         #expect(listings.askedToRemove.isEmpty)
         #expect(worktrees.problem == "Wait for the scan to finish.")
+    }
+}
+
+/// A worktree with something to lose: the question, the Trash and Put Back.
+extension WorktreesViewModelTests {
+    private var worktree: GitWorktree {
+        sampleWorktrees[0]
+    }
+
+    private var one: WorktreeLoss {
+        WorktreeLoss(changedFiles: ["README"])
+    }
+
+    private var two: WorktreeLoss {
+        WorktreeLoss(changedFiles: ["README"], ignoredFiles: [".env"])
+    }
+
+    @Test
+    func `one thing to lose is named in an alert, more in a sheet, and nothing goes until confirmed`() async throws {
+        for (loss, isBrief) in [(self.one, true), (self.two, false)] {
+            let listings = FakeListings(extras: sampleExtras)
+            listings.losses[self.worktree.path] = loss
+            let worktrees = self.model(listings)
+            await worktrees.askToRemove(self.worktree)
+            let question = try #require(isBrief ? worktrees.alert : worktrees.removal.pending)
+            #expect(question == WorktreeQuestion(worktree: self.worktree, loss: loss))
+            #expect((worktrees.alert == nil) != isBrief || (worktrees.removal.pending == nil) == isBrief)
+            #expect(listings.askedToRemove.isEmpty && worktrees.selectedPath == self.worktree.path)
+
+            worktrees.dismissAlert()
+            if isBrief {
+                await worktrees.confirm(question)
+            } else {
+                await worktrees.remove(question)
+            }
+            #expect(listings.askedToRemove == [self.worktree.path])
+            #expect(worktrees.alert == nil && worktrees.removal.pending == nil && worktrees.removing == nil)
+            let size = SizeText.of(kilobytes: 623_000)
+            #expect(worktrees.trashedText == "Moved \(self.worktree.name) to the Trash, \(size).")
+            #expect(worktrees.selectedPath == nil)
+
+            await worktrees.putBack()
+            #expect(worktrees.trashedText == nil && worktrees.problem == nil)
+            #expect(worktrees.worktrees.contains(self.worktree))
+        }
+    }
+
+    @Test
+    func `one that holds more by then is asked about again, each time`() async throws {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = self.model(listings)
+        await worktrees.askToRemove(self.worktree)
+        for loss in [self.one, self.two] {
+            let asked = try #require(worktrees.alert)
+            worktrees.dismissAlert()
+            listings.losses[self.worktree.path] = loss
+            await worktrees.confirm(asked)
+            let again = WorktreeQuestion(worktree: self.worktree, loss: loss, isAgain: true)
+            #expect([worktrees.alert, worktrees.removal.pending].compactMap(\.self) == [again])
+        }
+
+        // The sheet asks again in place, whatever is left to say.
+        let sheet = try #require(worktrees.removal.pending)
+        let other = WorktreeLoss(ignoredFiles: [".env", ".idea/"])
+        listings.losses[self.worktree.path] = other
+        await worktrees.remove(sheet)
+        #expect(worktrees.removal.pending == WorktreeQuestion(worktree: self.worktree, loss: other, isAgain: true))
+        #expect(worktrees.alert == nil && worktrees.removal.error == nil && worktrees.problem == nil)
+        #expect(listings.askedToRemove.isEmpty && worktrees.trashed.isEmpty)
+        #expect(worktrees.selectedPath == self.worktree.path)
+    }
+
+    @Test
+    func `one with another disk in it says to eject it, and stays if the disk was mounted after the question`() async {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = self.model(listings)
+        let disk = WorktreeLoss(changedFiles: ["README"], mountedDisks: ["build/mnt"])
+        listings.losses[self.worktree.path] = disk
+        await worktrees.askToRemove(self.worktree)
+        #expect(worktrees.alert == WorktreeQuestion(worktree: self.worktree, loss: disk))
+        #expect(worktrees.alert?.canGo == false && worktrees.removal.pending == nil)
+
+        worktrees.dismissAlert()
+        let again = WorktreeQuestion(worktree: self.worktree, loss: disk, isAgain: true)
+        await worktrees.confirm(WorktreeQuestion(worktree: self.worktree, loss: self.one))
+        #expect(worktrees.alert == again)
+        await worktrees.remove(WorktreeQuestion(worktree: self.worktree, loss: self.two))
+        #expect(worktrees.removal.pending == again)
+        #expect(listings.askedToRemove.isEmpty && worktrees.trashed.isEmpty)
+    }
+
+    @Test
+    func `what can't move to the Trash or back is said, and Put Back can be tried again`() async {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = self.model(listings)
+        let question = WorktreeQuestion(worktree: self.worktree, loss: self.two)
+        listings.removes = false
+        await worktrees.remove(question)
+        #expect(worktrees.removal.error == question.failure)
+        await worktrees.confirm(question)
+        #expect(worktrees.problem == question.failure)
+
+        listings.removes = true
+        listings.losses[self.worktree.path] = question.loss
+        await worktrees.confirm(question)
+        listings.putsBack = .failed
+        await worktrees.putBack()
+        #expect(worktrees.problem
+            == "Couldn't put back \(self.worktree.name). Look in the Trash, unless it was emptied.")
+        #expect(worktrees.trashed.count == 1)
+
+        listings.putsBack = .forgotten
+        await worktrees.putBack()
+        #expect(
+            worktrees.problem == "\(self.worktree.name): the files are back, but git no longer takes the folder for "
+                + "a worktree.",
+        )
+        #expect(worktrees.trashed.isEmpty)
     }
 }

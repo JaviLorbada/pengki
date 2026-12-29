@@ -3,8 +3,8 @@ import SwiftUI
 
 // The git worktrees found through the project folders: those of the
 // repositories in them, and those in a folder of worktrees. Pengki lists
-// them all and removes one only when asked, with git's own `worktree
-// remove`, and only when nothing in it would be lost.
+// them all and removes one only when asked: with git's own `worktree remove`
+// when nothing in it would be lost, otherwise to the Trash.
 
 struct WorktreesView: View {
     var body: some View {
@@ -74,7 +74,6 @@ struct WorktreeRowView: View {
     let largest: Double
 
     var body: some View {
-        let kept = self.worktree.wouldLose
         let badge = self.worktree.badge(staleDays: self.worktrees.staleDays)
         let selected = self.window.screen == .worktrees && self.worktrees.current?.id == self.worktree.id
         let tint = StatusColor(self.worktree).color
@@ -84,10 +83,10 @@ struct WorktreeRowView: View {
                 if let badge {
                     BadgeView(text: badge, status: .flagged).help(badge).rowReason()
                 }
-                if kept == nil || badge != nil {
+                if self.worktree.wouldLose == nil || badge != nil {
                     RowDetailView(text: self.worktree.caption)
                 } else {
-                    // Why it stays is what the row is there to say.
+                    // What only it has is what the row is there to say.
                     Text(self.worktree.caption).font(.caption).foregroundStyle(.muted).rowReason()
                 }
             }
@@ -108,9 +107,7 @@ struct WorktreeRowView: View {
                 .lineLimit(1)
                 .frame(width: 64, alignment: .trailing)
             Group {
-                if kept != nil {
-                    Color.clear
-                } else if self.columns == .compact {
+                if self.columns == .compact {
                     Button("Remove Worktree", systemImage: "trash") {
                         self.askToRemove()
                     }
@@ -136,7 +133,9 @@ struct WorktreeRowView: View {
     }
 
     private func askToRemove() {
-        self.worktrees.askToRemove(self.worktree)
+        Task {
+            await self.worktrees.askToRemove(self.worktree)
+        }
     }
 }
 
@@ -152,14 +151,20 @@ struct WorktreeInspectorView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
-                let blocked = self.worktrees.removalBlock(for: worktree)
+                let blocked = self.worktrees.removalBlock
                 Button("Remove Worktree") {
-                    self.worktrees.askToRemove(worktree)
+                    Task {
+                        await self.worktrees.askToRemove(worktree)
+                    }
                 }
                 .buttonStyle(.prominentAction)
                 .controlSize(.large)
                 .disabled(blocked != nil)
-                .help(Text(blocked ?? "Removes it with git; the branch stays."))
+                .help(
+                    Text(blocked ?? (worktree.wouldLose == nil
+                            ? "Removes it with git; the branch stays."
+                            : "Says what would be lost, then moves it to the Trash.")),
+                )
                 .frame(maxWidth: .infinity)
                 .padding(18)
             }
@@ -180,7 +185,7 @@ struct WorktreeDetailsView: View {
     let worktree: GitWorktree
 
     var body: some View {
-        let kept = self.worktree.wouldLose
+        let losesNothing = self.worktree.wouldLose == nil
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
                 DotView(color: StatusColor(self.worktree).color)
@@ -191,9 +196,9 @@ struct WorktreeDetailsView: View {
                 Text(SizeText.of(kilobytes: self.worktree.kilobytes))
                     .font(.largeTitle.weight(.bold))
                     .monospacedDigit()
-                Text(kept == nil ? "nothing to lose" : "keeps work")
+                Text(losesNothing ? "nothing to lose" : "something to lose")
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(kept == nil ? AnyShapeStyle(StatusColor.flagged.words) : AnyShapeStyle(.muted))
+                    .foregroundStyle(losesNothing ? AnyShapeStyle(StatusColor.flagged.words) : AnyShapeStyle(.muted))
             }
             InspectorSectionView("Repository") {
                 Text("\(self.worktree.repositoryName), " + (self.worktree.branch.map { "branch \($0)" } ?? "detached"))
@@ -210,7 +215,7 @@ struct WorktreeDetailsView: View {
                 }
                 .buttonStyle(.link)
             }
-            InspectorSectionView(kept == nil ? "What happens" : "Why it stays") {
+            InspectorSectionView("What happens") {
                 Text(self.worktree.whatHappens)
             }
             if let ignored = self.worktree.ignoredFilesList {
@@ -240,23 +245,23 @@ enum WorktreeWords {
     static let whereFound = "Worktrees show through their repositories in your project folders, wherever they "
         + "live. If a tool keeps its worktrees in a folder of its own, add that folder in Settings > Folders."
 
-    /// The screen's subtitle and the sidebar row's help: what can go, then what
-    /// stays. "1.2 GB in 2 worktrees with nothing to lose. 3 more, 1.9 GB,
-    /// keep work, so they stay." With none, the list itself says so.
+    /// The screen's subtitle and the sidebar row's help: those with nothing to
+    /// lose, then the others: "1.2 GB in 2 worktrees with nothing to lose. 1.9 GB
+    /// in 3 more." With none, the list itself says so.
     static func summary(_ worktrees: [GitWorktree]) -> String {
         let removable = worktrees.filter { $0.wouldLose == nil }
-        let kept = worktrees.filter { $0.wouldLose != nil }
-        let stays = kept.count == 1 ? "keeps work, so it stays" : "keep work, so they stay"
-        switch (removable.isEmpty, kept.isEmpty) {
+        let others = worktrees.filter { $0.wouldLose != nil }
+        switch (removable.isEmpty, others.isEmpty) {
         case (true, true):
             return "Nothing to remove."
         case (true, false):
-            return "\(self.size(kept)) in \(self.count(kept)). \(kept.count == 1 ? "It" : "They") \(stays)."
+            return "\(self.size(others)) in \(self.count(others)). "
+                + "\(others.count == 1 ? "It has" : "They have") something to lose."
         case (false, true):
             return "\(self.size(removable)) in \(self.count(removable)) with nothing to lose."
         case (false, false):
             return "\(self.size(removable)) in \(self.count(removable)) with nothing to lose. "
-                + "\(kept.count) more, \(self.size(kept)), \(stays)."
+                + "\(self.size(others)) in \(others.count) more."
         }
     }
 

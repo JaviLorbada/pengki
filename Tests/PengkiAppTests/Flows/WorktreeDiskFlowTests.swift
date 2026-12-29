@@ -39,7 +39,7 @@ struct WorktreeDiskFlowTests {
         let worktree = try #require(worktrees.current)
         #expect(worktree.wouldLose == nil)
 
-        worktrees.askToRemove(worktree)
+        await worktrees.askToRemove(worktree)
         let question = try #require(worktrees.alert)
         worktrees.dismissAlert()
         // As macOS lists it, with symlinks resolved.

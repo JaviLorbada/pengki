@@ -121,11 +121,11 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
 
     /// What removing it would lose, the first of it, or nil when nothing.
     public var wouldLose: String? {
-        if self.isLocked {
-            return "Locked"
-        }
         if let first = self.mountedDisks?.first {
             return "Another disk is mounted in it, \(first)"
+        }
+        if self.isLocked {
+            return "Locked"
         }
         guard let changes, let ignoredFiles else {
             return "Couldn't check it for changes"

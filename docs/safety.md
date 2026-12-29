@@ -15,7 +15,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   the Trash. It never replaces anything: when a tool has made the folder again,
   the new one stays, and so does yours, in the Trash. It can't return what you
   emptied from the Trash. Either way it says so. Simulators, runtimes,
-  worktrees and Homebrew's files skip the Trash, so the app asks first.
+  Homebrew's files and worktrees with nothing to lose skip the Trash, so the app
+  asks first.
   Deleting everything for good is a setting, and asks too.
 - **The command line tool doesn't.** `pengki --run` deletes for good, after
   asking. Where there is no terminal to ask in, it deletes nothing and says
@@ -65,9 +66,10 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   network share can be mounted inside a folder Pengki cleans, and deleting the
   folder would empty that disk too. Such a folder stays whole, and a note says
   where the disk is. Pengki looks again right before a folder goes, and keeps it
-  when it can't tell. A worktree with a disk in it stays too. Eject the disk to
-  clean the folder. `simctl` and `brew` remove their own files, and Pengki
-  doesn't look for disks in those.
+  when it can't tell. A worktree with a disk in it stays too: emptying the Trash
+  would delete that disk's files. Eject the disk, and the folder or the worktree
+  can go. `simctl` and `brew` remove their own files, and Pengki doesn't look for
+  disks in those.
 - **No build folder an agent may be using.** One in a worktree outside your
   project folders stays while anything in it, at any depth, has changed in the
   last day, and a warning says so. Pengki looks again right before the folder
@@ -94,13 +96,22 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   no tick to one it sees must stay. If the reason is deeper, Pengki finds it when
   it looks all through the ticked folder, leaves it alone and says why. The
   default DerivedData folder goes whole.
-- **No worktree with unsaved work.** Pengki removes a git worktree only
-  when you ask, with git's own `git worktree remove`. It must have no
-  uncommitted changes, and a branch must hold every commit in it. The branch
-  stays. A file git ignores, like a `.env`, keeps the worktree too, unless it is
-  a `.DS_Store` or sits in a folder that is made again: `.build`, `build`,
-  `target`, `dist`, `node_modules`, `Pods`, `.venv`, `.astro` or `.swiftpm`.
-  Pengki goes by those names and doesn't look inside.
+- **No worktree goes without saying what you'd lose.** You can remove any git
+  worktree, one at a time, and only by asking: marking everything never takes
+  one. Its branch stays. If only the worktree has something, the app names it
+  and asks: changes you haven't committed, files git ignores, like a `.env`,
+  commits on no branch, submodules, a lock, or that git couldn't say. Then the
+  whole worktree goes to the Trash, even when Settings says to delete for good,
+  and a new branch named `pengki-` and the worktree's name keeps commits no
+  branch had. Pengki looks again right before, and asks again if there is more.
+  Only another disk mounted in it has to be ejected first. Put Back returns the
+  worktree with its branch, changes and lock, until you quit Pengki or empty the
+  Trash. After you quit, Put Back in the Finder still returns the folder, and for
+  about three months git takes it for a worktree again, on no branch. One with
+  nothing to lose goes for good, with `git worktree remove`. A `.DS_Store`, and what sits in a folder that is made
+  again, don't count: `.build`, `build`, `target`, `dist`, `node_modules`,
+  `Pods`, `.venv`, `.astro` or `.swiftpm`. Pengki goes by those names and
+  doesn't look inside. A repository's main folder is never listed.
 - **Inside your home folder only.** Pengki acts on a folder only if it is a
   real directory, not a symlink, and sits strictly inside your home folder. It
   checks the path again right before the folder goes, and skips one that now

@@ -85,7 +85,7 @@ struct MountedDisksTests {
     }
 
     @Test
-    func `a worktree with a disk in it stays, and the report gives no command to remove it`() async throws {
+    func `a worktree with a disk in it stays, and the report says so and gives no command to remove it`() async throws {
         let fixture = WorktreeFixture(self.mac.home)
         let path = fixture.add(self.mac.home.path(".tool/worktrees/clean"), branch: "clean")
         let engine = try self.engine()
@@ -96,6 +96,12 @@ struct MountedDisksTests {
         self.mounts.mount(at: "\(real)/build/mnt")
         let after = try #require(await engine.extras().worktrees.first)
         #expect(after.wouldLose == "Another disk is mounted in it, build/mnt")
+        let report = Report(style: .plain, command: .product)
+            .extras(Extras(worktrees: [after]), staleDays: 90, policy: engine.policy)
+        #expect(report.contains(
+            "Another disk is mounted in it, build/mnt. The app can remove it once no disk is mounted in it.",
+        ))
+        #expect(!report.contains("Remove with:") && !report.contains("Trash"))
         #expect(await engine.loss(of: before) == WorktreeLoss(mountedDisks: ["build/mnt"]))
         #expect(await engine.removeWorktree(before) == .holdsMore(WorktreeLoss(mountedDisks: ["build/mnt"])))
 
