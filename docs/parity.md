@@ -55,6 +55,9 @@ under the script's name it does what the script does:
   before each build folder goes; the script checks only the path again. A
   linked worktree with a build folder's name isn't one to Pengki, which goes
   through it; the script lists it (`keepsFoldersWithRepositories`).
+- **Leaves the files of a disk mounted in a folder** it deletes. The script's
+  `rm -rf` deletes them, and then can't remove the folder the disk is mounted on
+  (`LiveFileSystem.emptiesMountedDisks`).
 - **Tries a failed removal once more**, after the item's others, and warns
   only about a folder that failed twice. The script gives each folder one
   `rm -rf` (`retriesFailedRemovals`).
