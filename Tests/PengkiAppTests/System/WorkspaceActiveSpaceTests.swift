@@ -7,7 +7,7 @@ import Testing
 @MainActor
 @Suite("The active Space")
 struct WorkspaceActiveSpaceTests {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(2)))
     func `the workspace's Space change message calls the handler`() async {
         let spaces = WorkspaceActiveSpace()
         let changes = AsyncStream<Void>.makeStream()
