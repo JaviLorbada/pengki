@@ -32,7 +32,7 @@ final class WorktreesViewModel {
     /// The selected worktree, or the first with nothing to lose, or the first.
     var current: GitWorktree? {
         self.worktrees.first { $0.path == self.selectedPath }
-            ?? self.worktrees.first { $0.keptBecause == nil }
+            ?? self.worktrees.first { $0.wouldLose == nil }
             ?? self.worktrees.first
     }
 
@@ -63,7 +63,7 @@ final class WorktreesViewModel {
 
     /// Why `worktree` can't be removed, or nil when it can.
     func removalBlock(for worktree: GitWorktree) -> LocalizedStringResource? {
-        worktree.keptBecause.map { "\($0), so it stays." } ?? self.removalBlock
+        worktree.wouldLose.map { "\($0), so it stays." } ?? self.removalBlock
     }
 
     /// Selects `worktree` and opens the removal sheet for it.

@@ -150,7 +150,7 @@ public struct Report: Sendable {
         for worktree in worktrees {
             text += "  \(self.left(worktree.name, 24)) \(self.right(SizeText.of(kilobytes: worktree.kilobytes), 10))   "
                 + "\(worktree.note)\n"
-            if let kept = worktree.keptBecause {
+            if let kept = worktree.wouldLose {
                 text += "    \(self.style.dim)\(kept), so it stays.\(self.style.reset)\n"
             } else {
                 text += "    \(self.style.dim)Nothing to lose. Remove with: "

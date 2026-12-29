@@ -59,7 +59,7 @@ extension BigThing {
             name: worktree.name,
             detail: worktree.caption,
             kilobytes: worktree.kilobytes,
-            freedKilobytes: worktree.keptBecause == nil ? worktree.kilobytes : 0,
+            freedKilobytes: worktree.wouldLose == nil ? worktree.kilobytes : 0,
             lastUse: badge ?? worktree.lastCommitText,
             recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil && !isOld),
             status: StatusColor(worktree),

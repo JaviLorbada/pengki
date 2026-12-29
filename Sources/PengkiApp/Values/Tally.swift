@@ -251,7 +251,7 @@ extension Extras {
     /// What removing every worktree with nothing to lose would free. The
     /// sidebar shows this, not the total, since the others stay.
     var removableWorktreesKilobytes: Int64 {
-        self.worktrees.filter { $0.keptBecause == nil }.reduce(0) { $0 + $1.kilobytes }
+        self.worktrees.filter { $0.wouldLose == nil }.reduce(0) { $0 + $1.kilobytes }
     }
 }
 

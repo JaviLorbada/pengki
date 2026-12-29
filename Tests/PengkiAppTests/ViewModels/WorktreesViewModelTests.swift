@@ -125,7 +125,7 @@ struct WorktreesViewModelTests {
         let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
         let kept = sampleWorktrees[0]
-        let reason = try #require(kept.keptBecause)
+        let reason = try #require(kept.wouldLose)
         #expect(worktrees.removalBlock(for: kept) == "\(reason), so it stays.")
         #expect(worktrees.removalBlock(for: worktree) == nil)
         listings.isScanTaskRunning = true
