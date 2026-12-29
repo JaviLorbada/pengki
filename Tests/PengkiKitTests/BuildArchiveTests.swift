@@ -82,7 +82,9 @@ struct BuildArchiveTests {
         let project = "\(mac.home.projects)/App"
         self.makeBuild(mac.home, project, (.xcodeBuilds, "build", "Package.swift"))
         mac.home.touch("\(project)/build/Notes.xcarchive")
-        mac.home.symlink(mac.home.path("Archives/App.xcarchive"), at: "\(project)/build/Latest.xcarchive")
+        let archive = mac.home.path("Archives/App.xcarchive")
+        mac.home.fill("\(archive)/dSYMs")
+        mac.home.symlink(archive, at: "\(project)/build/Latest.xcarchive")
 
         let events = try await mac.engine(includeExtras: false).scan().collected()
         #expect(events.result(.xcodeBuilds)?.paths.count == 1)
