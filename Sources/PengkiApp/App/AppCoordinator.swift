@@ -45,6 +45,7 @@ final class AppCoordinator {
     let android: AndroidViewModel
     let agents: AgentsViewModel
     let biggestThings: BiggestThingsViewModel
+    let cleaned: CleanedViewModel
     let menuBar: MenuBarViewModel
     let settings: SettingsViewModel
     let tool: CommandLineToolViewModel
@@ -101,7 +102,7 @@ final class AppCoordinator {
     init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         store: (any ScanMemoryStore)? = nil,
-        record: (any CleanedRecording)? = nil,
+        record: (any CleanedStore)? = nil,
         preferences: Preferences? = nil,
         notifier: any NotificationPoster = UserNotificationPoster(),
         updater: (any AppUpdating)? = nil,
@@ -131,6 +132,8 @@ final class AppCoordinator {
         let dependencies = dependencies ?? Dependencies(app: environment, runningApps: workspaceApps)
 
         // The shared models, each on the ones it needs.
+        let home = environment["HOME"] ?? NSHomeDirectory()
+        let record = CleanedModel(store: record ?? CleanedFile(home: home, clock: dependencies.clock))
         let scan = ScanModel(
             environment: environment,
             store: store,
@@ -182,6 +185,7 @@ final class AppCoordinator {
             apps: runningApps,
             preferences: preferences,
         )
+        self.cleaned = CleanedViewModel(record: record, scan: scan)
         self.activator = activator ?? ApplicationActivator()
         self.menuBar = MenuBarViewModel(
             scan: scan,
@@ -195,7 +199,6 @@ final class AppCoordinator {
         )
         let loginItem = loginItem ?? MainAppLoginItem()
         self.settings = SettingsViewModel(loginItem: loginItem)
-        let home = environment["HOME"] ?? NSHomeDirectory()
         self.tool = CommandLineToolViewModel(
             toolLink: toolLink ?? AppLink(.tool, home: home),
             skillLinks: skillLinks ?? AgentSkillLinks(home: home),
@@ -382,6 +385,7 @@ extension View {
             .environment(app.android)
             .environment(app.agents)
             .environment(app.biggestThings)
+            .environment(app.cleaned)
             .environment(app.menuBar)
             .environment(app.settings)
             .environment(app.tool)

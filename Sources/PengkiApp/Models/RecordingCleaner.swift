@@ -4,7 +4,7 @@ import PengkiKit
 /// The kit's `Engine` as `ScanModel` hands it to a clean: it cleans and puts
 /// back, then writes down what went or came back. No one waits for the
 /// writing, so a record that is slow, or can't be written, holds up no clean
-/// and fails none; only the unified log says so.
+/// and fails none.
 ///
 /// One serves all the cleans of a scan. The rows keep the scan's sizes, so it
 /// remembers the folders a delete stopped halfway in, and gives them no amount
