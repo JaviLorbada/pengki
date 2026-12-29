@@ -20,6 +20,10 @@ extension GitWorktree {
         if self.isLocked {
             return "It's locked with git worktree lock, so git keeps it until it's unlocked."
         }
+        if let disk = self.mountedDisks?.first {
+            return "Another disk is mounted in it, at \(disk), and removing it would delete that disk's files too. "
+                + "Eject the disk, and it can go."
+        }
         guard let changes, let ignoredFiles else {
             return "Git couldn't say whether it has changes, so it stays."
         }
@@ -38,10 +42,19 @@ extension GitWorktree {
         if !self.commitsKept {
             return "It has commits on no branch, which removing it would lose. Make a branch for them first."
         }
+        if self.mountedDisks == nil {
+            return "Pengki couldn't check whether another disk is mounted in it, so it stays. Scan again to check."
+        }
         let kept = self.branch.map { "The branch \($0) stays in the repository" }
             ?? "A branch already holds its commits"
         return "Git removes the folder, with the dependencies and build output in it. \(kept), so nothing "
             + "committed is lost."
+    }
+
+    /// Whether to show the command that removes it: git would empty another
+    /// disk mounted in it too.
+    var showsCommand: Bool {
+        self.mountedDisks == []
     }
 
     /// "45 days unchanged" once it has gone `staleDays` or more without a
