@@ -21,10 +21,11 @@ window, or click Clean on a row to clean that whole item.
 - **Clean part of an item.** Select it, tick single DerivedData projects,
   shared caches or build folders in the inspector, and press the inspector's
   Clean.
-- **See what comes after.** Under an item's name, "rebuilds" means your next
-  build makes it again and takes longer, or Xcode does for a device. Its Swift
-  packages come back from the SwiftPM cache, or from the internet if they
-  aren't in it, so keep that cache if you'll be offline.
+- **See what comes after.** Select an item, and What happens in the inspector
+  starts with it. "Rebuilds" means your next build makes it again and takes
+  longer, or Xcode does for a device. Its Swift packages come back from the
+  SwiftPM cache, or from the internet if they aren't in it, so keep that cache
+  if you'll be offline.
   "Downloads again" means it comes from the internet when you next need it;
   `node_modules` and Pods wait for you to install them. "Nothing to redo" means
   you can forget about it.

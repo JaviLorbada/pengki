@@ -157,21 +157,16 @@ extension Item {
 }
 
 extension CleaningCost {
-    /// In few words, after an item's name or its last use.
-    var text: String {
+    /// In few words, on a line of its own in the inspector.
+    var line: String {
         switch self {
         case .nothing:
-            "nothing to redo"
+            "Nothing to redo"
         case .rebuild:
-            "rebuilds"
+            "Rebuilds"
         case .download:
-            "downloads again"
+            "Downloads again"
         }
-    }
-
-    /// The same on a line of its own, as the inspector has it: "Rebuilds".
-    var line: String {
-        self.text.prefix(1).uppercased() + self.text.dropFirst()
     }
 }
 

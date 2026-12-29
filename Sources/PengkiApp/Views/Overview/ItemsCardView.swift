@@ -16,8 +16,7 @@ struct ItemsCardView: View {
     static func showsBar(forWidth width: CGFloat) -> Bool { width >= 600 }
 
     static let headerHeight: CGFloat = 34
-    /// Two lines: the name, and under it when it was last used and what
-    /// cleaning it costs.
+    /// Two lines: the name, and under it when it was last used and its family.
     static let rowHeight: CGFloat = 45
     /// The line under a row that holds a kept folder.
     static let warningHeight: CGFloat = 20
@@ -185,11 +184,11 @@ struct ItemRowView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     self.name
-                    // The cost shows whole or not at all: cut down beside
-                    // the label in a narrow window, it would be stray letters.
+                    // The family shows whole or not at all: cut down beside
+                    // the label in a narrow window, it was stray letters.
                     ViewThatFits(in: .horizontal) {
-                        self.caption(lastUse, cost: self.row.cleaningCost)
-                        self.caption(lastUse, cost: nil)
+                        self.caption(lastUse, family: true)
+                        self.caption(lastUse, family: false)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -250,19 +249,19 @@ struct ItemRowView: View {
     }
 
     /// Under the name: when it was last used, on a badge when that is worth
-    /// a look, then what cleaning it costs: "used 3 days ago · rebuilds".
-    private func caption(_ lastUse: LastUse, cost: CleaningCost?) -> some View {
+    /// a look, then its family: "used 3 days ago · Xcode".
+    private func caption(_ lastUse: LastUse, family: Bool) -> some View {
         let status = StatusColor(lastUse: lastUse.recency)
         return HStack(spacing: 6) {
             if let text = lastUse.text {
                 BadgeView(text: text, status: status)
-                if cost != nil, !status.hasBadge {
-                    // Plain words would run into the cost's.
+                if family, !status.hasBadge {
+                    // Plain words would run into the family's.
                     Text("·").font(.caption).foregroundStyle(.muted)
                 }
             }
-            if let cost {
-                Text(cost.text)
+            if family {
+                Text(self.row.item.family.name)
                     .font(.caption)
                     .foregroundStyle(.muted)
                     .lineLimit(1)
