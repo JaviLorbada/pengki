@@ -40,12 +40,14 @@ struct WorktreeDiskFlowTests {
         #expect(worktree.wouldLose == nil)
 
         worktrees.askToRemove(worktree)
+        let question = try #require(worktrees.alert)
+        worktrees.dismissAlert()
         // As macOS lists it, with symlinks resolved.
         let real = try #require(scan.policy?.safePath(worktree.path))
         mounts.mount(at: "\(real)/build/mnt")
-        await worktrees.remove(worktree)
+        await worktrees.confirm(question)
         #expect(FileManager.default.fileExists(atPath: "\(folder)/.git"))
-        #expect(worktrees.removal.pending?.mountedDisks == ["build/mnt"])
+        #expect(worktrees.alert?.loss.mountedDisks == ["build/mnt"])
         #expect(worktrees.current?.wouldLose == "Another disk is mounted in it, build/mnt")
     }
 }

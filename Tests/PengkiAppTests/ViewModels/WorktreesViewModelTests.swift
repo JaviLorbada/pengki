@@ -75,35 +75,43 @@ struct WorktreesViewModelTests {
     }
 
     @Test
-    func `a removal git refuses says why and keeps the sheet open`() async {
+    func `one with nothing to lose is asked about in an alert, and a removal git refuses says why`() async {
         let listings = FakeListings(extras: sampleExtras)
         listings.removes = false
         let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
+        let question = WorktreeQuestion(worktree: worktree, loss: WorktreeLoss())
         worktrees.askToRemove(worktree)
-        await worktrees.remove(worktree)
+        #expect(worktrees.alert == question && worktrees.removal.pending == nil)
+        #expect(worktrees.selectedPath == worktree.path)
+
+        worktrees.dismissAlert()
+        await worktrees.confirm(question)
         #expect(listings.askedToRemove == [worktree.path])
-        #expect(worktrees.removal.pending == worktree)
-        #expect(worktrees.removal.error?.hasPrefix("Git didn't remove it.") == true)
-        #expect(!worktrees.removal.isRemoving)
+        #expect(worktrees.alert == nil)
+        #expect(worktrees.problem?.hasPrefix("Git didn't remove \(worktree.name).") == true)
+
+        // Asking again clears it, and one that goes is no longer selected.
+        worktrees.askToRemove(worktree)
+        #expect(worktrees.problem == nil)
+        listings.removes = true
+        await worktrees.confirm(question)
+        #expect(worktrees.problem == nil && worktrees.selectedPath == nil)
     }
 
     @Test(arguments: [["build/mnt"], nil])
-    func `one that got a disk since the scan stays, and the sheet says so without git's command`(
+    func `one that got a disk since the scan stays, and an alert says so without git's command`(
         disks: [String]?,
-    ) async throws {
+    ) async {
         let listings = FakeListings(extras: sampleExtras)
         let worktree = sampleWorktrees[2]
-        listings.losses[worktree.path] = WorktreeLoss(mountedDisks: disks)
+        let loss = WorktreeLoss(mountedDisks: disks)
+        listings.losses[worktree.path] = loss
         let worktrees = self.model(listings)
-        worktrees.askToRemove(worktree)
-        #expect(worktrees.removal.pending?.showsCommand == true)
-
-        await worktrees.remove(worktree)
-        let held = try #require(worktrees.removal.pending)
-        #expect(held == worktree.replacing(mountedDisks: disks))
-        #expect(!held.showsCommand && worktrees.removal.error == nil)
-        #expect(worktrees.selectedPath == worktree.path)
+        await worktrees.confirm(WorktreeQuestion(worktree: worktree, loss: WorktreeLoss()))
+        #expect(worktrees.alert == WorktreeQuestion(worktree: worktree, loss: loss, isAgain: true))
+        #expect(worktrees.alert?.canGo == false && worktrees.problem == nil)
+        #expect(listings.askedToRemove.isEmpty)
     }
 
     @Test
@@ -132,15 +140,15 @@ struct WorktreesViewModelTests {
         #expect(worktrees.removalBlock == "Wait for the scan to finish.")
         #expect(worktrees.removalBlock(for: worktree) == "Wait for the scan to finish.")
         worktrees.askToRemove(worktree)
-        #expect(worktrees.removal.pending == nil)
+        #expect(worktrees.alert == nil)
 
         listings.isScanTaskRunning = false
         #expect(worktrees.removalBlock == nil)
-        worktrees.askToRemove(worktree)
         listings.isScanTaskRunning = true
-        await worktrees.remove(worktree)
+        let question = WorktreeQuestion(worktree: worktree, loss: WorktreeLoss())
+        await worktrees.confirm(question)
+        await worktrees.remove(question)
         #expect(listings.askedToRemove.isEmpty)
-        #expect(worktrees.removal.pending == worktree)
-        #expect(worktrees.removal.error == nil)
+        #expect(worktrees.problem == "Wait for the scan to finish.")
     }
 }

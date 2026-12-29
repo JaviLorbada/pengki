@@ -19,6 +19,7 @@ struct WorktreesContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            WorktreesNoticeView()
             ExtrasCardView(
                 title: "Worktrees",
                 note: "found through your project folders",
@@ -231,64 +232,6 @@ struct WorktreeDetailsView: View {
         .padding(.top, WindowLayout.inspectorTopPadding)
         .padding(.bottom, 20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-}
-
-struct RemoveWorktreeSheetView: View {
-    @Environment(WorktreesViewModel.self) private var worktrees
-    @Environment(ScanModel.self) private var scan
-    @Environment(\.dismiss) private var dismiss
-    let worktree: GitWorktree
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(self.worktree.removalTitle)
-                .font(.title3.weight(.semibold))
-            Text(self.worktree.removalText)
-                .foregroundStyle(.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            if self.worktree.showsCommand {
-                DevelopmentNoteView()
-                VStack(alignment: .leading, spacing: 5) {
-                    EyebrowView(text: "Runs")
-                    Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
-                        .font(.callout.monospaced())
-                        .textSelection(.enabled)
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8))
-                }
-            }
-            if let error = worktrees.removal.error {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(StatusColor.flagged.words)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                if self.worktrees.removal.isRemoving {
-                    ProgressView().controlSize(.small)
-                    Text("Removing…").foregroundStyle(.muted)
-                }
-                Spacer()
-                Button(self.worktree.showsCommand ? "Cancel" : "OK", role: .cancel) {
-                    self.worktrees.removal.clearError()
-                    self.dismiss()
-                }
-                .keyboardShortcut(self.worktree.showsCommand ? .cancelAction : .defaultAction)
-                if self.worktree.showsCommand {
-                    Button("Remove Worktree", role: .destructive) {
-                        Task {
-                            await self.worktrees.remove(self.worktree)
-                        }
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(self.worktrees.removal.isRemoving || self.worktrees.removalBlock != nil)
-                }
-            }
-        }
-        .padding(20)
-        .frame(width: 460)
-        .interactiveDismissDisabled(self.worktrees.removal.isRemoving)
     }
 }
 

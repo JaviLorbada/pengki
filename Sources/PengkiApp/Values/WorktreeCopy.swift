@@ -56,21 +56,6 @@ extension GitWorktree {
         self.mountedDisks == []
     }
 
-    /// The removal sheet's title. One with another disk in it can't go.
-    var removalTitle: String {
-        guard let mountedDisks else {
-            return "\(self.name) can't go right now"
-        }
-
-        return mountedDisks.isEmpty ? "Remove the worktree \(self.name)?" : "Eject the disk in \(self.name) first"
-    }
-
-    /// What the removal sheet says under its title.
-    var removalText: String {
-        MountedDiskNote(self.mountedDisks).text
-            ?? "This frees \(SizeText.of(kilobytes: self.kilobytes)). \(self.whatHappens)"
-    }
-
     /// "45 days unchanged" once it has gone `staleDays` or more without a
     /// commit, counted as the other screens' flags count; a commit is all its
     /// date says, so it claims no more. Nil for a recent one, one without a

@@ -1,0 +1,159 @@
+import PengkiKit
+
+/// What Pengki asks before a worktree goes. With nothing to lose, git removes
+/// it. Otherwise it names all that only the worktree has, and moves it to the
+/// Trash. One with another disk mounted in it can't go: it says why.
+struct WorktreeQuestion: Equatable, Identifiable {
+    let worktree: GitWorktree
+    let loss: WorktreeLoss
+    /// Whether it was asked already, and the worktree got more since.
+    var isAgain = false
+
+    /// The worktree's, so asking again changes the open sheet.
+    var id: String {
+        self.worktree.id
+    }
+
+    /// Whether going on is offered. Emptying the Trash would delete another
+    /// disk's files, and those can't come back.
+    var canGo: Bool {
+        self.loss.mountedDisks == []
+    }
+
+    /// Whether an alert says it all. More than one thing to lose needs the
+    /// room of a sheet: an alert is narrow, and each line of a list would wrap.
+    var isBrief: Bool {
+        self.lines.count < 2
+    }
+
+    var title: String {
+        let name = self.worktree.name
+        guard self.canGo else {
+            return self.loss.mountedDisks == nil ? "\(name) can't go right now" : "Eject the disk in \(name) first"
+        }
+
+        if self.loss.isNothing {
+            return "Remove \(name)?"
+        }
+        return self.isAgain ? "\(name) holds more now. Move it to the Trash?" : "Move \(name) to the Trash?"
+    }
+
+    var action: String {
+        self.loss.isNothing ? "Remove" : "Move to Trash"
+    }
+
+    /// What the alert says.
+    var text: String {
+        guard self.canGo else {
+            return self.consequence
+        }
+        guard !self.loss.isNothing else {
+            return "This frees \(self.size). " + (self.worktree.branch == nil
+                ? "A branch already holds its commits."
+                : "The branch stays, with all its commits.")
+        }
+
+        return (self.lines.map(\.sentence) + [self.consequence]).joined(separator: " ")
+    }
+
+    var consequence: String {
+        MountedDiskNote(self.loss.mountedDisks).text
+            ?? "This frees \(self.size) once you empty the Trash. Until then, you can put it back."
+    }
+
+    /// Why it is still there after going on.
+    var failure: String {
+        self.loss.isNothing
+            ? "Git didn't remove \(self.worktree.name). It may have changed since it was listed; run the command in "
+                + "Terminal to see why."
+            : "Couldn't move \(self.worktree.name) to the Trash, so it stays as it was."
+    }
+
+    /// Each thing only the worktree has, when it can go.
+    var lines: [WorktreeLossLine] {
+        guard self.canGo else {
+            return []
+        }
+
+        return [self.changes, self.ignored, self.commits, self.submodules, self.lock, self.unknown].compactMap(\.self)
+    }
+
+    private var size: String {
+        SizeText.of(kilobytes: self.worktree.kilobytes)
+    }
+
+    private var changes: WorktreeLossLine? {
+        guard let files = self.loss.changedFiles, !files.isEmpty else {
+            return nil
+        }
+
+        let count = files.count == 1 ? "1 change" : "\(files.count) changes"
+        let names = self.names(files)
+        return .init(
+            title: "\(count) not committed",
+            detail: names,
+            sentence: "It holds \(count) you never committed: \(names).",
+        )
+    }
+
+    private var ignored: WorktreeLossLine? {
+        guard let files = self.loss.ignoredFiles, !files.isEmpty else {
+            return nil
+        }
+
+        let names = self.names(files)
+        return files.count == 1
+            ? .init(
+                title: "1 file git ignores",
+                detail: names,
+                sentence: "It holds \(names), which git ignores, so this may be the only copy.",
+            )
+            : .init(
+                title: "\(files.count) files git ignores",
+                detail: names,
+                sentence: "It holds \(files.count) files git ignores, so these may be the only copies: \(names).",
+            )
+    }
+
+    private var commits: WorktreeLossLine? {
+        guard let commits = self.loss.commits, commits > 0 else {
+            return nil
+        }
+
+        let title = "\(commits == 1 ? "1 commit" : "\(commits) commits") on no branch"
+        let kept = "A new branch in \(self.worktree.repositoryName) keeps \(commits == 1 ? "it" : "them")."
+        return .init(title: title, detail: kept, sentence: "It holds \(title). \(kept)")
+    }
+
+    private var submodules: WorktreeLossLine? {
+        self.loss.hasSubmodules
+            ? .init(
+                title: "Submodules",
+                detail: "With any commits made in them.",
+                sentence: "It holds submodules, with any commits made in them.",
+            )
+            : nil
+    }
+
+    private var lock: WorktreeLossLine? {
+        self.loss.lock.map { lock in
+            let detail = "Something may be using it." + (lock.isEmpty ? "" : " Git's reason: “\(lock)”.")
+            return .init(title: "A lock", detail: detail, sentence: "It's locked. \(detail)")
+        }
+    }
+
+    private var unknown: WorktreeLossLine? {
+        guard self.loss.changedFiles == nil || self.loss.ignoredFiles == nil || self.loss.commits == nil else {
+            return nil
+        }
+
+        let detail = "Git couldn't say all it holds."
+        return .init(title: "Maybe more", detail: detail, sentence: detail)
+    }
+
+    /// The first three, and how many more.
+    private func names(_ files: [String]) -> String {
+        let rest = files.count - 3
+        return CleanPrompt.names(rest > 0 ? files.prefix(3) + ["\(rest) more"] : files)
+    }
+}
