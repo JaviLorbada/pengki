@@ -80,6 +80,15 @@ struct PendingClean: Identifiable {
         self.parts.isEmpty && self.folders.isEmpty
     }
 
+    /// Whether it asks to quit Xcode or Simulator, rather than for the yes.
+    var asksToQuit: Bool {
+        if case .quitApps = self.stage {
+            true
+        } else {
+            false
+        }
+    }
+
     /// Whether some of it is deleted for good, not moved to the Trash, where
     /// folders Xcode didn't make always go.
     func deletes(moveToTrash: Bool) -> Bool {

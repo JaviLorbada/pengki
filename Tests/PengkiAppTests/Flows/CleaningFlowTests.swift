@@ -330,7 +330,7 @@ struct PartsCleaningFlowTests {
             return
         }
 
-        #expect(CleanPrompt.message(for: quit, moveToTrash: true).hasPrefix(
+        #expect(CleanPrompt.quitMessage(for: quit).hasPrefix(
             "The compilation cache can't be cleaned while Xcode is open.",
         ))
 
@@ -338,9 +338,12 @@ struct PartsCleaningFlowTests {
         app.cleaning.cleanSkippingXcodeItems(quit)
         await Condition { app.cleaning.pendingClean != nil }.met()
         let confirm = try #require(app.cleaning.pendingClean)
-        #expect(CleanPrompt.message(for: confirm, moveToTrash: true)
-            == "DerivedData for Atlas goes to the Trash, so it can be put back. Xcode is open: if Atlas is open in "
-            + "it, close it there first. Xcode builds it again either way.")
+        let question = CleanQuestion(confirm, moveToTrash: true)
+        #expect(question.lines.map(\.names) == ["DerivedData for Atlas"])
+        #expect(question.cautions == [
+            "Xcode is open: if Atlas is open in it, close it there first. Xcode builds it "
+                + "again either way.",
+        ])
         #expect(FileManager.default.fileExists(atPath: atlas), "nothing goes before the answer")
     }
 }

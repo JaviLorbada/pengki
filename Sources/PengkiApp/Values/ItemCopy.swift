@@ -40,6 +40,26 @@ extension Item {
         }
     }
 
+    /// What the question before a clean calls what goes of it, where "Homebrew"
+    /// or "Simulators" alone would read as all of it.
+    /// - Parameter leads: whether it starts the line, with a capital if it is
+    ///   an ordinary word; "npm cache" and ".build folders" never have one.
+    func questionName(leads: Bool) -> String {
+        switch self {
+        case .homebrew:
+            "Homebrew's old versions"
+        case .simulators:
+            "\(leads ? "S" : "s")imulators without a runtime"
+        case .compilationCache,
+             .deviceInstalls,
+             .sourcePackages,
+             .toolCaches:
+            leads ? self.shortName : self.shortName.prefix(1).lowercased() + self.shortName.dropFirst()
+        default:
+            self.shortName
+        }
+    }
+
     /// What cleaning it does, for the inspector, under its cost.
     var whatHappens: String {
         switch self {

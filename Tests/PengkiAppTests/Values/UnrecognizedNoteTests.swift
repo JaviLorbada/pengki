@@ -31,8 +31,10 @@ struct UnrecognizedNoteTests {
         let pending = self.pending([self.folder("Notes")])
         for moveToTrash in [true, false] {
             #expect(CleanPrompt.title(for: pending, moveToTrash: moveToTrash) == "Move Notes to the Trash?")
-            #expect(CleanPrompt.message(for: pending, moveToTrash: moveToTrash) == "Notes goes to the Trash, so it "
-                + "can be put back. Xcode didn't make it, and building doesn't bring it back.")
+            let question = CleanQuestion(pending, moveToTrash: moveToTrash)
+            #expect(question.destination == "It goes to the Trash, so you can put it back.")
+            #expect(question.lines == [CleanQuestionLine(kind: .unrecognized, names: "Notes", size: nil)])
+            #expect(question.cautions.isEmpty)
             #expect(!pending.deletes(moveToTrash: moveToTrash))
         }
     }
@@ -42,11 +44,12 @@ struct UnrecognizedNoteTests {
         let old = self.folder("Old", .unknown, isGone: true)
         let note = UnrecognizedNote(folders: [old, self.folder("Notes")])
         #expect(note.subject == "Notes")
-        #expect(note.text(othersAreDeleted: false) == "Notes goes to the Trash, so it can be put back. Xcode didn't "
-            + "make it, and building doesn't bring it back. Old is already gone.")
+        #expect(note.line?.names == "Notes")
+        #expect(note.cautions == ["Old is already gone."])
         let two = UnrecognizedNote(folders: [old, self.folder("Drafts", .unknown, isGone: true)])
         #expect(two.subject == nil)
-        #expect(two.text(othersAreDeleted: false) == "Old and Drafts are already gone.")
+        #expect(two.line == nil)
+        #expect(two.cautions == ["Old and Drafts are already gone."])
     }
 
     @Test
@@ -58,10 +61,11 @@ struct UnrecognizedNoteTests {
             self.folder("Work", .found(itself: false, inside: ["client/api"])),
         ])
         #expect(note.subject == "3 folders")
-        #expect(note.text(othersAreDeleted: false) == "Atlas, Notes and Work go to the Trash, so they can be "
-            + "put back. Xcode didn't make them, and building doesn't bring them back. Atlas is a git repository. "
-            + "Work holds a git repository, client/api. Their edits and commits go too. Locked stays, "
-            + "since Pengki can't read all of it.")
+        #expect(note.line?.names == "Atlas, Notes and Work")
+        #expect(note.cautions == [
+            "Atlas is a git repository. Work holds a git repository, client/api. Their edits and commits go too.",
+            "Locked stays, since Pengki can't read all of it.",
+        ])
     }
 
     @Test
@@ -71,20 +75,20 @@ struct UnrecognizedNoteTests {
             self.folder("Fork", .found(itself: true, inside: ["vendor"])),
             self.folder("Work", .found(itself: false, inside: Array(inside.prefix(7)))),
         ])
-        #expect(named.text(othersAreDeleted: false).hasSuffix(
+        #expect(named.cautions == [
             "Fork is a git repository. Fork also holds a git "
                 + "repository, vendor. Work holds 7 git repositories, r1, r2, r3, r4, r5, r6 and r7. Their edits "
                 + "and commits go too.",
-        ))
+        ])
 
         let counted = UnrecognizedNote(folders: [
             self.folder("Fork", .found(itself: true, inside: ["vendor"])),
             self.folder("Work", .found(itself: false, inside: inside)),
         ])
-        #expect(counted.text(othersAreDeleted: false).hasSuffix(
+        #expect(counted.cautions == [
             "Fork is a git repository. Fork and Work hold 9 git "
                 + "repositories. Their edits and commits go too.",
-        ))
+        ])
     }
 
     @Test
@@ -94,10 +98,11 @@ struct UnrecognizedNoteTests {
         #expect(CleanPrompt.title(for: pending, moveToTrash: true) == "Clean \(size) and Notes?")
         #expect(CleanPrompt.title(for: pending, moveToTrash: false)
             == "Delete \(size) for good, and move Notes to the Trash?")
-        let message = CleanPrompt.message(for: pending, moveToTrash: false)
-        #expect(message.hasPrefix("DerivedData for Atlas will be deleted and can't be put back."))
-        #expect(message.contains("\n\nNotes still goes to the Trash, so it can be put back."))
-        #expect(pending.deletes(moveToTrash: false))
+        let question = CleanQuestion(pending, moveToTrash: false)
+        #expect(question.destination == "Notes can be put back. The rest can't.")
+        #expect(question.lines.map(\.names) == ["DerivedData for Atlas", "Notes"])
+        #expect(question.lines.map(\.size) == [size, nil])
+        #expect(question.deletes)
     }
 
     @Test
@@ -105,16 +110,16 @@ struct UnrecognizedNoteTests {
         let folders = [self.folder("Locked", .unknown), self.folder("Old", .unknown)]
         let pending = self.pending(folders, parts: [.folder("/w/Atlas-abc")])
         #expect(CleanPrompt.title(for: pending, moveToTrash: true) == "Clean \(SizeText.of(kilobytes: 2_000_000))?")
-        #expect(CleanPrompt.message(for: pending, moveToTrash: true)
-            .hasSuffix("\n\nLocked and Old stay, since Pengki can't read all of them."))
+        let question = CleanQuestion(pending, moveToTrash: true)
+        #expect(question.lines.count == 1)
+        #expect(question.cautions == ["Locked and Old stay, since Pengki can't read all of them."])
+        #expect(CleanQuestion(pending, moveToTrash: false).destination == "None of it can be put back.")
         #expect(self.pending(folders, parts: [.compilationCache]).others == nil)
     }
 
     @Test
     func `past eight, a sentence names seven and counts the rest`() {
         let folders = (1...10).map { self.folder("F\($0)") }
-        #expect(UnrecognizedNote(folders: folders)
-            .text(othersAreDeleted: false)
-            .hasPrefix("F1, F2, F3, F4, F5, F6, F7 and 3 more go to the Trash"))
+        #expect(UnrecognizedNote(folders: folders).line?.names == "F1, F2, F3, F4, F5, F6, F7 and 3 more")
     }
 }

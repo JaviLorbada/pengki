@@ -72,6 +72,11 @@ struct CleaningModelTests {
 
         #expect(CleanPrompt.title(for: pending, moveToTrash: false) == "Delete \(SizeText.of(kilobytes: 16)) for good?")
         #expect(self.rows.cleansBegun == 0, "nothing goes before the answer")
+
+        await cleaning.confirmClean(pending)
+        await cleaning.confirmClean(pending)
+        #expect(self.rows.cleansBegun == 1, "a second click while the sheet closes does nothing")
+        #expect(cleaning.cleanNotice == nil)
     }
 
     @Test
