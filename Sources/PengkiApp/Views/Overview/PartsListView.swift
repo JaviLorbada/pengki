@@ -64,6 +64,7 @@ struct PartsListView: View {
     @Environment(CleaningModel.self) private var cleaning
     let result: ItemResult
     let color: Color
+    let pointedOut: PointedOut?
     /// Whether parts can be ticked: this scan's result, not the last one's.
     var selectable = false
     /// Whether every project or folder shows, rather than the five largest
@@ -73,12 +74,12 @@ struct PartsListView: View {
     static let shown = 5
 
     /// Whether the inspector lists the item's parts.
-    static func lists(_ result: ItemResult) -> Bool {
+    nonisolated static func lists(_ result: ItemResult) -> Bool {
         result.derivedData != nil || self.listsFolders(result)
     }
 
     /// Whether it lists a build item's folders, which the scan measured one by one.
-    static func listsFolders(_ result: ItemResult) -> Bool {
+    nonisolated static func listsFolders(_ result: ItemResult) -> Bool {
         result.item.cleansByFolder && result.folderKilobytes != nil
     }
 
@@ -249,8 +250,8 @@ struct PartsListView: View {
                 }
                 .padding(.leading, indent)
             }
-            if let opened, self.isOpened(line.part) {
-                OpenedNoteView(opened: opened, result: self.result)
+            if let pointedOut, self.isOpened(line.part) {
+                OpenedNoteView(pointedOut: pointedOut, item: self.result.item)
                     .padding(.leading, indent)
             }
             ThinBarView(fraction: Double(line.kilobytes) / largest, color: self.color, height: 3)
@@ -366,13 +367,9 @@ extension PartsListView {
 }
 
 extension PartsListView {
-    /// The part opened from the biggest things, if it is one of this item's.
-    private var opened: OpenedPart? {
-        self.overview.openedPart(of: self.result.item)
-    }
-
+    /// Whether it is the part opened from the biggest things.
     private func isOpened(_ part: ItemPart?) -> Bool {
-        part != nil && part == self.opened?.line(in: self.result)
+        self.pointedOut?.isLine(part, of: .parts) ?? false
     }
 
     /// When a part was last used, and a folder's whole path, on as many
@@ -401,7 +398,7 @@ extension PartsListView {
             details: [
                 line.status,
                 line.detail,
-                self.isOpened(line.part) ? self.opened?.note(in: self.result) : nil,
+                self.isOpened(line.part) ? self.pointedOut?.note : nil,
             ],
             marked: self.selectable ? marked : nil,
         )

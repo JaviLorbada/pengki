@@ -44,9 +44,10 @@ struct ItemDetailsView: View {
 
     var body: some View {
         let item = self.row.item
+        let pointedOut = self.overview.pointedOut(in: self.row)
         VStack(alignment: .leading, spacing: 14) {
             self.header(self.row)
-            self.location(self.row)
+            self.location(self.row, pointedOut)
             VStack(alignment: .leading, spacing: 5) {
                 EyebrowView(text: "What happens", isHeading: true)
                 Text(item.whatHappens)
@@ -61,10 +62,11 @@ struct ItemDetailsView: View {
                 PartsListView(
                     result: result,
                     color: Palette.color(item),
+                    pointedOut: pointedOut,
                     selectable: self.row.result != nil && [.measured, .cleaning].contains(self.row.state),
                 )
             }
-            KeptListView(item: item, result: self.row.shownResult)
+            KeptListView(item: item, pointedOut: pointedOut)
             UnrecognizedListView(item: item)
         }
         .padding(.horizontal, 18)
@@ -100,10 +102,10 @@ struct ItemDetailsView: View {
         }
     }
 
-    private func location(_ row: ScanRow) -> some View {
+    private func location(_ row: ScanRow, _ pointedOut: PointedOut?) -> some View {
         let paths = row.shownResult?.paths ?? []
-        let opened = self.overview.openedPart(of: row.item)
-        let first = FirstRows(paths, limit: self.showsAllPaths ? nil : Self.pathsShown) { opened?.part == .folder($0) }
+        let isOpened = { (path: String) in pointedOut?.isLine(.folder(path), of: .paths) ?? false }
+        let first = FirstRows(paths, limit: self.showsAllPaths ? nil : Self.pathsShown, always: isOpened)
         return VStack(alignment: .leading, spacing: 5) {
             EyebrowView(text: "Where", isHeading: true)
             Text(row.shownResult?.location ?? "")
@@ -115,14 +117,14 @@ struct ItemDetailsView: View {
             if paths.count > 1, !(row.shownResult.map(PartsListView.listsFolders) ?? false) {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(first.shown, id: \.self) { path in
-                        let isOpened = opened?.part == .folder(path)
+                        let isOpened = isOpened(path)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(self.scan.tilde(path))
                                 .font(.caption2.monospaced())
                                 .foregroundStyle(.muted)
                                 .fixedSize(horizontal: false, vertical: true)
-                            if isOpened, let opened, let result = row.shownResult {
-                                OpenedNoteView(opened: opened, result: result)
+                            if isOpened, let pointedOut {
+                                OpenedNoteView(pointedOut: pointedOut, item: row.item)
                             }
                         }
                         .padding(.vertical, isOpened ? 4 : 0)

@@ -68,7 +68,8 @@ ticked, and stay. Mark all and Mark none keep to the list too.
 A folder opened from Biggest things is pointed out in its item's inspector until
 another item is selected or it is gone: always listed, even past the five
 largest, on the gray of a selected row in a window behind others, with "Opened
-from Biggest things" under it. It isn't the selection color, which would read as
+from Biggest things" under it. It is pointed out once: a folder that Where lists
+too, by its size below. It isn't the selection color, which would read as
 what Clean takes: only a tick says that, and while others are ticked the line
 adds "not ticked". Muted text on that gray is a step stronger, to stay at 4.5:1
 or more. Opening one never changes a tick.

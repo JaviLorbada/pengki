@@ -6,12 +6,12 @@ import SwiftUI
 /// under the inspector cleans those and not it.
 struct OpenedNoteView: View {
     @Environment(MarksModel.self) private var marks
-    let opened: OpenedPart
-    let result: ItemResult
+    let pointedOut: PointedOut
+    let item: Item
 
     var body: some View {
-        let isLeft = self.opened.line(in: self.result).map { self.marks.leaves($0, of: self.opened.item) } ?? false
-        Text(self.opened.note(in: self.result) + (isLeft ? ", not ticked" : ""))
+        let isLeft = self.marks.leaves(self.pointedOut.line, of: self.item)
+        Text(self.pointedOut.note + (isLeft ? ", not ticked" : ""))
             .font(.caption)
             .foregroundStyle(.muted)
             .fixedSize(horizontal: false, vertical: true)
