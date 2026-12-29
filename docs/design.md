@@ -47,6 +47,22 @@ rows are under it, it has the hard scroll edge effect: it is bare text, and
 through the soft one their names could be made out. With nothing there it has
 the automatic one, which draws no line.
 
+## The header
+
+One rule on every screen: the title and the status are one block beside the
+controls, centered on their line and ending 24 points or more before the first,
+so no words go under a control. Every control is 28 points tall, symbols in the
+same 20 by 16 box, 18 under the panel's edge and 22 over the first card.
+
+With less room the status drops whole sentences, the last first, so each is
+written with what matters most at its start, and that sentence stands alone. Its
+tooltip and VoiceOver keep them all. The controls turn into symbols under 570
+points, and a scan's bar goes under 640, which leaves the first sentence 212
+points on the Overview, the screen with the most controls.
+
+While the sidebar is hidden the block starts after the window's controls, with
+its title on their line. The header is as tall as ever, so nothing jumps.
+
 ## One cache on show
 
 A cache in the sidebar is a screen, as the rows under it are: the row stays
