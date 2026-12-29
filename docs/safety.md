@@ -76,7 +76,7 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   disks in those.
 - **No build folder an agent may be using.** One in a worktree outside your
   project folders stays while anything in it, at any depth, has changed in the
-  last day, and a warning says so. Pengki looks again right before the folder
+  last two hours, and a warning says so. Pengki looks again right before the folder
   goes, and doesn't try a second time when something holds the folder up. The
   worktree itself isn't touched, also when it is called `build` or
   `node_modules`. Build folders in your project folders don't wait. Two places

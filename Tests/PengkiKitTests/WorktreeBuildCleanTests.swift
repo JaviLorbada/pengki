@@ -27,7 +27,7 @@ struct WorktreeBuildCleanTests {
     @Test
     func `one put back can be cleaned again: moving it is no change in it`() async throws {
         let folder = self.builds.build(in: self.builds.worktree)
-        let engine = try self.builds.mac.engine(clock: self.builds.aDay(after: folder))
+        let engine = try self.builds.mac.engine(clock: self.builds.settled(folder))
         let result = self.builds.result(of: folder)
         try await Task.sleep(for: .milliseconds(20))
 
@@ -43,13 +43,13 @@ struct WorktreeBuildCleanTests {
     @Test
     func `one a build started in since the scan stays`() async throws {
         let folder = self.builds.build(in: self.builds.worktree)
-        let engine = try self.builds.mac.engine(clock: self.builds.aDay(after: folder))
+        let engine = try self.builds.mac.engine(clock: self.builds.settled(folder))
         let result = self.builds.result(of: folder)
         try await Task.sleep(for: .milliseconds(20))
         self.builds.mac.home.touch("\(folder)/debug/App.build/new.o")
 
         let outcome = await engine.clean(result, mode: .delete)
-        self.expectStays(folder, outcome, because: "it changed in the last day, so a build may be running in it")
+        self.expectStays(folder, outcome, because: "it changed in the last 2 hours, so a build may be running in it")
     }
 
     @Test

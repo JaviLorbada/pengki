@@ -16,7 +16,7 @@ public struct ProjectBuildScanner: Scanner {
     }
 
     /// Those in the project folders. One in a worktree is listed only once
-    /// `scan` has seen that nothing in it changed in the last day.
+    /// `scan` has seen that nothing in it changed for a `QuietTime`.
     public func collect(in context: ScanContext) async -> [String] {
         let (found, finding) = AsyncStream.makeStream(of: String.self)
         await self.list(context.projects, in: context, to: finding)
@@ -28,7 +28,7 @@ public struct ProjectBuildScanner: Scanner {
     /// left out with a warning, or for the app listed with the others. One
     /// holding an Xcode archive is always left out with a warning, since
     /// archives never go. So is one that couldn't be looked all through, which
-    /// may hold one, and one in a worktree that changed in the last day.
+    /// may hold one, and one in a worktree that changed in the last `QuietTime`.
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
         let search = context.config.keepsFoldersWithRepositories ? self.repositories : nil
         var measured = await self.measure(context.projects, search: search, in: context, progress: progress)
@@ -131,7 +131,7 @@ public struct ProjectBuildScanner: Scanner {
     /// folder the scan said holds one doesn't keep it, since whoever cleans
     /// it was told; an archive does, or not having looked all through it. One
     /// in a worktree also has to look like a build folder still, and to have
-    /// been left alone for a day.
+    /// been left alone for a `QuietTime`.
     func reasonToKeep(
         _ folder: String,
         of result: ItemResult,
@@ -210,9 +210,9 @@ public struct ProjectBuildScanner: Scanner {
         "Skipped \(policy.tilde(folder)): Pengki couldn't look all through it for a git repository or an Xcode archive."
     }
 
-    /// Why a worktree's folder that changed in the last day is kept.
+    /// Why a worktree's folder that changed too recently is kept.
     private func changedWarning(_ folder: String, policy: PathPolicy) -> String {
-        "Skipped \(policy.tilde(folder)): it changed in the last day, so a build may be running in it."
+        "Skipped \(policy.tilde(folder)): it changed in the last \(QuietTime().text), so a build may be running in it."
     }
 
     /// Why a folder holding an Xcode archive is kept, and what to do about it.

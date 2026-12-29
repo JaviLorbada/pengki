@@ -28,9 +28,9 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     /// before.
     public internal(set) var unrecognized: [UnrecognizedFolder]?
     /// What the git worktree is called that each folder found outside the
-    /// project folders is in, by the folder's path. Such a folder waits a day
-    /// after its last change, and a clean asks again. Nil when the scan went
-    /// through no such worktree, and in scans saved before.
+    /// project folders is in, by the folder's path. Such a folder joins `paths`
+    /// a `QuietTime` after its last change, and a clean asks again. Nil when
+    /// the scan went through no such worktree, and in scans saved before.
     public internal(set) var worktrees: [String: String]?
     /// When anything in its folders last changed. Nil for Homebrew, which
     /// has no folders, and in scans saved before.

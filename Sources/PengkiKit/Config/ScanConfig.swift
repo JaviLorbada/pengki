@@ -32,9 +32,9 @@ public struct ScanConfig: Sendable {
     /// script's `find`, which looks inside them.
     public var outermostBuildFolders: Bool
     /// Whether build folders are also looked for in the git worktrees outside
-    /// the project folders, of the repositories in them. One there waits a day
-    /// after its last change. Run under the original script's name the project
-    /// folders are all it searches.
+    /// the project folders, of the repositories in them. One there waits a
+    /// `QuietTime` after its last change. Run under the original script's name
+    /// the project folders are all it searches.
     public var searchesWorktrees: Bool
     /// Whether a build folder that holds a git repository or an Xcode archive
     /// is kept, with a warning, and a clean asks git about each build folder again. Run
