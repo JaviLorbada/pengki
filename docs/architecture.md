@@ -170,8 +170,9 @@ be sure.
 The listing and the search for build folders share git's answer
 (`SharedAnswer`). `WorktreeSearch` is a second `ProjectSearch`, through the
 worktrees no project folder holds, once the first has ended. It leaves out
-those in DerivedData, which go with it, goes through one inside another only
-once, and keeps out of a project folder inside a worktree, so nothing is
+those in DerivedData, which go with it, and goes through one inside another only
+once. It keeps out of a project folder inside a worktree, of what DerivedData's
+item has there, and of a build folder around either. So nothing in a worktree is
 listed or counted twice. When git can't list a repository's worktrees, or one
 can't be opened, which git tells no differently from one that is gone, a
 warning says that folders may be missing, and the items' sizes aren't known.

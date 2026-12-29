@@ -109,6 +109,22 @@ struct WorktreeBuildTests {
         #expect(warnings.isEmpty)
     }
 
+    @Test(arguments: ["XcodeOutput", "App/build/XcodeOutput"])
+    func `what DerivedData has in a worktree counts there alone`(_ place: String) async throws {
+        let home = self.builds.mac.home
+        let output = "\(self.builds.worktree)/\(place)"
+        self.builds.mac.tools.customDerivedData = output
+        home.makeDerivedData("\(output)/App-abc", workspace: "/nowhere/App.xcodeproj", lastAccessed: nil)
+        self.builds.build(in: "\(output)/App-abc/SourcePackages/checkouts/Dependency")
+        home.touch("\(self.builds.worktree)/App/build.gradle")
+        let own = self.builds.build(in: self.builds.worktree)
+
+        let events = try await self.builds.mac.engine(clock: self.builds.later).scan().collected()
+        #expect(events.result(.derivedData)?.paths == ["\(output)/App-abc"])
+        #expect(events.result(.swiftpmBuilds)?.paths == [own])
+        #expect(events.result(.gradleBuilds)?.paths == [])
+    }
+
     @Test
     func `a worktree called build is searched, not taken for a build folder`() async throws {
         let worktree = self.builds.fixture.add("\(self.builds.home)/.agent/worktrees/build", branch: "build")
