@@ -90,14 +90,19 @@ final class WorktreesViewModel {
                 + "command in Terminal to see why.",
         ) { worktree in
             removal = await self.scan.removeWorktree(worktree)
+            if case let .holdsMore(loss) = removal {
+                return loss.mountedDisks != []
+            }
             return removal != .failed
         }
         switch removal {
-        case .removed:
+        case .removed,
+             .trashed:
             self.selectedPath = nil
-        case let .holdsDisks(disks):
-            self.removal.ask(worktree.replacing(mountedDisks: disks))
-        case .failed:
+        case let .holdsMore(loss) where loss.mountedDisks != []:
+            self.removal.ask(worktree.replacing(mountedDisks: loss.mountedDisks))
+        case .holdsMore,
+             .failed:
             break
         }
     }

@@ -236,6 +236,11 @@ struct LoggingGit: GitClient {
         self.log.record("git -C \(repository) worktree remove \(path)")
         return await self.live.removeWorktree(path, from: repository)
     }
+
+    func make(_ change: GitWorktreeChange) async -> Bool {
+        self.log.record((["git"] + change.arguments).joined(separator: " "))
+        return await self.live.make(change)
+    }
 }
 
 struct FakeGit: GitClient {
@@ -259,6 +264,7 @@ struct FakeGit: GitClient {
     func commitsOnNoBranch(in directory: String) async -> Int? { nil }
     func headCommitTime(in directory: String) async -> String? { nil }
     func removeWorktree(_ path: String, from repository: String) async -> Bool { false }
+    func make(_ change: GitWorktreeChange) async -> Bool { false }
 }
 
 /// A Trash inside the fake home, so tests never touch the real one.

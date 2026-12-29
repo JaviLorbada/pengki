@@ -10,25 +10,61 @@ extension Engine {
         return await self.loss(of: entry)
     }
 
-    /// Removes a git worktree with `git worktree remove`, never forced, the
-    /// command the report shows, and only when it has nothing to lose, looked
-    /// at again right before. Git keeps its branch.
-    public func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
-        guard let entry = await self.entry(of: worktree) else {
+    /// Removes a worktree someone was asked about, with `accepted` all they
+    /// were told it holds. It looks again first, and one that holds more stays.
+    /// So does one with another disk mounted in it, whatever was accepted: git
+    /// would empty that disk, and so would emptying the Trash.
+    ///
+    /// One with nothing to lose goes with `git worktree remove`, never forced.
+    /// Any other moves to the Trash, since what only it holds can't come from
+    /// anywhere else. Git's own record of it stays, and git drops it in about
+    /// three months, as for any worktree whose folder is gone. Until then the
+    /// folder is a worktree again wherever it is put back, with what was
+    /// staged and any submodule. A branch is made for commits no other holds,
+    /// and the one it had checked out is free for others.
+    public func removeWorktree(
+        _ worktree: GitWorktree,
+        accepting accepted: WorktreeLoss = WorktreeLoss(),
+    ) async -> WorktreeRemoval {
+        guard let real = self.policy.safePath(worktree.path), let approved = FileID(real),
+              let entry = await self.entry(of: worktree)
+        else {
             return .failed
         }
 
         let loss = await self.loss(of: entry)
-        guard loss.mountedDisks == [] else {
-            return .holdsDisks(loss.mountedDisks)
+        guard loss.isCovered(by: accepted) else {
+            return .holdsMore(loss)
+        }
+        guard !loss.isNothing else {
+            // The path as git lists it, which is how git finds the worktree.
+            return await self.tools.git.removeWorktree(entry.path, from: worktree.repository) ? .removed : .failed
         }
 
-        // The path as git lists it, which is how git finds the worktree.
-        guard loss.isNothing, await self.tools.git.removeWorktree(entry.path, from: worktree.repository) else {
+        return await self.trash(worktree, at: real, approved: approved, entry: entry, loss: loss)
+    }
+
+    /// Puts a worktree back from the Trash, as `putBack(_:)` does a folder,
+    /// on the branch it had and locked if it was.
+    public func putBack(_ trashed: TrashedWorktree) async -> WorktreeReturn {
+        guard !self.putBack(trashed.folder).restored.isEmpty else {
             return .failed
         }
+        guard let entry = await self.entry(of: trashed.worktree) else {
+            return .forgotten
+        }
 
-        return .removed
+        let git = self.tools.git
+        if let branch = trashed.branch {
+            _ = await git.make(.takeBranch(branch, worktree: entry.path))
+        }
+        if let keptBranch = trashed.keptBranch {
+            _ = await git.make(.deleteBranch(keptBranch, worktree: entry.path))
+        }
+        if let lock = trashed.lock {
+            _ = await git.make(.lock(entry.path, reason: lock, repository: trashed.worktree.repository))
+        }
+        return .back
     }
 
     /// The worktree as git lists it, when both folders are inside the home
@@ -45,8 +81,7 @@ extension Engine {
         }
     }
 
-    /// Where other disks are mounted in the worktree: git would empty those too.
-    /// Nil when macOS can't tell.
+    /// Where other disks are mounted in the worktree; nil when macOS can't tell.
     private func mountedDisks(in path: String) -> [String]? {
         try? self.disks.disks(in: FileSystem.physicalDirectory(path) ?? path)
     }
@@ -64,5 +99,67 @@ extension Engine {
             // Last, as close as it gets to the folder going.
             mountedDisks: self.mountedDisks(in: entry.path),
         )
+    }
+
+    private func trash(
+        _ worktree: GitWorktree,
+        at real: String,
+        approved: FileID,
+        entry: GitWorktreeList.Entry,
+        loss: WorktreeLoss,
+    ) async -> WorktreeRemoval {
+        let git = self.tools.git
+        let keptBranch = loss.commits == 0 ? nil : await self.keepCommits(of: worktree, in: entry.path)
+        guard keptBranch != nil || (loss.commits ?? 0) == 0 else {
+            return .failed
+        }
+
+        let gitFolder = GitFile("\(real)/.git")?.gitFolder
+        _ = await git.make(.renewIndex(worktree: entry.path))
+        // Again, as close as it gets to the folder going.
+        let isFree = self.mountedDisks(in: real) == []
+        guard isFree, case let .removed(folder)? = try? self.trash(real, approved: approved) else {
+            if let keptBranch {
+                _ = await git.make(.deleteBranch(keptBranch, worktree: entry.path))
+            }
+            return isFree ? .failed : await .holdsMore(self.loss(of: entry))
+        }
+
+        if loss.lock != nil {
+            _ = await git.make(.unlock(entry.path, repository: worktree.repository))
+        }
+        var left: String?
+        if let branch = entry.branch, let gitFolder, !self.isHalfway(gitFolder),
+           await git.make(.leaveBranch(gitFolder: gitFolder))
+        {
+            left = branch
+        }
+        return .trashed(TrashedWorktree(
+            worktree: worktree,
+            keptBranch: keptBranch,
+            folder: folder,
+            branch: left,
+            lock: loss.lock,
+        ))
+    }
+
+    /// Whether a merge, a cherry-pick or a revert waits in it for its
+    /// commit. Git wouldn't take the branch back until then, so it stays.
+    private func isHalfway(_ gitFolder: String) -> Bool {
+        ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"].contains {
+            FileSystem.existsOrIsSymlink("\(gitFolder)/\($0)")
+        }
+    }
+
+    /// Makes a branch, `pengki-try-cache`, where the worktree is. Its name,
+    /// or nil when git made none.
+    private func keepCommits(of worktree: GitWorktree, in path: String) async -> String? {
+        let name = "pengki-" + String(worktree.name.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" })
+        for branch in [name] + (2...9).map({ "\(name)-\($0)" })
+            where await self.tools.git.make(.makeBranch(branch, worktree: path))
+        {
+            return branch
+        }
+        return nil
     }
 }

@@ -35,4 +35,20 @@ public struct WorktreeLoss: Sendable, Equatable {
     public var isNothing: Bool {
         self == WorktreeLoss()
     }
+
+    /// Whether someone told of `known` knows of all this too. What git
+    /// couldn't say then, and can now, is news. Another disk mounted in it is
+    /// never covered: emptying the Trash would delete that disk's files.
+    func isCovered(by known: WorktreeLoss) -> Bool {
+        self.isCovered(self.changedFiles, by: known.changedFiles)
+            && self.isCovered(self.ignoredFiles, by: known.ignoredFiles)
+            && self.commits.map { $0 <= known.commits ?? 0 } ?? (known.commits == nil)
+            && (!self.hasSubmodules || known.hasSubmodules)
+            && (self.lock == nil || self.lock == known.lock)
+            && self.mountedDisks == []
+    }
+
+    private func isCovered(_ files: [String]?, by known: [String]?) -> Bool {
+        files.map { Set($0).isSubset(of: known ?? []) } ?? (known == nil)
+    }
 }

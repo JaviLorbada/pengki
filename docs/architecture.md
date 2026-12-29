@@ -229,12 +229,23 @@ scan leaves such a folder out with a warning before it measures it, and a clean
 asks again as the last thing before each folder goes, to the Trash too, since
 the mounted disk would move along with the folder. Git empties a disk mounted
 in a worktree, so one with a disk in it is kept as well, and the sheet that
-asked says so instead of showing git's command (`WorktreeRemoval.holdsDisks`).
+asked says so instead of showing git's command.
 What simctl and brew remove themselves isn't looked at.
 
-A worktree is removed only when someone asks, and only with nothing to lose.
+A worktree is removed only when someone asks, and only as they were told.
 `Engine.loss(of:)` reads what only it holds: changes, files git ignores,
 commits on no branch, submodules, a lock and other disks (`WorktreeLoss`).
+`Engine.removeWorktree` reads it again right before, and hands back what is new
+instead of going on. A disk mounted in it is looked for once more right before
+the folder moves, and nobody can accept to lose that. One with nothing to lose
+goes with `git worktree remove`. Any other goes to the Trash whole, because
+git's `--force` deletes it for good.
+Git keeps its record of a worktree whose folder is gone for about three months,
+so moving the folder back makes it a worktree again, with what was staged;
+`git worktree repair` can't, once git has forgotten it. Meanwhile git runs a few
+commands around it (`GitWorktreeChange`): a branch `pengki-<name>` keeps commits
+no other branch has, the branch it was on is free for another folder, and its
+lock is off. `Engine.putBack` undoes them.
 
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each

@@ -49,7 +49,7 @@ final class FakeListings: Listings {
     func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
         self.askedToRemove.append(worktree.path)
         guard self.mountedDisks == [] else {
-            return .holdsDisks(self.mountedDisks)
+            return .holdsMore(WorktreeLoss(mountedDisks: self.mountedDisks))
         }
         guard self.removes else {
             return .failed

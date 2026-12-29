@@ -1,9 +1,11 @@
 /// What removing a worktree did.
 public enum WorktreeRemoval: Sendable, Equatable {
-    /// Git removed it.
+    /// Git removed it: it held nothing to lose.
     case removed
-    /// It stays: other disks are mounted in it, at these places, and git would
-    /// empty them. Nil when macOS couldn't tell.
-    case holdsDisks([String]?)
+    /// It is in the Trash, with all it held.
+    case trashed(TrashedWorktree)
+    /// It stays: it holds more than was accepted, so someone has to be asked
+    /// again.
+    case holdsMore(WorktreeLoss)
     case failed
 }
