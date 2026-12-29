@@ -78,7 +78,7 @@ struct OpenedPartViewTests {
             ),
         )
         func pointedOut(_ result: ItemResult) -> Int {
-            self.inspector([result]).all.count { ($0.label + $0.value).contains("Opened from") }
+            self.pointedOut(in: self.inspector([result]))
         }
         self.open(.folder(gone), of: .derivedData)
         #expect(pointedOut(before) == 1)
@@ -86,5 +86,37 @@ struct OpenedPartViewTests {
         #expect(after.kilobytes(of: .other) > 0, "Other is still listed")
         #expect(pointedOut(after) == 0)
         #expect(pointedOut(before) == 1, "put back")
+    }
+
+    /// How many lines say where they were opened from.
+    private func pointedOut(in tree: AccessibilityTree) -> Int {
+        tree.all.count { ($0.label + $0.value).contains("Opened from") }
+    }
+
+    @Test
+    func `in a custom DerivedData location a project is pointed out by its size, not among the paths too`() throws {
+        let projects = ["Atlas", "Kite"].map { name in
+            DerivedDataProject(
+                name: "\(name)/\(name)",
+                status: .gone,
+                kilobytes: 4,
+                folder: "/dd/\(name)",
+                workspacePath: "/w/\(name)",
+            )
+        }
+        self.open(.folder("/dd/Atlas"), of: .derivedData)
+        let tree = self.inspector([ItemResult(
+            item: .derivedData,
+            paths: projects.map(\.folder),
+            kilobytes: 8,
+            location: "/dd",
+            derivedData: DerivedDataBreakdown(projects: projects),
+        )])
+        #expect(self.pointedOut(in: tree) == 1)
+        let line = try #require(tree.all.first { $0.label == "Atlas" })
+        #expect(line.value.contains("Opened from Biggest things"))
+        for path in ["/dd/Atlas", "/dd/Kite"] {
+            #expect(tree.all.contains { $0.value == path || $0.label == path }, "Where lists both as before")
+        }
     }
 }

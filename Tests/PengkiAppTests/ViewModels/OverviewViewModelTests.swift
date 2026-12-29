@@ -39,21 +39,25 @@ struct OverviewViewModelTests {
     func `the opened part is pointed out until another item is selected`() {
         let overview = self.overview
         let part = ItemPart.folder("/w/kite/.build")
+        func pointedOut(in item: Item) -> ItemPart? {
+            let result = ItemResult(item: item, paths: ["/w/kite/.build"], kilobytes: 1, location: "")
+            return overview.pointedOut(in: ScanRow(item: item, state: .measured, result: result))?.line
+        }
         overview.open(part, of: .swiftpmBuilds)
         #expect(overview.selection == .swiftpmBuilds)
-        #expect(overview.openedPart(of: .swiftpmBuilds)?.part == part)
-        #expect(overview.openedPart(of: .derivedData) == nil)
+        #expect(pointedOut(in: .swiftpmBuilds) == part)
+        #expect(pointedOut(in: .derivedData) == nil)
 
         overview.keepSelection()
         overview.select(.swiftpmBuilds)
-        #expect(overview.openedPart(of: .swiftpmBuilds)?.part == part, "the same item")
+        #expect(pointedOut(in: .swiftpmBuilds) == part, "the same item")
         overview.select(.derivedData)
         overview.select(.swiftpmBuilds)
-        #expect(overview.openedPart(of: .swiftpmBuilds) == nil)
+        #expect(pointedOut(in: .swiftpmBuilds) == nil)
 
         overview.open(part, of: .swiftpmBuilds)
         overview.open(nil, of: .swiftpmBuilds)
-        #expect(overview.openedPart(of: .swiftpmBuilds) == nil, "the whole item")
+        #expect(pointedOut(in: .swiftpmBuilds) == nil, "the whole item")
     }
 
     @Test

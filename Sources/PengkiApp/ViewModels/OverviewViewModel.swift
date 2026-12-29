@@ -90,9 +90,10 @@ final class OverviewViewModel {
         self.opened = part.map { OpenedPart(item: item, part: $0) }
     }
 
-    /// The part the inspector points out in `item`; nil when none was opened.
-    func openedPart(of item: Item) -> OpenedPart? {
-        self.opened.flatMap { $0.item == item ? $0 : nil }
+    /// What the inspector points out in `row`'s item; nil when no part of it
+    /// was opened, or it is gone.
+    func pointedOut(in row: ScanRow) -> PointedOut? {
+        self.opened.flatMap { $0.item == row.item ? PointedOut($0, in: row) : nil }
     }
 
     /// The list shows another cache, or all, or a scan ended: what is selected
