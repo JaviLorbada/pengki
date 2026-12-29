@@ -1,4 +1,5 @@
 import Darwin
+import Foundation
 import Synchronization
 import System
 import Testing
@@ -19,6 +20,13 @@ struct TreeRemoverTests {
         return bytes
     }
 
+    /// Removes `tree`, and returns the bytes it said went.
+    private func reportedBytes(removing tree: String) throws -> Int64 {
+        let reported = Mutex<Int64>(0)
+        try TreeRemover().remove(tree) { bytes in reported.withLock { $0 = max($0, bytes) } }
+        return reported.withLock { $0 }
+    }
+
     @Test
     func `removes nested folders, hidden files and a folder of more files than one thread takes`() throws {
         let home = FakeHome()
@@ -31,12 +39,49 @@ struct TreeRemoverTests {
             home.write("\(tree)/CompilationCache.noindex/generic/v1.1/\(index)", "blob \(index)")
         }
         let expected = self.allocatedBytes(under: tree)
-        let reported = Mutex<Int64>(0)
 
-        try TreeRemover().remove(tree) { bytes in reported.withLock { $0 = max($0, bytes) } }
+        let reported = try self.reportedBytes(removing: tree)
         #expect(!home.exists(tree))
         #expect(home.exists(home.outside("")), "the folder above stays")
-        #expect(reported.withLock { $0 } == expected)
+        #expect(reported == expected)
+    }
+
+    @Test(arguments: [
+        (["cache/a", "cache/b"], 32),
+        (["cache/one/a", "cache/two/b"], 32),
+        // The link outside keeps the file on disk.
+        (["cache/a", "kept/b"], 0),
+    ] as [([String], Int64)])
+    func `a file with several hard links counts once, with the last of them`(links: [String], freed: Int64) throws {
+        let home = FakeHome()
+        let first = home.outside(links[0])
+        home.writeZeros(first, kilobytes: 32)
+        for link in links.dropFirst() {
+            home.mkdir(FileSystem.dirname(home.outside(link)))
+            try FileManager.default.linkItem(atPath: first, toPath: home.outside(link))
+        }
+
+        let reported = try self.reportedBytes(removing: home.outside("cache"))
+        #expect(!home.exists(home.outside("cache")))
+        #expect(reported == freed * 1024)
+    }
+
+    @Test
+    func `hard links that go from several threads at once still count once a file`() throws {
+        let home = FakeHome()
+        let tree = home.outside("cache")
+        // More folders than threads, each with a link to every file, so some
+        // are listed while others are going.
+        let folders = (0..<12).map { "\(tree)/\($0)" }
+        folders.forEach { home.mkdir($0) }
+        for file in 0..<100 {
+            home.writeZeros("\(folders[0])/\(file)", kilobytes: 4)
+            for folder in folders.dropFirst() {
+                try FileManager.default.linkItem(atPath: "\(folders[0])/\(file)", toPath: "\(folder)/\(file)")
+            }
+        }
+
+        #expect(try self.reportedBytes(removing: tree) == 100 * 4 * 1024)
     }
 
     @Test

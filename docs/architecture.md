@@ -238,7 +238,8 @@ and refuses a symlink anywhere along the path (`O_NOFOLLOW_ANY`), so the
 walk can't be led out of the folder. Nor does it enter a directory on another
 device, should a disk be mounted there after that check: its files stay, and
 the warning says why the folder couldn't go. `getattrlistbulk` lists directories with
-each file's size, for the progress. Whatever it can't remove, `FileManager`
+each file's size and hard links, for the progress: a file counts once its last
+link goes. Whatever it can't remove, `FileManager`
 tries again; when it can't either, the walk's first errno says why, in the
 outcome's `reasons` and the unified log, the path private and the errno
 public. A clean tries each folder that couldn't go once more after the
