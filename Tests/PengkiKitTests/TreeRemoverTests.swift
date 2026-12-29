@@ -106,10 +106,13 @@ struct TreeRemoverTests {
         home.fill("\(tree)/own")
         home.fill("\(tree)/mnt/folder")
         // Stands in for a disk mounted at `mnt`.
-        let device: @Sendable (Int32) -> dev_t? = { directory in
+        let device: @Sendable (Int32) -> dev_t = { directory in
             var path = [CChar](repeating: 0, count: Int(PATH_MAX))
             _ = unsafe fcntl(directory, F_GETPATH, &path)
-            return String(decoding: path.prefix { $0 != 0 }.map(UInt8.init), as: UTF8.self).contains("/mnt") ? 2 : 1
+            return String(decoding: path.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+                .contains("/mnt")
+                ? 2
+                : 1
         }
 
         #expect(throws: Errno.improperLink) { try TreeRemover(device: device).remove(tree) }
@@ -120,6 +123,32 @@ struct TreeRemoverTests {
         // As the script's `rm -rf` does, under its name.
         try TreeRemover(emptiesMountedDisks: true, device: device).remove(tree)
         #expect(!home.exists(tree))
+    }
+
+    @Test
+    func `a folder whose disk can't be told stays, with that error and not another disk's`() throws {
+        let home = FakeHome()
+        let tree = home.outside("build")
+        home.fill("\(tree)/own")
+        let top = try #require(FileID(tree))
+        #expect(throws: Errno.ioError) {
+            try TreeRemover(device: { _ throws(Errno) in throw .ioError }).remove(tree)
+        }
+        #expect(home.isFile("\(tree)/own/file"))
+
+        // Only the folders in it can't be told, after its own file couldn't go.
+        home.touch("\(tree)/kept")
+        unsafe chmod(tree, 0o555)
+        defer { unsafe chmod(tree, 0o755) }
+        let remover = TreeRemover(device: { directory throws(Errno) in
+            guard FileID(".", in: directory) == top else {
+                throw .ioError
+            }
+
+            return 1
+        })
+        #expect(throws: Errno.permissionDenied) { try remover.remove(tree) }
+        #expect(home.isFile("\(tree)/own/file"))
     }
 
     @Test
