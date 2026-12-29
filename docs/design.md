@@ -79,10 +79,12 @@ or more. Opening one never changes a tick.
 Under each item's name, after its last use, muted words say what comes after
 cleaning it: "nothing to redo", "rebuilds" or "downloads again". An item that
 mixes two takes the one with most of the wait, and one that may have something
-to redo never says it has nothing. It is no status, so it has no color, badge
-or symbol. An item with nothing to clean has none, and a row too narrow for the
-words leaves them out whole. The cache's name isn't there: its color, the
-sidebar and the legend say it, and VoiceOver reads it.
+to redo never says it has nothing. A build that holds Swift packages rebuilds:
+they are copied from the SwiftPM cache, whose own row says "downloads again".
+It is no status, so it has no color, badge or symbol. An item with nothing to
+clean has none, and a row too narrow for the words leaves them out whole. The
+cache's name isn't there: its color, the sidebar and the legend say it, and
+VoiceOver reads it.
 
 ## Status colors
 

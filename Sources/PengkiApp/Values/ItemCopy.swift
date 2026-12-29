@@ -44,8 +44,9 @@ extension Item {
     var whatHappens: String {
         switch self {
         case .derivedData:
-            "Build products, indexes and the shared compilation and module caches. Xcode rebuilds them on the next "
-                + "build, so the first build after cleaning is slower."
+            "Build products, indexes, package checkouts and the shared compilation and module caches. The first "
+                + "build after cleaning is slower. Swift packages come back from the SwiftPM cache, or from the "
+                + "internet if they aren't in it."
         case .compilationCache:
             "Compilation results that Xcode builds share across checkouts, outside DerivedData. Builds fill "
                 + "it again, so the first build after cleaning is slower."
@@ -61,13 +62,16 @@ extension Item {
             "Simulator devices whose iOS version is no longer installed, so they cannot boot. Removed through "
                 + "simctl, never with rm, so they can't be put back."
         case .swiftpmBuilds:
-            "Build output of local packages. Folders tracked in git are skipped. Comes back on the next swift build."
+            "Build output and package checkouts of local packages. Folders tracked in git are skipped. The next "
+                + "swift build is slower. Swift packages come back from the SwiftPM cache, or from the internet if "
+                + "they aren't in it."
         case .homebrew:
             "Outdated formula versions and the download cache. Homebrew measures and removes these itself, so they "
                 + "can't be put back."
         case .xcodeBuilds:
             "Output xcodebuild left next to a project. Only folders holding real Xcode output count; other folders "
-                + "called build are left alone."
+                + "called build are left alone. The next xcodebuild there is slower. Swift packages come back from the "
+                + "SwiftPM cache, or from the internet if they aren't in it."
         case .npmCache:
             "Downloaded packages and npx runs. npm fetches again on the next install."
         case .deviceInstalls:
@@ -97,7 +101,8 @@ extension Item {
              .simulators:
             .nothing
         // Device Support too: Xcode copies a version's symbols again for a
-        // device that still runs it.
+        // device that still runs it. And builds with package checkouts, which
+        // SwiftPM and Xcode copy again from the SwiftPM cache.
         case .cargoBuilds,
              .compilationCache,
              .derivedData,
