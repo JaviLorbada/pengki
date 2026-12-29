@@ -35,15 +35,14 @@ struct BlockShape {
             rows = 3 - columns
         }
         let cell = CGSize(width: block.width / Double(columns), height: block.height / Double(rows))
-        let centers = (0..<columns * rows)
-            .map { index in
-                CGPoint(
-                    x: (Double(index % columns) + 0.5) * cell.width,
-                    y: (Double(index / columns) + 0.5) * cell.height,
-                )
-            }
-            // From the corner in; a little less down than across, so no two are as far.
-            .sorted { $0.x + 0.9 * $0.y < $1.x + 0.9 * $1.y }
+        let middles = (0..<columns * rows).map { index in
+            let column = CGFloat(index % columns) + 0.5
+            let row = CGFloat(index / columns) + 0.5
+            return CGPoint(x: column * cell.width, y: row * cell.height)
+        }
+        // From the corner in; a little less down than across, so no two are as far.
+        let fromCorner = { (middle: CGPoint) -> CGFloat in middle.x + 0.9 * middle.y }
+        let centers = middles.sorted { fromCorner($0) < fromCorner($1) }
         let count = isPart
             ? min(centers.count - 1, max(1, Int((bite.portion * Double(centers.count)).rounded())))
             : centers.count
@@ -60,10 +59,9 @@ struct BlockShape {
                 let tooth = abs(sin(along * Double(teeth) * .pi)).squareRoot()
                 let reach = radius * (0.98 + 0.1 * tooth + 0.04 * noise.value(1))
                 let angle = turn + along * 2 * .pi
-                return CGPoint(
-                    x: block.minX + center.x + reach * cos(angle),
-                    y: block.minY + center.y + reach * sin(angle),
-                )
+                let right: CGFloat = reach * cos(angle)
+                let down: CGFloat = reach * sin(angle)
+                return CGPoint(x: block.minX + center.x + right, y: block.minY + center.y + down)
             }
         }
         self.block = block
