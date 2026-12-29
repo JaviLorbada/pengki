@@ -18,6 +18,9 @@ protocol ScanRows: AnyObject {
     /// Whether `folder`, which Xcode didn't make, is or holds a git
     /// repository, and which folder it is. Cancelling the task stops the search.
     func check(_ folder: UnrecognizedFolder) async -> FolderCheck
+    /// The name of a program at work in each of `folders` right now, by
+    /// folder, as far as Pengki can tell.
+    func programs(in folders: [String]) async -> [String: String]
     /// Hands over the rows and a cleaner when scanning, cleaning and listing
     /// removal are idle and there is a home.
     func beginCleaning() -> (any Cleaner)?

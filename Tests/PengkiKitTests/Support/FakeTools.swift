@@ -59,6 +59,7 @@ final class FakeTools: @unchecked Sendable {
             xcodeSelect: FakeXcodeSelect(log: self.log, value: self.selectedDeveloperDirectory),
             git: gitClient,
             runningApps: FakeRunningApps(log: self.log, running: self.running),
+            openFiles: Tools.unavailable.openFiles,
             lastUsedDates: FakeLastUsed(dates: self.lastUsed),
             trash: LoggingTrash(trash: FolderTrash(folder: self.trashFolder), log: self.log),
             freeSpace: FakeFreeSpace(bytes: self.freeBytes),

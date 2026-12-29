@@ -65,6 +65,7 @@ enum CleanPrompt {
     ///     nothing without it.
     ///   - xcodeOpen: whether Xcode is open, which may have the project open.
     ///   - now: how long ago a folder changed is told as of then.
+    ///   - programs: the ones at work in such folders, by folder.
     static func partsQuestion(
         _ parts: Set<ItemPart>,
         folders: [CheckedFolder] = [],
@@ -72,6 +73,7 @@ enum CleanPrompt {
         in result: ItemResult?,
         xcodeOpen: Bool,
         now: Date = Date(),
+        programs: [String: String] = [:],
         stage: PendingClean.Stage,
     ) -> PendingClean {
         guard let result else {
@@ -97,7 +99,7 @@ enum CleanPrompt {
             xcodeOpen: item.xcodeBuildsInto && xcodeOpen,
             xcodeName: parts.count == 1 ? sorted[0].listName(in: result) : "",
             keptNote: KeptNote(sorted, of: result).text,
-            recentNote: RecentNote(sorted, of: result, now: now).text,
+            recentNote: RecentNote(sorted, of: result, now: now, programs: programs).text,
         )
     }
 
