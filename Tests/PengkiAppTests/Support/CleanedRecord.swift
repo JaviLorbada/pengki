@@ -27,4 +27,49 @@ struct CleanedRecord {
         let day = try #require(self.calendar.date(byAdding: .day, value: -days, to: self.now))
         return try #require(self.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day))
     }
+
+    func clean(
+        _ date: Date,
+        _ megabytes: Int64?,
+        of item: Item = .npmCache,
+        atLeast: Bool = false,
+        to: CleanedLine.Destination = .trash,
+    ) -> CleanedLine {
+        CleanedLine(
+            date: date,
+            item: item,
+            kilobytes: megabytes.map { $0 * 1000 },
+            atLeast: atLeast || megabytes == nil,
+            to: to,
+            by: .app,
+        )
+    }
+
+    func putBack(_ clean: CleanedLine, on date: Date) -> CleanedLine {
+        CleanedLine(
+            date: date,
+            putBack: clean.date,
+            item: clean.item,
+            kilobytes: clean.kilobytes,
+            atLeast: clean.atLeast,
+            to: .trash,
+            by: .app,
+        )
+    }
+
+    func summary(
+        _ lines: [CleanedLine],
+        broken: Int = 0,
+        newer: Int = 0,
+        unwritten: Int = 0,
+        over period: CleanedPeriod = .week,
+    ) -> CleanedSummary {
+        CleanedSummary(
+            CleanedHistory(lines: lines, broken: broken, newer: newer),
+            unwritten: unwritten,
+            over: period,
+            now: self.now,
+            calendar: self.calendar,
+        )
+    }
 }
