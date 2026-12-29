@@ -44,6 +44,7 @@ struct BiggestThingsTests {
             freedKilobytes: frees,
             lastUse: nil,
             recency: recency,
+            status: StatusColor(lastUse: recency),
         )
     }
 

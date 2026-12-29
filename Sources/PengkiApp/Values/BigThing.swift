@@ -49,6 +49,9 @@ struct BigThing: Identifiable, Equatable {
     let lastUse: String?
     /// How recently that is; nil when nothing says.
     let recency: Recency?
+    /// What its dot and its bar say: what they say on its own screen, which
+    /// isn't always when it was last used. A cache's say its last use.
+    let status: StatusColor
 
     var id: Place {
         self.place

@@ -71,7 +71,7 @@ struct XcodesCardView: View {
     }
 }
 
-private struct XcodeRowView: View {
+struct XcodeRowView: View {
     @Environment(WindowViewModel.self) private var window
     @Environment(XcodesViewModel.self) private var xcodes
     @Environment(ScanModel.self) private var scan

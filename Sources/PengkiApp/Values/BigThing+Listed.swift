@@ -15,6 +15,7 @@ extension BigThing {
                 ? "selected"
                 : unused ?? xcode.lastOpened.map { "opened \(DayFormat.utc($0))" } ?? "last opened unknown",
             recency: xcode.isSelected ? .inUse : Recency(unused: unused != nil, isKnown: xcode.lastOpened != nil),
+            status: StatusColor(xcode),
         )
     }
 
@@ -27,6 +28,7 @@ extension BigThing {
             freedKilobytes: runtime.kilobytes,
             lastUse: badge ?? runtime.lastUsedDay.map { "used \($0)" } ?? "never used",
             recency: Recency(unused: badge != nil, isKnown: runtime.daysSinceUsed != nil),
+            status: StatusColor(runtime, staleDays: staleDays),
         )
     }
 
@@ -42,6 +44,7 @@ extension BigThing {
             recency: simulator.isBooted
                 ? .inUse
                 : Recency(unused: badge != nil, isKnown: simulator.daysSinceUsed != nil),
+            status: StatusColor(simulator, staleDays: staleDays),
         )
     }
 
@@ -59,6 +62,7 @@ extension BigThing {
             freedKilobytes: worktree.keptBecause == nil ? worktree.kilobytes : 0,
             lastUse: badge ?? worktree.lastCommitText,
             recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil && !isOld),
+            status: StatusColor(worktree),
         )
     }
 
@@ -76,6 +80,7 @@ extension BigThing {
             freedKilobytes: entry.kilobytes,
             lastUse: lastUse,
             recency: Recency(unused: unused != nil, isKnown: lastUse != nil && entry.lastUsed != nil),
+            status: StatusColor(entry, staleDays: staleDays, now: now),
         )
     }
 
@@ -89,6 +94,7 @@ extension BigThing {
             freedKilobytes: part.kilobytes,
             lastUse: nil,
             recency: nil,
+            status: StatusColor(part),
         )
     }
 }

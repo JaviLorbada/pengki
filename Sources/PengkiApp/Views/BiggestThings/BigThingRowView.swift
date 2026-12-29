@@ -12,15 +12,14 @@ struct BigThingRowView: View {
     let open: @MainActor () -> Void
 
     var body: some View {
-        let status = StatusColor(lastUse: self.thing.recency)
         HStack(spacing: 12) {
-            DotView(color: status.color)
+            DotView(color: self.thing.status.color)
             // What it belongs to gives way first, then when it was used,
             // then the name truncates.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(self.thing.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(2)
                 if let lastUse = self.thing.lastUse {
-                    BadgeView(text: lastUse, status: status).layoutPriority(1)
+                    BadgeView(text: lastUse, status: StatusColor(lastUse: self.thing.recency)).layoutPriority(1)
                 }
                 if let detail = self.thing.detail {
                     Text(detail).font(.caption).foregroundStyle(.muted).lineLimit(1)
@@ -36,7 +35,7 @@ struct BigThingRowView: View {
                     .frame(width: 150, alignment: .leading)
             }
             if self.columns.showsBar {
-                ThinBarView(fraction: self.fraction, color: status.color)
+                ThinBarView(fraction: self.fraction, color: self.thing.status.color)
                     .frame(width: 100)
             }
             Text(SizeText.of(kilobytes: self.thing.kilobytes))

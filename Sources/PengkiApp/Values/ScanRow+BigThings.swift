@@ -19,6 +19,7 @@ extension ScanRow {
                 freedKilobytes: result.kilobytes,
                 lastUse: lastUse.text,
                 recency: lastUse.recency,
+                status: StatusColor(lastUse: lastUse.recency),
             )]
         }
 
@@ -34,6 +35,7 @@ extension ScanRow {
                 freedKilobytes: kilobytes,
                 lastUse: lastUse.text,
                 recency: lastUse.recency,
+                status: StatusColor(lastUse: lastUse.recency),
             )
         }
     }

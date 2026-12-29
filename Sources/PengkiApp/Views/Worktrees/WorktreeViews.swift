@@ -66,7 +66,7 @@ struct WorktreesContentView: View {
     }
 }
 
-private struct WorktreeRowView: View {
+struct WorktreeRowView: View {
     @Environment(WindowViewModel.self) private var window
     @Environment(WorktreesViewModel.self) private var worktrees
     @Environment(\.extrasColumns) private var columns

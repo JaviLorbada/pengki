@@ -8,7 +8,7 @@ struct BigThingDetailsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: StatusColor(lastUse: self.thing.recency).color)
+                DotView(color: self.thing.status.color)
                 EyebrowView(text: self.thing.place.screen.title)
             }
             Text(self.thing.name).font(.title3.weight(.semibold))
