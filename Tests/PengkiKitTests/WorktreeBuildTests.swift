@@ -126,6 +126,23 @@ struct WorktreeBuildTests {
     }
 
     @Test
+    func `in Library, only a worktree in Caches counts with what is around it`() async throws {
+        let library = "\(self.builds.home)/Library"
+        let packages = "\(library)/Caches/Example/SourcePackages"
+        let cached = self.builds.fixture.add("\(packages)/checkouts/Feature", branch: "cached")
+        self.builds.build(in: cached)
+        for name in ["repositories", "artifacts"] {
+            self.builds.mac.home.fill("\(packages)/\(name)")
+        }
+        let agent = self.builds.fixture.add("\(library)/Application Support/Agent/task", branch: "task")
+        let folder = self.builds.build(in: agent)
+
+        let events = try await self.builds.mac.engine(clock: self.builds.later).scan().collected()
+        #expect(events.result(.sourcePackages)?.paths == [packages])
+        #expect(events.result(.swiftpmBuilds)?.paths == [folder])
+    }
+
+    @Test
     func `a worktree called build is searched, not taken for a build folder`() async throws {
         let worktree = self.builds.fixture.add("\(self.builds.home)/.agent/worktrees/build", branch: "build")
         let folder = self.builds.build(in: worktree)
