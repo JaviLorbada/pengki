@@ -136,6 +136,46 @@ struct WorktreeBuildTests {
         #expect(home.exists(self.builds.fixture.repository))
     }
 
+    @Test(arguments: [
+        (closed: "worktrees/feature", permissions: 0o600),
+        (closed: "worktrees/feature", permissions: 0o300),
+        (closed: "worktrees", permissions: 0o600),
+    ], [false, true])
+    func `a worktree that can't be opened isn't taken for one that is gone`(
+        _ folder: (closed: String, permissions: mode_t),
+        locked: Bool,
+    ) async throws {
+        self.builds.build(in: self.builds.worktree)
+        if locked {
+            self.builds.fixture.git([
+                "-C", self.builds.fixture.repository, "worktree", "lock", self.builds.worktree,
+            ])
+        }
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        let closed = "\(self.builds.home)/.agent/\(folder.closed)"
+        unsafe chmod(closed, folder.permissions)
+        defer { unsafe chmod(closed, 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.paths.isEmpty)
+        #expect(!result.sizeKnown)
+        #expect(warnings == [
+            "Couldn't open the worktree \(self.builds.worktree), so build folders in it may be missing.",
+        ])
+    }
+
+    @Test
+    func `one outside the home folder that can't be opened is none of Pengki's`() async throws {
+        let outside = self.builds.fixture.add(self.builds.mac.home.outside("elsewhere"), branch: "elsewhere")
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        unsafe chmod(outside, 0)
+        defer { unsafe chmod(outside, 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.sizeKnown)
+        #expect(warnings.isEmpty)
+    }
+
     @Test
     func `when git can't list the worktrees, the scan says folders may be missing`() async throws {
         self.builds.build(in: self.builds.worktree)

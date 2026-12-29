@@ -57,8 +57,19 @@ struct WorktreeScanner: ListingScanner {
                 continue
             }
 
-            for entry in GitWorktreeList(listing).linkedWorktrees where !entry.isPrunable {
-                guard let real = context.policy.safePath(entry.path), seen.insert(real).inserted else {
+            for entry in GitWorktreeList(listing).linkedWorktrees {
+                // Git calls one it can't look into prunable, as one that is gone.
+                if context.policy.isStrictlyInsideHome(entry.path), FileSystem.isClosedFolder(entry.path) {
+                    missesSome = true
+                    if context.config.searchesWorktrees {
+                        context.warn(
+                            "Couldn't open the worktree \(context.policy.tilde(entry.path)), "
+                                + "so build folders in it may be missing.",
+                        )
+                    }
+                }
+                guard !entry.isPrunable, let real = context.policy.safePath(entry.path), seen.insert(real).inserted
+                else {
                     continue
                 }
 

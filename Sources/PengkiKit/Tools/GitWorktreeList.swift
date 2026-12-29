@@ -8,7 +8,8 @@ struct GitWorktreeList {
         /// The branch's short name, nil when HEAD is detached.
         var branch: String?
         var isLocked = false
-        /// Its folder is gone; `git worktree prune` would forget it.
+        /// Its folder is gone, or git can't look into it; `git worktree
+        /// prune` would forget it.
         var isPrunable = false
     }
 
