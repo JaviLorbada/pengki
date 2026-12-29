@@ -65,6 +65,9 @@ public protocol GitClient: Sendable {
     /// The branches and remote branches that contain HEAD, one per line; nil
     /// when git fails.
     func refsContainingHead(in directory: String) async -> String?
+    /// How many commits HEAD has that no branch and no remote branch holds;
+    /// nil when git fails.
+    func commitsOnNoBranch(in directory: String) async -> Int?
     /// When HEAD was committed, as `git log -1 --format=%ct` prints it; nil
     /// when git fails.
     func headCommitTime(in directory: String) async -> String?
@@ -267,6 +270,12 @@ public struct LiveGitClient: GitClient {
         await self.text([
             "-C", directory, "for-each-ref", "--contains", "HEAD", "--format=%(refname)", "refs/heads", "refs/remotes",
         ])
+    }
+
+    public func commitsOnNoBranch(in directory: String) async -> Int? {
+        await self
+            .text(["-C", directory, "rev-list", "--count", "HEAD", "--not", "--branches", "--remotes"])
+            .flatMap { Int($0) }
     }
 
     public func headCommitTime(in directory: String) async -> String? {
