@@ -18,8 +18,17 @@ enum CleanNotice: Hashable, Identifiable {
     /// line an item, and the list has them all. `gone` has a line for each
     /// item whose folders were all gone before the clean.
     case leftAlone([LeftAlone], gone: [String] = [])
-    /// The folders a put back couldn't move back.
-    case notPutBack([String])
+    /// The folders a put back couldn't move back; `strays` are those where
+    /// something else stands now.
+    case notPutBack([String], strays: [String] = [])
+
+    /// What `putBack` couldn't move back, with each path as `tilde` shows it.
+    init(_ putBack: PutBackOutcome, tilde: (String) -> String) {
+        self = .notPutBack(
+            putBack.failed.filter { !putBack.strays.contains($0) }.map(tilde),
+            strays: putBack.strays.map(tilde),
+        )
+    }
 
     var id: Self {
         self
@@ -30,8 +39,8 @@ enum CleanNotice: Hashable, Identifiable {
         switch self {
         case let .leftAlone(items, gone):
             items.allSatisfy(\.lines.isEmpty) && gone.isEmpty
-        case let .notPutBack(folders):
-            folders.isEmpty
+        case let .notPutBack(folders, strays):
+            folders.isEmpty && strays.isEmpty
         case .notQuit,
              .appsOpen,
              .rowsTaken,
@@ -79,27 +88,37 @@ enum CleanNotice: Hashable, Identifiable {
             }
 
             return AlertLines(items.filter { !$0.lines.isEmpty }.map(\.summary) + gone).text
-        case let .notPutBack(folders):
-            return "Something now stands where they were, the folder that held them changed, or Pengki can't tell if "
-                + "the ones in the Trash are the same. Look for them there:\n\n" + AlertLines(folders).text
+        case let .notPutBack(folders, strays):
+            let reasons = "Something now stands where they were, the folder that held them changed, or Pengki can't "
+                + "tell if the ones in the Trash are the same. Look for them there:"
+            let left = folders.isEmpty ? [] : [reasons, AlertLines(folders).text]
+            return AlertLines((strays.isEmpty ? [] : [self.lines(strays: strays).text]) + left).whole
         }
     }
 
     /// Every line, when the message has only the first few or sums them up;
     /// empty when it says everything.
     var list: [String] {
+        // Each is shortened by itself.
         let lines = switch self {
         case let .leftAlone(items, gone):
-            AlertLines(items.flatMap(\.lines) + gone)
-        case let .notPutBack(folders):
-            AlertLines(folders)
+            [AlertLines(items.flatMap(\.lines) + gone)]
+        case let .notPutBack(folders, strays):
+            [self.lines(strays: strays), AlertLines(folders)]
         case .notQuit,
              .appsOpen,
              .rowsTaken,
              .cleanedMeanwhile:
-            AlertLines([])
+            [AlertLines]()
         }
-        return lines.isShortened ? lines.lines : []
+        return lines.contains(where: \.isShortened) ? lines.flatMap(\.lines) : []
+    }
+
+    private func lines(strays: [String]) -> AlertLines {
+        AlertLines(strays.map {
+            "Something else, probably from the Trash, is now at \($0). "
+                + "Pengki can't tell where the folder you cleaned is now."
+        })
     }
 
     /// Every line, a blank line apart, as Show All's sheet lists them; empty

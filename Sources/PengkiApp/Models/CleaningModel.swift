@@ -442,7 +442,7 @@ extension CleaningModel {
             self.trashedThisSession = max(0, self.trashedThisSession - row.kilobytes)
         }
         self.scan.endCleaning(warnings: [])
-        self.show(.notPutBack(result.failed.map(self.scan.tilde)))
+        self.show(CleanNotice(result, tilde: self.scan.tilde))
     }
 
     /// Moves what parts cleans of `item` put in the Trash since the scan back where it was.
@@ -469,7 +469,7 @@ extension CleaningModel {
         // What couldn't come back can be tried again.
         self.partsCleans[item] = partsClean.left(after: putBack)
         self.scan.endCleaning(warnings: [])
-        self.show(.notPutBack(putBack.failed.map(self.scan.tilde)))
+        self.show(CleanNotice(putBack, tilde: self.scan.tilde))
     }
 }
 
@@ -514,10 +514,10 @@ extension CleaningModel {
     /// Moves the folders cleaned from `item` since the scan back where they
     /// were, and onto its list. One that can't come back can be tried again.
     func putBackFolders(of item: Item) async {
-        guard let left = await self.unrecognized.putBack(of: item) else {
+        guard let putBack = await self.unrecognized.putBack(of: item) else {
             return
         }
 
-        self.show(.notPutBack(left.map(self.scan.tilde)))
+        self.show(CleanNotice(putBack, tilde: self.scan.tilde))
     }
 }

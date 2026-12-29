@@ -129,23 +129,26 @@ final class UnrecognizedCleaning {
         return (warnings, gone)
     }
 
-    /// Moves the folders cleaned from `item` back, and gives the paths of
-    /// those that couldn't come; nil when there was nothing to do.
-    func putBack(of item: Item) async -> [String]? {
+    /// Moves the folders cleaned from `item` back, and says which came; nil
+    /// when there was nothing to do.
+    func putBack(of item: Item) async -> PutBackOutcome? {
         guard let clean = self.cleans[item], let cleaner = self.scan.beginCleaning() else {
             return nil
         }
 
         var left: [(folder: UnrecognizedFolder, outcome: CleanOutcome)] = []
+        var result = PutBackOutcome()
         for (folder, outcome) in clean.taken {
-            if await cleaner.putBack(outcome).restored.isEmpty {
+            let putBack = await cleaner.putBack(outcome)
+            result = result.adding(putBack)
+            if putBack.restored.isEmpty {
                 left.append((folder, outcome))
-            } else if let result = self.scan.rows[item]?.result {
-                self.scan.putBackParts(item, whole: result.restoring(folder))
+            } else if let current = self.scan.rows[item]?.result {
+                self.scan.putBackParts(item, whole: current.restoring(folder))
             }
         }
         self.cleans[item] = left.isEmpty ? nil : UnrecognizedClean(taken: left)
         self.scan.endCleaning(warnings: [])
-        return left.map(\.folder.path)
+        return result
     }
 }

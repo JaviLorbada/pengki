@@ -11,7 +11,11 @@ struct CleaningModelUnrecognizedTests {
     private let atlas = UnrecognizedFolder(path: "/w/Atlas", isRepository: true)
     private let marks = FakeMarking()
 
-    private func rows(paths: [String] = ["/w/App-abc"], failing: Set<String> = []) -> FakeScanRows {
+    private func rows(
+        paths: [String] = ["/w/App-abc"],
+        failing: Set<String> = [],
+        strays: Set<String> = [],
+    ) -> FakeScanRows {
         let rows = FakeScanRows([ItemResult(
             item: .derivedData,
             paths: paths,
@@ -19,7 +23,7 @@ struct CleaningModelUnrecognizedTests {
             location: "/w",
             folderKilobytes: Dictionary(uniqueKeysWithValues: paths.map { ($0, 64) }),
             unrecognized: [self.atlas, self.notes],
-        )], cleaner: FakeCleaner(failing: failing))
+        )], cleaner: FakeCleaner(failing: failing, strays: strays))
         rows.repositories = [self.atlas.path: .found(itself: true, inside: []), self.notes.path: .notFound]
         return rows
     }
@@ -62,6 +66,19 @@ struct CleaningModelUnrecognizedTests {
         #expect(rows.rows[.derivedData]?.result?.paths == [])
         #expect(cleaning.unrecognizedCleans.isEmpty)
         #expect(!rows.isCleaning)
+    }
+
+    @Test
+    func `one that can't come back stays to put back, and the notice says what stands there`() async throws {
+        let rows = self.rows(strays: [self.notes.path])
+        let cleaning = self.cleaning(rows)
+        self.marks.folders = [.derivedData: [self.notes, self.atlas]]
+        try await cleaning.confirmClean(self.asked(cleaning))
+
+        await cleaning.putBackFolders(of: .derivedData)
+        #expect(rows.rows[.derivedData]?.result?.unrecognized == [self.atlas])
+        #expect(cleaning.unrecognizedCleans[.derivedData]?.summary == "1 folder")
+        #expect(cleaning.cleanNotice == .notPutBack([], strays: [self.notes.path]))
     }
 
     @Test

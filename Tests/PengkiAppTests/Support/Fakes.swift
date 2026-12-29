@@ -139,9 +139,11 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
     private let state = Mutex<(cleaned: [Item], told: [String: RepositoryFinding], putBacks: Int)>(([], [:], 0))
     private let failing: Set<String>
     private let skipping: Set<String>
+    /// The folders that can't come back, as something else did.
+    private let strays: Set<String>
 
-    init(failing: Set<String> = [], skipping: Set<String> = []) {
-        (self.failing, self.skipping) = (failing, skipping)
+    init(failing: Set<String> = [], skipping: Set<String> = [], strays: Set<String> = []) {
+        (self.failing, self.skipping, self.strays) = (failing, skipping, strays)
     }
 
     var cleaned: [Item] {
@@ -192,7 +194,12 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
 
     func putBack(_ outcome: CleanOutcome) async -> PutBackOutcome {
         self.state.withLock { $0.putBacks += 1 }
-        return PutBackOutcome(restored: outcome.removed.filter { $0.trashed != nil }.map(\.original), failed: [])
+        let trashed = outcome.removed.filter { $0.trashed != nil }.map(\.original)
+        return PutBackOutcome(
+            restored: trashed.filter { !self.strays.contains($0) },
+            failed: trashed.filter(self.strays.contains),
+            strays: trashed.filter(self.strays.contains),
+        )
     }
 
     private func removing(_ folders: [String], of item: Item, mode: CleanMode) -> CleanOutcome {
