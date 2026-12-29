@@ -93,9 +93,9 @@ struct WorktreesViewModelTests {
         disks: [String]?,
     ) async throws {
         let listings = FakeListings(extras: sampleExtras)
-        listings.mountedDisks = disks
-        let worktrees = self.model(listings)
         let worktree = sampleWorktrees[2]
+        listings.losses[worktree.path] = WorktreeLoss(mountedDisks: disks)
+        let worktrees = self.model(listings)
         worktrees.askToRemove(worktree)
         #expect(worktrees.removal.pending?.showsCommand == true)
 

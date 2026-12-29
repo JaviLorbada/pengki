@@ -1,5 +1,5 @@
-import PengkiKit
 @testable import PengkiApp
+@testable import PengkiKit
 
 /// What a scan listed, as a test sets it. simctl and git remove what they
 /// are asked to unless `removes` is false; either way, what was asked is kept,
@@ -13,11 +13,14 @@ final class FakeListings: Listings {
     var isLoadingAndroid = false
     var agents: [AgentTool]?
     var isLoadingAgents = false
+    var isRemovingListing = false
     var isScanTaskRunning = false
     var policy: PathPolicy?
     var removes = true
-    /// The disks a worktree turns out to hold when it is removed.
-    var mountedDisks: [String]? = []
+    /// What each worktree would lose, by its path; nothing if not here.
+    var losses: [String: WorktreeLoss] = [:]
+    /// What becomes of each worktree put back.
+    var putsBack = WorktreeReturn.back
     private(set) var askedToRemove: [String] = []
 
     init(extras: Extras? = nil, android: AndroidReport? = nil) {
@@ -46,16 +49,40 @@ final class FakeListings: Listings {
         return self.removes
     }
 
-    func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
-        self.askedToRemove.append(worktree.path)
-        guard self.mountedDisks == [] else {
-            return .holdsMore(WorktreeLoss(mountedDisks: self.mountedDisks))
+    func loss(of worktree: GitWorktree) async -> WorktreeLoss? {
+        self.losses[worktree.path] ?? WorktreeLoss()
+    }
+
+    /// As the kit does: again first, then git's way or the Trash.
+    func removeWorktree(_ worktree: GitWorktree, accepting accepted: WorktreeLoss) async -> WorktreeRemoval {
+        let loss = self.losses[worktree.path] ?? WorktreeLoss()
+        guard loss.isCovered(by: accepted) else {
+            return .holdsMore(loss)
         }
+
+        self.askedToRemove.append(worktree.path)
         guard self.removes else {
             return .failed
         }
 
         self.extras?.worktrees.removeAll { $0.path == worktree.path }
-        return .removed
+        guard !loss.isNothing else {
+            return .removed
+        }
+
+        return .trashed(TrashedWorktree(
+            worktree: worktree,
+            keptBranch: nil,
+            folder: CleanOutcome.Removed(original: worktree.path, trashed: "/Trash/\(worktree.name)"),
+            branch: worktree.branch,
+            lock: loss.lock,
+        ))
+    }
+
+    func putBack(_ worktrees: [TrashedWorktree]) async -> [WorktreeReturn] {
+        if self.putsBack != .failed {
+            self.extras?.worktrees += worktrees.map(\.worktree)
+        }
+        return worktrees.map { _ in self.putsBack }
     }
 }

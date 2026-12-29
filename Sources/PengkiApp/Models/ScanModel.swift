@@ -338,29 +338,19 @@ extension ScanModel {
 // MARK: Removing a listing
 
 extension ScanModel {
-    /// Removes a runtime through simctl, then lists the extras again.
-    /// Whether simctl removed it.
-    func removeRuntime(_ runtime: SimulatorRuntime) async -> Bool {
-        await self.removeListing { engine in
-            await engine.removeRuntime(runtime)
-        }
-    }
-
-    /// Deletes or erases each simulator through simctl, then lists the extras
-    /// again if simctl did them all.
-    func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool {
-        await self.removeListing { engine in
-            await engine.perform(action, on: simulators) == simulators.count
-        }
-    }
-
-    /// Removes a worktree with git, then lists the extras again. One that got
-    /// another disk stays, and its row says so.
-    func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
+    /// Removes a worktree, takes it off the list and lists the extras again. One
+    /// that got another disk stays, and its row says so.
+    func removeWorktree(_ worktree: GitWorktree, accepting accepted: WorktreeLoss) async -> WorktreeRemoval {
         var removal = WorktreeRemoval.failed
-        _ = await self.removeListing { engine in
-            removal = await engine.removeWorktree(worktree)
-            return removal == .removed
+        await self.removeListing { engine in
+            removal = await engine.removeWorktree(worktree, accepting: accepted)
+            guard removal.isGone else {
+                return false
+            }
+
+            let others = self.extras?.worktrees.filter { $0.id != worktree.id } ?? []
+            withAnimation(Motion.animation()) { self.extras = self.extras?.replacing(worktrees: others) }
+            return true
         }
         if case let .holdsMore(loss) = removal, let worktrees = self.extras?.worktrees {
             self.extras = self.extras?.replacing(worktrees: worktrees.map {
@@ -370,7 +360,10 @@ extension ScanModel {
         return removal
     }
 
-    private func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
+    /// Removes with `remove`, when nothing else has the rows, then lists the
+    /// extras again. Whether it removed anything.
+    @discardableResult
+    func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
         guard let engine, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
             return false
         }

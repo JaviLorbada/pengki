@@ -19,6 +19,8 @@ protocol Listings: AnyObject {
     /// What coding agents and AI tools keep, the largest first.
     var agents: [AgentTool]? { get }
     var isLoadingAgents: Bool { get }
+    /// Whether a listing is being removed or put back, one at a time.
+    var isRemovingListing: Bool { get }
     /// Whether a scan is still running, its listings included. Nothing
     /// listed can be removed until it ends.
     var isScanTaskRunning: Bool { get }
@@ -29,13 +31,20 @@ protocol Listings: AnyObject {
     /// Deletes or erases each simulator through simctl. Whether simctl did
     /// them all.
     func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool
-    /// Removes a worktree with git, unless another disk is mounted in it.
-    func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval
+    /// What removing a worktree would lose now; nil when it can't be removed.
+    func loss(of worktree: GitWorktree) async -> WorktreeLoss?
+    /// Removes a worktree someone was asked about, told of `accepted`.
+    func removeWorktree(_ worktree: GitWorktree, accepting accepted: WorktreeLoss) async -> WorktreeRemoval
+    /// Puts worktrees back from the Trash. What became of each, in order.
+    func putBack(_ worktrees: [TrashedWorktree]) async -> [WorktreeReturn]
 }
 
 extension Listings {
     /// Why nothing listed can be removed right now, or nil when it can.
     var removalBlock: LocalizedStringResource? {
-        self.isScanTaskRunning ? "Wait for the scan to finish." : nil
+        if self.isScanTaskRunning {
+            return "Wait for the scan to finish."
+        }
+        return self.isRemovingListing ? "Wait for the last removal to finish." : nil
     }
 }

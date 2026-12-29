@@ -485,7 +485,7 @@ view model's test needs no scan.
 | Protocol | What it gives | Who conforms | Who takes it |
 |---|---|---|---|
 | `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `BiggestThingsViewModel`, `ReclaimableSpaceIntent` |
-| `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android, agents and biggest things view models |
+| `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, what a worktree would lose and putting it back, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android, agents and biggest things view models |
 | `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, and the search of a folder Xcode didn't make for a git repository. | `ScanModel` | `CleaningModel` |
 | `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | The kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
 | `Marking` | The ticked parts and folders Xcode didn't make, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel` |

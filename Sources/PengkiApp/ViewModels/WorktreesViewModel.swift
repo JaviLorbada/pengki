@@ -89,7 +89,7 @@ final class WorktreesViewModel {
             failure: "Git didn't remove it. It may have changed since it was listed, or hold a submodule; run the "
                 + "command in Terminal to see why.",
         ) { worktree in
-            removal = await self.scan.removeWorktree(worktree)
+            removal = await self.scan.removeWorktree(worktree, accepting: WorktreeLoss())
             if case let .holdsMore(loss) = removal {
                 return loss.mountedDisks != []
             }
