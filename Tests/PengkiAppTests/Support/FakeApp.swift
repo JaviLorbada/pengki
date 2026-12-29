@@ -29,6 +29,7 @@ struct FakeApp {
     let spaces = FakeActiveSpace()
     let trackpad = FakeTrackpad()
     let crunch = FakeCrunch()
+    let record = FakeCleanedRecord()
     private let arguments: [String]
 
     /// - Parameter arguments: the ones the app was opened with.
@@ -80,6 +81,7 @@ struct FakeApp {
         ScanModel(
             environment: self.environment(projectFolders: projectFolders),
             store: store,
+            record: self.record,
             preferences: preferences,
             dependencies: dependencies,
         )
@@ -162,6 +164,7 @@ struct FakeApp {
         AppCoordinator(
             environment: self.environment(projectFolders: projectFolders),
             store: store,
+            record: self.record,
             preferences: Preferences(storage: self.storage),
             notifier: self.notifier,
             updater: updater,

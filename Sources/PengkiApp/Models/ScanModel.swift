@@ -63,6 +63,9 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
     private let environment: [String: String]
     private let dependencies: Dependencies
     private let store: (any ScanMemoryStore)?
+    private let record: (any CleanedRecording)?
+    /// What cleans the rows of this scan, made for the first clean.
+    @ObservationIgnored private var cleaner: RecordingCleaner?
     @ObservationIgnored private var stopwatch: ScanStopwatch?
     /// Progress that arrived since the screen last showed it.
     @ObservationIgnored private var pendingProgress: [Item: Int64] = [:]
@@ -75,9 +78,12 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
 
     /// - Parameter store: where the last scan is kept for the next launch;
     ///   the home's own file when nil.
+    /// - Parameter record: where each clean and Put Back is written down; the
+    ///   home's own file when nil.
     init(
         environment: [String: String],
         store: (any ScanMemoryStore)?,
+        record: (any CleanedRecording)? = nil,
         preferences: Preferences,
         dependencies: Dependencies,
     ) {
@@ -89,6 +95,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
         self.engine = engine
         self.startupError = setup.startupError
         self.store = store ?? engine.map { ScanStore.standard(home: $0.config.home) }
+        self.record = record ?? engine.map { CleanedFile(home: $0.config.home, clock: dependencies.clock) }
         self.volumeName = (try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeLocalizedNameKey]))?
             .volumeLocalizedName ?? "Macintosh HD"
         self.rows = Dictionary(uniqueKeysWithValues: (engine?.items ?? []).map { ($0, ScanRow(item: $0)) })
@@ -119,6 +126,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
             dependencies: self.dependencies,
         )
         (self.engine, self.startupError) = (setup.engine, setup.startupError)
+        self.cleaner = nil
         guard let engine else {
             return
         }
@@ -395,8 +403,9 @@ extension ScanModel {
         await self.engine?.check(folder) ?? FolderCheck()
     }
 
-    /// Hands over the rows and the engine for a clean or a put back when
-    /// scanning, cleaning and listing removal are idle and there is a home.
+    /// Hands over the rows and the engine for a clean or a put back, which
+    /// writes down what each took, when scanning, cleaning and listing
+    /// removal are idle and there is a home.
     func beginCleaning() -> (any Cleaner)? {
         guard let engine, self.canBeginCleaning else {
             return nil
@@ -405,7 +414,10 @@ extension ScanModel {
         self.isCleaning = true
         self.cleansBegun += 1
         self.rows = self.rows.mapValues(\.forNextClean)
-        return engine
+        self.cleaner = self.cleaner
+            ?? self.record.map { RecordingCleaner(cleaner: engine, record: $0, clock: self.dependencies.clock) }
+        // Without a record, it still cleans.
+        return self.cleaner ?? engine
     }
 
     /// Gives the rows back after a clean, with the free space measured again
@@ -482,6 +494,7 @@ extension ScanModel {
         for await event in engine.measure(item) {
             self.apply(event)
         }
+        await self.cleaner?.measuredAgain(item)
     }
 }
 

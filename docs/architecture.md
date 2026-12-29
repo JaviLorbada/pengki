@@ -335,6 +335,7 @@ The app adds its own:
 |---|---|---|---|
 | Preferences | `PreferencesStore` | `UserDefaults.standard` | `InMemoryPreferencesStore` |
 | The last scan | `ScanMemoryStore` (kit) | `ScanStore`, a JSON file in Application Support | `InMemoryScanStore`, or the file in a temp home |
+| What was cleaned | `CleanedRecording` (kit) | `CleanedFile`, a file of JSON lines beside the last scan | `FakeCleanedRecord`, which keeps the lines, refuses them or never answers, or the file in a temp home |
 | Notifications | `NotificationPoster` | `UserNotificationPoster` | `SilentNotificationPoster`, or `RecordingPoster`, which keeps the titles |
 | Quitting Xcode and Simulator | `AppQuitting` | `WorkspaceAppQuitter`, as choosing Quit would | `FakeDeveloperApps`, which also says what runs |
 | Opening a page in the browser | `LinkOpening` | `WorkspaceLinkOpener`, the default browser | `RecordingLinkOpener`, which keeps the links |
@@ -411,7 +412,7 @@ flowchart TB
 
   Coordinator["AppCoordinator<br/>builds the models, hands each<br/>the others, wires their events"]
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
-  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · asking before quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space · the trackpad's ticks<br/>the crunch"]
+  Seams["App seams<br/>preferences · last scan · what was cleaned · notifications<br/>quitting · asking before quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space · the trackpad's ticks<br/>the crunch"]
   CLI["pengki<br/>command line"]
   Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]
@@ -461,7 +462,7 @@ bringing the app forward, and opening at login.
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
-| `ScanModel` | The rows, one per item, and the scan that fills them; the listings, the free space, the last scan kept for the next launch. Only it changes the rows. Scanning, cleaning and removing a listing each require the others to be idle. Scan Again while the listings still load replaces the scan: what is left of the old one is cancelled, and only the latest scan changes the model. | Every screen, the menu bar, `CleaningModel` |
+| `ScanModel` | The rows, one per item, and the scan that fills them; the listings, the free space, the last scan kept for the next launch, and the record of what was cleaned. Only it changes the rows. Scanning, cleaning and removing a listing each require the others to be idle. Scan Again while the listings still load replaces the scan: what is left of the old one is cancelled, and only the latest scan changes the model. | Every screen, the menu bar, `CleaningModel` |
 | `LastScan` | `ScanModel`'s part for the last scan, kept for the next launch: its results once every item was measured, and the extras listed again after a removal. | `ScanModel` only |
 | `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts and the clean's sheet |
 | `UnrecognizedCleaning` | `CleaningModel`'s part for the folders Xcode didn't make: the search before the question, moving them to the Trash, Put Back. | `CleaningModel` only |
@@ -499,7 +500,7 @@ view model's test needs no scan.
 | `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `BiggestThingsViewModel`, `ReclaimableSpaceIntent` |
 | `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, what a worktree would lose and putting it back, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android, agents and biggest things view models |
 | `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, and the search of a folder Xcode didn't make for a git repository. | `ScanModel` | `CleaningModel` |
-| `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | The kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
+| `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | `RecordingCleaner`, around the kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
 | `Marking` | The ticked parts and folders Xcode didn't make, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel` |
 | `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel`, `BiggestThingsViewModel` |
 | `Cleaning` | Asking to clean items or an item's ticked parts, Put Back, and what can be put back from before the last scan. | `CleaningModel` | `OverviewViewModel` |
@@ -598,7 +599,7 @@ sequenceDiagram
     Window->>Cleaning: confirmClean(pending)
   end
   Cleaning->>Scan: beginCleaning()
-  Scan-->>Cleaning: the Engine, as a Cleaner, or nil while a scan runs
+  Scan-->>Cleaning: the Engine, as a Cleaner that writes down what went, or nil while a scan runs
   Cleaning->>Apps: refresh(), as Xcode or Simulator may have opened since
   loop each item, skipped if it needs them closed and one is open
     Cleaning->>Scan: startCleaning(item)
@@ -615,6 +616,21 @@ sequenceDiagram
     Cleaning-->>Window: cleanNotice, what was left alone or already gone, a line an item when it's a lot
   end
 ```
+
+`RecordingCleaner` is the `Engine` as a clean gets it. After each clean and each
+Put Back it adds a line to the record, in a task nothing waits for: a record
+that is slow, or can't be written, holds up no clean and fails none, and only
+the unified log says so. The kit works out the line (`CleanOutcome.line(of:by:at:)`),
+so the command line tool can write the same one. It counts what went: a skipped
+folder doesn't count, and one that only went in part has no amount, as nobody can
+tell how much went. Nor has it in later cleans until it is measured again, since
+its row keeps the scan's size: one `RecordingCleaner` serves all the cleans of a
+scan, and remembers. A Put Back counts only what came back, off the clean it was
+in, however many scans ago. What is deleted counts as the bytes that left the
+disk, more or fewer than the scan measured, and as unknown when none did; what
+goes to the Trash counts at the scan's size. There, a folder the scan couldn't
+read, or doesn't measure, as those Xcode didn't make, is of an unknown size.
+simctl and brew count at the size the scan gave, for good, when they succeed.
 
 While an item goes, the ring eats its segment bite by bite, or the share of it
 that the ticked folders take, which `CleanShare` works out. `RingBite` says

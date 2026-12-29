@@ -66,6 +66,8 @@ final class AppCoordinator {
     /// Everything is live unless a test says otherwise.
     /// - Parameters:
     ///   - store: where the last scan is kept; the home's own file when nil.
+    ///   - record: where what was cleaned is written down; the home's own
+    ///     file when nil.
     ///   - updater: Sparkle, which the app hands in when its build has a
     ///     feed; none when nil, so a test never checks for updates.
     ///   - dependencies: the kit's side effects; `Dependencies.live` when nil.
@@ -99,6 +101,7 @@ final class AppCoordinator {
     init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
         store: (any ScanMemoryStore)? = nil,
+        record: (any CleanedRecording)? = nil,
         preferences: Preferences? = nil,
         notifier: any NotificationPoster = UserNotificationPoster(),
         updater: (any AppUpdating)? = nil,
@@ -131,6 +134,7 @@ final class AppCoordinator {
         let scan = ScanModel(
             environment: environment,
             store: store,
+            record: record,
             preferences: preferences,
             dependencies: dependencies,
         )
@@ -195,11 +199,7 @@ final class AppCoordinator {
             toolLink: toolLink ?? AppLink(.tool, home: home),
             skillLinks: skillLinks ?? AgentSkillLinks(home: home),
         )
-        self.rename = AppRenameModel(
-            bundle: bundle ?? InstalledAppBundle(),
-            loginItem: loginItem,
-            arguments: arguments,
-        )
+        self.rename = AppRenameModel(bundle: bundle ?? InstalledAppBundle(), loginItem: loginItem, arguments: arguments)
         self.quit = QuitModel(scan: scan, cleaning: cleaning, asker: quitAsker ?? QuitAlert(), app: self.activator)
         self.spaces = spaces ?? WorkspaceActiveSpace()
 
