@@ -174,6 +174,7 @@ private struct UnavailableTool: SimctlClient, BrewClient, XcodeDefaultsReading, 
     func worktreeList(in directory: String) async -> String? { nil }
     func status(in directory: String) async -> String? { nil }
     func refsContainingHead(in directory: String) async -> String? { nil }
+    func commitsOnNoBranch(in directory: String) async -> Int? { nil }
     func headCommitTime(in directory: String) async -> String? { nil }
     func removeWorktree(_ path: String, from repository: String) async -> Bool { false }
     func isRunning(_ app: DeveloperApp) async -> Bool { false }

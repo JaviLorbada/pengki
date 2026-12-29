@@ -232,6 +232,10 @@ in a worktree, so one with a disk in it is kept as well, and the sheet that
 asked says so instead of showing git's command (`WorktreeRemoval.holdsDisks`).
 What simctl and brew remove themselves isn't looked at.
 
+A worktree is removed only when someone asks, and only with nothing to lose.
+`Engine.loss(of:)` reads what only it holds: changes, files git ignores,
+commits on no branch, submodules, a lock and other disks (`WorktreeLoss`).
+
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each
 directory's files go in the order of their inode numbers, which APFS

@@ -2,8 +2,8 @@
 /// worktree would lose: its changes, and the files git ignores, which `git
 /// worktree remove` deletes with it.
 struct GitStatus {
-    /// Files changed or not tracked.
-    let changes: Int
+    /// The files changed or not tracked, as it lists them.
+    let changedFiles: [String]
     /// The paths git ignores, as it lists them, a folder with a trailing
     /// slash, leaving out build output and dependencies: the build folders
     /// the project search knows, such as `.build` or `node_modules`, a
@@ -17,7 +17,7 @@ struct GitStatus {
     /// or copied file's is followed by the path it came from. Read as bytes:
     /// a path starting with an accent makes one character with the space.
     init(_ porcelain: String) {
-        var changes = 0
+        var changed: [String] = []
         var ignored: [String] = []
         var cameFrom = false
         for entry in porcelain.split(separator: "\0").map(String.init) {
@@ -26,11 +26,11 @@ struct GitStatus {
             } else if entry.hasBytePrefix("!! ") {
                 ignored.append(entry.removingPrefix("!! "))
             } else {
-                changes += 1
+                changed.append(String(decoding: entry.utf8.dropFirst(3), as: UTF8.self))
                 cameFrom = entry.utf8.prefix(2).contains { $0 == UInt8(ascii: "R") || $0 == UInt8(ascii: "C") }
             }
         }
-        self.changes = changes
+        self.changedFiles = changed
         // Builds write these too. Among the project search's build folders,
         // which it never looks inside, they would change what a scan finds.
         let buildFolders = ProjectSearch.buildFolderNames.union(["dist", ".astro"])
@@ -47,8 +47,7 @@ struct GitStatus {
         }
     }
 
-    /// Whether removing the worktree loses nothing git can see.
-    var losesNothing: Bool {
-        self.changes == 0 && self.ignoredFiles.isEmpty
+    var changes: Int {
+        self.changedFiles.count
     }
 }

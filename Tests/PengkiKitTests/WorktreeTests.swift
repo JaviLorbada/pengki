@@ -368,19 +368,18 @@ extension WorktreeTests {
                 "!! .DS_Store", "!! Sources/.DS_Store", "!! .DS_Store.bak", "!! dist/", "!! site/.astro/", "",
             ].joined(separator: "\0"),
         )
-        #expect(status.changes == 2)
+        #expect(status.changes == 2 && status.changedFiles == ["new name.swift", "notes.txt"])
         // A file called like a build folder isn't one.
         #expect(status.ignoredFiles == [".env", ".idea/", "docs/run.log", "build", ".DS_Store.bak"])
-        #expect(!status.losesNothing)
         #expect(GitStatus("!! \u{301}notes\0").ignoredFiles == ["\u{301}notes"])
-        #expect(GitStatus("!! node_modules/\0").losesNothing)
-        #expect(GitStatus("").losesNothing)
+        #expect(GitStatus("!! node_modules/\0").ignoredFiles.isEmpty)
+        #expect(GitStatus("").changedFiles.isEmpty)
     }
 
     @Test
     func `a Swift package's .swiftpm folder git ignores leaves nothing behind, but a file called .swiftpm counts`() {
         // As git lists the folder, or what a package's own .gitignore names inside it.
-        #expect(GitStatus("!! .swiftpm/\0!! Kit/.swiftpm/xcode/xcuserdata/\0").losesNothing)
+        #expect(GitStatus("!! .swiftpm/\0!! Kit/.swiftpm/xcode/xcuserdata/\0").ignoredFiles.isEmpty)
         // A file named like the folder, and a file beside the folder.
         #expect(GitStatus("!! .swiftpm\0!! Kit/.swiftpm/\0!! Kit/.netrc\0").ignoredFiles == [".swiftpm", "Kit/.netrc"])
     }
