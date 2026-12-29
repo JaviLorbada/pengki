@@ -8,10 +8,33 @@ import Foundation
 /// Listing changes nothing.
 struct WorktreeScanner: ListingScanner {
     func scan(in context: ScanContext) async -> [GitWorktree] {
+        var worktrees: [GitWorktree] = []
+        for worktree in await self.linked(in: context).worktrees {
+            if Task.isCancelled {
+                break
+            }
+            await worktrees.append(self.describe(
+                worktree.entry,
+                real: worktree.real,
+                repository: self.fromHome(worktree.repository, policy: context.policy),
+                in: context,
+            ))
+        }
+        return worktrees.sorted { $0.kilobytes > $1.kilobytes }
+    }
+
+    /// The worktrees git lists, asked once a scan.
+    func linked(in context: ScanContext) async -> LinkedWorktrees {
+        await context.linkedWorktrees.value {
+            await self.ask(in: context)
+        }
+    }
+
+    private func ask(in context: ScanContext) async -> LinkedWorktrees {
         let gits = await context.projects.gits().reduce(into: []) { $0.append($1) }
         let repositories = self.repositories(among: gits, under: context.projects.roots, policy: context.policy)
         var seen: Set<String> = []
-        var worktrees: [GitWorktree] = []
+        var worktrees: [LinkedWorktrees.Worktree] = []
         for repository in repositories {
             if Task.isCancelled {
                 break
@@ -27,15 +50,10 @@ struct WorktreeScanner: ListingScanner {
                     continue
                 }
 
-                await worktrees.append(self.describe(
-                    entry,
-                    real: real,
-                    repository: self.fromHome(repository, policy: context.policy),
-                    in: context,
-                ))
+                worktrees.append(.init(entry: entry, real: real, repository: repository))
             }
         }
-        return worktrees.sorted { $0.kilobytes > $1.kilobytes }
+        return LinkedWorktrees(worktrees: worktrees)
     }
 
     /// Whether to ask git about a repository. Its files are read on a thread

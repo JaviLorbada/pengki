@@ -18,6 +18,8 @@ public struct ScanContext: Sendable {
     }
 
     let projects: ProjectSearch
+    /// What git says of the worktrees of the repositories `projects` finds.
+    let linkedWorktrees = SharedAnswer<LinkedWorktrees>()
     let measurer: SizeMeasurer
     /// Folders of one item measured at the same time; 1 measures them in
     /// order on the scanning task, as the report always has.

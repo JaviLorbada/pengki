@@ -3,7 +3,7 @@
 /// comes first.
 struct GitWorktreeList {
     /// One worktree as git lists it.
-    struct Entry: Equatable {
+    struct Entry: Equatable, Sendable {
         var path: String
         /// The branch's short name, nil when HEAD is detached.
         var branch: String?
