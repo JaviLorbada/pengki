@@ -114,7 +114,11 @@ struct ItemDetailsView: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             // A build item's folders are listed with their sizes further down.
-            if paths.count > 1, !(row.shownResult.map(PartsListView.listsFolders) ?? false) {
+            // One path alone needs no list, unless it is the one opened: the
+            // text above names the item's places, not which of them is left.
+            if pointedOut?.list == .paths
+                || (paths.count > 1 && !(row.shownResult.map(PartsListView.listsFolders) ?? false))
+            {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(first.shown, id: \.self) { path in
                         let isOpened = isOpened(path)
