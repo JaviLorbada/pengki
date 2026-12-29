@@ -48,12 +48,17 @@ struct UnrecognizedFolderCleanTests {
     ) async throws {
         let (engine, result) = try await self.scanned()
         let folder = try self.folder(name, in: result)
+        // Without a size for each folder, the item's own must not pass for this one's.
+        var unmeasured = result
+        unmeasured.folderKilobytes = nil
 
-        let outcome = await engine.clean(folder, of: result, told: self.told(told, of: folder))
+        let outcome = await engine.clean(folder, of: unmeasured, told: self.told(told, of: folder))
         #expect(self.left() == ["App-abc", "MyApp", "Notes"].filter { $0 != name })
         #expect(outcome.removed.map(\.original) == [folder.path])
         #expect(outcome.canPutBack)
         #expect(outcome.warnings.isEmpty)
+        let line = try #require(outcome.line(of: result, by: .app, at: Date()))
+        #expect(line.kilobytes == nil, "a scan doesn't measure it, so nobody knows")
 
         let after = result.removing(folder)
         #expect(after.unrecognized == result.unrecognized?.filter { $0 != folder })
