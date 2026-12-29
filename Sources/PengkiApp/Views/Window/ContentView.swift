@@ -12,6 +12,7 @@ struct ContentView: View {
     @Environment(AndroidViewModel.self) private var android
     @Environment(AgentsViewModel.self) private var agents
     @Environment(BiggestThingsViewModel.self) private var biggestThings
+    @Environment(CleanedViewModel.self) private var cleaned
     @Environment(CleaningModel.self) private var cleaning
     @Environment(ScanModel.self) private var scan
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,6 +51,8 @@ struct ContentView: View {
                         case .overview,
                              .cache:
                             OverviewView()
+                        case .cleaned:
+                            CleanedView()
                         case .xcodeVersions:
                             XcodeVersionsView()
                         case .simulatorRuntimes:
@@ -183,6 +186,8 @@ struct ContentView: View {
         case .overview,
              .cache:
             ItemInspectorView()
+        case .cleaned:
+            EmptyView()
         case .xcodeVersions:
             XcodeInspectorView()
         case .simulatorRuntimes:
@@ -208,6 +213,8 @@ struct ContentView: View {
         case .overview,
              .cache:
             self.overview.subtitle
+        case .cleaned:
+            self.cleaned.subtitle
         case .xcodeVersions:
             self.xcodes.subtitle
         case .simulatorRuntimes:

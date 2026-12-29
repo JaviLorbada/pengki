@@ -12,13 +12,13 @@ struct SidebarKeyboardTests {
     private let fake = FakeApp()
 
     /// The sidebar's screens from the top, with no coding agents found.
-    private let screens: [Screen] = [.overview] + Family.allCases.map(Screen.cache) + [
+    private let screens: [Screen] = [.overview, .cleaned] + Family.allCases.map(Screen.cache) + [
         .biggestThings, .xcodeVersions, .simulatorRuntimes, .simulators, .androidStudios, .androidSDK, .gradleCaches,
         .worktrees,
     ]
 
     @Test
-    func `Down goes through every screen, the caches between Overview and the rest, and Up comes back`() async {
+    func `Down goes through every screen, the caches between Cleaned and the rest, and Up comes back`() async {
         let app = self.fake.app()
         app.showResults(sampleResults)
         let keyboard = KeyboardWindow(SidebarView().environment(models: app), width: 260, height: 900)

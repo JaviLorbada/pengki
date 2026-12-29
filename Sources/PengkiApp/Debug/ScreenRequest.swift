@@ -13,6 +13,8 @@ struct ScreenRequest {
         "gradle": .gradleCaches,
         "worktrees": .worktrees,
         "biggest": .biggestThings,
+        // "cleaned" is the overview with its caches cleaned.
+        "cleaned-days": .cleaned,
     ]
 
     let screen: String?

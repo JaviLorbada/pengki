@@ -11,7 +11,8 @@
 #            about, menubar (the menu bar item over its panel),
 #            cache:<family> (xcode swiftPackages homebrew npm otherTools),
 #            any with -light (default: overview); with WIDTH also
-#            simulators android-studios android-sdk gradle worktrees biggest
+#            simulators android-studios android-sdk gradle worktrees biggest,
+#            and cleaned-days, the Cleaned screen
 #   cleaned and putback clean DerivedData, the compilation cache and the
 #   SwiftPM cache, in the fake home only, with the Trash pointed at a folder
 #   inside it, and list what that folder holds.

@@ -370,7 +370,7 @@ Observation, in four kinds of piece:
 flowchart TB
   subgraph Views["Views · SwiftUI"]
     direction LR
-    Screens["Overview · Xcodes · Runtimes<br/>Simulators · Worktrees · Android<br/>coding agents"]
+    Screens["Overview · Cleaned · Xcodes · Runtimes<br/>Simulators · Worktrees · Android<br/>coding agents"]
     Chrome["Sidebar · header · inspector<br/>menu bar · Settings"]
   end
 
@@ -461,7 +461,7 @@ bringing the app forward, and opening at login.
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles, and Reveal in Finder. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `BiggestThingsViewModel` | The biggest single things of every screen in one list, those flagged as unused or all of them, the one selected, and opening it on its own screen, where it is cleaned. | Biggest things |
-| `CleanedViewModel` | How many days the Cleaned screen looks back, what `CleanedSummary` says of them, and the bar of its chart pointed at. | No screen yet |
+| `CleanedViewModel` | How many days the Cleaned screen looks back, what `CleanedSummary` says of them, and the bar of its chart pointed at. | Cleaned |
 | `MenuBarViewModel` | The caches with their ticks and what is left of each, what Clean says it takes, moving that to the Trash or handing it to the window to ask first, Put Back, and opening one there; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
@@ -548,7 +548,7 @@ The app's folders follow those kinds, and its tests use the same ones.
 | `Models` | The shared models and `Preferences`. |
 | `ViewModels` | A view model per screen, and `Removal`. |
 | `Values` | Plain values that work out the numbers and the words, among them `Tally` (the totals), `StatusText` and `CleanPrompt` (the words), `LastUse` (when something was last used), `BiggestThings` (the biggest single things from every screen, as one list), `RingBite` (a segment while a clean eats it) and `WindowLayout` (the columns' sizes). |
-| `Views` | A folder per screen (`Overview`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`, `Agents`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`, among them `ListKeys`, a list's keyboard: one Tab stop, the arrows inside it), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
+| `Views` | A folder per screen (`Overview`, `Cleaned`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`, `Agents`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`, among them `ListKeys`, a list's keyboard: one Tab stop, the arrows inside it), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
 | `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward, quitting it and asking first, the login item, the command line tool's link, the trackpad's ticks, the crunch, and when launching finishes. |
 | `Debug` | Development builds only: the debug launch and the screenshots. |
 

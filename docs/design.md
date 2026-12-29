@@ -84,6 +84,8 @@ all of it the menu is a symbol, and the name is over the list, whole.
 The symbol looks on while a project is chosen: white on the accent, as Clean is,
 or on a selected row's gray in a window behind others.
 The only project shown has no count there, since the status gives it.
+Cleaned has one control, the days to look back, in words at every width, and
+its status is whole beside them in the narrowest window.
 
 While the sidebar is hidden the block starts after the window's controls, with
 its title on their line. The header is as tall as ever, so nothing jumps.
@@ -105,6 +107,28 @@ white, or Xcode's blue one would vanish on it.
 Clean takes what is ticked in the list on show, and the footer says how many
 more are ticked in other caches, in fewer words in a narrow window. Those stay
 ticked, and stay. Mark all and Mark none keep to the list too.
+
+## What was cleaned
+
+One number, the chart it adds up and the caches, on one leading edge, with no
+card around them. The caches are the chart's legend, so there is no other.
+Pointing at a bar, or walking to it with the arrow keys, makes the number, the
+dates and the caches that bar's, and dims the other bars to 0.3: nothing floats
+over the chart, and nothing moves. A cache with nothing in that bar keeps its
+place, with a dash.
+
+The pieces go up in one order, npm, Xcode, Swift packages, Homebrew, the rest,
+which isn't the sidebar's: Swift packages' orange and npm's amber are too alike
+to touch. The two lines are at round amounts (`CleanedScale`), and the base
+line has none.
+
+The number is no surer than the record. A clean Pengki couldn't measure makes
+it "At least", a damaged line in the record "About", and a line under the dates
+says why. A day before the record began isn't a day with nothing cleaned: its
+label is fainter, and it says so when pointed at. The record can't tell whether
+the Trash was emptied, so the header says only that some may still be there.
+With nothing cleaned it says what is counted instead: a title alone would stand
+off the controls' line, and jump as the days change.
 
 ## The opened part
 

@@ -57,6 +57,7 @@ struct AppCommands: Commands {
                 self.window.toggleInspector()
             }
             .keyboardShortcut("i", modifiers: [.command, .option])
+            .disabled(!self.window.screen.hasInspector)
         }
     }
 }

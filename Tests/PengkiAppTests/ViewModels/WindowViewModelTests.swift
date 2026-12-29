@@ -59,6 +59,21 @@ struct WindowViewModelTests {
     }
 
     @Test
+    func `the Cleaned screen has no inspector, and the next screen shows it as before`() {
+        let window = WindowViewModel()
+        window.show(.cleaned)
+        #expect(window.inspectorPlacement == .hidden && !window.screen.hasInspector)
+        window.detailWidthChanged(WindowLayout.inspectorHideBelow - 1)
+        #expect(window.inspectorPlacement == .hidden)
+        window.show(.overview)
+        #expect(window.inspectorPlacement == .floating)
+        window.toggleInspector()
+        window.show(.cleaned)
+        window.show(.cache(.npm))
+        #expect(window.inspectorPlacement == .hidden, "hidden by hand, it stays hidden")
+    }
+
+    @Test
     func `the inspector floats below one width and docks again only from a wider one`() {
         let window = WindowViewModel()
         let between = (WindowLayout.inspectorHideBelow + WindowLayout.inspectorShowFrom) / 2

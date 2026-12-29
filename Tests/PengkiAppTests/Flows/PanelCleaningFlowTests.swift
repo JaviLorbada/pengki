@@ -110,4 +110,20 @@ struct PanelCleaningFlowTests {
         #expect(lines.reduce(0) { $0 + ($1.change ?? 0) } == 0)
         #expect(Set(lines.prefix(3).map(\.item)) == Set(lines.suffix(3).map(\.item)))
     }
+
+    @Test
+    func `what it cleans shows on the Cleaned screen, and what it puts back doesn't count there`() async {
+        self.fake.writeFourItems()
+        let app = await self.fake.scannedApp()
+        let cleaned = { app.cleaned.summary?.figures() }
+        let ticked = app.menuBar.caches.kilobytes
+        await app.menuBar.clean()
+        await Condition { self.fake.record.lines.count == 3 && cleaned()?.caches.count == 3 }.met()
+        #expect(cleaned()?.number == SizeText.of(kilobytes: ticked))
+        #expect(app.cleaned.subtitle == "Some may still be in the Trash.")
+
+        await app.menuBar.putBack()
+        await Condition { self.fake.record.lines.count == 6 && cleaned()?.isNothing == true }.met()
+        #expect(cleaned()?.caches.isEmpty == true)
+    }
 }
