@@ -63,7 +63,7 @@ private struct RuntimeRowView: View {
     var body: some View {
         let badge = self.runtime.badge(staleDays: self.runtimes.staleDays)
         let selected = self.window.screen == .simulatorRuntimes && self.runtimes.current?.id == self.runtime.id
-        let tint = StatusColor(flagged: badge != nil).color
+        let tint = StatusColor(self.runtime, staleDays: self.runtimes.staleDays).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // Everything here can shrink: the badge or count gives way first,
@@ -174,7 +174,7 @@ struct RuntimeDetailsView: View {
         let badge = self.runtime.badge(staleDays: self.runtimes.staleDays)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: StatusColor(flagged: badge != nil).color)
+                DotView(color: StatusColor(self.runtime, staleDays: self.runtimes.staleDays).color)
                 EyebrowView(text: "Simulator runtime")
             }
             Text(self.runtime.title).font(.title3.weight(.semibold))

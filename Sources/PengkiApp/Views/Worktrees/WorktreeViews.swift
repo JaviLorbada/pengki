@@ -77,7 +77,7 @@ private struct WorktreeRowView: View {
         let kept = self.worktree.keptBecause
         let badge = self.worktree.badge(staleDays: self.worktrees.staleDays)
         let selected = self.window.screen == .worktrees && self.worktrees.current?.id == self.worktree.id
-        let tint = StatusColor(flagged: kept == nil).color
+        let tint = StatusColor(self.worktree).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // The reason or the branch gives way first, then the flag, then
@@ -186,7 +186,7 @@ struct WorktreeDetailsView: View {
         let kept = self.worktree.keptBecause
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                DotView(color: StatusColor(flagged: kept == nil).color)
+                DotView(color: StatusColor(self.worktree).color)
                 EyebrowView(text: "Git worktree")
             }
             Text(self.worktree.name).font(.title3.weight(.semibold))

@@ -14,7 +14,7 @@ struct SimulatorRowView: View {
 
     var body: some View {
         let badge = self.simulator.badge(staleDays: self.staleDays)
-        let tint = StatusColor(flagged: badge != nil).color
+        let tint = StatusColor(self.simulator, staleDays: self.staleDays).color
         HStack(spacing: 12) {
             DotView(color: tint)
             // The runtime and the badge give way first, then the name truncates.
