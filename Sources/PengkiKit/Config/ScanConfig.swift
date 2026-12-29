@@ -31,6 +31,11 @@ public struct ScanConfig: Sendable {
     /// outer one. Run under the original script's name the searches are the
     /// script's `find`, which looks inside them.
     public var outermostBuildFolders: Bool
+    /// Whether build folders are also looked for in the git worktrees outside
+    /// the project folders, of the repositories in them. One there waits a day
+    /// after its last change. Run under the original script's name the project
+    /// folders are all it searches.
+    public var searchesWorktrees: Bool
     /// Whether a build folder that holds a git repository or an Xcode archive
     /// is kept, with a warning, and a clean asks git about each build folder again. Run
     /// under the original script's name the folders are the script's, which
@@ -86,6 +91,7 @@ public struct ScanConfig: Sendable {
         includeWorktrees: Bool = false,
         includeSimulators: Bool = false,
         outermostBuildFolders: Bool = true,
+        searchesWorktrees: Bool = true,
         keepsFoldersWithRepositories: Bool = true,
         retriesFailedRemovals: Bool = true,
         explainsFailedRemovals: Bool = true,
@@ -106,6 +112,7 @@ public struct ScanConfig: Sendable {
         self.includeWorktrees = includeWorktrees
         self.includeSimulators = includeSimulators
         self.outermostBuildFolders = outermostBuildFolders
+        self.searchesWorktrees = searchesWorktrees
         self.keepsFoldersWithRepositories = keepsFoldersWithRepositories
         self.retriesFailedRemovals = retriesFailedRemovals
         self.explainsFailedRemovals = explainsFailedRemovals
@@ -142,6 +149,7 @@ public struct ScanConfig: Sendable {
             includeExtras: includeExtras,
             includeWorktrees: includeExtras && command == .product,
             outermostBuildFolders: command == .product,
+            searchesWorktrees: command == .product,
             keepsFoldersWithRepositories: command == .product,
             retriesFailedRemovals: command == .product,
             explainsFailedRemovals: command == .product,

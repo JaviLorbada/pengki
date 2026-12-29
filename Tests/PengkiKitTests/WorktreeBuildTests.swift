@@ -1,0 +1,176 @@
+import Foundation // swiftlint:disable:this unused_import - needed for chmod
+import Testing
+@testable import PengkiKit
+
+@Suite("Build folders in worktrees")
+struct WorktreeBuildTests {
+    private let builds = WorktreeBuilds()
+
+    @Test(arguments: RepositorySearchTests.kinds + [(.xcodeBuilds, "build", "App.xcodeproj/project.pbxproj")])
+    func `one in a worktree outside the project folders joins its item, with the worktree's name`(
+        _ kind: (item: Item, folder: String, file: String),
+    ) async throws {
+        let home = self.builds.mac.home
+        let projects = ["\(self.builds.worktree)/Tool", "\(self.builds.home)/Workspace/App"]
+        for project in projects {
+            home.touch("\(project)/\(kind.file)")
+            home.fillXcodeBuild("\(project)/\(kind.folder)")
+        }
+
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        let (result, warnings) = try await self.builds.scan(kind.item, with: engine)
+        let folders = projects.map { "\($0)/\(kind.folder)" }
+        #expect(result.paths == folders)
+        #expect(result.worktrees == [folders[0]: "feature"])
+        #expect(result.kilobytes == folders.reduce(0) { $0 + SizeMeasurer().measure($1).kilobytes })
+        #expect(result.location.hasSuffix(", in project folders and worktrees"))
+        #expect(warnings.isEmpty)
+        // The list of worktrees and every item's search share one answer.
+        #expect(self.builds.mac.tools.log.calls.count { $0.contains("worktree list") } == 1)
+    }
+
+    @Test
+    func `one changed in the last day stays and counts nothing, whatever dates it was given`() async throws {
+        let folder = self.builds.build(in: self.builds.worktree)
+        let own = self.builds.build(in: "\(self.builds.home)/Workspace/App")
+        // As npm and tar date what they write.
+        self.builds.mac.home.setModifiedThroughout(folder, Date(timeIntervalSince1970: 0))
+
+        let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine())
+        #expect(result.paths == [own])
+        #expect(result.kilobytes == SizeMeasurer().measure(own).kilobytes)
+        #expect(warnings == [
+            "Skipped \(folder): it changed in the last day, so a build may be running in it.",
+        ])
+    }
+
+    @Test
+    func `one Pengki can't read all of stays, and says so`() async throws {
+        let folder = self.builds.build(in: self.builds.worktree)
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        unsafe chmod("\(folder)/debug", 0)
+        defer { unsafe chmod("\(folder)/debug", 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.paths.isEmpty)
+        #expect(warnings == [
+            "Skipped \(folder): Pengki couldn't look all through it for a git repository or an Xcode archive.",
+        ])
+    }
+
+    @Test
+    func `the checks of a project folder hold in a worktree`() async throws {
+        let home = self.builds.mac.home
+        let tracked = self.builds.build(in: "\(self.builds.worktree)/Tracked")
+        home.git(["-C", self.builds.worktree, "add", "-f", "Tracked/.build"])
+        let cloned = self.builds.build(in: "\(self.builds.worktree)/Cloned")
+        home.fill("\(cloned)/dependency/.git")
+        let shipped = self.builds.build(in: "\(self.builds.worktree)/Shipped")
+        home.fill("\(shipped)/App.xcarchive")
+        home.fill("\(self.builds.worktree)/NoManifest/.build")
+
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.paths.isEmpty)
+        #expect(warnings.sorted() == [
+            "Skipped \(cloned): it holds a git repository, dependency.",
+            "Skipped \(shipped): it holds an Xcode archive, App.xcarchive. Move the archive out to clean this folder.",
+        ])
+        #expect(home.exists(tracked))
+    }
+
+    @Test
+    func `none is listed twice, wherever the worktree is`() async throws {
+        let home = self.builds.home
+        let worktree = self.builds.worktree
+        let project = "\(home)/Workspace/App"
+        let inProject = self.builds.fixture.add("\(project)/.agent/worktrees/inside", branch: "inside")
+        let nested = self.builds.fixture.add("\(worktree)/.agent/worktrees/nested", branch: "nested")
+        let inDerivedData = self.builds.fixture.add(
+            "\(home)/\(FakeHome.derivedData)/App-x/Worktree",
+            branch: "derived",
+        )
+        // Its build folder counts with the one around it.
+        let inBuildFolder = self.builds.fixture.add("\(worktree)/node_modules/tool", branch: "tool")
+        let own = [project, inProject, "\(worktree)/Projects/Mill"].map(self.builds.build)
+        let others = [worktree, nested].map(self.builds.build)
+        for folder in [inDerivedData, inBuildFolder] {
+            self.builds.build(in: folder)
+        }
+
+        let engine = try self.builds.mac.engine(
+            projects: ["\(home)/Workspace", "\(worktree)/Projects"],
+            clock: self.builds.later,
+        )
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.paths == (own + others).sortedBytewise())
+        #expect(result.worktrees == [others[0]: "feature", others[1]: "nested"])
+        #expect(result.kilobytes == result.paths.reduce(0) { $0 + SizeMeasurer().measure($1).kilobytes })
+        #expect(warnings.isEmpty)
+    }
+
+    @Test
+    func `a worktree called build is searched, not taken for a build folder`() async throws {
+        let worktree = self.builds.fixture.add("\(self.builds.home)/.agent/worktrees/build", branch: "build")
+        let folder = self.builds.build(in: worktree)
+        self.builds.mac.home.touch("\(self.builds.home)/.agent/worktrees/build.gradle")
+
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        #expect(try await self.builds.scan(with: engine).result.paths == [folder])
+        #expect(try await self.builds.scan(.gradleBuilds, with: engine).result.paths.isEmpty)
+    }
+
+    @Test
+    func `a worktree git lists whose folder is gone is no error`() async throws {
+        let home = self.builds.mac.home
+        let locked = self.builds.fixture.add("\(self.builds.home)/.agent/worktrees/locked", branch: "locked")
+        self.builds.fixture.git(["-C", self.builds.fixture.repository, "worktree", "lock", locked])
+        for worktree in [locked, self.builds.worktree] {
+            try FileManager.default.removeItem(atPath: worktree)
+        }
+
+        let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(clock: self.builds.later))
+        #expect(result.paths.isEmpty)
+        #expect(result.sizeKnown)
+        #expect(warnings.isEmpty)
+        #expect(home.exists(self.builds.fixture.repository))
+    }
+
+    @Test
+    func `when git can't list the worktrees, the scan says folders may be missing`() async throws {
+        self.builds.build(in: self.builds.worktree)
+        self.builds.mac.tools.gitAnswer = { _, question in question == "worktree list" ? nil : "" }
+
+        let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(clock: self.builds.later))
+        #expect(result.paths.isEmpty)
+        #expect(!result.sizeKnown)
+        #expect(warnings == [
+            "Couldn't list the worktrees of \(self.builds.home)/Workspace/App, "
+                + "so build folders in them may be missing.",
+        ])
+    }
+
+    @Test
+    func `pengki --run cleans them, but not one changed in the last day`() async {
+        let home = self.builds.mac.home
+        let folder = self.builds.build(in: self.builds.worktree)
+
+        let kept = await self.builds.mac.run(["--run", "--yes"], as: .product)
+        #expect(kept.standardError.contains("Skipped \(folder): it changed in the last day"))
+        #expect(home.exists(folder))
+
+        let cleaned = await self.builds.mac.run(["--run", "--yes"], as: .product, clock: self.builds.later)
+        #expect(cleaned.status == 0)
+        #expect(!home.exists(folder))
+        #expect(home.exists("\(self.builds.worktree)/README"))
+    }
+
+    @Test
+    func `devclean doesn't look in them, nor ask git for them`() async {
+        self.builds.build(in: self.builds.worktree)
+        let report = await self.builds.mac.devclean()
+        #expect(report.output.contains(".build next to a Package.swift, in project folders\n"))
+        #expect(!report.output.contains(".agent"))
+        #expect(!self.builds.mac.tools.log.calls.contains { $0.contains("worktree list") })
+    }
+}

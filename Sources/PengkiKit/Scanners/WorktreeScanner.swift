@@ -23,7 +23,8 @@ struct WorktreeScanner: ListingScanner {
         return worktrees.sorted { $0.kilobytes > $1.kilobytes }
     }
 
-    /// The worktrees git lists, asked once a scan.
+    /// The worktrees git lists, asked once a scan: the search for build
+    /// folders goes through them too.
     func linked(in context: ScanContext) async -> LinkedWorktrees {
         await context.linkedWorktrees.value {
             await self.ask(in: context)
@@ -35,13 +36,24 @@ struct WorktreeScanner: ListingScanner {
         let repositories = self.repositories(among: gits, under: context.projects.roots, policy: context.policy)
         var seen: Set<String> = []
         var worktrees: [LinkedWorktrees.Worktree] = []
+        var missesSome = false
         for repository in repositories {
             if Task.isCancelled {
                 break
             }
-            guard await self.mayHaveWorktrees(repository, in: context),
-                  let listing = await context.tools.git.worktreeList(in: repository)
-            else {
+            guard await self.mayHaveWorktrees(repository, in: context) else {
+                continue
+            }
+            guard let listing = await context.tools.git.worktreeList(in: repository) else {
+                if !Task.isCancelled, RepositoryFolder(path: repository).keepsLinkedWorktrees {
+                    missesSome = true
+                    if context.config.searchesWorktrees {
+                        context.warn(
+                            "Couldn't list the worktrees of \(context.policy.tilde(repository)), "
+                                + "so build folders in them may be missing.",
+                        )
+                    }
+                }
                 continue
             }
 
@@ -53,7 +65,7 @@ struct WorktreeScanner: ListingScanner {
                 worktrees.append(.init(entry: entry, real: real, repository: repository))
             }
         }
-        return LinkedWorktrees(worktrees: worktrees)
+        return LinkedWorktrees(worktrees: worktrees, missesSome: missesSome)
     }
 
     /// Whether to ask git about a repository. Its files are read on a thread

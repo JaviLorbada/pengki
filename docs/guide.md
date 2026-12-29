@@ -74,8 +74,8 @@ down and names the booted ones it leaves. Xcode makes new ones when it needs
 them.
 
 **Worktrees.** Pengki finds them wherever in your home folder they are, as
-long as their repository is in a project folder. If a tool keeps its worktrees
-in a folder of its own, add that folder as a project folder. One without a
+long as their repository is in a project folder. The build folders in them,
+such as `.build` and `node_modules`, are with the caches above. One without a
 commit for a while, and with nothing uncommitted, gets an orange flag, "99 days
 unchanged".
 
@@ -129,12 +129,12 @@ The names in the first column are the ones `--skip` takes.
 | `device-support` | Device debug symbols, except the newest per device model | `~/Library/Developer/Xcode/<OS> DeviceSupport` |
 | `swiftpm-cache` | SwiftPM's shared package clones | `~/Library/Caches/org.swift.swiftpm` |
 | `source-packages` | Package checkouts and artifacts Xcode builds share | `~/Library/Caches/*/SourcePackages` with `checkouts`, `repositories` and `artifacts` |
-| `swiftpm-builds` | `.build` folders next to a `Package.swift` | your project folders |
-| `xcode-builds` | `build` folders holding Xcode output, next to a project, workspace or package | your project folders |
-| `gradle-builds` | `build` folders next to a Gradle build file | your project folders |
-| `cocoapods-pods` | `Pods` folders next to a `Podfile.lock` | your project folders |
-| `cargo-builds` | `target` folders next to a `Cargo.toml` | your project folders |
-| `node-modules` | `node_modules` folders next to a `package.json` | your project folders |
+| `swiftpm-builds` | `.build` folders next to a `Package.swift` | your project folders and worktrees |
+| `xcode-builds` | `build` folders holding Xcode output, next to a project, workspace or package | your project folders and worktrees |
+| `gradle-builds` | `build` folders next to a Gradle build file | your project folders and worktrees |
+| `cocoapods-pods` | `Pods` folders next to a `Podfile.lock` | your project folders and worktrees |
+| `cargo-builds` | `target` folders next to a `Cargo.toml` | your project folders and worktrees |
+| `node-modules` | `node_modules` folders next to a `package.json` | your project folders and worktrees |
 | `npm-cache` | npm's download cache | `~/.npm/_cacache`, `~/.npm/_npx` |
 | `homebrew` | Old versions and downloads | removed by `brew cleanup --prune=all` |
 | `tool-caches` | CocoaPods, Carthage, Sourcery, Playwright and JetBrains Toolbox caches; Playwright MCP's browser profiles stay | `~/Library/Caches` |
@@ -144,6 +144,12 @@ Project folders default to `~/Developer`, `~/Development`, `~/dev`,
 folder inside another one, like a `node_modules` in Gradle's `build` folder,
 or inside a Python `.venv`, belongs to the folder around it and isn't listed
 on its own.
+
+The git worktrees of the repositories in them are searched too, wherever in
+your home folder they are, such as the hidden folders coding agents work in.
+A build folder there waits until nothing in it has changed for a day, so a
+build that runs now keeps its folder, and a warning says so. The worktree and
+its work stay.
 
 ## Command line
 
@@ -186,7 +192,7 @@ it stops with an error. `--skip` and `--projects` work as they do without it.
         }
       ],
       "id" : "swiftpm-builds",
-      "lookedIn" : ".build next to a Package.swift, in project folders",
+      "lookedIn" : ".build next to a Package.swift, in project folders and worktrees",
       "name" : "SwiftPM .build folders",
       "sizeKnown" : true
     },

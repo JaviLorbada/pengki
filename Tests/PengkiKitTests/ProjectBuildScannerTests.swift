@@ -213,11 +213,11 @@ struct ProjectBuildScannerTests {
         #expect(terminal.output.containsInOrder(
             "  gradle-builds    Gradle build folders",
             "  cocoapods-pods   CocoaPods Pods folders (1)",
-            "                   Pods next to a Podfile.lock, in project folders\n",
+            "                   Pods next to a Podfile.lock, in project folders and worktrees\n",
             "  cargo-builds     Cargo target folders (1)",
-            "                   target next to a Cargo.toml, in project folders\n",
+            "                   target next to a Cargo.toml, in project folders and worktrees\n",
             "  node-modules     node_modules folders (1)",
-            "                   node_modules next to a package.json, in project folders\n",
+            "                   node_modules next to a package.json, in project folders and worktrees\n",
             "  npm-cache        npm cache",
         ))
         #expect(CommandLineOptions.usage().contains(
