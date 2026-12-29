@@ -38,6 +38,14 @@ struct PointedOutTests {
         #expect(self.pointedOut(in: .derivedData, derivedData: rest) == .parts, "a custom location")
     }
 
+    @Test(arguments: [nil, "/w/Tool"])
+    func `a folder that just changed is on the list of the others, with a repository too`(repository: String?) {
+        let builds = RecentBuilds()
+        let result = builds.result(settled: 0, repository: repository)
+        let opened = OpenedPart(item: .swiftpmBuilds, part: .folder(builds.recent))
+        #expect(PointedOut(opened, in: ScanRow(item: .swiftpmBuilds, state: .measured, result: result))?.list == .parts)
+    }
+
     @Test
     func `only that part's line on that list is pointed out`() throws {
         let result = ItemResult(item: .toolCaches, paths: [self.atlas], kilobytes: 1, location: "")

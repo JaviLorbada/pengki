@@ -9,7 +9,7 @@ extension ScanRow {
     /// the last one found, so the list keeps its place while Pengki scans.
     func bigThings(running: Set<DeveloperApp>, now: Date, staleDays: Int) -> [BigThing] {
         let row = self.untilMeasured
-        guard row.isLive || row.showsPrevious, let result = row.shownResult, !result.isEmpty else {
+        guard row.hasPartsToClean || row.showsPrevious, let result = row.shownResult, result.hasPartsToList else {
             return []
         }
         guard result.hasSingleParts else {
@@ -26,7 +26,7 @@ extension ScanRow {
         }
 
         let names = self.item.cleansByFolder
-            ? PartsListView.folderNames(result.paths, worktrees: result.worktrees)
+            ? PartsListView.folderNames(result.listedPaths, worktrees: result.worktrees)
             : [:]
         return result.singleParts.map { part in
             let lastUse = LastUse(part: part, of: result, running: running, now: now, unusedAfter: staleDays)
@@ -64,11 +64,16 @@ extension ItemResult {
             || (self.folderKilobytes != nil && (self.paths.count > 1 || self.item.isInProjects))
     }
 
+    /// Whether it has something to list: also folders that don't count yet.
+    var hasPartsToList: Bool {
+        !self.isEmpty || self.recent?.isEmpty == false
+    }
+
     /// Its parts, with each folder in DerivedData's rest on its own, or the
     /// rest as one when an older scan didn't say what each takes.
     fileprivate var singleParts: [ItemPart] {
         guard let derivedData else {
-            return self.parts
+            return self.listedPaths.map { .folder($0) }
         }
 
         let other = derivedData.otherFolders.map { $0.keys.map { ItemPart.folder($0) } } ?? [.other]

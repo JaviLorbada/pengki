@@ -56,8 +56,9 @@ enum DerivedDataParts {
 /// DerivedData's shared caches, projects with their last build, and the
 /// rest; or a build item's folders, by the project each belongs to, but
 /// the kept ones, which `KeptListView` shows. Past the five largest projects or
-/// folders, the rest open to show each; the one opened from the biggest things
-/// always shows.
+/// folders, the rest open to show each. The one opened from the biggest things
+/// always shows, and so do the folders that just changed, which don't count and
+/// say when they did.
 struct PartsListView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
@@ -96,6 +97,11 @@ struct PartsListView: View {
         var help = ""
         /// What ticking it cleans; nil for the ones summed in one line.
         var part: ItemPart?
+
+        /// Whether it just changed, so its size counts nowhere.
+        var isRecent: Bool {
+            self.recency == .justChanged
+        }
     }
 
     private var isDerivedData: Bool {
@@ -112,12 +118,14 @@ struct PartsListView: View {
         }
 
         let folders = self.result
-            .paths
-            .filter { !self.result.keeps(.folder($0)) }
-            .map { (path: $0, kilobytes: self.result.folderKilobytes?[$0] ?? 0) }
+            .listedPaths
+            .filter { !self.result.keeps(.folder($0)) || self.result.isRecent(.folder($0)) }
+            .map { (path: $0, kilobytes: self.result.kilobytes(of: .folder($0))) }
             .sorted { $0.kilobytes > $1.kilobytes }
-        let names = Self.folderNames(self.result.paths, worktrees: self.result.worktrees)
-        let first = FirstRows(folders, limit: self.showsAll ? nil : Self.shown) { self.isOpened(.folder($0.path)) }
+        let names = Self.folderNames(self.result.listedPaths, worktrees: self.result.worktrees)
+        let first = FirstRows(folders, limit: self.showsAll ? nil : Self.shown) {
+            self.isOpened(.folder($0.path)) || self.result.isRecent(.folder($0.path))
+        }
         var lines = first.shown.map { folder in
             let lastUse = self.overview.lastUse(of: .folder(folder.path), in: self.result)
             return Line(
@@ -207,6 +215,15 @@ struct PartsListView: View {
                 .buttonStyle(.link)
                 .font(.caption2)
             }
+            if lines.contains(where: \.isRecent) {
+                Text(
+                    "A folder that changed in the \(QuietTime().text) before the scan isn't counted, "
+                        + "since something may be building in it. It goes only when you tick it.",
+                )
+                .font(.caption)
+                .foregroundStyle(.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             if self.isDerivedData {
                 Text("Each part comes back as you build; projects you no longer build stay gone.")
                     .font(.caption)
@@ -232,6 +249,7 @@ struct PartsListView: View {
                 Text(SizeText.of(kilobytes: line.kilobytes))
                     .fontWeight(.semibold)
                     .monospacedDigit()
+                    .foregroundStyle(line.isRecent ? AnyShapeStyle(.muted) : AnyShapeStyle(.primary))
                     .frame(width: 60, alignment: .trailing)
             }
             .font(.callout)
@@ -253,8 +271,12 @@ struct PartsListView: View {
                 OpenedNoteView(pointedOut: pointedOut, item: self.result.item)
                     .padding(.leading, indent)
             }
-            ThinBarView(fraction: Double(line.kilobytes) / largest, color: self.color, height: 3)
-                .padding(.leading, indent)
+            ThinBarView(
+                fraction: Double(line.kilobytes) / largest,
+                color: line.isRecent ? StatusColor.neutral.color : self.color,
+                height: 3,
+            )
+            .padding(.leading, indent)
         }
         .padding(.vertical, 4)
         .openedLine(self.isOpened(line.part))
@@ -357,7 +379,10 @@ extension PartsListView {
     @ViewBuilder
     private func caption(_ line: Line) -> some View {
         if !line.status.isEmpty {
-            BadgeView(text: line.status, status: StatusColor(lastUse: line.recency))
+            let status = StatusColor(lastUse: line.recency)
+            BadgeView(text: line.status, status: status)
+                // A badge fills its line, so it needs more room than words.
+                .padding(.vertical, status.hasBadge ? 2 : 0)
         }
         if let detail = line.detail {
             Text(detail)

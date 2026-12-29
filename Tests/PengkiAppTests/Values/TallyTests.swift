@@ -24,6 +24,20 @@ struct TallyTests {
     }
 
     @Test
+    func `folders that just changed count in no total, and put their row before the empty ones`() {
+        let rows = Tally(ordered: [
+            ScanRow(.gradleBuilds, .measured, kilobytes: 0),
+            RecentBuilds().row(settled: 0),
+            ScanRow(.npmCache, .measured, kilobytes: 10),
+        ])
+        #expect(rows.ordered.map(\.item) == [.npmCache, .swiftpmBuilds, .gradleBuilds])
+        #expect(rows.reclaimableKilobytes == 10)
+        #expect(rows.kilobytes(of: Item.swiftpmBuilds.family) == 0)
+        #expect(rows.live.map(\.item) == [.npmCache])
+        #expect(rows.chartWeight(rows.rows[1]) == 0)
+    }
+
+    @Test
     func `the total counts this scan's sizes, the running counts and the last scan's for what is waiting`() {
         let rows = Tally(ordered: [
             ScanRow(.npmCache, .measured, kilobytes: 10),

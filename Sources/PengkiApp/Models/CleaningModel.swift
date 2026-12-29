@@ -137,14 +137,20 @@ extension CleaningModel {
         }
 
         self.unrecognized.takeOffTheList(folders.filter(\.isGone).map(\.folder), of: item)
-        let parts = row.isLive ? self.marks.markedParts(of: item) : []
+        let parts = row.hasPartsToClean ? self.marks.markedParts(of: item) : []
         guard !parts.isEmpty || !folders.isEmpty else {
             return
         }
 
         let open = self.apps.open
         if parts.contains(where: { $0.needsXcodeClosed(in: item) }), !open.isEmpty {
-            self.pendingClean = self.partsQuestion(parts, folders, of: item, stage: .quitApps(open))
+            self.pendingClean = self.scan.partsQuestion(
+                parts,
+                folders,
+                of: item,
+                apps: self.apps,
+                stage: .quitApps(open),
+            )
         } else {
             self.confirmOrClean([item], parts: parts, folders: folders)
         }
@@ -221,12 +227,13 @@ extension CleaningModel {
     /// Whether these items need a yes first: everything does when deleting
     /// for good, and Simulators and Homebrew always, since their tools delete
     /// them. Parts of what Xcode builds into do while Xcode is open, which
-    /// may have the project open, and a clean that takes a folder kept for
-    /// its git repository always does.
+    /// may have the project open, and a clean that takes a folder kept for its
+    /// git repository, or one that had just changed, always does.
     func needsConfirmation(_ items: [Item], parts: Set<ItemPart> = [], mode: CleanMode? = nil) -> Bool {
         self.resolved(mode) == .delete || items.contains(where: \.cleanedByItsTool)
             || (!parts.isEmpty && self.apps.running.contains(.xcode) && items.contains(where: \.xcodeBuildsInto))
             || items.contains { self.scan.rows[$0]?.cleanTakesKeptFolder(parts) ?? false }
+            || items.contains { self.scan.rows[$0]?.recentFolders(among: parts).isEmpty == false }
     }
 
     /// - Parameter afterAlert: an alert is closing, so give it a moment
@@ -249,7 +256,13 @@ extension CleaningModel {
                     try? await Task.sleep(for: .milliseconds(300))
                 }
                 if let item = items.first, !parts.isEmpty || !folders.isEmpty {
-                    self.pendingClean = self.partsQuestion(parts, folders, of: item, stage: .confirm)
+                    self.pendingClean = self.scan.partsQuestion(
+                        parts,
+                        folders,
+                        of: item,
+                        apps: self.apps,
+                        stage: .confirm,
+                    )
                 } else {
                     self.pendingClean = PendingClean(items: items, stage: .confirm, rows: self.scan.rows, mode: mode)
                 }
@@ -272,23 +285,6 @@ extension CleaningModel {
             await step()
             self.underway -= 1
         }
-    }
-
-    /// The question about cleaning `parts` of `item`, and `folders` with them.
-    private func partsQuestion(
-        _ parts: Set<ItemPart>,
-        _ folders: [CheckedFolder],
-        of item: Item,
-        stage: PendingClean.Stage,
-    ) -> PendingClean {
-        CleanPrompt.partsQuestion(
-            parts,
-            folders: folders,
-            of: item,
-            in: self.scan.rows[item]?.result,
-            xcodeOpen: self.apps.running.contains(.xcode),
-            stage: stage,
-        )
     }
 }
 
@@ -373,7 +369,7 @@ extension CleaningModel {
 
         defer { self.run.ended() }
         self.unrecognized.cleanStarts()
-        guard let row = self.scan.rows[item], row.state == .measured, row.isLive || parts.isEmpty,
+        guard let row = self.scan.rows[item], row.state == .measured, row.hasPartsToClean || parts.isEmpty,
               let result = row.result, self.run.starts(item)
         else {
             self.scan.endCleaning(warnings: [])
@@ -395,7 +391,7 @@ extension CleaningModel {
         var gone: [String] = []
         if !parts.isEmpty {
             let mode = self.resolved(nil)
-            self.scan.startCleaning(item, kilobytes: parts.reduce(0) { $0 + result.kilobytes(of: $1) })
+            self.scan.startCleaning(item, kilobytes: result.countedKilobytes(of: parts))
             let outcome = await self.scan.countingDown(item) {
                 await cleaner.clean(parts, of: result, mode: mode, progress: $0)
             }
@@ -419,7 +415,7 @@ extension CleaningModel {
 
     /// Takes the parts that went off `item`'s row and counts them.
     private func finish(_ partsClean: PartsClean, of item: Item) {
-        self.scan.finishCleaningParts(item, left: partsClean.left, took: partsClean.kilobytes)
+        self.scan.finishCleaningParts(item, left: partsClean.left, took: partsClean.countedKilobytes)
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
             self.marks.cleaned(partsClean.listed.union(partsClean.outcome.gone.map(partsClean.before.listed)), of: item)
         }
@@ -502,7 +498,7 @@ extension CleaningModel {
         } else if !putBack.restored.isEmpty {
             self.scan.finishCleaningParts(item, left: whole, took: 0)
         }
-        self.totals = self.totals.puttingBack(whole.kilobytes - result.kilobytes)
+        self.totals = self.totals.puttingBack(partsClean.kilobytes(backWith: putBack))
         // What couldn't come back can be tried again.
         self.partsCleans[item] = partsClean.left(after: putBack)
         self.scan.endCleaning(warnings: [])

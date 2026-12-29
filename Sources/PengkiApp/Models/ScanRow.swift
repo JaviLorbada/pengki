@@ -18,7 +18,8 @@ struct ScanRow: Identifiable {
     var state: State = .waiting
     var result: ItemResult?
     var progressBytes: Int64 = 0
-    /// While cleaning parts of it, their size; the whole otherwise.
+    /// While cleaning parts of it, what they take of its size; the whole
+    /// otherwise.
     var cleaningKilobytes: Int64?
     var outcome: CleanOutcome?
     /// What the clean that runs, or ran last, takes of it; nil when that
@@ -37,11 +38,13 @@ struct ScanRow: Identifiable {
         self.result?.kilobytes ?? self.progressBytes / 1024
     }
 
-    /// While cleaning, what is still on disk once `removedBytes` are gone.
+    /// While cleaning, what is still on disk once `removedBytes` are gone,
+    /// which can be of folders that don't count too.
     /// The count lives in `ScanModel`, apart from the rows, so it can change
     /// without every view that reads the rows redrawing.
     func leftKilobytes(removedBytes: Int64) -> Int64 {
-        max(0, self.kilobytes - removedBytes / 1024)
+        let taking = self.cleaningKilobytes ?? self.kilobytes
+        return max(0, self.kilobytes - min(taking, removedBytes / 1024))
     }
 
     /// How far deleting has got, once it has removed something; moving

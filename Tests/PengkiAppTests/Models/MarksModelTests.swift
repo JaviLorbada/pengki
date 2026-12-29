@@ -37,6 +37,16 @@ struct MarksModelTests {
     }
 
     @Test
+    func `a clean of the whole item leaves a folder that just changed until it is ticked`() {
+        let builds = RecentBuilds()
+        let marks = MarksModel(scan: FakeScanResults([builds.result()]))
+        #expect(marks.leaves(.folder(builds.recent), of: .swiftpmBuilds))
+        #expect(!marks.leaves(.folder(builds.settled), of: .swiftpmBuilds))
+        marks.setMarked(.folder(builds.recent), of: .swiftpmBuilds, true)
+        #expect(!marks.leaves(.folder(builds.recent), of: .swiftpmBuilds))
+    }
+
+    @Test
     func `toggling an item ticks it, toggling it again unticks it`() {
         let marks = MarksModel(scan: self.scan)
         marks.toggle(.npmCache)

@@ -48,6 +48,18 @@ struct BiggestThingsTests {
         )
     }
 
+    @Test(arguments: [0, 3072] as [Int64])
+    func `a folder that just changed is listed after the rest, as one in use is`(settled: Int64) {
+        let builds = RecentBuilds()
+        let things = BiggestThings(rows: [builds.row(settled: settled)], running: [], now: builds.now, staleDays: 30)
+            .list(.everything)
+        #expect(things.map(\.name) == (settled > 0 ? ["Atlas", "fix-login"] : ["fix-login"]))
+        #expect(things.last?.lastUse == "changed \(builds.ago)")
+        #expect(things.last?.status == .caution)
+        #expect(things.last?.kilobytes == 1024)
+        #expect(self.thing("a", frees: 1, of: 1).comes(before: self.thing("b", frees: 9, of: 9, .justChanged)))
+    }
+
     @Test
     func `what frees the most comes first, and anything in use last`() {
         let things = [

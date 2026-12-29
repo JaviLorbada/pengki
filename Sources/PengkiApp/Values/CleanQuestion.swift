@@ -9,7 +9,8 @@ struct CleanQuestion {
     let destination: String
     /// The dearest first, one for each cost.
     let lines: [CleanQuestionLine]
-    /// A git repository that goes too, a project open in Xcode: a sentence each.
+    /// A git repository that goes too, a folder that just changed, a project
+    /// open in Xcode: a sentence each.
     let cautions: [String]
     /// Whether yes deletes for good, rather than moves to the Trash.
     let deletes: Bool
@@ -24,8 +25,8 @@ struct CleanQuestion {
         self.takesForGood = pending.takesForGood(moveToTrash: moveToTrash)
         self.destination = Self.destination(of: pending, folders: folders, moveToTrash: moveToTrash)
         self.lines = Self.lines(for: pending, folders: folders, moveToTrash: moveToTrash)
-        let kept = pending.keptNote.isEmpty ? [] : [pending.keptNote]
-        self.cautions = folders.cautions + kept + (Self.xcodeNote(for: pending).map { [$0] } ?? [])
+        let notes = [pending.recentNote, pending.keptNote].filter { !$0.isEmpty }
+        self.cautions = folders.cautions + notes + (Self.xcodeNote(for: pending).map { [$0] } ?? [])
     }
 
     private static func destination(
