@@ -32,7 +32,7 @@ struct SelectedRowInViewTests {
     }
 
     @Test
-    func `the arrows keep the selected row in view, past the window's edge too`() async {
+    func `the arrows keep the selected row in view, past the window's edge too`() async throws {
         #expect(AssistiveClient().isListening)
         let app = FakeApp().app(extras: Extras(simulators: self.listed))
         app.window.show(.simulators)
@@ -44,6 +44,8 @@ struct SelectedRowInViewTests {
         for simulator in self.listed[11...16] {
             keyboard.press(.down)
             await Condition { app.simulators.current == simulator }.met()
+            // Stops here, rather than wait as long for each row after it.
+            try #require(app.simulators.current == simulator)
             #expect(await self.shows(simulator, in: keyboard), "\(simulator.name)")
         }
     }
