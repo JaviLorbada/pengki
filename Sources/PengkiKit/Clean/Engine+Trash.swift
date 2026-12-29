@@ -4,7 +4,7 @@ extension Engine {
     /// checked that one, so it goes back and stays, or the warning says where
     /// in the Trash it is, or was last when that can't be seen any more, and
     /// whether something else stands in its place.
-    func trash(_ path: String, approved: FileID, of item: Item) async throws -> CleanOutcome.Attempt {
+    func trash(_ path: String, approved: FileID) throws -> CleanOutcome.Attempt {
         let trashed = try tools.trash.trash(path)
         let landed = FileID(trashed)
         let removed = CleanOutcome.Removed(original: path, trashed: trashed, trashedID: landed)
@@ -12,10 +12,8 @@ extension Engine {
             return .removed(removed)
         }
 
-        var swapped = CleanOutcome(item: item, mode: .trash)
-        swapped.removed = [removed]
         let warning = "Skipped \(policy.tilde(path)): another folder took its place since Pengki checked it."
-        let putBack = await self.putBack(swapped)
+        let putBack = self.putBack(removed)
         guard putBack.restored != [path] else {
             return .kept(warning: warning)
         }

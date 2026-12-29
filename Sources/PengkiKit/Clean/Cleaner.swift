@@ -257,7 +257,7 @@ extension Engine {
                 }
                 return .removed(.init(original: path, trashed: nil))
             case .trash:
-                return try await self.trash(path, approved: approved, of: result.item)
+                return try self.trash(path, approved: approved)
             }
         } catch {
             return .failed(Errno(error))
@@ -297,43 +297,43 @@ extension Engine {
     /// its parent still resolves to the same folder inside home, or is the
     /// DerivedData its item was, gone since.
     public func putBack(_ outcome: CleanOutcome) async -> PutBackOutcome {
-        var result = PutBackOutcome()
-        for removed in outcome.removed {
-            guard let trashed = removed.trashed else {
-                continue
-            }
-
-            let parent = FileSystem.dirname(removed.original)
-            if self.leftTheTrash(trashed) {
-                result = result.adding(PutBackOutcome(failed: [removed.original], missing: [removed.original]))
-                continue
-            }
-            // First, as another folder can have its name in the Trash by now.
-            guard let known = removed.trashedID, FileID(trashed) == known else {
-                result = result.adding(PutBackOutcome(failed: [removed.original]))
-                continue
-            }
-
-            if FileSystem.existsOrIsSymlink(removed.original) {
-                result = result.adding(PutBackOutcome(failed: [removed.original], replaced: [removed.original]))
-                continue
-            }
-
-            let remade = self.isIntact(parent) ? nil : self.makeAgain(parent, for: outcome)
-            guard self.isIntact(parent) else {
-                remade?.removeIfEmpty()
-                result = result.adding(PutBackOutcome(failed: [removed.original]))
-                continue
-            }
-
-            let moved = self.moveBack(trashed, to: removed.original, known: known)
-            if moved.restored.isEmpty {
-                // Only the folder made for it just now, not one that was there.
-                remade?.removeIfEmpty()
-            }
-            result = result.adding(moved)
+        outcome.removed.reduce(PutBackOutcome()) { result, removed in
+            result.adding(self.putBack(removed, partsFolder: outcome.partsFolder))
         }
-        return result
+    }
+
+    /// Moves one folder back, by the same rules; `partsFolder` is the
+    /// DerivedData to make again when it is gone.
+    func putBack(_ removed: CleanOutcome.Removed, partsFolder: String? = nil) -> PutBackOutcome {
+        guard let trashed = removed.trashed else {
+            return PutBackOutcome()
+        }
+
+        let parent = FileSystem.dirname(removed.original)
+        if self.leftTheTrash(trashed) {
+            return PutBackOutcome(failed: [removed.original], missing: [removed.original])
+        }
+        // First, as another folder can have its name in the Trash by now.
+        guard let known = removed.trashedID, FileID(trashed) == known else {
+            return PutBackOutcome(failed: [removed.original])
+        }
+
+        if FileSystem.existsOrIsSymlink(removed.original) {
+            return PutBackOutcome(failed: [removed.original], replaced: [removed.original])
+        }
+
+        let remade = self.isIntact(parent) ? nil : self.makeAgain(parent, as: partsFolder)
+        guard self.isIntact(parent) else {
+            remade?.removeIfEmpty()
+            return PutBackOutcome(failed: [removed.original])
+        }
+
+        let moved = self.moveBack(trashed, to: removed.original, known: known)
+        if moved.restored.isEmpty {
+            // Only the folder made for it just now, not one that was there.
+            remade?.removeIfEmpty()
+        }
+        return moved
     }
 
     /// Whether `trashed` is surely gone from the Trash, as once it is emptied.
@@ -366,10 +366,10 @@ extension Engine {
         FileSystem.physicalDirectory(folder).map { $0.bytesEqual(folder) && policy.isInsideOrHome($0) } ?? false
     }
 
-    /// Makes the DerivedData the parts of `outcome` were in again, empty, and
-    /// no other folder.
-    private func makeAgain(_ folder: String, for outcome: CleanOutcome) -> RemadeFolder? {
-        guard outcome.partsFolder?.bytesEqual(folder) == true, self.isIntact(FileSystem.dirname(folder)) else {
+    /// Makes the DerivedData a clean's parts were in again, empty, and no
+    /// other folder.
+    private func makeAgain(_ folder: String, as partsFolder: String?) -> RemadeFolder? {
+        guard partsFolder?.bytesEqual(folder) == true, self.isIntact(FileSystem.dirname(folder)) else {
             return nil
         }
 
