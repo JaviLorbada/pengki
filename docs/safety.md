@@ -174,7 +174,8 @@ record of what the app cleaned: a line for each clean that took something and
 each one put back, with when it was, which cache, how much, and whether it went
 to the Trash or for good. It never names a folder or a project, and never leaves
 your Mac. Lines older than about 90 days go when a new one is added, not before,
-and a Put Back's line goes with its clean's.
+and a Put Back's line goes once its clean is that old. Only the last old line
+stays, to say how far back the record goes.
 
 **Reporting a problem.** Report a Problem… and Suggest an Idea… in the Help
 menu open GitHub's issue form in your browser. The link carries Pengki's

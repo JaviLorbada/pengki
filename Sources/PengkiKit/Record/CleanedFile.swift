@@ -68,7 +68,8 @@ public actor CleanedFile {
         }
     }
 
-    /// Drops what counts on a day more than 90 days ago. A line it can't read
+    /// Drops what counts on a day more than 90 days ago, but for the last line
+    /// that old, which says the record goes back further. A line it can't read
     /// has no date it knows, so it goes only once one added after it is that old.
     /// The lock is held.
     private func trim() throws {
@@ -78,7 +79,7 @@ public actor CleanedFile {
         let entries = texts.map(CleanedEntry.init)
         let lastOld = entries.lastIndex { $0.line.map { $0.date < oldest } ?? false } ?? -1
         let kept = zip(texts, entries).enumerated().filter { index, entry in
-            entry.1.line.map { $0.counted >= oldest } ?? (index > lastOld)
+            index == lastOld || entry.1.line.map { $0.counted >= oldest } ?? (index > lastOld)
         }
         guard kept.count < texts.count else {
             return
