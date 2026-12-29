@@ -32,13 +32,18 @@ public struct Dependencies: Sendable {
         self.protectedHome = protectedHome
     }
 
-    /// The machine as it is, with tools found through the environment's `PATH`.
+    /// The machine as it is, with tools found through the environment's
+    /// `PATH`. Under the original script's name a removal empties a disk
+    /// mounted in the folder, as the script's `rm -rf` does.
     public static func live(
         environment: [String: String],
         passthroughOutput: Bool = false,
         command: CommandName = .product,
     ) -> Dependencies {
-        Dependencies(tools: .live(environment: environment, passthroughOutput: passthroughOutput, command: command))
+        Dependencies(
+            tools: .live(environment: environment, passthroughOutput: passthroughOutput, command: command),
+            files: LiveFileSystem(emptiesMountedDisks: command == .original),
+        )
     }
 }
 
@@ -77,7 +82,12 @@ extension FileSystemAccess {
 
 /// The disk, through POSIX and FileManager.
 public struct LiveFileSystem: FileSystemAccess {
-    public init() {}
+    /// Whether removing a folder also empties a disk mounted in it.
+    let emptiesMountedDisks: Bool
+
+    public init(emptiesMountedDisks: Bool = false) {
+        self.emptiesMountedDisks = emptiesMountedDisks
+    }
 
     public func childNames(_ directory: String) -> [String] { FileSystem.childNames(directory) }
     public func isDirectory(_ path: String) -> Bool { FileSystem.isDirectory(path) }
@@ -90,13 +100,14 @@ public struct LiveFileSystem: FileSystemAccess {
     /// the walk's is the step that failed, where FileManager's can name another.
     public func remove(_ path: String, progress: @escaping @Sendable (Int64) -> Void) throws {
         do throws(Errno) {
-            try TreeRemover().remove(path, progress: progress)
+            try TreeRemover(emptiesMountedDisks: self.emptiesMountedDisks).remove(path, progress: progress)
         } catch {
             guard FileSystem.existsOrIsSymlink(path) else {
                 return
             }
 
             // Whatever the fast walk couldn't remove, FileManager tries again.
+            // It doesn't go into a mounted disk either: see removefile(3).
             let walk = error
             do {
                 try FileManager.default.removeItem(atPath: path)
