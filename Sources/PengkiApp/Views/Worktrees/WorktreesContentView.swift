@@ -15,16 +15,18 @@ struct WorktreesContentView: View {
                 self.empty
             } else {
                 let selected = self.model.current?.id
+                let isNamed = self.model.project != nil && self.headerNamesProject
                 VStack(alignment: .leading, spacing: 28) {
-                    ForEach(self.model.projects.all) { project in
+                    ForEach(self.model.projects.shown) { project in
                         WorktreeProjectView(
                             project: project,
+                            isNamed: isNamed,
                             selected: selected,
                             spoken: self.$spoken,
                         )
                     }
                 }
-                .padding(.top, 6)
+                .padding(.top, isNamed ? 0 : 6)
                 .environment(\.extrasColumns, ExtrasColumns(width: self.width))
                 .listKeys(
                     "Worktrees",
@@ -38,6 +40,12 @@ struct WorktreesContentView: View {
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
+    }
+
+    /// Whether the header, as wide as this and its margins, has the room to
+    /// name the project chosen in it.
+    private var headerNamesProject: Bool {
+        CenterHeaderView.Fit(width: self.width + 2 * CenterHeaderView.horizontalPadding).namesProject
     }
 
     @ViewBuilder

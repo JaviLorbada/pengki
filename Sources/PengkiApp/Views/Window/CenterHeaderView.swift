@@ -14,6 +14,7 @@ import SwiftUI
 struct CenterHeaderView: View {
     @Environment(WindowViewModel.self) private var window
     @Environment(ScanModel.self) private var scan
+    @Environment(WorktreesViewModel.self) private var worktrees
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let title: String
     let subtitle: String
@@ -50,10 +51,21 @@ struct CenterHeaderView: View {
         var words: Bool
         /// The bar of how far a scan is.
         var bar: Bool
+        /// The widest the menu of worktrees' projects gets, which cuts a long
+        /// name; nil for its symbol.
+        var projectMenu: CGFloat?
 
         init(width: CGFloat) {
             self.words = width >= 570
             self.bar = width >= 640
+            // The bar takes its room at 640, and past that it can grow.
+            self.projectMenu = self.words ? min(180, 120 + max(0, width - 640)) : nil
+        }
+
+        /// Whether that menu has all its room, so the list under the header
+        /// needn't name the one project it shows.
+        var namesProject: Bool {
+            self.projectMenu == 180
         }
     }
 
@@ -118,6 +130,9 @@ struct CenterHeaderView: View {
                         // Made anew as words turn into symbols, or the glass
                         // under the chosen one keeps its old width.
                         .id(fit.words)
+                }
+                if window.screen == .worktrees, self.worktrees.projects.canChoose {
+                    WorktreeProjectMenuView(maxWidth: fit.projectMenu)
                 }
                 ScanButtonView(showsText: fit.words)
                 if window.inspectorPlacement != .docked {

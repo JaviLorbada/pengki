@@ -79,8 +79,9 @@ as their repository is in a project folder. The build folders in them, such as
 `.build` and `node_modules`, are with the caches above. You can remove any
 worktree: if only it has something, such as changes you haven't committed,
 Pengki names it, and moves the worktree to the Trash if you go on. Put Back,
-above the list, returns it. They are listed by project, each by its branch. One
-without a commit for a while gets an orange flag, "committed 99 days ago".
+above the list, returns it. They are listed by project, each by its branch, and
+the menu beside Scan Again shows one project alone. One without a commit for a
+while gets an orange flag, "committed 99 days ago".
 
 ## Menu bar
 

@@ -4,15 +4,19 @@ import SwiftUI
 /// A project's name and what its worktrees take, over a card with them.
 struct WorktreeProjectView: View {
     let project: WorktreeProject
+    /// Whether the header names it, as the only one shown.
+    let isNamed: Bool
     /// The selected worktree, by its path.
     let selected: String?
     let spoken: AccessibilityFocusState<String?>.Binding
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            self.heading
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
+            if !self.isNamed {
+                self.heading
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+            }
             VStack(spacing: 0) {
                 ForEach(self.project.worktrees) { worktree in
                     DividedRowView(isFirst: worktree.id == self.project.worktrees.first?.id) {

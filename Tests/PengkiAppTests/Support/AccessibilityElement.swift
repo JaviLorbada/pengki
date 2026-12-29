@@ -6,6 +6,8 @@ import AppKit
 struct AccessibilityElement {
     let role: String
     let label: String
+    /// What AppKit reads for a menu's button, which has no label.
+    let title: String
     let value: String
     let isSelected: Bool
     /// Whether it has the keyboard focus.
@@ -24,6 +26,7 @@ struct AccessibilityElement {
         self.object = object
         self.role = Self.text(of: object, "accessibilityRole")
         self.label = Self.text(of: object, "accessibilityLabel")
+        self.title = Self.text(of: object, "accessibilityTitle")
         self.value = Self.text(of: object, "accessibilityValue")
         self.isSelected = any.isAccessibilitySelected?() ?? false
         self.isFocused = any.isAccessibilityFocused?() ?? false
@@ -56,6 +59,6 @@ struct AccessibilityElement {
             return ""
         }
 
-        return object.value(forKey: key).map { "\($0)" } ?? ""
+        return object.value(forKey: key).map { ($0 as? NSAttributedString)?.string ?? "\($0)" } ?? ""
     }
 }

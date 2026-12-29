@@ -78,7 +78,9 @@ With less room the status drops whole sentences, the last first, so each is
 written with what matters most at its start, and that sentence stands alone. Its
 tooltip and VoiceOver keep them all. The controls turn into symbols under 570
 points, and a scan's bar goes under 640, which leaves the first sentence 212
-points on the Overview, the screen with the most controls.
+points on the Overview, the screen with the most controls. The Worktrees
+screen's project menu cuts a long name in the middle to leave as much. Without
+room for a name it is a symbol, and the list says which project it shows.
 
 While the sidebar is hidden the block starts after the window's controls, with
 its title on their line. The header is as tall as ever, so nothing jumps.
