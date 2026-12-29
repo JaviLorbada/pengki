@@ -10,8 +10,10 @@ struct WorktreeSearch: Sendable {
 
     /// Nil when there is nothing more to search, and no worktree was missed.
     init?(_ linked: LinkedWorktrees, in context: ScanContext) async {
-        // The search through a project folder was in the worktrees it holds.
-        var outside = linked.outside(context.projects.roots)
+        // The search through a project folder was in the worktrees it holds,
+        // and what is in Caches is other items' to take whole, or not Pengki's.
+        let caches = "\(context.policy.homeReal)/Library/Caches"
+        var outside = linked.outside(context.projects.roots + [caches])
         var claimed = context.projects.roots
         if !outside.worktrees.isEmpty {
             // Everything in DerivedData goes, and counts, with it.
