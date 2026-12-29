@@ -19,8 +19,8 @@ struct RepositorySearch: Sendable {
     /// not what someone made in one, such as a worktree, or from one, a
     /// worktree elsewhere: that counts.
     let skipsPackageClones: Bool
-    /// The changes that keep the folder too, for one in a worktree; nil for
-    /// any other.
+    /// The changes to look for too, in a folder in a worktree; nil for any
+    /// other.
     let recentChanges: RecentChanges?
     /// The paths git ignores in a worktree, when only what is in them counts,
     /// and a `.git` anywhere: git has the rest.
@@ -32,8 +32,8 @@ struct RepositorySearch: Sendable {
         self.ignored = ignored
     }
 
-    /// The search for a folder in a worktree, where a change in the
-    /// `QuietTime` before `now` keeps it too.
+    /// The search for a folder in a worktree, which looks for a change in the
+    /// `QuietTime` before `now` too.
     func forWorktree(now: Date) -> RepositorySearch {
         RepositorySearch(
             skipsPackageClones: self.skipsPackageClones,

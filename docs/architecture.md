@@ -146,14 +146,19 @@ question, as [parity.md](parity.md) says.
 
 A build folder in a worktree outside the project folders, where a coding agent
 may be building, has two checks more (`ItemResult.worktrees` tells which those
-are). The same search keeps one in which anything changed in the last two hours
-(`QuietTime`, `RecentChanges`), and ends there, so a scan spends no time on it. A running
-build writes in its folder, but at any depth, and tools give what they write old
-dates. So every entry counts, by its status change time, which macOS sets and no
-tool can set back. The folder itself goes by its modification date, since Put
-Back changes the other. A clean asks that again with the rest, once the manifest
-is seen to be there. It never tries such a folder twice: what held it up may be
-a build.
+are). The same search sees whether anything in it changed in the last two hours
+(`QuietTime`, `RecentChanges`). A running build writes in its folder, but at any
+depth, and tools give what they write old dates. So every entry counts, by its
+status change time, which macOS sets and no tool can set back. The folder itself
+goes by its modification date, since Put Back changes the other.
+
+`pengki` leaves such a folder out with a warning. The app gets it in
+`ItemResult.recent`, with its size and its last change: it isn't among `paths`
+and counts in no size, so whatever cleans the item, or everything, can't take
+it. Only a clean of that one `ItemPart` does, which someone picked. A clean asks
+the rest again, once the manifest is seen to be there, and keeps a folder that
+was settled at the scan and changed since. It never tries one in a worktree
+twice: what held it up may be a build.
 
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's

@@ -51,6 +51,15 @@ struct WorktreeBuilds {
         )
     }
 
+    /// A scan, the app's, that finds one build folder that counts, in the
+    /// project folder, and one that just changed, in the worktree.
+    func scanned() async throws -> (engine: Engine, result: ItemResult, settled: String, recent: String) {
+        let settled = self.build(in: "\(self.home)/Workspace/App")
+        let recent = self.build(in: self.worktree)
+        let engine = try self.mac.engine(listsKeptFolders: true)
+        return try await (engine, self.scan(with: engine).result, settled, recent)
+    }
+
     /// What a scan says of an item, SwiftPM's build folders unless told, and
     /// all it warned of.
     func scan(

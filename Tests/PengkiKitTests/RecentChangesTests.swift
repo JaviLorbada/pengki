@@ -17,7 +17,7 @@ struct RecentChangesTests {
             let search = RepositorySearch().forWorktree(now: now)
             switch self {
             case .scan:
-                return await SizeMeasurer().measureOffPool(folder, search: search, progress: nil).changedRecently
+                return await SizeMeasurer().measureOffPool(folder, search: search, progress: nil).recentChange != nil
             case .clean:
                 return await search.reasonsToKeep(folder).hasChanged
             }
@@ -72,7 +72,7 @@ struct RecentChangesTests {
     }
 
     @Test
-    func `a scan goes no further than the first change, and counts nothing`() {
+    func `a scan measures all of one that changed, says when it last did, and counts nothing meanwhile`() {
         let folder = self.home.path(".build")
         for name in ["a", "b", "c"] {
             self.home.writeZeros("\(folder)/\(name)", kilobytes: 64)
@@ -85,7 +85,8 @@ struct RecentChangesTests {
                 counted.withLock { $0.append(bytes) }
             }
         #expect(measured.isKept)
-        #expect(measured.kilobytes == 0)
+        #expect(measured.kilobytes == SizeMeasurer().measure(folder).kilobytes)
+        #expect(measured.recentChange == FolderClock(after: folder).lastWholeSecond)
         #expect(counted.withLock { $0.allSatisfy { $0 == 0 } })
     }
 }

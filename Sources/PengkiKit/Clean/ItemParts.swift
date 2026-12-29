@@ -90,7 +90,7 @@ extension DerivedDataBreakdown {
 
 extension ItemResult {
     /// What a part takes: from DerivedData's breakdown, or the folder's own
-    /// size when the scan measured each folder.
+    /// size when the scan measured each folder, or it is a recent one.
     public func kilobytes(of part: ItemPart) -> Int64 {
         if let derivedData {
             return derivedData.kilobytes(of: part)
@@ -99,7 +99,12 @@ extension ItemResult {
             return 0
         }
 
-        return self.folderKilobytes?[path] ?? 0
+        return self.folderKilobytes?[path] ?? self.recentFolder(path)?.kilobytes ?? 0
+    }
+
+    /// What `parts` take of `kilobytes`, in which a recent folder doesn't count.
+    public func countedKilobytes(of parts: some Sequence<ItemPart>) -> Int64 {
+        parts.reduce(0) { $0 + (self.isRecent($1) ? 0 : self.kilobytes(of: $1)) }
     }
 
     /// `part` as the inspector lists it: a folder in DerivedData that isn't a
@@ -145,12 +150,26 @@ extension ItemResult {
         return result
     }
 
-    /// The kept folder at `path`.
-    public func keptFolder(_ path: String) -> KeptFolder? {
-        self.kept?.first { $0.path.bytesEqual(path) }
+    /// The folder at `path` that changed too recently to be among `paths`.
+    public func recentFolder(_ path: String) -> RecentFolder? {
+        self.recent?.first { $0.path.bytesEqual(path) }
     }
 
-    /// Whether `part` is a folder the scan kept for its git repository.
+    /// Whether `part` is one of those.
+    public func isRecent(_ part: ItemPart) -> Bool {
+        guard case let .folder(path) = part else {
+            return false
+        }
+
+        return self.recentFolder(path) != nil
+    }
+
+    /// The kept folder at `path`, a recent one with a git repository too.
+    public func keptFolder(_ path: String) -> KeptFolder? {
+        self.kept?.first { $0.path.bytesEqual(path) } ?? self.recentFolder(path)?.kept
+    }
+
+    /// Whether `part` is a folder with a git repository, which goes with it.
     public func keeps(_ part: ItemPart) -> Bool {
         guard case let .folder(path) = part else {
             return false
@@ -159,11 +178,11 @@ extension ItemResult {
         return self.keptFolder(path) != nil
     }
 
-    /// The ones among `paths` that `part` is. None when DerivedData goes as
-    /// one folder, whose parts are inside it.
+    /// The ones among `paths` and the recent folders that `part` is. None when
+    /// DerivedData goes as one folder, whose parts are inside it.
     func folders(of part: ItemPart) -> [String] {
         if case let .folder(path) = part {
-            return self.paths.filter { $0.bytesEqual(path) }
+            return (self.paths + (self.recent ?? []).map(\.path)).filter { $0.bytesEqual(path) }
         }
         guard let derivedData, self.folderKilobytes != nil else {
             return []
@@ -184,7 +203,7 @@ extension ItemResult {
     /// The result once `parts` are gone, so the numbers drop without a scan.
     public func removing(_ parts: Set<ItemPart>) -> ItemResult {
         var result = self
-        result.kilobytes -= parts.reduce(0) { $0 + self.kilobytes(of: $1) }
+        result.kilobytes -= self.countedKilobytes(of: parts)
         result.derivedData = self.derivedData?.removing(parts)
         for path in parts.flatMap(self.folders) {
             result.paths.removeAll { $0.bytesEqual(path) }
@@ -192,6 +211,7 @@ extension ItemResult {
             result.folderLastModified?[path] = nil
             result.worktrees?[path] = nil
             result.kept?.removeAll { $0.path.bytesEqual(path) }
+            result.recent?.removeAll { $0.path.bytesEqual(path) }
         }
         if let changes = result.folderLastModified {
             result.lastModified = changes.values.max()
@@ -202,14 +222,19 @@ extension ItemResult {
     /// The result with `parts` back as `before` measured them.
     public func restoring(_ parts: Set<ItemPart>, from before: ItemResult) -> ItemResult {
         var result = self
-        result.kilobytes += parts.reduce(0) { $0 + before.kilobytes(of: $1) }
+        result.kilobytes += before.countedKilobytes(of: parts)
         if let derivedData, let original = before.derivedData {
             result.derivedData = derivedData.restoring(parts, from: original)
         }
-        for path in parts.flatMap(before.folders) where !result.paths.contains(path) {
-            result.paths.append(path)
-            result.folderKilobytes?[path] = before.folderKilobytes?[path]
-            result.folderLastModified?[path] = before.folderLastModified?[path]
+        for path in parts.flatMap(before.folders) where result.folders(of: .folder(path)).isEmpty {
+            if let folder = before.recentFolder(path) {
+                let recent = (result.recent ?? []) + [folder]
+                result.recent = recent.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
+            } else {
+                result.paths.append(path)
+                result.folderKilobytes?[path] = before.folderKilobytes?[path]
+                result.folderLastModified?[path] = before.folderLastModified?[path]
+            }
             if let worktree = before.worktrees?[path] {
                 result.worktrees = (result.worktrees ?? [:]).merging([path: worktree]) { _, new in new }
             }
@@ -219,6 +244,7 @@ extension ItemResult {
         }
         result.paths = result.paths.sortedBytewise()
         for case let .folder(path) in parts {
+            // A recent one that is back has its repository with it.
             if let folder = before.keptFolder(path), result.keptFolder(path) == nil {
                 let kept = (result.kept ?? []) + [folder]
                 result.kept = kept.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
@@ -317,7 +343,8 @@ extension Engine {
     /// Cleans some parts of a scanned item: some of its folders, or parts of
     /// DerivedData. Each part's folders go as a whole item's do, checked
     /// with the policy right before. A folder that isn't one of the item's,
-    /// or for DerivedData as one folder directly inside it, is left alone.
+    /// or for DerivedData as one folder directly inside it, is left alone. A
+    /// recent one goes: whoever picked it was told that it had just changed.
     public func clean(
         _ parts: Set<ItemPart>,
         of result: ItemResult,
@@ -346,7 +373,7 @@ extension Engine {
     }
 
     func paths(of parts: Set<ItemPart>, in result: ItemResult) -> [ItemPart: [String]] {
-        guard let first = result.paths.first else {
+        guard let first = result.paths.first ?? result.recent?.first?.path else {
             return [:]
         }
 
