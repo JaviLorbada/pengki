@@ -2,8 +2,9 @@ import Foundation
 import Observation
 import PengkiKit
 
-/// The worktrees screen's own state: the worktree selected, the removal
-/// sheet, what the screen says under its title, and Reveal in Finder.
+/// The worktrees screen's own state: the worktree selected, the question
+/// before one goes, those moved to the Trash and Put Back, what the screen says
+/// under its title, and Reveal in Finder.
 @MainActor
 @Observable
 final class WorktreesViewModel {
@@ -15,7 +16,10 @@ final class WorktreesViewModel {
     private(set) var alert: WorktreeQuestion?
     /// The name of the worktree going since the alert closed; nil otherwise.
     private(set) var removing: String?
-    /// What went wrong with the last removal the alert asked about.
+    /// The worktrees moved to the Trash since the app opened.
+    private(set) var trashed: [TrashedWorktree] = []
+    /// What went wrong with the last removal the alert asked about, or with Put
+    /// Back.
     private(set) var problem: String?
     private let scan: any Listings
     private let preferences: Preferences
@@ -68,20 +72,16 @@ final class WorktreesViewModel {
         self.scan.removalBlock
     }
 
-    /// Why `worktree` can't be removed, or nil when it can.
-    func removalBlock(for worktree: GitWorktree) -> LocalizedStringResource? {
-        worktree.wouldLose.map { "\($0), so it stays." } ?? self.removalBlock
-    }
-
-    /// Selects `worktree` and asks before removing it.
-    func askToRemove(_ worktree: GitWorktree) {
+    /// Selects `worktree`, looks at what removing it would lose, and asks.
+    func askToRemove(_ worktree: GitWorktree) async {
         guard self.removalBlock == nil else {
             return
         }
 
         self.select(worktree)
         self.problem = nil
-        self.ask(WorktreeQuestion(worktree: worktree, loss: WorktreeLoss()))
+        let loss = await self.scan.loss(of: worktree) ?? WorktreeLoss()
+        self.ask(WorktreeQuestion(worktree: worktree, loss: loss))
     }
 
     private func ask(_ question: WorktreeQuestion) {
@@ -97,8 +97,8 @@ final class WorktreesViewModel {
     }
 
     /// Removes the worktree the alert asked about, which has closed: what
-    /// goes wrong is said above the list. One that got another disk since
-    /// stays, and an alert says so instead.
+    /// goes wrong is said above the list. One that holds more than the alert
+    /// said stays, and is asked about again.
     func confirm(_ asked: WorktreeQuestion) async {
         if let block = self.removalBlock {
             self.problem = String(localized: block)
@@ -108,31 +108,60 @@ final class WorktreesViewModel {
         self.removing = asked.worktree.name
         defer { self.removing = nil }
         switch await self.scan.removeWorktree(asked.worktree, accepting: asked.loss) {
-        case .removed,
-             .trashed:
-            self.selectedPath = nil
-        case let .holdsMore(loss) where loss.mountedDisks != []:
+        case let .holdsMore(loss):
             self.ask(WorktreeQuestion(worktree: asked.worktree, loss: loss, isAgain: true))
-        case .holdsMore,
-             .kept,
+        case .kept,
              .failed:
             self.problem = asked.failure
+        case let gone:
+            self.took(gone)
         }
     }
 
-    /// Removes the worktree the sheet asks about, and closes it.
+    /// Removes the worktree the sheet asks about, and closes it. One that
+    /// holds more than the sheet said stays, and the sheet asks again.
     func remove(_ asked: WorktreeQuestion) async {
         guard self.removalBlock == nil else {
             return
         }
 
-        if await self.removal.run(asked, failure: asked.failure, remove: self.isRemoved) {
-            self.selectedPath = nil
+        var removal = WorktreeRemoval.failed
+        await self.removal.run(asked, failure: asked.failure) { asked in
+            removal = await self.scan.removeWorktree(asked.worktree, accepting: asked.loss)
+            return removal != .failed
+        }
+        if case let .holdsMore(loss) = removal {
+            self.removal.ask(WorktreeQuestion(worktree: asked.worktree, loss: loss, isAgain: true))
+        } else if removal.isGone {
+            self.took(removal)
         }
     }
 
-    private func isRemoved(_ asked: WorktreeQuestion) async -> Bool {
-        await self.scan.removeWorktree(asked.worktree, accepting: asked.loss) == .removed
+    private func took(_ removal: WorktreeRemoval) {
+        self.selectedPath = nil
+        if case let .trashed(worktree) = removal {
+            self.trashed.append(worktree)
+        }
+    }
+
+    /// "Moved try-cache to the Trash, 43 MB."; nil when none went.
+    var trashedText: String? {
+        guard !self.trashed.isEmpty else {
+            return nil
+        }
+
+        let size = SizeText.of(kilobytes: self.trashed.reduce(0) { $0 + $1.worktree.kilobytes })
+        let what = self.trashed.count == 1 ? self.trashed[0].worktree.name : "\(self.trashed.count) worktrees"
+        return "Moved \(what) to the Trash, \(size)."
+    }
+
+    /// Puts back every worktree moved to the Trash since the app opened. One
+    /// still there can be tried again.
+    func putBack() async {
+        let worktrees = self.trashed
+        let returns = await self.scan.putBack(worktrees)
+        self.trashed = zip(worktrees, returns).filter { $0.1 == .failed }.map(\.0)
+        self.problem = WorktreeReturnNote(worktrees, returns).text
     }
 
     /// The git command that removes `worktree`, to run in Terminal.

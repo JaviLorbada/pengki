@@ -13,7 +13,7 @@ extension BigThing {
     var whatHappens: String {
         let nothing = "Nothing is removed from this list."
         return self.freedKilobytes == 0
-            ? "It stays for now: the \(self.place.screen.title) screen says why. \(nothing)"
+            ? "The \(self.place.screen.title) screen says what you would lose, and asks before it goes. \(nothing)"
             : "The \(self.place.screen.title) screen says what it is and what can go. \(nothing)"
     }
 }

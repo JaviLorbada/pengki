@@ -27,11 +27,11 @@ struct BigThingWordsTests {
     }
 
     @Test
-    func `the inspector says when one stays, and always that nothing goes from the list`() {
-        let kept = self.thing(frees: 0, detail: nil, lastUse: nil).whatHappens
+    func `the inspector says when there is something to lose, and always that nothing goes from the list`() {
+        let losing = self.thing(frees: 0, detail: nil, lastUse: nil).whatHappens
         let free = self.thing(frees: 2_097_152, detail: nil, lastUse: nil).whatHappens
-        #expect(kept.hasPrefix("It stays for now"))
-        #expect(!free.contains("stays"))
-        #expect([kept, free].allSatisfy { $0.hasSuffix("Nothing is removed from this list.") })
+        #expect(losing.contains("what you would lose"))
+        #expect(!free.contains("lose"))
+        #expect([losing, free].allSatisfy { $0.hasSuffix("Nothing is removed from this list.") })
     }
 }

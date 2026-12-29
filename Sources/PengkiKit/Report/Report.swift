@@ -150,8 +150,11 @@ public struct Report: Sendable {
         for worktree in worktrees {
             text += "  \(self.left(worktree.name, 24)) \(self.right(SizeText.of(kilobytes: worktree.kilobytes), 10))   "
                 + "\(worktree.note)\n"
-            if let kept = worktree.wouldLose {
-                text += "    \(self.style.dim)\(kept), so it stays.\(self.style.reset)\n"
+            if let loss = worktree.wouldLose {
+                let app = worktree.mountedDisks == []
+                    ? "The app can move it to the Trash."
+                    : "The app can remove it once no disk is mounted in it."
+                text += "    \(self.style.dim)\(loss). \(app)\(self.style.reset)\n"
             } else {
                 text += "    \(self.style.dim)Nothing to lose. Remove with: "
                     + "\(worktree.removalCommand(policy: policy))\(self.style.reset)\n"

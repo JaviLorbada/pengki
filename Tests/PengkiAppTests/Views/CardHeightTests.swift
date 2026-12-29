@@ -31,7 +31,7 @@ struct CardHeightTests {
     /// A space given to it that is taller or shorter than its rows.
     @Test(arguments: [60, 900])
     func `a row keeps its height whatever the card is given`(height: CGFloat) {
-        // One with a button, and one that stays, with the button's room empty.
+        // One with nothing to lose, and one with something.
         let worktrees = [GitWorktree(named: "web"), GitWorktree(named: "api", changes: 2)]
         let app = FakeApp().app(extras: Extras(worktrees: worktrees))
         app.window.show(.worktrees)

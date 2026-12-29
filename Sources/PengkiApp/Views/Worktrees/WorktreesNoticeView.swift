@@ -1,11 +1,25 @@
 import SwiftUI
 
-/// Above the list, the worktree git is removing, and what went wrong with the
-/// last one. Nothing when there is neither.
+/// Above the list, the worktrees moved to the Trash, with Put Back, the one
+/// being removed, and what went wrong last. Nothing when there is none of them.
 struct WorktreesNoticeView: View {
     @Environment(WorktreesViewModel.self) private var worktrees
 
     var body: some View {
+        if let text = self.worktrees.trashedText {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(text)
+                    .foregroundStyle(.muted)
+                Button("Put Back") {
+                    Task {
+                        await self.worktrees.putBack()
+                    }
+                }
+                .buttonStyle(.link)
+                .disabled(self.worktrees.removalBlock != nil)
+            }
+            .font(.callout)
+        }
         if let name = self.worktrees.removing {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)

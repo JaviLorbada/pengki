@@ -271,7 +271,7 @@ struct WorktreeTests {
             "Nothing to lose. Remove with: git -C ~/Workspace/App worktree remove "
                 + "~/Workspace/App/.tool/worktrees/clean",
         ))
-        #expect(report.contains("3 changes not committed, so it stays."))
+        #expect(report.contains("3 changes not committed. The app can move it to the Trash."))
         let script = Report(style: .plain, command: .original).extras(extras, staleDays: 90, policy: policy)
         #expect(!script.contains("worktree"))
     }
@@ -405,7 +405,7 @@ extension WorktreeTests {
         #expect(worktree([".env", ".idea/", "notes.md"]).wouldLose == "Holds .env and 2 more that git ignores")
         let extras = Extras(worktrees: [worktree([".env"])])
         let report = Report(style: .plain, command: .product).extras(extras, staleDays: 90, policy: policy)
-        #expect(report.contains("Holds .env, which git ignores, so it stays."))
+        #expect(report.contains("Holds .env, which git ignores. The app can move it to the Trash."))
     }
 }
 
