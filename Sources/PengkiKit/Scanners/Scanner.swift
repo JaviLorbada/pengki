@@ -147,6 +147,19 @@ public struct ScanContext: Sendable {
         self.config.home
     }
 
+    /// Whether no other disk is mounted in `folder`, resolved. Warns when one
+    /// is, or when that can't be told, since the folder then stays.
+    func holdsNoDisk(_ folder: String) -> Bool {
+        guard self.config.keepsFoldersWithDisks,
+              let warning = MountedDisks(reader: self.dependencies.mounts).reasonToKeep(folder, policy: self.policy)
+        else {
+            return true
+        }
+
+        self.warn(warning)
+        return false
+    }
+
     /// The resolved form of each path that passes the policy.
     func existing(_ paths: [String]) -> [String] {
         paths.compactMap(self.policy.safePath)
@@ -161,13 +174,16 @@ public protocol Scanner: Sendable {
     func location(in context: ScanContext) async -> String
     /// Paths the item would delete, each already through the path policy.
     func collect(in context: ScanContext) async -> [String]
-    /// Lists and measures. The default sums `du -sk` over what `collect` lists.
+    /// Lists and measures. The default sums `du -sk` over what `collect`
+    /// lists, less the folders with another disk mounted in them.
     func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult
 }
 
 extension Scanner {
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
-        let paths = await collect(in: context).sortedUniqueBytewise()
+        let listed = await collect(in: context).sortedUniqueBytewise()
+        // simctl deletes simulators itself, so leaving one out would only hide it.
+        let paths = self.item == .simulators ? listed : listed.filter(context.holdsNoDisk)
         return await self.result(paths, measured: context.measure(paths, progress: progress), in: context)
     }
 

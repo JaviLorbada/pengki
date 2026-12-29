@@ -55,15 +55,20 @@ public struct DerivedDataScanner: Scanner {
                         + "only what Xcode clearly made there is cleaned.",
                 )
             }
-            let (breakdown, measured) = await Self.breakdown(of: custom.made, context: context, progress: progress)
+            let made = custom.made.filter(context.holdsNoDisk)
+            let (breakdown, measured) = await Self.breakdown(of: made, context: context, progress: progress)
             var result = await self.result(
-                custom.made,
+                made,
                 measured: measured,
                 unrecognized: self.marked(custom.unrecognized, in: context),
                 in: context,
             )
             result.derivedData = breakdown
             return result
+        }
+
+        guard context.holdsNoDisk(folder) else {
+            return ItemResult(item: self.item, paths: [], kilobytes: 0, location: location)
         }
 
         // Measured entry by entry, once, for both the total and the breakdown.

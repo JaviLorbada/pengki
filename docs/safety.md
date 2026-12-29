@@ -53,6 +53,12 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   and a note names the archive. Pengki looks again right before a folder goes.
   Move the archive somewhere else to clean the folder. A folder Pengki can't
   look all through stays too, since it can't tell what else is in it.
+- **No folder with another disk in it.** A disk image, an external disk or a
+  network share can be mounted inside a folder Pengki cleans, and deleting the
+  folder would empty that disk too. Such a folder stays whole, and a note says
+  where the disk is. Pengki looks again right before a folder goes, and keeps it
+  when it can't tell. A worktree with a disk in it stays too. Eject the disk to
+  clean the folder.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that

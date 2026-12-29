@@ -83,7 +83,7 @@ public struct ProjectBuildScanner: Scanner {
                 warn: context.warn,
             )
             // Bytes, as `sort -u` compares them.
-            if untracked, listed.insert(Array(real.utf8)).inserted {
+            if untracked, listed.insert(Array(real.utf8)).inserted, context.holdsNoDisk(real) {
                 finding.yield(real)
             }
         }

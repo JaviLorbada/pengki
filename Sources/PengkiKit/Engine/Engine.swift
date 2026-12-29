@@ -16,6 +16,10 @@ public struct Engine: Sendable {
         self.dependencies.tools
     }
 
+    var disks: MountedDisks {
+        MountedDisks(reader: self.dependencies.mounts)
+    }
+
     /// Runs preflight: not root, and `config.home` must be a usable home folder.
     public init(
         config: ScanConfig,
@@ -207,8 +211,8 @@ public struct Engine: Sendable {
     /// request does. Right before, it checks again what the listing said:
     /// both folders are inside the home folder and not symlinks, git still
     /// lists the folder as a worktree of that repository and not as locked,
-    /// it has no changes, and a branch holds every commit in it. Git keeps
-    /// the branch.
+    /// it has no changes, a branch holds every commit in it, and no other disk
+    /// is mounted in it, which git would empty. Git keeps the branch.
     public func removeWorktree(_ worktree: GitWorktree) async -> Bool {
         let git = self.tools.git
         guard let real = self.policy.safePath(worktree.path), self.policy.safePath(worktree.repository) != nil,
@@ -227,6 +231,10 @@ public struct Engine: Sendable {
                 return false
             }
         }
+        guard self.disks.reasonToKeep(real, policy: self.policy) == nil else {
+            return false
+        }
+
         // The path as git lists it, which is how git finds the worktree.
         return await git.removeWorktree(entry.path, from: worktree.repository)
     }

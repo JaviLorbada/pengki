@@ -67,6 +67,10 @@ public struct ScanConfig: Sendable {
     /// make there, with a warning. Run under the original script's name the
     /// whole folder goes, as the script removes it.
     public var keepsOthersInCustomDerivedData: Bool
+    /// Whether a folder with another disk mounted in it is kept, with a
+    /// warning. Run under the original script's name it goes, and what is on
+    /// the disk with it, as the script's `rm -rf` removes it.
+    public var keepsFoldersWithDisks: Bool
     /// The environment the scan runs in. Git's variables, such as `GIT_DIR`,
     /// come from here.
     public var environment: [String: String]
@@ -89,6 +93,7 @@ public struct ScanConfig: Sendable {
         projectSearchTimeLimit: Duration? = nil,
         explainsGuardedFolders: Bool = true,
         keepsOthersInCustomDerivedData: Bool = true,
+        keepsFoldersWithDisks: Bool = true,
         environment: [String: String] = [:],
     ) {
         self.home = home
@@ -108,6 +113,7 @@ public struct ScanConfig: Sendable {
         self.projectSearchTimeLimit = projectSearchTimeLimit
         self.explainsGuardedFolders = explainsGuardedFolders
         self.keepsOthersInCustomDerivedData = keepsOthersInCustomDerivedData
+        self.keepsFoldersWithDisks = keepsFoldersWithDisks
         self.environment = environment
     }
 
@@ -143,6 +149,7 @@ public struct ScanConfig: Sendable {
             projectSearchTimeLimit: command == .product ? .seconds(60) : nil,
             explainsGuardedFolders: command == .product,
             keepsOthersInCustomDerivedData: command == .product,
+            keepsFoldersWithDisks: command == .product,
             environment: environment,
         )
     }

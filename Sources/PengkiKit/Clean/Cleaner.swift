@@ -109,7 +109,8 @@ extension Engine {
     /// Cleans one scanned item. Every path is checked again with the policy
     /// right before it goes; one that no longer resolves to the same place is
     /// skipped with a warning. So is a build folder that git tracks since the
-    /// scan, or that got a git repository or an Xcode archive since. With
+    /// scan, or that got a git repository or an Xcode archive since, and any
+    /// folder with another disk mounted in it. With
     /// `retriesFailedRemovals`, each path that couldn't go is tried once more
     /// after the others; the warnings stay in the paths' order. Simulators go
     /// through `simctl delete unavailable` and Homebrew through `brew
@@ -234,6 +235,11 @@ extension Engine {
         }
 
         if let warning = await self.reasonToKeep(path, of: result) {
+            return .kept(warning: warning)
+        }
+
+        // Last, as close as it gets to the folder going.
+        if config.keepsFoldersWithDisks, let warning = self.disks.reasonToKeep(path, policy: policy) {
             return .kept(warning: warning)
         }
 
