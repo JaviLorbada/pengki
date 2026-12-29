@@ -66,7 +66,7 @@ struct WorktreeEnvironmentTests {
         let worktrees = await engine.extras().worktrees
         let kept = try #require(worktrees.first { $0.name == "loose" })
         #expect(!kept.commitsKept)
-        #expect(await engine.removeWorktree(kept) == .failed)
+        #expect(await engine.removeWorktree(kept) == .holdsMore(WorktreeLoss(commits: 1)))
         #expect(self.builds.mac.home.exists("\(loose)/README"))
         let clean = try #require(worktrees.first { $0.name == "feature" })
         #expect(await engine.removeWorktree(clean) == .removed)

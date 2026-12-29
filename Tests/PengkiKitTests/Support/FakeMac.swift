@@ -22,6 +22,7 @@ struct FakeMac {
         projects: [String]? = nil,
         files: any FileSystemAccess = LiveFileSystem(),
         clock: any WallClock = SystemClock(),
+        mounts: any MountPointsReading = SystemMountPoints(),
         protectedHome: ProtectedHome = .current,
     ) throws -> Engine {
         var config = ScanConfig.fromEnvironment(self.home.environment, skipped: skipped, includeExtras: includeExtras)
@@ -37,6 +38,7 @@ struct FakeMac {
                 tools: self.tools.tools,
                 files: files,
                 clock: clock,
+                mounts: mounts,
                 protectedHome: protectedHome,
             ),
             measurer: SizeMeasurer(progressInterval: 2),

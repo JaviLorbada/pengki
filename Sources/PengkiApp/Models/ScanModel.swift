@@ -362,9 +362,9 @@ extension ScanModel {
             removal = await engine.removeWorktree(worktree)
             return removal == .removed
         }
-        if case let .holdsDisks(disks) = removal, let worktrees = self.extras?.worktrees {
+        if case let .holdsMore(loss) = removal, let worktrees = self.extras?.worktrees {
             self.extras = self.extras?.replacing(worktrees: worktrees.map {
-                $0.id == worktree.id ? $0.replacing(mountedDisks: disks) : $0
+                $0.id == worktree.id ? $0.replacing(mountedDisks: loss.mountedDisks) : $0
             })
         }
         return removal

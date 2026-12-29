@@ -33,4 +33,8 @@ struct HookedGit: GitClient {
     func removeWorktree(_: String, from _: String) -> Bool {
         false
     }
+
+    func make(_: GitWorktreeChange) -> Bool {
+        false
+    }
 }

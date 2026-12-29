@@ -47,7 +47,7 @@ struct WorktreeLossTests {
         let engine = try self.mac.engine()
         let worktree = try #require(await engine.extras().worktrees.first { $0.name == "task" })
         #expect(await engine.loss(of: worktree) == WorktreeLoss(hasSubmodules: true))
-        #expect(await engine.removeWorktree(worktree) == .failed)
+        #expect(await engine.removeWorktree(worktree) == .holdsMore(WorktreeLoss(hasSubmodules: true)))
     }
 
     @Test
@@ -58,7 +58,7 @@ struct WorktreeLossTests {
         for path in [self.fixture.repository, self.mac.home.fill(self.mac.home.path("Workspace/Other"))] {
             worktree.path = path
             #expect(await engine.loss(of: worktree) == nil)
-            #expect(await engine.removeWorktree(worktree) == .failed)
+            #expect(await engine.removeWorktree(worktree, accepting: WorktreeLoss(changedFiles: nil)) == .failed)
             #expect(self.mac.home.exists(path))
         }
     }

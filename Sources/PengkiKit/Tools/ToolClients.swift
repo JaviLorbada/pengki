@@ -75,6 +75,9 @@ public protocol GitClient: Sendable {
     /// ignores. Untracked files count as changes even when git's settings
     /// hide them, which would let git delete them.
     func removeWorktree(_ path: String, from repository: String) async -> Bool
+    /// Makes one change around a worktree's way to the Trash or back. Whether
+    /// git made it.
+    func make(_ change: GitWorktreeChange) async -> Bool
 }
 
 /// Whether Xcode or Simulator is running.
@@ -283,6 +286,10 @@ public struct LiveGitClient: GitClient {
             stopsWhenCancelled: false,
         )
         return output?.succeeded ?? false
+    }
+
+    public func make(_ change: GitWorktreeChange) async -> Bool {
+        await self.run(change.arguments, stopsWhenCancelled: false)?.succeeded ?? false
     }
 
     private func text(
