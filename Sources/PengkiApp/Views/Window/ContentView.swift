@@ -151,47 +151,7 @@ struct ContentView: View {
         // split view's, which grows past the window when the sidebar is too
         // wide, and would keep the sidebar as wide as it is.
         .background(WindowWidthReader { self.windowWidth = $0 })
-        .alert(
-            self.pendingTitle,
-            isPresented: Binding(
-                get: { self.cleaning.pendingClean != nil },
-                set: {
-                    if !$0 {
-                        self.cleaning.dismissPendingClean()
-                    }
-                },
-            ),
-            presenting: self.cleaning.pendingClean,
-        ) { pending in
-            switch pending.stage {
-            case .quitApps:
-                Button("Quit and Clean") {
-                    Task {
-                        await self.cleaning.quitAppsAndClean(pending)
-                    }
-                }
-                if pending.hasOthers {
-                    Button("Clean the Others") {
-                        self.cleaning.cleanSkippingXcodeItems(pending)
-                    }
-                }
-                Button("Cancel", role: .cancel) {}
-            case .confirm:
-                let deletes = pending.deletes(moveToTrash: self.cleaning.moveToTrash)
-                Button(deletes ? "Delete" : "Clean", role: deletes ? .destructive : nil) {
-                    Task {
-                        await self.cleaning.confirmClean(pending)
-                    }
-                }
-                Button("Cancel", role: .cancel) {}
-            }
-        } message: { pending in
-            Text(CleanPrompt.message(
-                for: pending,
-                moveToTrash: self.cleaning.moveToTrash,
-                developmentNote: self.scan.developmentNote,
-            ))
-        }
+        .modifier(CleanQuestionModifier())
         .modifier(RemovalSheetsModifier())
         .modifier(CleanNoticeModifier())
         #if DEBUG
@@ -236,10 +196,6 @@ struct ContentView: View {
         case .agentTool:
             AgentInspectorView()
         }
-    }
-
-    private var pendingTitle: String {
-        self.cleaning.pendingClean.map { CleanPrompt.title(for: $0, moveToTrash: self.cleaning.moveToTrash) } ?? ""
     }
 
     /// What the screen showing says under its title.

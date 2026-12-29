@@ -1,15 +1,15 @@
 import PengkiKit
 
 /// What a clean's question says of the folders Xcode didn't make: each it
-/// takes by name, that they go to the Trash and don't come back by building,
-/// and which are or hold a git repository; which stay all the same, and
+/// takes by name, that they don't come back by building, and which are or hold a git repository; which stay all the
+/// same, and
 /// which were gone already.
 struct UnrecognizedNote {
     /// Those the clean takes.
     private let folders: [CheckedFolder]
     private let staying: [CheckedFolder]
     private let gone: [CheckedFolder]
-    /// The most a sentence names, so the alert fits the screen.
+    /// The most a sentence names, so the sheet fits the screen.
     private let most = 8
 
     init(folders: [CheckedFolder]) {
@@ -23,33 +23,18 @@ struct UnrecognizedNote {
         self.folders.isEmpty ? nil : self.folders.count == 1 ? self.folders[0].name : "\(self.folders.count) folders"
     }
 
-    /// - Parameter othersAreDeleted: the rest of the clean is deleted for
-    ///   good, so it says these still go to the Trash.
-    func text(othersAreDeleted: Bool) -> String {
-        [self.going(othersAreDeleted: othersAreDeleted), self.repositories, self.kept, self.missing]
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+    /// Those it takes, on a line of their own; nil for none. They have no
+    /// size, since a scan doesn't measure them.
+    var line: CleanQuestionLine? {
+        self.folders.isEmpty
+            ? nil
+            : CleanQuestionLine(kind: .unrecognized, names: self.names(self.folders), size: nil)
     }
 
-    private func going(othersAreDeleted: Bool) -> String {
-        guard !self.folders.isEmpty else {
-            return ""
-        }
-
-        let one = self.folders.count == 1
-        let go = switch (one, othersAreDeleted) {
-        case (true, false):
-            "goes"
-        case (true, true):
-            "still goes"
-        case (false, false):
-            "go"
-        case (false, true):
-            "still go"
-        }
-        let them = one ? "it" : "them"
-        return "\(self.names(self.folders)) \(go) to the Trash, so \(one ? "it" : "they") can be put back. "
-            + "Xcode didn't make \(them), and building doesn't bring \(them) back."
+    /// Which are or hold a git repository, which stay, and which were gone:
+    /// a sentence or two each.
+    var cautions: [String] {
+        [self.repositories, self.kept, self.missing].filter { !$0.isEmpty }
     }
 
     /// "Atlas is a git repository. Work holds 2 git repositories, api and

@@ -29,86 +29,18 @@ enum CleanPrompt {
         }
     }
 
-    /// The question's message, and under it, when the clean deletes something
-    /// for good, what a development build adds.
-    static func message(for pending: PendingClean, moveToTrash: Bool, developmentNote: String?) -> String {
-        let message = self.message(for: pending, moveToTrash: moveToTrash)
-        guard let developmentNote, case .confirm = pending.stage, pending.takesForGood(moveToTrash: moveToTrash) else {
-            return message
+    /// Why Xcode or Simulator has to quit first: what can't be cleaned while
+    /// it is open.
+    static func quitMessage(for pending: PendingClean) -> String {
+        guard case let .quitApps(apps) = pending.stage else {
+            return ""
         }
 
-        return "\(message)\n\n\(developmentNote)"
-    }
-
-    static func message(for pending: PendingClean, moveToTrash: Bool) -> String {
-        if !pending.takesWholeItems {
-            var messages: [String] = []
-            if !pending.parts.isEmpty {
-                messages.append(self.partsMessage(for: pending, moveToTrash: moveToTrash))
-            }
-            if case .confirm = pending.stage, !pending.folders.isEmpty {
-                let othersAreDeleted = pending.deletes(moveToTrash: moveToTrash)
-                messages.append(UnrecognizedNote(folders: pending.folders).text(othersAreDeleted: othersAreDeleted))
-            }
-            return messages.joined(separator: "\n\n")
-        }
-        switch pending.stage {
-        case let .quitApps(apps):
-            let blocked = pending.items.filter(\.needsXcodeClosed).map(\.shortName)
-            let verb = apps.count == 1 ? "is" : "are"
-            return "\(self.names(blocked)) can't be cleaned while \(self.names(apps.map(\.rawValue))) \(verb) open. "
-                + "Xcode asks to save unsaved work before it quits."
-        case .confirm:
-            let byTool = pending.items.filter(\.cleanedByItsTool)
-            let rest = pending.items.filter { !$0.cleanedByItsTool }
-            var message: String
-            if !moveToTrash {
-                message = "\(self.names(pending.items.map(\.shortName))) will be deleted and can't be put back. "
-                    + "Each comes back as you build, resolve or download again."
-            } else if byTool.isEmpty {
-                message = "Everything moves to the Trash, so it can be put back."
-            } else {
-                message = "\(self.names(byTool.map(\.shortName))) \(byTool.count == 1 ? "is" : "are") removed by "
-                    + "\(self.names(byTool.map { $0 == .simulators ? "simctl" : "brew" })), so "
-                    + "\(byTool.count == 1 ? "it" : "they") can't be put back."
-                if !rest.isEmpty {
-                    message += " The rest moves to the Trash."
-                }
-            }
-            return pending.keptNote.isEmpty ? message : "\(message) \(pending.keptNote)"
-        }
-    }
-
-    /// The words for parts of DerivedData: by name up to three, by count past that.
-    private static func partsMessage(for pending: PendingClean, moveToTrash: Bool) -> String {
-        switch pending.stage {
-        case let .quitApps(apps):
-            let verb = apps.count == 1 ? "is" : "are"
-            return "\(self.capitalized(self.names(pending.blockedPartNames))) can't be cleaned while "
-                + "\(self.names(apps.map(\.rawValue))) \(verb) open. Xcode asks to save unsaved work before it quits."
-        case .confirm:
-            let subject = self.capitalized(pending.partsSubject)
-            let plural = pending.partsPlural
-            var message: String
-            if moveToTrash {
-                message = "\(subject) \(plural ? "go" : "goes") to the Trash, so "
-                message += "\(plural ? "they" : "it") can be put back."
-            } else {
-                message = "\(subject) will be deleted and can't be put back. Each comes back as you build again; "
-                message += "projects you no longer build stay gone."
-            }
-            if !pending.keptNote.isEmpty {
-                message += " \(pending.keptNote)"
-            }
-            if pending.xcodeOpen, !pending.xcodeName.isEmpty {
-                message += " Xcode is open: if \(pending.xcodeName) is open in it, close it there first. Xcode builds "
-                message += "it again either way."
-            } else if pending.xcodeOpen {
-                message += " Xcode is open: if one of these projects is open in it, close it there first. Xcode "
-                message += "builds them again either way."
-            }
-            return message
-        }
+        let blocked = pending.takesWholeItems
+            ? self.names(pending.items.filter(\.needsXcodeClosed).map(\.shortName))
+            : self.capitalized(self.names(pending.blockedPartNames))
+        return "\(blocked) can't be cleaned while \(self.names(apps.map(\.rawValue))) "
+            + "\(apps.count == 1 ? "is" : "are") open. Xcode asks to save unsaved work before it quits."
     }
 
     /// "1 project", "2 projects", "3 parts" once a cache or the rest of
@@ -199,7 +131,7 @@ enum CleanPrompt {
     }
 
     /// "the compilation cache" at the start of a sentence.
-    private static func capitalized(_ text: String) -> String {
+    static func capitalized(_ text: String) -> String {
         text.prefix(1).uppercased() + text.dropFirst()
     }
 

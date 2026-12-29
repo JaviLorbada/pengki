@@ -192,7 +192,9 @@ struct CleaningModelUnrecognizedTests {
         // Beside one that can go, the question says it stays.
         self.marks.folders = [.derivedData: [self.notes, self.atlas]]
         let pending = try await self.asked(cleaning)
-        #expect(CleanPrompt.message(for: pending, moveToTrash: true).contains("Notes stays"))
+        #expect(CleanQuestion(pending, moveToTrash: true)
+            .cautions
+            .contains("Notes stays, since Pengki can't read all of it."))
     }
 
     @Test

@@ -15,6 +15,8 @@ final class CleaningModel: Cleaning, CleaningTotals {
     var moveToTrash: Bool
     /// A clean waiting on an answer, which the window asks.
     private(set) var pendingClean: PendingClean?
+    /// The question last answered with a yes.
+    private var confirmed: PendingClean.ID?
     /// What the window says after a clean that left something alone.
     private(set) var cleanNotice: CleanNotice?
     private(set) var trashedThisSession: Int64 = 0
@@ -183,6 +185,12 @@ extension CleaningModel {
     /// Cleans what the question asked about, or nothing when a scan has
     /// changed the rows since.
     func confirmClean(_ pending: PendingClean) async {
+        // The sheet takes a moment to close, and its button a second click.
+        guard pending.id != self.confirmed else {
+            return
+        }
+
+        self.confirmed = pending.id
         self.pendingClean = nil
         guard pending.matches(self.scan.rows) else {
             self.show(.rowsTaken)
@@ -208,7 +216,7 @@ extension CleaningModel {
     }
 
     /// - Parameter afterAlert: an alert is closing, so give it a moment
-    ///   before showing the next one.
+    ///   before showing the question.
     private func confirmOrClean(
         _ items: [Item],
         parts: Set<ItemPart> = [],

@@ -97,16 +97,15 @@ struct CleanPromptTests {
         let one = self.question([.folder("/code/A/.build"), .folder("/code/E/.build")], in: builds)
         #expect(one.kilobytes == 90)
         #expect(one.keptNote == "E/.build holds a git repository, Tool: its edits and commits go too.")
-        #expect(CleanPrompt.message(for: one, moveToTrash: true) == "E/.build and A/.build go to the Trash, so they "
-            + "can be put back. E/.build holds a git repository, Tool: its edits and commits go too.")
+        #expect(CleanQuestion(one, moveToTrash: true).cautions == [one.keptNote])
         let both = self.question(Set(kept.map { .folder($0.path) }), in: builds)
         #expect(both.keptNote == "2 folders hold a git repository: their edits and commits go too.")
         #expect(self.question([.folder("/code/A/.build")], in: builds).keptNote.isEmpty)
 
         let whole = PendingClean(items: [.swiftpmBuilds], stage: .confirm, rows: [Item: ScanRow](measured: [builds]))
         #expect(whole.kilobytes == 95)
-        #expect(CleanPrompt.message(for: whole, moveToTrash: true) == "Everything moves to the Trash, so it can be "
-            + "put back. 2 folders hold a git repository: their edits and commits go too.")
+        #expect(CleanQuestion(whole, moveToTrash: true).cautions
+            == ["2 folders hold a git repository: their edits and commits go too."])
     }
 
     @Test
@@ -128,16 +127,12 @@ struct CleanPromptTests {
         let builds = PendingClean(items: [.swiftpmBuilds], stage: .confirm, rows: rows)
         let withBrew = PendingClean(items: [.swiftpmBuilds, .homebrew], stage: .confirm, rows: rows)
         let part = self.question([.folder("/code/A/.build")], in: self.builds)
-        let quit = PendingClean(items: [.swiftpmBuilds], stage: .quitApps([.xcode]), rows: rows)
         let asked: [(PendingClean, moveToTrash: Bool, adds: Bool)] = [
             (builds, false, true), (part, false, true), (withBrew, false, true), (withBrew, true, true),
-            (builds, true, false), (part, true, false), (quit, false, false),
+            (builds, true, false), (part, true, false),
         ]
         for (pending, moveToTrash, adds) in asked {
-            let message = CleanPrompt.message(for: pending, moveToTrash: moveToTrash)
-            let noted = CleanPrompt.message(for: pending, moveToTrash: moveToTrash, developmentNote: "Dev.")
-            #expect(noted == (adds ? "\(message)\n\nDev." : message))
-            #expect(CleanPrompt.message(for: pending, moveToTrash: moveToTrash, developmentNote: nil) == message)
+            #expect(CleanQuestion(pending, moveToTrash: moveToTrash).takesForGood == adds)
         }
     }
 

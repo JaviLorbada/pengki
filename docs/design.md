@@ -90,6 +90,26 @@ In the inspector the same words lead What happens, in the primary text color.
 The text under them says what else happens, such as the packages a build
 fetches.
 
+## The question before a clean
+
+A sheet, so what goes can be read at a glance rather than as a paragraph. The
+title says how much, the line under it where it goes and whether it can be put
+back. Then a line for each cost, three at most, the dearest first: what goes,
+largest first, by name up to three and past that two and how many more, with
+its size, and under it in muted words "Downloads again when needed" or
+"Rebuilds when needed". What its own tool removes is a line with the caution
+sign while the rest goes to the Trash, "Can't be put back, but nothing uses
+it"; with the Trash off nothing can be put back, so it says "Nothing to redo".
+
+What needs care comes after the costs, a sentence each beside the same sign: a
+git repository that goes too, or Xcode being open. Clean is the prominent
+action and answers Return. Delete, which nothing brings back, answers only a
+click.
+
+The sheet is 420 points wide with 20 around it, 20 to the first line, 16
+between lines and 24 to the buttons. Signs sit in a 20 by 16 box, so the words
+line up. Quitting Xcode first stays an alert: it is one short question.
+
 ## Status colors
 
 A status has one color, the same on every screen, so a badge, a dot or a

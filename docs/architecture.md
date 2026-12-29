@@ -104,7 +104,7 @@ home folder, checked when it is listed and again right before it goes.
 
 `ProtectedHome` says whether a development build runs in the account's own
 home folder. It refuses nothing. Every question before deleting for good adds
-that this is a development build, in your own home folder: the window's alert,
+that this is a development build, in your own home folder: the clean's sheet,
 the sheets that remove a runtime, a simulator or a worktree, and `pengki
 --run`, which asks there even with `--yes`. The app also starts with Move to
 Trash on, whatever was saved. `Engine` asks it once, as it is made, and keeps
@@ -392,7 +392,7 @@ bringing the app forward, and opening at login.
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
 | `ScanModel` | The rows, one per item, and the scan that fills them; the listings, the free space, the last scan kept for the next launch. Only it changes the rows. Scanning, cleaning and removing a listing each require the others to be idle. Scan Again while the listings still load replaces the scan: what is left of the old one is cancelled, and only the latest scan changes the model. | Every screen, the menu bar, `CleaningModel` |
-| `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts |
+| `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts and the clean's sheet |
 | `UnrecognizedCleaning` | `CleaningModel`'s part for the folders Xcode didn't make: the search before the question, moving them to the Trash, Put Back. | `CleaningModel` only |
 | `MarksModel` | What is ticked: items, parts, and folders Xcode didn't make; a scan ticks nothing. The ticked rows, Mark all and Mark none are of one cache or of all; each caller says which. | Items list, inspector, `CleaningModel` |
 | `RunningAppsModel` | Whether Xcode and Simulator are open, and quitting them. | `CleaningModel`, `SimulatorsViewModel`, the status line |
@@ -401,7 +401,8 @@ bringing the app forward, and opening at login.
 | `AppRenameModel` | A copy updated from DevSweep, still called `DevSweep.app`: renaming it to `Pengki.app` in its folder and opening the renamed copy, or leaving it for a later launch when it can't; turning Open at login back on in the renamed copy if macOS lost it; a renamed copy opened in place of a launch at login launching as at login, its window closed until launching finishes. | The coordinator, as launching finishes; the window's scene, for whether it opens at launch |
 | `Tally` | Row order, totals, each family's share, the ring's weights, and while a clean runs, the segments it eats. | `ScanModel`, the charts, the sidebar |
 | `StatusText` | The status lines, the subtitles' words, "3 minutes ago". | The view models, the menu bar |
-| `CleanPrompt` | The questions' words, by name up to three and by count past that. | `CleaningModel`, the window's alerts |
+| `CleanPrompt` | The questions' titles and names, by name up to three and by count past that, and why Xcode has to quit. | `CleaningModel`, the window's alerts, `CleanQuestion` |
+| `CleanQuestion` | What the question before a clean says: where it goes, a line for each cost with its items and size, and what needs care. | The clean's sheet |
 | `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; selects one of the biggest things opened on its own screen; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background; and quitting during a scan, which stops it and waits for its tools to end, two seconds at most. | The app's scenes and menus, the app delegate |
 
 State is `private(set)`. What a view binds stays settable (the screen, the

@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 @testable import PengkiApp
 
-/// The sheets that ask before removing what a scan listed.
+/// The sheets that ask before removing something for good.
 @MainActor
 @Suite("Removal sheets")
 struct RemovalSheetsTests {
@@ -13,7 +13,12 @@ struct RemovalSheetsTests {
     ) async throws {
         let app = await FakeApp().scannedApp(isAccountHome: isAccountHome)
         let simulators = sampleSimulators.filter { $0.deviceSet != .default }
+        let homebrew = PendingClean(items: [.homebrew], stage: .confirm)
         let sheets = try [
+            AnyView(CleanQuestionSheetView(
+                pending: homebrew,
+                question: CleanQuestion(homebrew, moveToTrash: true),
+            )),
             AnyView(RemoveRuntimeSheetView(runtime: sampleExtras.runtimes[1])),
             AnyView(RemoveWorktreeSheetView(worktree: sampleWorktrees[0])),
             AnyView(SimulatorActionSheetView(request: SimulatorRequest(
