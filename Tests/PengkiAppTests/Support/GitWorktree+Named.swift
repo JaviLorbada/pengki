@@ -11,6 +11,9 @@ extension GitWorktree {
         commitsKept: Bool = true,
         locked: Bool = false,
         mountedDisks: [String]? = [],
+        archive: String? = nil,
+        innerRepository: String? = nil,
+        sawAll: Bool? = true,
     ) {
         self.init(
             path: "/Users/someone/Documents/Workspace/portfolio/.tool/worktrees/\(name)",
@@ -23,6 +26,9 @@ extension GitWorktree {
             commitsKept: commitsKept,
             isLocked: locked,
             mountedDisks: mountedDisks,
+            archive: archive,
+            innerRepository: innerRepository,
+            sawAll: sawAll,
         )
     }
 }

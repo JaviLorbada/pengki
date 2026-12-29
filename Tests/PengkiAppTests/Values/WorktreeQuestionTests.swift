@@ -45,6 +45,15 @@ struct WorktreeQuestionTests {
             WorktreeLoss(ignoredFiles: [".env", ".idea/"]),
             "It holds 2 files git ignores, so these may be the only copies: .env and .idea/.",
         ),
+        (
+            WorktreeLoss(archives: ["build/App.xcarchive"]),
+            "It holds 1 Xcode archive, and with it the symbols that make crash reports readable: build/App.xcarchive.",
+        ),
+        (
+            WorktreeLoss(repositories: ["build/api", "build/kit"]),
+            "It holds 2 git repositories, with any work in them: build/api and build/kit.",
+        ),
+        (WorktreeLoss(sawAll: false), "Pengki couldn't look all through it. It may have work that's nowhere else."),
         (WorktreeLoss(commits: 1), "It holds 1 commit on no branch. A new branch in portfolio keeps it."),
         (WorktreeLoss(commits: 3), "It holds 3 commits on no branch. A new branch in portfolio keeps them."),
         (WorktreeLoss(hasSubmodules: true), "It holds submodules, with any commits made in them."),
@@ -106,16 +115,20 @@ struct WorktreeQuestionTests {
             changedFiles: ["README"],
             ignoredFiles: [".env", ".idea/"],
             commits: 2,
+            archives: ["build/App.xcarchive"],
+            repositories: ["build/api"],
             hasSubmodules: true,
             lock: "a build",
         ), isAgain: true)
         #expect(!question.isBrief)
         #expect(question.title == "try-cache holds more now. Move it to the Trash?")
         #expect(question.lines.map(\.title) == [
-            "1 change not committed", "2 files git ignores", "2 commits on no branch", "Submodules", "A lock",
+            "1 change not committed", "2 files git ignores", "1 Xcode archive", "1 git repository",
+            "2 commits on no branch", "Submodules", "A lock",
         ])
         #expect(question.lines.map(\.detail) == [
-            "README", ".env and .idea/", "A new branch in portfolio keeps them.", "With any commits made in them.",
+            "README", ".env and .idea/", "build/App.xcarchive", "build/api",
+            "A new branch in portfolio keeps them.", "With any commits made in them.",
             "Something may be using it. Git's reason: “a build”.",
         ])
     }

@@ -20,10 +20,14 @@ struct RepositorySearch: Sendable {
     /// The changes that keep the folder too, for one in a worktree; nil for
     /// any other.
     let recentChanges: RecentChanges?
+    /// The paths git ignores in the folder, when only what is in them counts:
+    /// git has the rest.
+    let ignored: [String]?
 
-    init(skipsPackageClones: Bool = false, recentChanges: RecentChanges? = nil) {
+    init(skipsPackageClones: Bool = false, recentChanges: RecentChanges? = nil, ignored: [String]? = nil) {
         self.skipsPackageClones = skipsPackageClones
         self.recentChanges = recentChanges
+        self.ignored = ignored
     }
 
     /// The search for a folder in a worktree, where a change in the day
@@ -32,6 +36,7 @@ struct RepositorySearch: Sendable {
         RepositorySearch(
             skipsPackageClones: self.skipsPackageClones,
             recentChanges: RecentChanges(since: now.addingTimeInterval(-86400)),
+            ignored: self.ignored,
         )
     }
 
@@ -54,8 +59,26 @@ struct RepositorySearch: Sendable {
 
     /// The Xcode archive `entry` is: a folder with the name Xcode gives one. A
     /// link to one isn't, since the archive stays when the link goes.
-    func archive(at entry: FileTree.Entry) -> String? {
-        entry.kind == .directory && entry.name.lowercased().hasSuffix(".xcarchive") ? entry.path : nil
+    func archive(at entry: FileTree.Entry, in folder: String) -> String? {
+        guard entry.kind == .directory, entry.name.lowercased().hasSuffix(".xcarchive") else {
+            return nil
+        }
+
+        return self.isIgnored(entry.path, in: folder, orHoldsIgnored: true) ? entry.path : nil
+    }
+
+    /// Whether `path` is in what git ignores, or holds some of it. By name, not
+    /// by byte: git may write an accent another way than the disk does.
+    private func isIgnored(_ path: String, in folder: String, orHoldsIgnored: Bool = false) -> Bool {
+        guard let ignored else {
+            return true
+        }
+
+        let names = path.removingPrefix("\(folder)/").split(separator: "/")
+        return ignored.contains { other in
+            let others = other.split(separator: "/")
+            return names.starts(with: others) || orHoldsIgnored && others.starts(with: names)
+        }
     }
 
     /// Every repository in `folder` but the clones of its packages, for a
@@ -122,7 +145,8 @@ struct RepositorySearch: Sendable {
         if self.skipsPackageClones, PackageClones(folder: folder).isCheckout(entry.path) {
             return nil
         }
-        return FileSystem.dirname(entry.path)
+        let repository = FileSystem.dirname(entry.path)
+        return self.isIgnored(repository, in: folder) ? repository : nil
     }
 
     /// The repository `entry` is the `.git` of, unless it is a package's

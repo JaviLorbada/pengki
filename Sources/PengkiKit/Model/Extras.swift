@@ -73,6 +73,14 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     /// too. Nil when macOS couldn't tell, or in a scan saved before Pengki
     /// looked.
     public private(set) var mountedDisks: [String]?
+    /// The first Xcode archive in it that git ignores, `build/App.xcarchive`.
+    public let archive: String?
+    /// The first git repository in what git ignores of it, other than a
+    /// package's clone: `node_modules/kit`.
+    public let innerRepository: String?
+    /// Whether Pengki looked all through it for those; nil in a scan saved
+    /// before it did.
+    public let sawAll: Bool?
 
     public init(
         path: String,
@@ -85,6 +93,9 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         commitsKept: Bool,
         isLocked: Bool,
         mountedDisks: [String]? = [],
+        archive: String? = nil,
+        innerRepository: String? = nil,
+        sawAll: Bool? = true,
     ) {
         self.path = path
         self.repository = repository
@@ -96,6 +107,9 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         self.commitsKept = commitsKept
         self.isLocked = isLocked
         self.mountedDisks = mountedDisks
+        self.archive = archive
+        self.innerRepository = innerRepository
+        self.sawAll = sawAll
     }
 
     public var id: String {
@@ -127,6 +141,12 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         if self.isLocked {
             return "Locked"
         }
+        if let archive {
+            return "Holds an Xcode archive, \(archive)"
+        }
+        if let innerRepository {
+            return "Holds a git repository, \(innerRepository)"
+        }
         guard let changes, let ignoredFiles else {
             return "Couldn't check it for changes"
         }
@@ -153,7 +173,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
         if self.mountedDisks == nil {
             return "Couldn't check whether another disk is mounted in it"
         }
-        return nil
+        return self.sawAll == true ? nil : "Couldn't look all through it"
     }
 
     /// The command that removes it when it has nothing to lose, the one Pengki

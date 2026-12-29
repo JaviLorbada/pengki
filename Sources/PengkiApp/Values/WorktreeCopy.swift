@@ -42,6 +42,12 @@ extension GitWorktree {
         if self.isLocked {
             return "It's locked with git worktree lock."
         }
+        if let archive {
+            return "It holds an Xcode archive, \(archive)."
+        }
+        if let innerRepository {
+            return "It holds a git repository, \(innerRepository)."
+        }
         guard let changes, let ignoredFiles else {
             return "Git couldn't say whether it has changes."
         }
@@ -52,7 +58,10 @@ extension GitWorktree {
         if !ignoredFiles.isEmpty {
             return "It holds \(ignoredFiles.count == 1 ? "a file" : "\(ignoredFiles.count) files") git ignores."
         }
-        return self.commitsKept ? nil : "It has commits on no branch."
+        if !self.commitsKept {
+            return "It has commits on no branch."
+        }
+        return self.sawAll == true ? nil : "Pengki couldn't look all through it."
     }
 
     /// "45 days unchanged" once it has gone `staleDays` or more without a

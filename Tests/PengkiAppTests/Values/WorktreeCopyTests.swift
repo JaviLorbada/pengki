@@ -39,6 +39,22 @@ struct WorktreeCopyTests {
     }
 
     @Test
+    func `a worktree with an archive or a repository in its build folders names it`() {
+        let archive = GitWorktree(named: "archive", archive: "build/App.xcarchive", innerRepository: "build/kit")
+        #expect(archive.caption == "Holds an Xcode archive, build/App.xcarchive")
+        #expect(archive.whatHappens.hasPrefix("It holds an Xcode archive, build/App.xcarchive. Pengki lists all"))
+        let repository = GitWorktree(named: "repository", innerRepository: "node_modules/kit")
+        #expect(repository.caption == "Holds a git repository, node_modules/kit")
+        #expect(repository.whatHappens.hasPrefix("It holds a git repository, node_modules/kit. Pengki lists all"))
+        // Not looked all through, or in a scan saved before Pengki looked.
+        for sawAll in [false, nil] {
+            let unknown = GitWorktree(named: "unknown", sawAll: sawAll)
+            #expect(unknown.caption == "Couldn't look all through it")
+            #expect(unknown.whatHappens.hasPrefix("Pengki couldn't look all through it. Pengki lists all"))
+        }
+    }
+
+    @Test
     func `a worktree holding files git ignores says so and lists them`() {
         let env = GitWorktree(named: "env", ignoredFiles: [".env"])
         #expect(env.whatHappens.hasPrefix("It holds a file git ignores."))

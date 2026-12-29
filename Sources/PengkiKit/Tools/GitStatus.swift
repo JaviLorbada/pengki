@@ -12,6 +12,8 @@ struct GitStatus {
     /// makes again when the package is opened, and Finder's `.DS_Store`
     /// files, which only remember how a folder looked, are left out too.
     let ignoredFiles: [String]
+    /// All the paths git ignores, build output and dependencies too.
+    let ignored: [String]
 
     /// Each entry is a status, a space and a path, ended by a NUL; a renamed
     /// or copied file's is followed by the path it came from. Read as bytes:
@@ -35,6 +37,7 @@ struct GitStatus {
         }
         self.changedFiles = changed
         self.hasConflicts = hasConflicts
+        self.ignored = ignored
         // Builds write these too. Among the project search's build folders,
         // which it never looks inside, they would change what a scan finds.
         let buildFolders = ProjectSearch.buildFolderNames.union(["dist", ".astro"])

@@ -234,7 +234,10 @@ What simctl and brew remove themselves isn't looked at.
 
 A worktree is removed only when someone asks, and only as they were told.
 `Engine.loss(of:)` reads what only it holds: changes, files git ignores,
-commits on no branch, submodules, a lock and other disks (`WorktreeLoss`).
+commits on no branch, submodules, a lock and other disks (`WorktreeLoss`), and
+the Xcode archives and git repositories in the build folders git ignores
+(`IgnoredFinds`).
+The scan names the first of each, in the walk that measures the worktree.
 `Engine.removeWorktree` reads it again right before, and hands back what is new
 instead of going on. Nobody can accept to lose a disk mounted in it. Before the
 folder moves to the Trash, after git got it ready, it reads all that once more.

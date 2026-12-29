@@ -75,7 +75,11 @@ struct WorktreeQuestion: Equatable, Identifiable {
             return []
         }
 
-        return [self.changes, self.ignored, self.commits, self.submodules, self.lock, self.unknown].compactMap(\.self)
+        return [
+            self.changes, self.ignored, self.archives, self.repositories, self.commits, self.submodules, self.lock,
+            self.unknown,
+        ]
+        .compactMap(\.self)
     }
 
     private var size: String {
@@ -125,6 +129,37 @@ struct WorktreeQuestion: Equatable, Identifiable {
             )
     }
 
+    private var archives: WorktreeLossLine? {
+        let archives = self.loss.archives
+        guard !archives.isEmpty else {
+            return nil
+        }
+
+        let title = archives.count == 1 ? "1 Xcode archive" : "\(archives.count) Xcode archives"
+        let names = self.names(archives)
+        return .init(
+            title: title,
+            detail: names,
+            sentence: "It holds \(title), and with \(archives.count == 1 ? "it" : "them") the symbols that make crash "
+                + "reports readable: \(names).",
+        )
+    }
+
+    private var repositories: WorktreeLossLine? {
+        let repositories = self.loss.repositories
+        guard !repositories.isEmpty else {
+            return nil
+        }
+
+        let title = repositories.count == 1 ? "1 git repository" : "\(repositories.count) git repositories"
+        let names = self.names(repositories)
+        return .init(
+            title: title,
+            detail: names,
+            sentence: "It holds \(title), with any work in \(repositories.count == 1 ? "it" : "them"): \(names).",
+        )
+    }
+
     private var commits: WorktreeLossLine? {
         guard let commits = self.loss.commits, commits > 0 else {
             return nil
@@ -154,14 +189,17 @@ struct WorktreeQuestion: Equatable, Identifiable {
 
     private var unknown: WorktreeLossLine? {
         let loss = self.loss
-        guard loss.changedFiles == nil || loss.newFiles == nil || loss.ignoredFiles == nil || loss.commits == nil else {
+        let gitKnows = loss.changedFiles != nil && loss.newFiles != nil && loss.ignoredFiles != nil
+            && loss.commits != nil
+        guard !gitKnows || !loss.sawAll else {
             return nil
         }
 
+        let short = gitKnows ? "Pengki couldn't look all through it." : "Git couldn't say all it holds."
         let commits = self.loss.commits == nil
             ? " Commits on no branch may be lost once you empty the Trash."
             : ""
-        let detail = "Git couldn't say all it holds. It may have work that's nowhere else." + commits
+        let detail = "\(short) It may have work that's nowhere else.\(commits)"
         return .init(title: "Maybe more", detail: detail, sentence: detail)
     }
 
