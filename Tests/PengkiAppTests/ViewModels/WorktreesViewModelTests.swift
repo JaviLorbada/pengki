@@ -99,6 +99,22 @@ struct WorktreesViewModelTests {
         #expect(worktrees.problem == nil && worktrees.selectedPath == nil)
     }
 
+    @Test
+    func `one git can't say anything about is not asked about, and the list says why`() async {
+        let listings = FakeListings(extras: sampleExtras)
+        listings.canLook = false
+        let worktrees = self.model(listings)
+        let worktree = sampleWorktrees[2]
+        await worktrees.askToRemove(worktree)
+        #expect(worktrees.alert == nil && worktrees.removal.pending == nil)
+        #expect(worktrees.problem == "Couldn't check what \(worktree.name) holds, so it stays. Scan again, in case it "
+            + "changed since it was listed.")
+
+        listings.canLook = true
+        await worktrees.askToRemove(worktree)
+        #expect(worktrees.alert != nil && worktrees.problem == nil)
+    }
+
     @Test(arguments: [["build/mnt"], nil])
     func `one that got a disk since the scan stays, and an alert says so without git's command`(
         disks: [String]?,

@@ -18,8 +18,8 @@ final class WorktreesViewModel {
     private(set) var removing: String?
     /// The worktrees moved to the Trash since the app opened.
     private(set) var trashed: [TrashedWorktree] = []
-    /// What went wrong with the last removal the alert asked about, or with Put
-    /// Back.
+    /// What went wrong with looking at a worktree, with the last removal the
+    /// alert asked about, or with Put Back.
     private(set) var problem: String?
     private let scan: any Listings
     private let preferences: Preferences
@@ -72,7 +72,8 @@ final class WorktreesViewModel {
         self.scan.removalBlock
     }
 
-    /// Selects `worktree`, looks at what removing it would lose, and asks.
+    /// Selects `worktree`, looks at what removing it would lose, and asks. When
+    /// that can't be told, it says so instead: no answer isn't nothing to lose.
     func askToRemove(_ worktree: GitWorktree) async {
         guard self.removalBlock == nil else {
             return
@@ -80,7 +81,13 @@ final class WorktreesViewModel {
 
         self.select(worktree)
         self.problem = nil
-        let loss = await self.scan.loss(of: worktree) ?? WorktreeLoss()
+        let loss = await self.scan.loss(of: worktree)
+        guard let loss else {
+            self.problem = "Couldn't check what \(worktree.name) holds, so it stays. Scan again, in case it changed "
+                + "since it was listed."
+            return
+        }
+
         self.ask(WorktreeQuestion(worktree: worktree, loss: loss))
     }
 
