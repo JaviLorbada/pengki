@@ -14,8 +14,8 @@ final class SimulatorsViewModel {
     let removal = Removal<SimulatorRequest>()
     /// What the Delete All sheet asks to delete, and how it went.
     let deletion = Removal<SimulatorsDeletion>()
-    /// Covers both the running-app check and the action it allows, in either
-    /// sheet.
+    /// Covers the action either sheet asked for, and the running-app check
+    /// Delete All makes first.
     private(set) var isConfirmingRemoval = false
     private let scan: any Listings
     private let preferences: Preferences
@@ -87,21 +87,13 @@ final class SimulatorsViewModel {
         self.simulators + self.previewsAndTests
     }
 
-    /// Why deleting or erasing is blocked for the selected device.
+    /// Why deleting or erasing has to wait for the selected device. A running
+    /// one doesn't: the question says it's shut down first.
     func removalBlock(for simulator: Simulator) -> LocalizedStringResource? {
         if let block = self.listingBlock {
             return block
         }
-        guard let listed = self.all.first(where: {
-            $0.id == simulator.id && $0.deviceSet == simulator.deviceSet
-        }) else {
-            return "This simulator is no longer listed."
-        }
-
-        if !listed.isShutdown {
-            return "Shut down this simulator, then scan again."
-        }
-        return nil
+        return self.listed(simulator) == nil ? "This simulator is no longer listed." : nil
     }
 
     /// The reason shown in the sheet while it awaits confirmation.
@@ -111,6 +103,11 @@ final class SimulatorsViewModel {
         }
 
         return self.removalBlock(for: request.simulator)
+    }
+
+    /// What the sheet says when the simulator is running, as last listed.
+    var runningNote: String? {
+        self.removal.pending.flatMap { self.listed($0.simulator) }?.runningNote
     }
 
     /// Whether the sheet can accept confirmation for the pending device.
@@ -129,23 +126,20 @@ final class SimulatorsViewModel {
         self.removal.ask(SimulatorRequest(action: action, simulator: simulator))
     }
 
-    /// Deletes or erases the simulator once Simulator is checked again. A
-    /// deleted one leaves the selection; an erased one stays selected.
+    /// Deletes or erases the simulator as last listed, which is what the
+    /// sheet says of it. A deleted one leaves the selection; an erased one
+    /// stays selected.
     func confirm(_ request: SimulatorRequest) async {
-        guard self.removal.pending == request, !self.isConfirmingRemoval else {
+        guard self.removal.pending == request, self.canConfirmRemoval,
+              let simulator = self.listed(request.simulator)
+        else {
             return
         }
 
         self.isConfirmingRemoval = true
         defer { self.isConfirmingRemoval = false }
-        self.removal.clearError()
-        await self.apps.refresh()
-        guard self.removal.pending == request, self.removalBlock(for: request.simulator) == nil else {
-            return
-        }
-
-        let done = await self.removal.run(request, failure: request.action.failure) { request in
-            await self.scan.perform(request.action, on: [request.simulator])
+        let done = await self.removal.run(request) { request in
+            await request.action.failure(self.scan.perform(request.action, on: simulator))
         }
         if done, request.action == .delete {
             self.selectedID = nil
@@ -154,7 +148,7 @@ final class SimulatorsViewModel {
 
     /// Why Delete All is blocked for the previews and tests simulators.
     var deleteAllBlock: LocalizedStringResource? {
-        if let block = self.listingBlock {
+        if let block = self.deletionBlock {
             return block
         }
         if !self.previewsAndTests.contains(where: \.isShutdown) {
@@ -169,7 +163,7 @@ final class SimulatorsViewModel {
             return nil
         }
 
-        return self.listingBlock
+        return self.deletionBlock
     }
 
     var canConfirmDeletion: Bool {
@@ -198,7 +192,7 @@ final class SimulatorsViewModel {
         defer { self.isConfirmingRemoval = false }
         self.deletion.clearError()
         await self.apps.refresh()
-        guard self.deletion.pending == deletion, self.listingBlock == nil else {
+        guard self.deletion.pending == deletion, self.deletionBlock == nil else {
             return
         }
 
@@ -220,12 +214,15 @@ final class SimulatorsViewModel {
         self.removal.pending != nil || self.deletion.pending != nil || self.isConfirmingRemoval
     }
 
-    /// Why nothing can be deleted or erased right now: Simulator is open, a
-    /// scan is running, or the listing is still loading.
+    /// Why Delete All has to wait: Simulator is open, or the listing isn't
+    /// ready.
+    private var deletionBlock: LocalizedStringResource? {
+        self.apps.running.contains(.simulator) ? "Quit Simulator first." : self.listingBlock
+    }
+
+    /// Why nothing can be deleted or erased right now: a scan is running, or
+    /// the listing is still loading.
     private var listingBlock: LocalizedStringResource? {
-        if self.apps.running.contains(.simulator) {
-            return "Quit Simulator first."
-        }
         if let block = self.scan.removalBlock {
             return block
         }
@@ -233,6 +230,11 @@ final class SimulatorsViewModel {
             return "Wait for the simulator listing to finish."
         }
         return nil
+    }
+
+    /// `simulator` as last listed, nil when it no longer is.
+    private func listed(_ simulator: Simulator) -> Simulator? {
+        self.all.first { $0.id == simulator.id && $0.deviceSet == simulator.deviceSet }
     }
 
     private var all: [Simulator] {

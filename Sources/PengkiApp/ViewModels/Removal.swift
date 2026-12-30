@@ -25,19 +25,27 @@ final class Removal<Thing: Identifiable> {
     /// it stays open with `failure`. Whether it was removed.
     @discardableResult
     func run(_ thing: Thing, failure: String, remove: @MainActor (Thing) async -> Bool) async -> Bool {
+        await self.run(thing) { thing in
+            await remove(thing) ? nil : failure
+        }
+    }
+
+    /// Removes `thing` with `remove`, which says why when it can't.
+    @discardableResult
+    func run(_ thing: Thing, remove: @MainActor (Thing) async -> String?) async -> Bool {
         guard !self.isRemoving else {
             return false
         }
 
         self.isRemoving = true
         self.error = nil
-        let removed = await remove(thing)
+        self.error = await remove(thing)
         self.isRemoving = false
-        if removed {
-            self.pending = nil
-        } else {
-            self.error = failure
+        guard self.error == nil else {
+            return false
         }
-        return removed
+
+        self.pending = nil
+        return true
     }
 }

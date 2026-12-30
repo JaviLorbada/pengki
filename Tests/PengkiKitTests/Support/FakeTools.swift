@@ -87,6 +87,9 @@ struct FakeSimctl: SimctlClient {
     /// What `simctl list devices -j` prints for each device set.
     var devices: [Simulator.DeviceSet: Data] = [:]
     var deleteSucceeds = true
+    /// What it prints for a set once a simulator there was shut down, nil
+    /// when `simctl shutdown` fails.
+    var devicesOnceShutDown: Data?
     /// Runs when `simctl delete unavailable` is called.
     var onDelete: @Sendable () -> Void = {}
 
@@ -105,8 +108,16 @@ struct FakeSimctl: SimctlClient {
     }
 
     func devicesJSON(in set: Simulator.DeviceSet) async -> Data? {
+        let hasShutDown = self.log.calls.contains { $0.contains(" shutdown ") }
         self.log.record((["xcrun", "simctl"] + set.simctlArguments + ["list", "devices", "-j"]).joined(separator: " "))
-        return self.devices[set]
+        return hasShutDown ? self.devicesOnceShutDown ?? self.devices[set] : self.devices[set]
+    }
+
+    func shutDown(_ udid: UUID, in set: Simulator.DeviceSet) async -> Bool {
+        self.log.record(
+            (["xcrun", "simctl"] + set.simctlArguments + ["shutdown", udid.uuidString]).joined(separator: " "),
+        )
+        return self.devicesOnceShutDown != nil
     }
 
     func deleteUnavailable() async -> Bool {

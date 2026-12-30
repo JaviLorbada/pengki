@@ -43,4 +43,14 @@ struct RemovalSheetsTests {
             #expect(texts.contains("This is a development build, in your own home folder.") == isAccountHome)
         }
     }
+
+    @Test
+    func `a running simulator's sheet says it is shut down first`() throws {
+        let app = FakeApp().app(extras: sampleExtras)
+        let running = sampleSimulators[0]
+        app.simulators.ask(.delete, about: running)
+        let sheet = try SimulatorActionSheetView(request: #require(app.simulators.removal.pending))
+        let tree = AccessibilityTree(sheet.environment(models: app), width: 460, height: 500)
+        #expect(tree.all.contains { running.runningNote == "\($0.label)\($0.value)" })
+    }
 }

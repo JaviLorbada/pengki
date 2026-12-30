@@ -63,14 +63,15 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 | Worktrees | The git worktrees of the repositories in your project folders | One that passes [the git checks](safety.md#your-code-stays) |
 | Coding agents | What [coding agents and AI tools](coding-agents.md) keep | View only |
 
-**Simulators.** Quit Simulator first. Then delete a shut-down simulator from its
-inspector, or erase its apps, data and settings and keep the device. Either is
-for good, and asks first. One you made long ago and never used is flagged too,
+**Simulators.** Delete a simulator from its inspector, or erase its apps, data
+and settings and keep the device. Either is for good, and asks first. A running
+one is shut down before it goes, and the question says so; if it can't be shut
+down, nothing goes. One you made long ago and never used is flagged too,
 and so is one whose runtime is gone, with what removes it.
 
 Xcode makes some simulators on its own, for SwiftUI previews and parallel
-tests. They are listed apart, and Delete All removes every one that's shut
-down and names the booted ones it leaves. Xcode makes new ones when it needs
+tests. They are listed apart, and Delete All, once Simulator is quit, removes
+every one that's shut down and names the booted ones it leaves. Xcode makes new ones when it needs
 them.
 
 **Worktrees.** Pengki finds them wherever in your home folder they are, as

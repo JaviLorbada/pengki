@@ -55,8 +55,11 @@ struct SimulatorCopyTests {
         #expect(Simulator.Action.erase.confirmation == "Erase")
         #expect(Simulator.Action.erase.warning == "Its apps, their data and its settings go, "
             + "as if it were new. The simulator itself stays. This can't be undone.")
-        #expect(Simulator.Action.erase.failure
+        #expect(Simulator.Action.erase.failure(.failed)
             == "Couldn’t erase this simulator. Scan again to check its current state.")
+        #expect(Simulator.Action.erase.failure(.stillRunning)
+            == "Couldn’t shut down this simulator, so nothing was erased.")
+        #expect(Simulator.Action.delete.failure(.done) == nil)
     }
 
     @Test
@@ -96,6 +99,8 @@ struct SimulatorCopyTests {
         #expect(sampleSimulators[5].status(staleDays: 90) == "shut down")
         let odd = Simulator(named: "Odd", state: "Shutting Down", kilobytes: 1, daysAgo: nil)
         #expect(odd.status(staleDays: 90) == "shutting down")
+        #expect(odd.runningNote == "It’s running. Pengki shuts it down first, and what’s open in it closes.")
+        #expect(sampleSimulators[1].runningNote == nil)
     }
 
     @Test

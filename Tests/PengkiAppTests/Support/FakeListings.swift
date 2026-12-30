@@ -18,6 +18,8 @@ final class FakeListings: Listings {
     var removes = true
     /// The disks a worktree turns out to hold when it is removed.
     var mountedDisks: [String]? = []
+    /// Whether simctl can shut down a running simulator.
+    var shutsDown = true
     private(set) var askedToRemove: [String] = []
 
     init(extras: Extras? = nil, android: AndroidReport? = nil) {
@@ -31,6 +33,15 @@ final class FakeListings: Listings {
             self.extras?.runtimes.removeAll { $0.id == runtime.id }
         }
         return self.removes
+    }
+
+    func perform(_ action: Simulator.Action, on simulator: Simulator) async -> Simulator.Outcome {
+        guard simulator.isShutdown || self.shutsDown else {
+            self.askedToRemove.append("shutdown \(simulator.id)")
+            return .stillRunning
+        }
+
+        return await self.perform(action, on: [simulator]) ? .done : .failed
     }
 
     func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool {

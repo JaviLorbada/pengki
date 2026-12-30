@@ -178,29 +178,45 @@ public struct Engine: Sendable {
         return await self.tools.simctl.deleteRuntime(runtime.id)
     }
 
-    /// Deletes or erases one simulator after simctl confirms it is still shut
-    /// down in its device set.
-    public func perform(_ action: Simulator.Action, on simulator: Simulator) async -> Bool {
+    /// Deletes or erases one simulator, as simctl lists it now in its device
+    /// set. One listed as running, which the person was told, is shut down
+    /// first, and stays as it is when that fails. One that started since it
+    /// was listed as shut down is left alone.
+    public func perform(_ action: Simulator.Action, on simulator: Simulator) async -> Simulator.Outcome {
         let simctl = self.tools.simctl
         let set = simulator.deviceSet
-        guard let udid = UUID(uuidString: simulator.id),
-              let data = await simctl.devicesJSON(in: set),
-              SimctlDeviceSets([set: SimctlDeviceList(data)])
-                  .simulators(now: self.dependencies.clock.now())
-                  .first(where: { $0.id == simulator.id })?
-                  .isShutdown == true
-        else {
-            return false
+        guard let udid = UUID(uuidString: simulator.id), let listed = await self.listed(simulator) else {
+            return .failed
         }
 
-        return await simctl.perform(action, on: udid, in: set)
+        if !listed.isShutdown {
+            guard !simulator.isShutdown else {
+                return .failed
+            }
+            guard await simctl.shutDown(udid, in: set), await self.listed(simulator)?.isShutdown == true else {
+                return .stillRunning
+            }
+        }
+        return await simctl.perform(action, on: udid, in: set) ? .done : .failed
     }
 
-    /// Deletes or erases each simulator in turn, as on one, so a booted one
-    /// stays. How many simctl did.
+    /// The simulator as simctl lists it now, nil when it isn't in its set.
+    private func listed(_ simulator: Simulator) async -> Simulator? {
+        let set = simulator.deviceSet
+        guard let data = await self.tools.simctl.devicesJSON(in: set) else {
+            return nil
+        }
+
+        return SimctlDeviceSets([set: SimctlDeviceList(data)])
+            .simulators(now: self.dependencies.clock.now())
+            .first { $0.id == simulator.id }
+    }
+
+    /// Deletes or erases each simulator in turn, as on one. How many simctl
+    /// did.
     public func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Int {
         var done = 0
-        for simulator in simulators where await self.perform(action, on: simulator) {
+        for simulator in simulators where await self.perform(action, on: simulator) == .done {
             done += 1
         }
         return done

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Asks before deleting or erasing one simulator.
+/// Asks before deleting or erasing one simulator, and says so when it's
+/// running.
 struct SimulatorActionSheetView: View {
     @Environment(SimulatorsViewModel.self) private var simulatorsViewModel
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +16,15 @@ struct SimulatorActionSheetView: View {
                 .foregroundStyle(.muted)
             Text(action.warning)
                 .fixedSize(horizontal: false, vertical: true)
+            if let running = self.simulatorsViewModel.runningNote {
+                Label {
+                    Text(running)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.black, StatusColor.caution.color)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
             DevelopmentNoteView()
             if let blocked = self.simulatorsViewModel.pendingRemovalBlock {
                 Text(blocked).foregroundStyle(StatusColor.flagged.color)

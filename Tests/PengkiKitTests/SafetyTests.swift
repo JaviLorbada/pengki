@@ -242,6 +242,7 @@ struct ProcessRunnerTests {
 
         _ = await simctl.deleteUnavailable()
         _ = await simctl.deleteRuntime("Atlas-Runtime")
+        _ = await simctl.shutDown(UUID(), in: .default)
         _ = await simctl.perform(.erase, on: UUID(), in: .default)
         _ = await brew.cleanup()
         _ = await git.removeWorktree("/Atlas-feature", from: "/Atlas")

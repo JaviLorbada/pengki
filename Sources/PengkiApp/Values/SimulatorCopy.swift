@@ -79,6 +79,12 @@ extension Simulator {
         self.badge(staleDays: staleDays) ?? (self.isShutdown ? "shut down" : self.state.lowercased())
     }
 
+    /// What a sheet says before deleting or erasing one that's running, nil
+    /// when it's shut down.
+    var runningNote: String? {
+        self.isShutdown ? nil : "It’s running. Pengki shuts it down first, and what’s open in it closes."
+    }
+
     /// What its size is.
     var sizeExplanation: String {
         "Its data, as simctl measures it: the apps installed on it and what they keep."
@@ -179,8 +185,15 @@ extension Simulator.Action {
         }
     }
 
-    /// What the sheet says when simctl fails.
-    var failure: String {
-        "Couldn’t \(self.rawValue) this simulator. Scan again to check its current state."
+    /// What the sheet says when it didn't work, nil when it did.
+    func failure(_ outcome: Simulator.Outcome) -> String? {
+        switch outcome {
+        case .done:
+            nil
+        case .stillRunning:
+            "Couldn’t shut down this simulator, so nothing was \(self.rawValue)d."
+        case .failed:
+            "Couldn’t \(self.rawValue) this simulator. Scan again to check its current state."
+        }
     }
 }

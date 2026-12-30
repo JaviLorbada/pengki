@@ -2,7 +2,7 @@ import CoreServices
 public import Foundation
 
 /// `xcrun simctl`, the only way Pengki touches simulators. Cancelling the
-/// task ends a listing, and everything it started; a delete or an erase
+/// task ends a listing, and everything it started; a shutdown, a delete or an erase
 /// is never stopped halfway.
 public protocol SimctlClient: Sendable {
     /// Whether `xcrun` is installed.
@@ -17,6 +17,8 @@ public protocol SimctlClient: Sendable {
     func deleteUnavailable() async -> Bool
     /// `simctl runtime delete <id>`.
     func deleteRuntime(_ id: String) async -> Bool
+    /// `simctl shutdown <UDID>` in one device set.
+    func shutDown(_ udid: UUID, in set: Simulator.DeviceSet) async -> Bool
     /// `simctl delete <UDID>` or `simctl erase <UDID>` in one device set.
     func perform(_ action: Simulator.Action, on udid: UUID, in set: Simulator.DeviceSet) async -> Bool
 }
@@ -158,6 +160,12 @@ public struct LiveSimctlClient: SimctlClient {
     public func deleteRuntime(_ id: String) async -> Bool {
         await self.runner
             .run("xcrun", ["simctl", "runtime", "delete", id], passthrough: self.passthroughDeletes)?
+            .succeeded ?? false
+    }
+
+    public func shutDown(_ udid: UUID, in set: Simulator.DeviceSet) async -> Bool {
+        await self.runner
+            .run("xcrun", ["simctl"] + set.simctlArguments + ["shutdown", udid.uuidString])?
             .succeeded ?? false
     }
 

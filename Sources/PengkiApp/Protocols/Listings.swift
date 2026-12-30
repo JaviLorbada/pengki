@@ -26,6 +26,9 @@ protocol Listings: AnyObject {
     var policy: PathPolicy? { get }
     /// Removes a runtime through simctl. Whether simctl removed it.
     func removeRuntime(_ runtime: SimulatorRuntime) async -> Bool
+    /// Deletes or erases one simulator through simctl, which shuts a running
+    /// one down first. How it went.
+    func perform(_ action: Simulator.Action, on simulator: Simulator) async -> Simulator.Outcome
     /// Deletes or erases each simulator through simctl. Whether simctl did
     /// them all.
     func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool

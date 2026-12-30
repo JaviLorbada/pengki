@@ -92,7 +92,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 ## Only when you ask
 
 - **Simulators.** The Simulators screen deletes or erases one, or deletes all
-  the shut-down ones Xcode made for previews and tests, after asking. Cleaning
+  the shut-down ones Xcode made for previews and tests, after asking. It shuts
+  a running one down first, and leaves it alone when that fails. Cleaning
   the Overview's "Simulators without a runtime" takes only those whose runtime
   is gone, and leaves the ones for previews and tests.
 - **Simulator runtimes.** The app removes one from the Simulator runtimes

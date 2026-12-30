@@ -8,6 +8,15 @@ public struct Simulator: Sendable, Identifiable, Equatable, Codable {
         case erase
     }
 
+    /// How deleting or erasing one went.
+    public enum Outcome: Sendable {
+        case done
+        /// It was running and simctl couldn't shut it down, so nothing went.
+        case stillRunning
+        /// simctl refused, or the simulator isn't as it was listed.
+        case failed
+    }
+
     /// Which of simctl's device sets a simulator is in.
     public enum DeviceSet: String, Sendable, Codable, CaseIterable {
         /// The simulators Xcode and Simulator show.
