@@ -96,8 +96,12 @@ enum Palette {
 
     /// The window behind the panels, a step darker than them.
     static let backdrop = Color(light: 0xE2E2E5, dark: 0x161618)
-    /// The selected segment of a glass segmented control.
-    static let raisedSegment = Color(light: 0xFFFFFF, dark: 0x5E5E62)
+    /// A picker's chosen segment. In the light appearance it is a gray darker
+    /// than the track, close to the system's for a selection in a window
+    /// behind; in the dark one it is lighter than the track.
+    static let chosenSegment = Color(light: 0xDCDCDF, dark: 0x5E5E62)
+    /// Its edge with Increase Contrast, 3:1 or more from the track and from it.
+    static let chosenSegmentEdge = Color(light: 0x6E6E73, dark: 0xD0D0D5)
     /// The rounded panels the sidebar, the center and the inspector sit in.
     static let panel = Color(light: 0xF9F9FA, dark: 0x262628)
     /// The fill of the window's main buttons: the accent color a step darker,

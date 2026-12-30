@@ -54,6 +54,11 @@ controls, centered on their line and ending 24 points or more before the first,
 so no words go under a control. Every control is 28 points tall, symbols in the
 same 20 by 16 box, 18 under the panel's edge and 22 over the first card.
 
+The chart picker's chosen segment is a gray capsule in the light appearance,
+about 1.3:1 from its white track, and lighter glass in the dark one. In the
+light it is a plain fill: there the glass draws white, whatever its tint. With
+Increase Contrast it takes an edge, 3:1 or more.
+
 With less room the status drops whole sentences, the last first, so each is
 written with what matters most at its start, and that sentence stands alone. Its
 tooltip and VoiceOver keep them all. The controls turn into symbols under 570
