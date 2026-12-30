@@ -132,7 +132,7 @@ struct XcodeRowView: View {
                         self.xcodes.reveal(self.xcode)
                     }
                     .controlSize(.small)
-                    .frame(width: 118)
+                    .frame(width: 118, alignment: .trailing)
                 }
             }
             .rowControl()

@@ -128,7 +128,7 @@ struct WorktreeRowView: View {
             .help(Text(self.worktrees.removalBlock ?? "Remove Worktree"))
             .controlSize(.small)
             .rowControl()
-            .frame(width: self.columns == .compact ? 28 : 128)
+            .frame(width: self.columns == .compact ? 28 : 128, alignment: .trailing)
         }
         .selectableRow(
             selected: selected,

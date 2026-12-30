@@ -220,7 +220,7 @@ struct ItemRowView: View {
                 .frame(width: 64, alignment: .trailing)
 
             RowActionView(row: self.row, removedBytes: removed, canClean: self.canClean, clean: self.clean)
-                .frame(width: 84)
+                .frame(width: 84, alignment: .trailing)
         }
     }
 

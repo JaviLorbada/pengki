@@ -116,7 +116,7 @@ struct RuntimeRowView: View {
             .help(Text(self.runtimes.removalBlock ?? "Remove Runtime"))
             .controlSize(.small)
             .rowControl()
-            .frame(width: self.columns == .compact ? 28 : 118)
+            .frame(width: self.columns == .compact ? 28 : 118, alignment: .trailing)
         }
         .selectableRow(
             selected: selected,
