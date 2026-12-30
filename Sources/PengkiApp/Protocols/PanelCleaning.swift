@@ -11,4 +11,9 @@ protocol PanelCleaning: AnyObject {
     /// Asks to clean `items`, in the window: to quit Xcode first, or to
     /// confirm, when needed.
     func requestClean(_ items: [Item]) async
+    /// How much of `items` went to the Trash since the last scan and can be
+    /// put back; nil when none can.
+    func kilobytesInTrash(of items: [Item]) -> Int64?
+    /// Moves that back where it was. The window says what couldn't come.
+    func putBack(_ items: [Item]) async
 }

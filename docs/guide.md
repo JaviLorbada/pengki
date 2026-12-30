@@ -98,6 +98,9 @@ runtime have no tick, since they are deleted for good: their rows open them in
 the window. A cache you cleaned says so until the next scan, and opens in the
 window too.
 
+Afterwards Put Back takes Clean's place, until you change a tick or Pengki scans
+again. The space is free once you empty the Trash.
+
 - **Only in the menu bar.** Turn off Show in Dock in Settings. Once its windows
   close, Pengki is in the menu bar only. Settings…, Check for Updates… and
   Quit are in the item's panel.

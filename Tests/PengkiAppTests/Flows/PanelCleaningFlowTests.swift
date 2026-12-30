@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import PengkiKit
 import Testing
@@ -23,5 +24,34 @@ struct PanelCleaningFlowTests {
         await app.windowAppeared()
         #expect(app.scan.isScanning)
         app.scan.stopScan()
+    }
+
+    @Test
+    func `the panel then says what went and puts it back, in the same height`() async throws {
+        self.fake.writeFourItems()
+        let app = await self.fake.scannedApp()
+        let panel = AccessibilityTree(MenuBarPanelView().environment(models: app), width: 280, height: 440)
+        let texts = { panel.all.map { $0.label.isEmpty ? $0.value : $0.label } }
+        // From the volume's name, the first row, to Quit, the last.
+        let height = { () -> CGFloat? in
+            let frames = panel.all.filter { $0.role != "AXGroup" }.map(\.frame)
+            return frames.first.flatMap { top in frames.last.map { top.minY - $0.minY } }
+        }
+        let before = try #require(height())
+        let title = app.menuBar.cleanTitle
+        #expect(texts().contains(title))
+
+        await app.menuBar.clean()
+        await Condition { app.menuBar.offersPutBack && !app.scan.isCleaning }.met()
+        #expect(texts().contains("Xcode, Cleaned"))
+        #expect(texts().contains(title.replacing("Clean ", with: "") + " is in the Trash."))
+        #expect(!texts().contains { $0.hasPrefix("Clean ") })
+        #expect(height() == before, "nothing under the caches moves")
+
+        try #require(panel.all.first { $0.label == "Put Back" }).press()
+        await Condition { app.scan.rows.values.allSatisfy { $0.state == .measured } }.met()
+        #expect(FileManager.default.fileExists(atPath: "\(self.fake.home.path)/Library/Caches/org.swift.swiftpm/blob"))
+        await Condition { !app.menuBar.offersPutBack }.met()
+        #expect(texts().contains(title))
     }
 }
