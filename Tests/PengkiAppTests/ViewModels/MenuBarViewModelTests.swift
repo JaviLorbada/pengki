@@ -112,10 +112,11 @@ struct MenuBarViewModelTests {
     }
 
     @Test
-    func `opening the window or Settings brings the app to the front, and Quit quits it`() {
+    func `opening the window, Settings or About closes the panel and brings the app to the front, and Quit quits it`() {
         let app = FakeActivator()
         let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: FakeUpdateChecking(), app: app)
         menuBar.bringToFront()
+        #expect(menuBar.closeRequests == 1, "the panel would stay open over the window")
         #expect(app.activations == 1)
         #expect(!app.terminated)
         menuBar.quit()
