@@ -173,6 +173,7 @@ private struct UnavailableTool: SimctlClient, BrewClient, XcodeDefaultsReading, 
     func trackedFiles(in directory: String, named name: String, ignoring variables: [String]) async -> String? { nil }
     func worktreeList(in directory: String) async -> String? { nil }
     func status(in directory: String) async -> String? { nil }
+    func newFiles(in directory: String) async -> String? { nil }
     func refsContainingHead(in directory: String) async -> String? { nil }
     func commitsOnNoBranch(in directory: String) async -> Int? { nil }
     func commit(_ name: String, in directory: String) async -> String? { nil }

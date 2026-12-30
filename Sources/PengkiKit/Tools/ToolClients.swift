@@ -61,6 +61,9 @@ public protocol GitClient: Sendable {
     /// git ignores; nil when git fails. Untracked files are listed even when
     /// git's settings hide them.
     func status(in directory: String) async -> String?
+    /// Each file not tracked nor ignored, ended by a NUL, also those in the
+    /// new folders `status` names whole; nil when git fails.
+    func newFiles(in directory: String) async -> String?
     /// The branches and remote branches that contain HEAD, one per line; nil
     /// when git fails.
     func refsContainingHead(in directory: String) async -> String?
@@ -263,6 +266,10 @@ public struct LiveGitClient: GitClient {
         await self.text([
             "-C", directory, "status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=normal",
         ])
+    }
+
+    public func newFiles(in directory: String) async -> String? {
+        await self.text(["-C", directory, "ls-files", "-z", "--others", "--exclude-standard"])
     }
 
     public func refsContainingHead(in directory: String) async -> String? {

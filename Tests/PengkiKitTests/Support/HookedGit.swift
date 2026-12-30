@@ -18,6 +18,10 @@ struct HookedGit: GitClient {
         nil
     }
 
+    func newFiles(in _: String) -> String? {
+        nil
+    }
+
     func refsContainingHead(in _: String) -> String? {
         nil
     }

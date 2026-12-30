@@ -62,4 +62,22 @@ struct WorktreeMeanwhileTests {
         #expect(await self.git.status(in: path) == status)
         #expect(try await self.listed(engine).branch == nil)
     }
+
+    @Test
+    func `a file added to a folder that was named is news, and the list still counts the folder once`() async throws {
+        let home = self.mac.home
+        let path = self.add()
+        home.write("\(path)/scratch/a", "a\n")
+        let engine = try self.mac.engine()
+        let worktree = try await self.listed(engine)
+        let told = try #require(await engine.loss(of: worktree))
+
+        home.write("\(path)/scratch/deep/b", "b\n")
+        let now = try #require(await engine.loss(of: worktree))
+        #expect(await engine.removeWorktree(worktree, accepting: told) == .holdsMore(now))
+        #expect(now != told && now.changedFiles == ["scratch/"])
+        #expect(home.exists("\(path)/scratch/deep/b"))
+        #expect(try await self.listed(engine).changes == 1)
+        #expect(await engine.removeWorktree(worktree, accepting: now).isGone)
+    }
 }
