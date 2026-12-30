@@ -3,16 +3,17 @@ import Testing
 @testable import PengkiApp
 
 /// What each way to quit does while a scan or a clean runs, with fakes for
-/// both, for the question and for the app.
+/// both, for the record, for the question and for the app.
 @MainActor
 @Suite("Quitting")
 struct QuitModelTests {
     private let scan = FakeScanStopping()
+    private let record = FakeRecordWriting()
     private let asker = FakeQuitAsker()
     private let app = FakeActivator()
 
     private func quit(during cleaning: FakeCleanStopping) -> QuitModel {
-        QuitModel(scan: self.scan, cleaning: cleaning, asker: self.asker, app: self.app)
+        QuitModel(scan: self.scan, cleaning: cleaning, record: self.record, asker: self.asker, app: self.app)
     }
 
     private static func second(of count: Int = 5) -> CleanProgress {
@@ -198,6 +199,30 @@ struct QuitModelTests {
         #expect(self.asker.timesAsked == 0)
         #expect(self.app.resumedQuits == 1)
         #expect(!self.app.terminated)
+    }
+
+    @Test
+    func `right after a clean, the app goes once what it took is written down`() async {
+        self.record.isWritingRecord = true
+        let quit = self.quit(during: FakeCleanStopping(isCleaning: false))
+        #expect(quit.requested(bySystem: false) == .later)
+        #expect(self.asker.timesAsked == 0)
+        self.record.isWritingRecord = false
+        await quit.held?.value
+        #expect(self.app.resumedQuits == 1)
+        #expect(self.scan.stops == 0)
+    }
+
+    @Test(arguments: [false, true])
+    func `a record that is slow to write holds quitting back for two seconds at most`(bySystem: Bool) async {
+        self.record.isWritingRecord = true
+        let cleaning = FakeCleanStopping(Self.second(), isCleaning: bySystem)
+        let quit = self.quit(during: cleaning)
+        let asked = ContinuousClock.now
+        #expect(quit.requested(bySystem: bySystem) == .later)
+        cleaning.end()
+        await Condition { self.app.resumedQuits == 1 }.met()
+        #expect(ContinuousClock.now - asked >= .seconds(2))
     }
 
     @Test

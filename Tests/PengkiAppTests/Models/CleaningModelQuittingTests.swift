@@ -59,7 +59,13 @@ struct CleaningModelQuittingTests {
                 return
             }
 
-            let quit = QuitModel(scan: scan, cleaning: cleaning, asker: asker, app: app)
+            let quit = QuitModel(
+                scan: scan,
+                cleaning: cleaning,
+                record: FakeRecordWriting(),
+                asker: asker,
+                app: app,
+            )
             #expect(quit.requested(bySystem: false) == .stay)
             await Condition { asker.prompt != nil }.met()
             asker.answer(.quitNow)

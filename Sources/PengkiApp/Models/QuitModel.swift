@@ -3,7 +3,8 @@ import Observation
 /// Every way to quit asks here first. With nothing running the app goes at
 /// once. A scan is stopped. A clean is asked about, unless macOS is logging
 /// out, restarting or shutting down: then no other item starts, and the app
-/// goes after two seconds at most, so the Mac never waits on it.
+/// goes after two seconds at most, so the Mac never waits on it. What a clean
+/// took is written down first, within two seconds too.
 @MainActor
 final class QuitModel {
     enum Reply {
@@ -23,12 +24,20 @@ final class QuitModel {
     private var quitsNow = false
     private let scan: any ScanStopping
     private let cleaning: any CleanStopping
+    private let record: any RecordWriting
     private let asker: any QuitAsking
     private let app: any AppActivating
 
-    init(scan: any ScanStopping, cleaning: any CleanStopping, asker: any QuitAsking, app: any AppActivating) {
+    init(
+        scan: any ScanStopping,
+        cleaning: any CleanStopping,
+        record: any RecordWriting,
+        asker: any QuitAsking,
+        app: any AppActivating,
+    ) {
         self.scan = scan
         self.cleaning = cleaning
+        self.record = record
         self.asker = asker
         self.app = app
     }
@@ -44,11 +53,14 @@ final class QuitModel {
         // Before the scan: a clean can run while a scan's listings still load.
         guard self.cleaning.isCleaning, !self.quitsNow else {
             self.quitsNow = false
-            guard self.scan.isScanTaskRunning else {
+            guard self.scan.isScanTaskRunning || self.record.isWritingRecord else {
                 return .now
             }
 
-            self.hold { await $0.scan.stopForQuit() }
+            self.hold { quit in
+                await quit.scanStopped()
+                await quit.recordWritten()
+            }
             return .later
         }
 
@@ -58,10 +70,9 @@ final class QuitModel {
             self.asker.takeBack()
             self.cleaning.stopAfterItem()
             self.hold { quit in
-                if quit.scan.isScanTaskRunning {
-                    await quit.scan.stopForQuit()
-                }
+                await quit.scanStopped()
                 await quit.cleanEnded()
+                await quit.recordWritten()
             }
             return .later
         }
@@ -121,6 +132,16 @@ final class QuitModel {
                 self.app.terminate()
             }
         }
+    }
+
+    private func scanStopped() async {
+        if self.scan.isScanTaskRunning {
+            await self.scan.stopForQuit()
+        }
+    }
+
+    private func recordWritten() async {
+        for await _ in Observations.untilFinished({ self.record.isWritingRecord ? .next(()) : .finish }) {}
     }
 
     private func cleanEnded() async {

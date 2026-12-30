@@ -9,11 +9,12 @@ extension FakeApp {
         "\(self.home.path)/Workspace/fix-login/notes.txt"
     }
 
-    /// The app scanned with git itself on this home, and a worktree.
+    /// The app scanned with git itself on this home, and a worktree, which is
+    /// outside the project folders when they are `Workspace/Atlas`.
     @MainActor
-    func appWithAWorktree() async throws -> AppCoordinator {
+    func appWithAWorktree(projectFolders: String = "Workspace") async throws -> AppCoordinator {
         let git = try await self.makeWorktree()
-        return await self.scannedApp(projectFolders: "\(self.home.path)/Workspace", git: git)
+        return await self.scannedApp(projectFolders: "\(self.home.path)/\(projectFolders)", git: git)
     }
 
     /// A scan on its own that listed a worktree with git itself, and moves to

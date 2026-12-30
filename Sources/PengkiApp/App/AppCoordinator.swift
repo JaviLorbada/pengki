@@ -203,7 +203,8 @@ final class AppCoordinator {
             skillLinks: skillLinks ?? AgentSkillLinks(home: home),
         )
         self.rename = AppRenameModel(bundle: bundle ?? InstalledAppBundle(), loginItem: loginItem, arguments: arguments)
-        self.quit = QuitModel(scan: scan, cleaning: cleaning, asker: quitAsker ?? QuitAlert(), app: self.activator)
+        let asker = quitAsker ?? QuitAlert()
+        self.quit = QuitModel(scan: scan, cleaning: cleaning, record: scan, asker: asker, app: self.activator)
         self.spaces = spaces ?? WorkspaceActiveSpace()
 
         self.wire(apps: workspaceApps)
