@@ -7,7 +7,7 @@ struct BiggestThingsContentView: View {
     var body: some View {
         @Bindable var model = self.model
         let things = self.model.things
-        ExtrasCardView(title: "Biggest things", note: self.model.note, rowCount: things.count) {
+        ExtrasCardView(title: "Biggest things", note: self.model.note) {
             if things.isEmpty {
                 EmptyExtrasRowView(text: self.model.emptyText)
             } else {

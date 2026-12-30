@@ -121,41 +121,44 @@ private struct SnapshotLayout: View {
                 .frame(width: 232)
                 .background(.fill.quaternary)
             Divider()
-            VStack(spacing: 0) {
-                SnapshotHeader()
-                switch self.window.screen {
-                case .overview,
-                     .cache:
-                    OverviewContentView()
-                    Spacer(minLength: 0)
-                    OverviewFooterView()
-                        .padding(.horizontal, 22)
-                        .padding(.vertical, 12)
-                case .simulatorRuntimes:
-                    RuntimesContentView()
-                    Spacer(minLength: 0)
-                case .simulators:
-                    SimulatorsContentView()
-                    Spacer(minLength: 0)
-                case .xcodeVersions:
-                    XcodesContentView()
-                    Spacer(minLength: 0)
-                case .worktrees:
-                    WorktreesContentView()
-                    Spacer(minLength: 0)
-                case .biggestThings:
-                    BiggestThingsContentView()
-                    Spacer(minLength: 0)
-                case .agentTool:
-                    AgentToolView()
-                    Spacer(minLength: 0)
-                case .androidStudios,
-                     .androidSDK,
-                     .gradleCaches:
-                    Spacer(minLength: 0)
+            GeometryReader { proxy in
+                VStack(spacing: 0) {
+                    SnapshotHeader()
+                    switch self.window.screen {
+                    case .overview,
+                         .cache:
+                        OverviewContentView()
+                        Spacer(minLength: 0)
+                        OverviewFooterView()
+                            .padding(.horizontal, 22)
+                            .padding(.vertical, 12)
+                    case .simulatorRuntimes:
+                        RuntimesContentView()
+                        Spacer(minLength: 0)
+                    case .simulators:
+                        SimulatorsContentView()
+                        Spacer(minLength: 0)
+                    case .xcodeVersions:
+                        XcodesContentView()
+                        Spacer(minLength: 0)
+                    case .worktrees:
+                        WorktreesContentView()
+                        Spacer(minLength: 0)
+                    case .biggestThings:
+                        BiggestThingsContentView()
+                        Spacer(minLength: 0)
+                    case .agentTool:
+                        AgentToolView()
+                        Spacer(minLength: 0)
+                    case .androidStudios,
+                         .androidSDK,
+                         .gradleCaches:
+                        Spacer(minLength: 0)
+                    }
                 }
+                .frame(maxWidth: .infinity)
+                .environment(\.cardWidth, WindowLayout.cardWidth(forCenterWidth: proxy.size.width))
             }
-            .frame(maxWidth: .infinity)
             if showsInspector {
                 Divider()
                 self.inspector

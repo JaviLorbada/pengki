@@ -44,38 +44,41 @@ struct ContentView: View {
             HStack(spacing: WindowLayout.gap) {
                 // The header is a bar over the screen's scroll view: content
                 // scrolls under it, softened by the scroll edge effect.
-                Group {
-                    switch self.window.screen {
-                    case .overview,
-                         .cache:
-                        OverviewView()
-                    case .xcodeVersions:
-                        XcodeVersionsView()
-                    case .simulatorRuntimes:
-                        SimulatorRuntimesView()
-                    case .simulators:
-                        SimulatorsView()
-                    case .androidStudios:
-                        AndroidStudiosView()
-                    case .androidSDK:
-                        AndroidSDKView()
-                    case .gradleCaches:
-                        GradleCachesView()
-                    case .worktrees:
-                        WorktreesView()
-                    case .biggestThings:
-                        BiggestThingsView()
-                    case .agentTool:
-                        ScrollView { AgentToolView() }
+                GeometryReader { proxy in
+                    Group {
+                        switch self.window.screen {
+                        case .overview,
+                             .cache:
+                            OverviewView()
+                        case .xcodeVersions:
+                            XcodeVersionsView()
+                        case .simulatorRuntimes:
+                            SimulatorRuntimesView()
+                        case .simulators:
+                            SimulatorsView()
+                        case .androidStudios:
+                            AndroidStudiosView()
+                        case .androidSDK:
+                            AndroidSDKView()
+                        case .gradleCaches:
+                            GradleCachesView()
+                        case .worktrees:
+                            WorktreesView()
+                        case .biggestThings:
+                            BiggestThingsView()
+                        case .agentTool:
+                            ScrollView { AgentToolView() }
+                        }
                     }
-                }
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                .safeAreaBar(edge: .top) {
-                    CenterHeaderView(
-                        title: self.window.screen.title,
-                        subtitle: self.subtitle,
-                        sidebarHidden: self.sidebarHidden,
-                    )
+                    .scrollEdgeEffectStyle(.soft, for: .top)
+                    .safeAreaBar(edge: .top) {
+                        CenterHeaderView(
+                            title: self.window.screen.title,
+                            subtitle: self.subtitle,
+                            sidebarHidden: self.sidebarHidden,
+                        )
+                    }
+                    .environment(\.cardWidth, WindowLayout.cardWidth(forCenterWidth: proxy.size.width))
                 }
                 .frame(minWidth: WindowLayout.centerMinimumWidth, maxWidth: .infinity, maxHeight: .infinity)
                 .panel()

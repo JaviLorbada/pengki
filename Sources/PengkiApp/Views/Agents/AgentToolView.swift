@@ -10,7 +10,7 @@ struct AgentToolView: View {
     var body: some View {
         let parts = self.agents.tool?.parts ?? []
         VStack(alignment: .leading, spacing: 14) {
-            ExtrasCardView(title: "What it keeps", note: "", rowCount: parts.count) {
+            ExtrasCardView(title: "What it keeps", note: "") {
                 if parts.isEmpty {
                     EmptyExtrasRowView(text: self.agents.subtitle)
                 } else {

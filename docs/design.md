@@ -155,6 +155,18 @@ use, or worth a look. A flagged badge leads with a small flag, whether or not
 Differentiate Without Color is on, and no other badge has a symbol, so its
 color is never the only sign.
 
+In a row too narrow for all it says, what the row is there for stays: the
+flag's words, or why a worktree is kept. What comes after them, such as a branch,
+goes first, whole once only a few letters of it would show. The name is never
+cut: once it and the flag don't fit on one line, it takes the width, on as many
+lines as it needs, and the flag goes under it, as an item's last use does on the
+Overview. The row and its card grow with it. A long name without spaces breaks
+where its parts meet, after a hyphen or a dot or before a capital
+(`BreakableName`). The bar goes below 770 points and the date below 660.
+
+The tick, the dot, the date, the bar, the size and the buttons are in the middle
+of the row, however tall, in every list.
+
 `BadgeColors` draws a badge's words halfway from its color to black, or to
 white in the dark, on a light tint: 4.5:1 or more on the panels and cards
 for every accent. On a selected row they turn white on a darker patch of the

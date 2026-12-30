@@ -143,7 +143,7 @@ private struct AndroidCardView: View {
     let spoken: AccessibilityFocusState<String?>.Binding
 
     var body: some View {
-        ExtrasCardView(title: self.title, note: self.note, rowCount: self.entries.count) {
+        ExtrasCardView(title: self.title, note: self.note) {
             if self.entries.isEmpty {
                 EmptyExtrasRowView(
                     text: self.scan.isLoadingAndroid && self.scan.android == nil ? "Listing…" : self.empty,
@@ -173,20 +173,13 @@ struct AndroidRowView: View {
         let tint = StatusColor(self.entry, staleDays: self.android.staleDays).color
         HStack(spacing: 12) {
             DotView(color: tint)
-            // The detail or badge gives way first, then the title truncates.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.entry.title).fontWeight(.medium).lineLimit(1).layoutPriority(2)
+            RowWordsView(name: self.entry.title) {
                 if let badge {
-                    BadgeView(text: badge, status: .flagged)
+                    BadgeView(text: badge, status: .flagged).rowReason()
                 } else if !self.entry.detail.isEmpty {
-                    Text(self.entry.detail)
-                        .font(.caption)
-                        .foregroundStyle(.muted)
-                        .lineLimit(1)
+                    RowDetailView(text: self.entry.detail)
                 }
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
                 Text(AndroidWords.lastUse(self.entry) ?? "")
                     .font(.callout)

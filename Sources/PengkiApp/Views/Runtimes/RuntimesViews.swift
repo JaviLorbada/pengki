@@ -21,7 +21,6 @@ struct RuntimesContentView: View {
             ExtrasCardView(
                 title: "Runtimes",
                 note: "flagged after \(self.runtimes.staleDays) days unused or with no simulators",
-                rowCount: self.scan.extras?.runtimes.count ?? 0,
             ) {
                 if let runtimes = scan.extras?.runtimes, !runtimes.isEmpty {
                     let largest = Double(runtimes.map(\.kilobytes).max() ?? 1)
@@ -66,21 +65,17 @@ struct RuntimeRowView: View {
         let tint = StatusColor(self.runtime, staleDays: self.runtimes.staleDays).color
         HStack(spacing: 12) {
             DotView(color: tint)
-            // Everything here can shrink: the badge or count gives way first,
-            // then the title truncates.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.runtime.title).fontWeight(.medium).lineLimit(1).layoutPriority(2)
+            RowWordsView(name: self.runtime.title) {
                 if let badge {
-                    BadgeView(text: badge, status: .flagged).help(badge)
+                    BadgeView(text: badge, status: .flagged).help(badge).rowReason()
                 } else {
-                    Text(self.runtime.simulatorCount == 1 ? "1 simulator" : "\(self.runtime.simulatorCount) simulators")
-                        .font(.caption)
-                        .foregroundStyle(.muted)
-                        .lineLimit(1)
+                    RowDetailView(
+                        text: self.runtime.simulatorCount == 1
+                            ? "1 simulator"
+                            : "\(self.runtime.simulatorCount) simulators",
+                    )
                 }
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
                 Text(self.runtime.lastUsedDay.map { "used \($0)" } ?? "never used")
                     .font(.callout)

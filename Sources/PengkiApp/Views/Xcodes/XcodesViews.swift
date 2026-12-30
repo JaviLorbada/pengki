@@ -40,7 +40,6 @@ struct XcodesCardView: View {
         ExtrasCardView(
             title: "Xcode versions",
             note: xcodes.count > 1 ? "each keeps its own compilation cache in DerivedData" : "",
-            rowCount: xcodes.count,
         ) {
             if xcodes.isEmpty {
                 EmptyExtrasRowView(
@@ -83,12 +82,9 @@ struct XcodeRowView: View {
         let selected = self.window.screen == .xcodeVersions && self.xcodes.current?.path == self.xcode.path
         HStack(spacing: 12) {
             DotView(color: StatusColor(self.xcode).color)
-            // Everything here can shrink: the path gives way first, then the
-            // title truncates. Nothing in a row may insist on its full width.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.xcode.title).fontWeight(.medium).lineLimit(1).layoutPriority(2)
+            RowWordsView(name: self.xcode.title) {
                 if self.xcode.isSelected {
-                    BadgeView(text: "selected", status: .active).layoutPriority(2)
+                    BadgeView(text: "selected", status: .active).rowReason()
                 }
                 if self.columns != .compact {
                     Text(self.scan.tilde(self.xcode.path))
@@ -96,10 +92,9 @@ struct XcodeRowView: View {
                         .foregroundStyle(.muted)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .rowDetail()
                 }
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
                 Text(self.xcode.lastOpened.map { "opened \(DayFormat.utc($0))" } ?? "last opened unknown")
                     .font(.callout)

@@ -18,7 +18,7 @@ struct SimulatorsCardView<Accessory: View>: View {
     @ViewBuilder var accessory: Accessory
 
     var body: some View {
-        ExtrasCardView(title: self.title, note: self.note, rowCount: self.simulators.count) {
+        ExtrasCardView(title: self.title, note: self.note) {
             if self.simulators.isEmpty {
                 EmptyExtrasRowView(text: self.empty)
             } else {
