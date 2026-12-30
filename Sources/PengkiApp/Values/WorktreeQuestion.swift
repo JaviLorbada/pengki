@@ -88,12 +88,22 @@ struct WorktreeQuestion: Equatable, Identifiable {
         }
 
         let count = files.count == 1 ? "1 change" : "\(files.count) changes"
-        let names = self.names(files)
+        let names = self.names(files.map(self.changed))
         return .init(
             title: "\(count) not committed",
             detail: names,
             sentence: "It holds \(count) you never committed: \(names).",
         )
+    }
+
+    /// "scratch/ (240 files)" for a new folder, which counts as one change.
+    private func changed(_ path: String) -> String {
+        guard path.hasSuffix("/") else {
+            return path
+        }
+
+        let count = (self.loss.newFiles ?? []).count { $0.hasPrefix(path) && $0 != path }
+        return count == 0 ? path : "\(path) (\(count == 1 ? "1 file" : "\(count) files"))"
     }
 
     private var ignored: WorktreeLossLine? {
@@ -143,7 +153,8 @@ struct WorktreeQuestion: Equatable, Identifiable {
     }
 
     private var unknown: WorktreeLossLine? {
-        guard self.loss.changedFiles == nil || self.loss.ignoredFiles == nil || self.loss.commits == nil else {
+        let loss = self.loss
+        guard loss.changedFiles == nil || loss.newFiles == nil || loss.ignoredFiles == nil || loss.commits == nil else {
             return nil
         }
 

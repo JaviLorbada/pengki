@@ -27,6 +27,17 @@ struct WorktreeQuestionTests {
             "It holds 5 changes you never committed: README, a.swift, b.swift and 2 more.",
         ),
         (
+            WorktreeLoss(
+                changedFiles: ["README", "scratch/", "one/", "inner/"],
+                newFiles: ["inner/", "one/a", "scratch/a", "scratch/deep/b"],
+            ),
+            "It holds 4 changes you never committed: README, scratch/ (2 files), one/ (1 file) and 1 more.",
+        ),
+        (
+            WorktreeLoss(changedFiles: ["inner/"], newFiles: ["inner/"]),
+            "It holds 1 change you never committed: inner/.",
+        ),
+        (
             WorktreeLoss(ignoredFiles: [".env"]),
             "It holds .env, which git ignores, so this may be the only copy.",
         ),
@@ -60,6 +71,13 @@ struct WorktreeQuestionTests {
         )
         #expect(question.action == "Move to Trash")
         #expect(question.failure == "Couldn't move try-cache to the Trash, so it stays as it was.")
+    }
+
+    @Test
+    func `files in a new folder that git couldn't list are said to be unknown`() {
+        let question = self.question(WorktreeLoss(changedFiles: ["scratch/"], newFiles: nil))
+        #expect(question.lines.map(\.title) == ["1 change not committed", "Maybe more"])
+        #expect(question.lines.first?.detail == "scratch/")
     }
 
     @Test
