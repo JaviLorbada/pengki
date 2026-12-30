@@ -63,14 +63,11 @@ struct RepositoryFolderTests {
         #expect(listed.filter(\.isLocked).map(\.name) == ["locked"])
         #expect(self.repositoriesAsked(in: mac) == ["App", "Emptied", "Library", "Tool", "Tool.git"])
 
-        // With one of git's variables set, git is asked about them all.
-        let askingAll = FakeMac(home: self.home)
-        var config = engine.config
-        config.environment["GIT_NO_REPLACE_OBJECTS"] = "1"
-        let all = try await Engine(config: config, tools: askingAll.tools.tools).extras().worktrees
-        #expect(all.sorted { $0.path < $1.path } == listed.sorted { $0.path < $1.path })
-        #expect(self.repositoriesAsked(in: askingAll)
-            == ["App", "Emptied", "Host", "Library", "Plain", "Tool", "Tool.git"])
+        // Git has none to name for the two it wasn't asked about.
+        for name in ["Host", "Plain"] {
+            let listing = try #require(await mac.tools.tools.git.worktreeList(in: "\(projects)/\(name)"))
+            #expect(GitWorktreeList(listing).linkedWorktrees.isEmpty)
+        }
     }
 
     @Test
@@ -81,13 +78,6 @@ struct RepositoryFolderTests {
         #expect(!self.mayHaveWorktrees())
         self.home.mkdir("\(self.repository)/.git/worktrees")
         #expect(!self.mayHaveWorktrees())
-    }
-
-    @Test(arguments: ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE"])
-    func `git is asked when the environment names a repository`(variable: String) {
-        self.home.git(["init", "-q", self.repository])
-
-        #expect(self.mayHaveWorktrees(environment: [variable: "/elsewhere"]))
     }
 
     @Test
@@ -109,7 +99,7 @@ struct RepositoryFolderTests {
 
         let linked = "\(self.home.projects)/Linked"
         self.home.symlink("\(self.repository)/.git", at: "\(linked)/.git")
-        #expect(RepositoryFolder(path: linked).mayHaveLinkedWorktrees(environment: [:]))
+        #expect(RepositoryFolder(path: linked).mayHaveLinkedWorktrees)
     }
 
     @Test(arguments: ["", "main\n", "\nref: refs/heads/main\n"])
@@ -119,7 +109,7 @@ struct RepositoryFolderTests {
         #expect(self.mayHaveWorktrees())
 
         self.home.mkdir("\(self.home.projects)/Empty/.git")
-        #expect(RepositoryFolder(path: "\(self.home.projects)/Empty").mayHaveLinkedWorktrees(environment: [:]))
+        #expect(RepositoryFolder(path: "\(self.home.projects)/Empty").mayHaveLinkedWorktrees)
     }
 
     @Test
@@ -142,8 +132,8 @@ struct RepositoryFolderTests {
             .sorted()
     }
 
-    private func mayHaveWorktrees(environment: [String: String] = [:]) -> Bool {
-        RepositoryFolder(path: self.repository).mayHaveLinkedWorktrees(environment: environment)
+    private func mayHaveWorktrees() -> Bool {
+        RepositoryFolder(path: self.repository).mayHaveLinkedWorktrees
     }
 
     @Test

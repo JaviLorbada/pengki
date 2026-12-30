@@ -54,12 +54,12 @@ struct WorktreeScanner: ListingScanner {
             if Task.isCancelled {
                 break
             }
-            guard await self.mayHaveWorktrees(repository, in: context) else {
+            guard await self.mayHaveWorktrees(repository) else {
                 continue
             }
 
             let listing = await context.tools.git.worktreeList(in: repository)
-            if await self.mayMissWorktrees(repository, isListed: listing != nil, in: context) {
+            if await self.mayMissWorktrees(repository, isListed: listing != nil) {
                 missesSome = true
                 if context.config.searchesWorktrees {
                     context.warn(
@@ -92,22 +92,18 @@ struct WorktreeScanner: ListingScanner {
     /// Whether to ask git about a repository. Its files are read on a thread
     /// of their own, so that cancelling the scan ends it even while one can't
     /// be read, as it ends git. No once the scan is cancelled.
-    private func mayHaveWorktrees(_ repository: String, in context: ScanContext) async -> Bool {
-        let environment = context.config.environment
-        return await DetachedRead {
-            RepositoryFolder(path: repository).mayHaveLinkedWorktrees(environment: environment)
+    private func mayHaveWorktrees(_ repository: String) async -> Bool {
+        await DetachedRead {
+            RepositoryFolder(path: repository).mayHaveLinkedWorktrees
         }.value() ?? false
     }
 
     /// Whether git's list, or its having none, may leave out worktrees of a
     /// repository, read the same way.
-    private func mayMissWorktrees(_ repository: String, isListed: Bool, in context: ScanContext) async -> Bool {
-        let environment = context.config.environment
-        return await DetachedRead {
+    private func mayMissWorktrees(_ repository: String, isListed: Bool) async -> Bool {
+        await DetachedRead {
             let folder = RepositoryFolder(path: repository)
-            return isListed
-                ? folder.mayHideLinkedWorktrees
-                : folder.mayMissLinkedWorktrees(environment: environment)
+            return isListed ? folder.mayHideLinkedWorktrees : folder.mayMissLinkedWorktrees
         }.value() ?? false
     }
 

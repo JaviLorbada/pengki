@@ -8,19 +8,19 @@ struct RepositoryFolder {
         "\(self.path)/.git"
     }
 
-    /// Whether `git worktree list`, run in the folder with `environment`,
-    /// could name a linked worktree. Git keeps something in the repository's
-    /// `worktrees` folder for each one, so without any there is nothing to
-    /// ask. Only then false: true whenever git may be reading another
-    /// repository, or the folder can't be read.
-    func mayHaveLinkedWorktrees(environment: [String: String]) -> Bool {
-        self.mayShareAnother(environment: environment) || !self.hasOwnRepository || self.keepsLinkedWorktrees
+    /// Whether `git worktree list`, run in the folder, could name a linked
+    /// worktree. Git keeps something in the repository's `worktrees` folder
+    /// for each one, so without any there is nothing to ask. Only then false:
+    /// true whenever git may be reading another repository, or the folder
+    /// can't be read.
+    var mayHaveLinkedWorktrees: Bool {
+        self.sharesAnother || !self.hasOwnRepository || self.keepsLinkedWorktrees
     }
 
     /// The same once git couldn't list them. A `.git` it doesn't take for a
     /// repository, with nothing kept for a worktree, has none to miss.
-    func mayMissLinkedWorktrees(environment: [String: String]) -> Bool {
-        self.asGitReads.contains { $0.mayShareAnother(environment: environment) || $0.keepsLinkedWorktrees }
+    var mayMissLinkedWorktrees: Bool {
+        self.asGitReads.contains { $0.sharesAnother || $0.keepsLinkedWorktrees }
     }
 
     /// Whether git's list may be short, though it didn't fail: it leaves out,
@@ -73,11 +73,10 @@ struct RepositoryFolder {
         }
     }
 
-    /// Whether git may read another repository's folder for this one: the
-    /// environment names it, or a `commondir` does.
-    private func mayShareAnother(environment: [String: String]) -> Bool {
-        GitTracking.repositoryVariables.contains { environment[$0] != nil }
-            || FileSystem.existsOrIsSymlink("\(self.gitFolder)/commondir")
+    /// Whether git reads another repository's folder for this one, which a
+    /// `commondir` names.
+    private var sharesAnother: Bool {
+        FileSystem.existsOrIsSymlink("\(self.gitFolder)/commondir")
     }
 
     /// Whether git keeps something here for a linked worktree, or that can't
