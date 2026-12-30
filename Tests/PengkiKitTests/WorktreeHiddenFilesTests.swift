@@ -19,9 +19,9 @@ struct WorktreeHiddenFilesTests {
         let changedOne = try #require(worktrees.first { $0.name == "changed" })
         #expect(cleanOne.keptBecause == nil)
         #expect(changedOne.keptBecause == "1 change not committed")
-        #expect(await engine.removeWorktree(cleanOne))
+        #expect(await engine.removeWorktree(cleanOne) == .removed)
         #expect(!home.exists(clean))
-        #expect(await !engine.removeWorktree(changedOne))
+        #expect(await engine.removeWorktree(changedOne) == .failed)
         // Nor does git remove it, for a file written since Pengki's own check.
         let git = LiveGitClient(runner: LiveProcessRunner(environment: home.environment))
         #expect(await !git.removeWorktree(changedOne.path, from: changedOne.repository))

@@ -20,9 +20,8 @@ extension GitWorktree {
         if self.isLocked {
             return "It's locked with git worktree lock, so git keeps it until it's unlocked."
         }
-        if let disk = self.mountedDisks?.first {
-            return "Another disk is mounted in it, at \(disk), and removing it would delete that disk's files too. "
-                + "Eject the disk, and it can go."
+        if let disks = self.mountedDisks, let note = MountedDiskNote(disks).text {
+            return note
         }
         guard let changes, let ignoredFiles else {
             return "Git couldn't say whether it has changes, so it stays."
@@ -55,6 +54,21 @@ extension GitWorktree {
     /// disk mounted in it too.
     var showsCommand: Bool {
         self.mountedDisks == []
+    }
+
+    /// The removal sheet's title. One with another disk in it can't go.
+    var removalTitle: String {
+        guard let mountedDisks else {
+            return "\(self.name) can't go right now"
+        }
+
+        return mountedDisks.isEmpty ? "Remove the worktree \(self.name)?" : "Eject the disk in \(self.name) first"
+    }
+
+    /// What the removal sheet says under its title.
+    var removalText: String {
+        MountedDiskNote(self.mountedDisks).text
+            ?? "This frees \(SizeText.of(kilobytes: self.kilobytes)). \(self.whatHappens)"
     }
 
     /// "45 days unchanged" once it has gone `staleDays` or more without a

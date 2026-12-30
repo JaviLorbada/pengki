@@ -194,8 +194,9 @@ lists its mount points without asking any disk, so the check walks nothing: the
 scan leaves such a folder out with a warning before it measures it, and a clean
 asks again as the last thing before each folder goes, to the Trash too, since
 the mounted disk would move along with the folder. Git empties a disk mounted
-in a worktree, so one with a disk in it is kept as well. simctl isn't asked:
-simulators are its own to delete.
+in a worktree, so one with a disk in it is kept as well, and the sheet that
+asked says so instead of showing git's command (`WorktreeRemoval.holdsDisks`).
+What simctl and brew remove themselves isn't looked at.
 
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each

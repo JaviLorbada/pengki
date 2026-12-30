@@ -377,12 +377,20 @@ extension ScanModel {
         }
     }
 
-    /// Removes a worktree with git, then lists the extras again. Whether git
-    /// removed it.
-    func removeWorktree(_ worktree: GitWorktree) async -> Bool {
-        await self.removeListing { engine in
-            await engine.removeWorktree(worktree)
+    /// Removes a worktree with git, then lists the extras again. One that got
+    /// another disk stays, and its row says so.
+    func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
+        var removal = WorktreeRemoval.failed
+        _ = await self.removeListing { engine in
+            removal = await engine.removeWorktree(worktree)
+            return removal == .removed
         }
+        if case let .holdsDisks(disks) = removal, let worktrees = self.extras?.worktrees {
+            self.extras = self.extras?.replacing(worktrees: worktrees.map {
+                $0.id == worktree.id ? $0.replacing(mountedDisks: disks) : $0
+            })
+        }
+        return removal
     }
 
     private func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {

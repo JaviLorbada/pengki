@@ -208,14 +208,36 @@ public struct Engine: Sendable {
 
     /// Removes a git worktree with `git worktree remove`, never forced, the
     /// command the report shows. A scan never calls this; only an explicit
-    /// request does. Right before, it checks again what the listing said:
-    /// both folders are inside the home folder and not symlinks, git still
-    /// lists the folder as a worktree of that repository and not as locked,
-    /// it has no changes, a branch holds every commit in it, and no other disk
-    /// is mounted in it, which git would empty. Git keeps the branch.
-    public func removeWorktree(_ worktree: GitWorktree) async -> Bool {
+    /// request does. Right before, it checks again what the listing said, and
+    /// that no other disk is mounted in it, which git would empty. Git keeps
+    /// the branch.
+    public func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
+        guard let real = self.policy.safePath(worktree.path) else {
+            return .failed
+        }
+
+        let entry = await self.removableEntry(of: worktree, at: real)
+        // Last, as close as it gets to the folder going. It is the answer even
+        // when git would refuse, since only here is running git by hand unsafe.
+        let disks = try? self.disks.disks(in: real)
+        guard disks == [] else {
+            return .holdsDisks(disks)
+        }
+        guard let entry else {
+            return .failed
+        }
+
+        // The path as git lists it, which is how git finds the worktree.
+        return await self.tools.git.removeWorktree(entry.path, from: worktree.repository) ? .removed : .failed
+    }
+
+    /// The worktree as git lists it, if it still has nothing to lose: both
+    /// folders are inside the home folder and not symlinks, git lists `real` as
+    /// a worktree of that repository and not as locked, it has no changes, and a
+    /// branch holds every commit in it.
+    private func removableEntry(of worktree: GitWorktree, at real: String) async -> GitWorktreeList.Entry? {
         let git = self.tools.git
-        guard let real = self.policy.safePath(worktree.path), self.policy.safePath(worktree.repository) != nil,
+        guard self.policy.safePath(worktree.repository) != nil,
               let listing = await git.worktreeList(in: worktree.repository),
               let entry = GitWorktreeList(listing)
                   .linkedWorktrees
@@ -223,19 +245,14 @@ public struct Engine: Sendable {
               !entry.isLocked, !entry.isPrunable,
               let status = await git.status(in: entry.path), GitStatus(status).losesNothing
         else {
-            return false
+            return nil
         }
 
         if entry.branch == nil {
             guard let refs = await git.refsContainingHead(in: entry.path), !refs.isEmpty else {
-                return false
+                return nil
             }
         }
-        guard self.disks.reasonToKeep(real, policy: self.policy) == nil else {
-            return false
-        }
-
-        // The path as git lists it, which is how git finds the worktree.
-        return await git.removeWorktree(entry.path, from: worktree.repository)
+        return entry
     }
 }

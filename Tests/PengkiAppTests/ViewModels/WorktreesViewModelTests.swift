@@ -88,6 +88,24 @@ struct WorktreesViewModelTests {
         #expect(!worktrees.removal.isRemoving)
     }
 
+    @Test(arguments: [["build/mnt"], nil])
+    func `one that got a disk since the scan stays, and the sheet says so without git's command`(
+        disks: [String]?,
+    ) async throws {
+        let listings = FakeListings(extras: sampleExtras)
+        listings.mountedDisks = disks
+        let worktrees = self.model(listings)
+        let worktree = sampleWorktrees[2]
+        worktrees.askToRemove(worktree)
+        #expect(worktrees.removal.pending?.showsCommand == true)
+
+        await worktrees.remove(worktree)
+        let held = try #require(worktrees.removal.pending)
+        #expect(held == worktree.replacing(mountedDisks: disks))
+        #expect(!held.showsCommand && worktrees.removal.error == nil)
+        #expect(worktrees.selectedPath == worktree.path)
+    }
+
     @Test
     func `the command to run in Terminal names the worktree by its path`() throws {
         let listings = FakeListings(extras: sampleExtras)

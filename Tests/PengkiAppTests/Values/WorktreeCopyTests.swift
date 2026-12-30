@@ -34,6 +34,12 @@ struct WorktreeCopyTests {
         #expect(unknown.whatHappens == "Pengki couldn't check whether another disk is mounted in it, so it stays. "
             + "Scan again to check.")
         #expect([disk, unknown, sampleWorktrees[2]].map(\.showsCommand) == [false, false, true])
+        #expect(disk.removalTitle == "Eject the disk in disk first" && disk.removalText == disk.whatHappens)
+        #expect(unknown.removalTitle == "unknown can't go right now")
+        #expect(unknown.removalText == "Pengki couldn't check whether another disk is mounted in it, and removing it "
+            + "would delete that disk's files too. Try again in a moment.")
+        #expect(GitWorktree(named: "two", mountedDisks: ["a", "b"]).removalText == "Other disks are mounted in it, at "
+            + "a and b, and removing it would delete their files too. Eject them, and it can go.")
     }
 
     @Test
