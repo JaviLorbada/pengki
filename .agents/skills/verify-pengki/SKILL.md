@@ -63,7 +63,8 @@ Build with `make build`, so the script finds it built, and put
 | The window | `WIDTH=1280 STEPS="click:Scan Again;key:down"` |
 | Settings | the same, after `PERFORM="Pengki Dev/Settings…"` |
 | A clean | both of the first two: see below |
-| The menu bar item | no `WIDTH`, and `menubar-light` as the screen: it draws the panel, but nothing can open the real one |
+| The menu bar panel | `WIDTH=1280 MENU=1`, with `BEHIND=black` or `colors` for what its glass takes on, white without it; how it opens and closes needs a person |
+| The menu bar item | no `WIDTH`, and `menubar-light` as the screen, which also draws a stand-in for the panel |
 | An update | `UPDATE=ready` shows one waiting; `Scripts/try_update.sh` installs one, and needs a person's clicks |
 
 ```bash

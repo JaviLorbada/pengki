@@ -46,7 +46,8 @@ import PengkiKit
 ///   it there and quits; with `PENGKI_SCROLL`, scrolled down that far, and
 ///   with `PENGKI_HEIGHT=900`, made that tall before the tab is shown.
 /// - `PENGKI_MENU=1` instead opens the menu bar item's panel, captures it
-///   there and quits; `PENGKI_MENU=item` captures the item itself, as the
+///   there and quits, over white, or over black or bright colors with
+///   `PENGKI_BEHIND=black|colors`; `PENGKI_MENU=item` captures the item itself, as the
 ///   menu bar shows it. `PENGKI_MENU=Help`, or any menu's title, opens
 ///   that menu of the menu bar over the window, captures it and quits.
 /// - `PENGKI_APPEARANCE=light|dark` picks the appearance.

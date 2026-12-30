@@ -29,7 +29,8 @@
 #   Settings tab instead, scrolled by SCROLL too and made HEIGHT tall when
 #   given, and ACTIVE=1 draws the window as active when it can't be, as
 #   while the screen is locked. MENU=1
-#   captures the menu bar item's panel instead, and MENU=Help, or any menu's
+#   captures the menu bar item's panel instead, glass and all, over white, or
+#   what BEHIND=black or colors puts there, and MENU=Help, or any menu's
 #   title, that menu of the menu bar, open over the window, in macOS's own
 #   appearance whatever the screen's name asks for. CLICK="x,y;x,y"
 #   clicks those points from the window's top-left, THEN_WIDTHS=900,1400
@@ -546,6 +547,7 @@ for screen in "${screens[@]}"; do
       PENGKI_CAPTURE="$out/$name.png" PENGKI_SCREEN="$screen" PENGKI_APPEARANCE="$appearance" \
       PENGKI_SELECT="${SELECT:-$select}" PENGKI_ACTIVE="${ACTIVE:-}" PENGKI_CHART="${CHART:-}" PENGKI_SCROLL="${SCROLL:-}" \
       PENGKI_STEPS="${STEPS:-}" PENGKI_PERFORM="${PERFORM:-}" PENGKI_SETTINGS="${SETTINGS:-}" PENGKI_HEIGHT="${HEIGHT:-}" PENGKI_MENU="${MENU:-}" \
+      PENGKI_BEHIND="${BEHIND:-}" \
       PENGKI_CLICK="${CLICK:-}" PENGKI_THEN_WIDTHS="${THEN_WIDTHS:-}" PENGKI_PROBE="${PROBE:+$out/$name.txt}" \
       PENGKI_SIDEBAR_TIMING="${SIDEBAR_TIMING:-}" PENGKI_SIDEBAR_WIDTH="${SIDEBAR_WIDTH:-}" \
       PENGKI_UPDATE="${UPDATE:-}" \

@@ -148,6 +148,7 @@ WIDTH=1280 Scripts/snapshot.sh build/snapshots overview runtimes-light
 SELECT=swiftpm-builds CHART=blocks WIDTH=1280 Scripts/snapshot.sh build/snapshots overview
 SETTINGS=Items HEIGHT=1000 WIDTH=1280 Scripts/snapshot.sh build/snapshots settings
 MENU=Help WIDTH=1280 Scripts/snapshot.sh build/snapshots help-menu-light
+MENU=1 BEHIND=black WIDTH=1280 Scripts/snapshot.sh build/snapshots panel-light
 SCROLL=200 HEIGHT=700 WIDTH=1280 Scripts/snapshot.sh build/snapshots overview-light
 ```
 

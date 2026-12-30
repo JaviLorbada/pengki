@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import SwiftUI
 
 /// Driving the menus for a debug launch: the menu bar item and its panel,
 /// and the menu bar's menus and their items.
@@ -44,17 +45,62 @@ extension DebugLaunch {
             NSApplication.shared.windows.first { $0.isVisible && !before.contains(ObjectIdentifier($0)) }
         }
         let button = self.findStatusButton(in: statusWindow?.contentView)
-        button?.performClick(nil)
+        self.openPanel(of: statusWindow, button: button)
         if button != nil {
             await self.wait { openedPanel() != nil }
         }
         let panel = openedPanel()
         self.trace(button == nil ? "no status item" : panel == nil ? "no panel" : "opened the menu bar panel")
         if let panel, let output {
+            // It opens small, and takes its size once its view is laid out.
             await self.waitForSteadyDrawing(of: panel)
-            self.trace(self.capture(panel, to: output) ? "captured \(output)" : "capture failed")
+            let backdrop = self.putBackdrop(behind: panel)
+            await self.waitForSteadyDrawing(of: panel)
+            let area = self.fromTop(backdrop.frame.intersection(panel.frame.insetBy(dx: -24, dy: -24)))
+            let captured = self.capture(windowNumber: panel.windowNumber, over: area, to: output)
+            self.trace(captured ? "captured \(output)" : "capture failed")
         }
         exit(0)
+    }
+
+    /// Opens the panel as macOS does: since 27 it tells the item's delegate,
+    /// and a click made here only highlights the button.
+    private static func openPanel(of statusWindow: NSWindow?, button: NSButton?) {
+        if #available(macOS 27, *),
+           let statusWindow, statusWindow.responds(to: NSSelectorFromString("statusItem")),
+           let item = statusWindow.value(forKey: "statusItem") as? NSStatusItem,
+           let delegate = item.expandedInterfaceDelegate
+        {
+            delegate.statusItem(item, didBegin: NSStatusItemExpandedInterfaceSession())
+        } else {
+            button?.performClick(nil)
+        }
+    }
+
+    /// Puts `PENGKI_BEHIND` behind the panel, white without it: its glass
+    /// takes on what is there, which would be whatever is on this Mac's screen.
+    private static func putBackdrop(behind panel: NSWindow) -> NSWindow {
+        // Past what is captured, so no edge of it is in the glass.
+        let window = NSWindow(
+            contentRect: panel.frame.insetBy(dx: -60, dy: -60),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false,
+        )
+        window.isReleasedWhenClosed = false
+        window.level = NSWindow.Level(rawValue: panel.level.rawValue - 1)
+        window.contentView = NSHostingView(rootView: BackdropView(
+            name: ProcessInfo.processInfo.environment["PENGKI_BEHIND"] ?? "",
+        ))
+        window.orderFrontRegardless()
+        return window
+    }
+
+    /// AppKit's frame, from the bottom of the first screen, as the window
+    /// server has it, from its top.
+    private static func fromTop(_ frame: CGRect) -> CGRect {
+        let height = NSScreen.screens.first?.frame.maxY ?? 0
+        return CGRect(x: frame.minX, y: height - frame.maxY, width: frame.width, height: frame.height)
     }
 
     /// Opens the menu bar's menu titled `title`, such as Help, near the
