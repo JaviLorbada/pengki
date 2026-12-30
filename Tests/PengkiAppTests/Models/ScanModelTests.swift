@@ -72,7 +72,8 @@ struct ScanModelTests {
         await scan.stopForQuit()
         await Condition { !scan.isScanTaskRunning && runner.stopped.count == runner.started.count }.met()
         #expect(runner.stopped.sorted() == runner.started.sorted())
-        #expect(scan.rows[.homebrew]?.state == .notMeasured)
+        // Not Homebrew, which is measured without brew's answer once its minute is up.
+        #expect(scan.rows[.derivedData]?.state == .notMeasured)
     }
 
     @Test
