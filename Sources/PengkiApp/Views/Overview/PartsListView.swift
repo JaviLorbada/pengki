@@ -178,7 +178,7 @@ struct PartsListView: View {
     }
 
     /// Room for a checkbox and the space after it, which the bars start past.
-    private static let checkboxWidth: CGFloat = 22
+    private static let checkboxWidth: CGFloat = 24
 
     var body: some View {
         let lines = lines
