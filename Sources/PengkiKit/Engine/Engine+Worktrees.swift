@@ -199,7 +199,14 @@ extension Engine {
         guard loss.isCovered(by: accepted), (loss.commits ?? 0) == 0 else {
             return .holdsMore(loss)
         }
-        guard case let .removed(folder)? = try? self.trash(real, approved: approved) else {
+
+        let folder: CleanOutcome.Removed
+        switch try? self.trash(real, approved: approved) {
+        case let .removed(moved):
+            folder = moved
+        case let .kept(warning):
+            return .kept(warning: warning)
+        default:
             return .failed
         }
 
