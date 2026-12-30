@@ -32,7 +32,7 @@ struct RecentBuilds {
             folderKilobytes: settled > 0 ? [self.settled: settled] : [:],
             kept: [],
             worktrees: [self.recent: "fix-login"],
-            recent: [RecentFolder(
+            uncounted: [UncountedFolder(
                 path: self.recent,
                 kilobytes: recent,
                 lastChange: self.lastChange,

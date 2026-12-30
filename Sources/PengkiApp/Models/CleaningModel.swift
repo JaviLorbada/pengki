@@ -231,7 +231,7 @@ extension CleaningModel {
         self.resolved(mode) == .delete || items.contains(where: \.cleanedByItsTool)
             || (!parts.isEmpty && self.apps.running.contains(.xcode) && items.contains(where: \.xcodeBuildsInto))
             || items.contains { self.scan.rows[$0]?.cleanTakesKeptFolder(parts) ?? false }
-            || items.contains { self.scan.rows[$0]?.recentFolders(among: parts).isEmpty == false }
+            || items.contains { self.scan.rows[$0]?.uncountedFolders(among: parts).isEmpty == false }
     }
 
     /// - Parameter afterAlert: an alert is closing, so give it a moment

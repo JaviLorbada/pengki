@@ -43,7 +43,7 @@ struct CleaningModelRecentTests {
         await cleaning.confirmClean(question)
         #expect(rows.started.map(\.kilobytes) == [0])
         #expect(rows.took[.swiftpmBuilds] == 0)
-        #expect(rows.rows[.swiftpmBuilds]?.result?.recent == [])
+        #expect(rows.rows[.swiftpmBuilds]?.result?.uncounted == [])
         #expect(rows.rows[.swiftpmBuilds]?.kilobytes == settled)
         #expect(cleaning.trashedThisSession == 1024)
 
@@ -96,7 +96,7 @@ struct CleaningModelRecentTests {
         await cleaning.requestClean([.swiftpmBuilds])
         await Condition { cleaning.trashedThisSession == 3072 && !rows.isCleaning }.met()
         let left = try #require(rows.rows[.swiftpmBuilds])
-        #expect(left.result?.recent == self.builds.result().recent)
+        #expect(left.result?.uncounted == self.builds.result().uncounted)
         #expect(left.kilobytes == 0)
         #expect(left.hasPartsToClean)
         #expect(cleaning.toldPartsClean(of: .swiftpmBuilds)?.canPutBack == true)

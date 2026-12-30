@@ -52,7 +52,7 @@ struct RecentFoldersViewTests {
             location: "",
             folderKilobytes: sizes,
             worktrees: [self.builds.recent: "fix-login"],
-            recent: self.builds.result().recent,
+            uncounted: self.builds.result().uncounted,
         ))
         #expect(tree.all.contains { $0.label == "fix-login" })
         #expect(tree.all.first { $0.label == "3 more folders" }?.value == SizeText.of(kilobytes: 6000))

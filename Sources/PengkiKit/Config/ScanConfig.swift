@@ -44,7 +44,7 @@ public struct ScanConfig: Sendable {
     /// Whether one with a repository is listed with the item's, flagged in its
     /// `kept`, rather than left out with a warning: the app counts it, and
     /// warns at its row. And whether one in a worktree that changed too
-    /// recently is in the item's `recent`, rather than only in a warning.
+    /// recently is in the item's `uncounted`, rather than only in a warning.
     public var listsKeptFolders = false
     /// Whether a clean tries each folder that couldn't go once more, after
     /// the item's others. Run under the original script's name it doesn't,

@@ -27,7 +27,7 @@ struct PointedOut: Equatable {
             return nil
         }
 
-        if row.showsLists, result.keeps(line), !result.isRecent(line) {
+        if row.showsLists, result.keeps(line), !result.isUncounted(line) {
             self.list = .kept
             self.line = line
         } else if row.showsParts {

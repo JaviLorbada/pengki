@@ -86,7 +86,7 @@ final class MarksModel: Marking {
         let ticked = self.markedParts(of: item)
         let takesAll = ticked.isEmpty && self.markedFolders(of: item).isEmpty
         let result = self.scan.tally.rows.first { $0.item == item }?.result
-        return !ticked.contains(part) && (!takesAll || result?.isRecent(part) == true)
+        return !ticked.contains(part) && (!takesAll || result?.isUncounted(part) == true)
     }
 
     /// Parts wait, ticked or not, while a scan or a clean runs.
