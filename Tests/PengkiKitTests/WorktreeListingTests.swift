@@ -1,34 +1,8 @@
-import Foundation
 import Testing
 @testable import PengkiKit
 
 @Suite("Listing worktrees")
 struct WorktreeListingTests {
-    /// Git before 2.36, whose `worktree list` doesn't know `-z`.
-    private struct OldGit: ProcessRunning {
-        let git: LiveProcessRunner
-
-        func locate(_ name: String) -> String? {
-            self.git.locate(name)
-        }
-
-        func run(
-            _ name: String,
-            _ arguments: [String],
-            input: Data?,
-            passthrough: Bool,
-            stopsWhenCancelled: Bool,
-        ) async -> ProcessOutput? {
-            guard !arguments.contains("worktree") || !arguments.contains("-z") else {
-                return ProcessOutput(status: 129)
-            }
-
-            return await self.git.run(
-                name, arguments, input: input, passthrough: passthrough, stopsWhenCancelled: stopsWhenCancelled,
-            )
-        }
-    }
-
     @Test
     func `a scan sends the worktrees on their own, after the extras`() async throws {
         let mac = FakeMac()
