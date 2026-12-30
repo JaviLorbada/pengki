@@ -1,12 +1,13 @@
 import Observation
 import PengkiKit
 
-/// The menu bar item's own state and actions, and its panel's: an update
-/// that waits, Scan Now, Check for Updates…, bringing the app to the front
-/// once the window, Settings or About opens, and before Sparkle's windows
-/// do, Quit, and closing the panel when the active Space changes, an update
-/// takes over or it opened a window. What the last scan found the panel reads from the
-/// scan as it is, through `Tally` and `StatusText`.
+/// The menu bar item's own state and actions, and its panel's: opening a cache
+/// in the window, an update that waits, Scan Now, Check for Updates…, bringing
+/// the app to the front once the window, Settings or About opens, and before
+/// Sparkle's windows do, Quit, and closing the panel when the active Space
+/// changes, an update takes over or it opened a window. What the last scan
+/// found the panel reads from the scan as it is, through `Tally` and
+/// `StatusText`.
 @MainActor
 @Observable
 final class MenuBarViewModel {
@@ -14,11 +15,13 @@ final class MenuBarViewModel {
     /// each new request, with SwiftUI's own action.
     private(set) var closeRequests = 0
     private let scan: any Scanning
+    private let window: any Navigation
     private let updates: any UpdateChecking
     private let app: any AppActivating
 
-    init(scan: any Scanning, updates: any UpdateChecking, app: any AppActivating) {
+    init(scan: any Scanning, window: any Navigation, updates: any UpdateChecking, app: any AppActivating) {
         self.scan = scan
+        self.window = window
         self.updates = updates
         self.app = app
     }
@@ -28,6 +31,12 @@ final class MenuBarViewModel {
     /// on the item opens it on the one that is.
     func activeSpaceChanged() {
         self.closeRequests += 1
+    }
+
+    /// Opens a cache's items in the window, whose scene then closes the panel
+    /// with `bringToFront()`.
+    func open(_ family: Family) {
+        self.window.open(.cache(family))
     }
 
     /// Not beside "Scanning, 3 of 11 items measured."

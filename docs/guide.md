@@ -91,6 +91,8 @@ has grown a lot. An orange dot in its ring means an update is waiting: open the
 panel and choose Update Available…, or Install Update and Relaunch once it is
 downloaded. No update window opens on its own.
 
+Its panel lists your caches. Click one to open it in the window.
+
 - **Only in the menu bar.** Turn off Show in Dock in Settings. Once its windows
   close, Pengki is in the menu bar only. Settings…, Check for Updates… and
   Quit are in the item's panel.
