@@ -62,6 +62,20 @@ struct WorktreeSearchTests {
         #expect(home.exists("\(inner)/Work.swift"))
     }
 
+    @Test
+    func `one in Caches counts with the cache around it, also when Caches is a link`() async throws {
+        let caches = "\(self.builds.home)/Library/Caches"
+        let elsewhere = "\(self.builds.home)/Disk/Caches"
+        try? FileManager.default.removeItem(atPath: caches)
+        self.builds.mac.home.symlink(elsewhere, at: caches)
+        let cached = self.builds.fixture.add("\(elsewhere)/org.swift.swiftpm/feature", branch: "cached")
+        self.builds.build(in: cached)
+
+        let events = try await self.builds.mac.engine(clock: self.builds.later).scan().collected()
+        #expect(events.result(.swiftpmCache)?.paths == ["\(elsewhere)/org.swift.swiftpm"])
+        #expect(events.result(.swiftpmBuilds)?.paths == [])
+    }
+
     @Test(arguments: [
         (place: "Library/Caches/Example", hides: false),
         (place: "\(FakeHome.derivedData)/App-x", hides: false),
