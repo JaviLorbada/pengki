@@ -7,6 +7,7 @@ public struct Tools: Sendable {
     public var git: any GitClient
     public var runningApps: any RunningAppsChecking
     public var openFiles: any OpenFilesReading
+    public var gradleUsers: any GradleUsersReading
     public var lastUsedDates: any LastUsedDateReading
     public var trash: any TrashService
     public var freeSpace: any FreeSpaceReading
@@ -21,6 +22,7 @@ public struct Tools: Sendable {
         git: any GitClient,
         runningApps: any RunningAppsChecking,
         openFiles: any OpenFilesReading,
+        gradleUsers: any GradleUsersReading,
         lastUsedDates: any LastUsedDateReading,
         trash: any TrashService,
         freeSpace: any FreeSpaceReading,
@@ -33,6 +35,7 @@ public struct Tools: Sendable {
         self.git = git
         self.runningApps = runningApps
         self.openFiles = openFiles
+        self.gradleUsers = gradleUsers
         self.lastUsedDates = lastUsedDates
         self.trash = trash
         self.freeSpace = freeSpace
@@ -61,6 +64,7 @@ public struct Tools: Sendable {
             git: LiveGitClient(runner: runner),
             runningApps: PgrepRunningApps(runner: runner),
             openFiles: LiveOpenFiles(),
+            gradleUsers: PgrepGradleUsers(runner: runner),
             lastUsedDates: SpotlightLastUsedDates(),
             trash: SystemTrash(),
             freeSpace: command == .original ? OsascriptFreeSpace(runner: runner) : SystemFreeSpace(),

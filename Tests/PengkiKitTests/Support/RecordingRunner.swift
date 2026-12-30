@@ -11,10 +11,12 @@ final class RecordingRunner: ProcessRunning {
     }
 
     private let output: String
+    private let status: Int32
     private let recorded = Mutex(Recorded())
 
-    init(output: String) {
+    init(output: String, status: Int32 = 0) {
         self.output = output
+        self.status = status
     }
 
     var calls: [[String]] {
@@ -50,6 +52,6 @@ final class RecordingRunner: ProcessRunning {
                 recorded.stoppable.append([name] + arguments)
             }
         }
-        return ProcessOutput(status: 0, standardOutput: Data(self.output.utf8))
+        return ProcessOutput(status: self.status, standardOutput: Data(self.output.utf8))
     }
 }
