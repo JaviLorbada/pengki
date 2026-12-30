@@ -173,7 +173,8 @@ extension PrimitiveButtonStyle where Self == ProminentActionStyle {
 /// Text a step quieter than the primary label that still reads at 4.5:1 or
 /// more on every surface in the window, in both appearances, and 7:1 with
 /// Increase Contrast; the system's secondary label is 3.9:1 on the light
-/// panels. On a selected row it turns light, as `.secondary` does.
+/// panels. On a selected row it turns light, as `.secondary` does, and on the
+/// menu bar panel it is a step stronger.
 struct MutedStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> Color {
         let increased = environment.colorSchemeContrast == .increased
@@ -182,7 +183,7 @@ struct MutedStyle: ShapeStyle {
         }
         return Color(nsColor: NSColor(rgb: Self.rgb(
             dark: environment.colorScheme == .dark,
-            increasedContrast: increased,
+            increasedContrast: increased || environment.isOnPanelGround,
         )))
     }
 
