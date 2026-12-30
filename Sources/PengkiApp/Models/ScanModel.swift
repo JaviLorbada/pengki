@@ -521,15 +521,7 @@ extension ScanModel {
     /// Puts the rows back to the moment `measured` items were done.
     func rewindScan(toMeasured measured: Int) {
         for (index, item) in self.scanOrder.enumerated() where index >= measured {
-            guard var row = rows[item] else {
-                continue
-            }
-
-            row.previous = row.result
-            row.progressBytes = index == measured ? row.kilobytes * 1024 / 3 : 0
-            row.state = index == measured ? .measuring : .waiting
-            row.result = nil
-            self.rows[item] = row
+            self.rows[item] = self.rows[item]?.rewound(isMeasuring: index == measured)
         }
         self.isScanning = true
     }
