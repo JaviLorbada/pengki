@@ -60,6 +60,45 @@ extension Item {
         }
     }
 
+    /// What it is, then what happens after a clean, for the line under its
+    /// name in Settings: `whatHappens` in few enough words to fit there.
+    var summary: String {
+        switch self {
+        case .derivedData:
+            "What Xcode builds and indexes for each project. The next build is slower."
+        case .compilationCache:
+            "Compiled code that Xcode builds share. The next build is slower."
+        case .sourcePackages:
+            "Swift packages that Xcode builds share. Downloaded again when needed."
+        case .swiftpmCache:
+            "A copy of every Swift package you've used. Downloaded again when needed."
+        case .deviceSupport:
+            "For debugging on devices with an older OS. Copied again when one connects."
+        case .simulators:
+            "Simulators that can't start: their OS version is gone. Nothing to redo."
+        case .swiftpmBuilds:
+            "Builds of your own Swift packages. The next swift build is slower."
+        case .homebrew:
+            "What Homebrew keeps after updates and installs. Nothing to redo."
+        case .xcodeBuilds:
+            "Builds made with xcodebuild, next to a project. The next one is slower."
+        case .npmCache:
+            "Packages npm has downloaded. Downloaded again when needed."
+        case .deviceInstalls:
+            "Cached app installs for your devices. The next install makes them again."
+        case .toolCaches:
+            "Caches of CocoaPods, Playwright and others. Each tool fills its own again."
+        case .gradleBuilds:
+            "Builds of Gradle projects, such as Android apps. The next one is slower."
+        case .cocoapodsPods:
+            "An Xcode project's libraries. It won't build until you run pod install."
+        case .cargoBuilds:
+            "Builds of Rust projects. The next build compiles everything again."
+        case .nodeModules:
+            "A JavaScript project's packages. It won't run until you install them again."
+        }
+    }
+
     /// What cleaning it does, for the inspector, under its cost.
     var whatHappens: String {
         switch self {
