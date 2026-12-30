@@ -118,7 +118,34 @@ struct CleanNoticeTests {
         """)
         #expect(!notice.isEmpty)
         #expect(!CleanNotice.notPutBack([], missing: ["~/b"]).isEmpty)
-        #expect(CleanNotice.notPutBack([], replaced: ["~/a", "~/b", "~/c", "~/d", "~/e"]).list.count == 5)
+    }
+
+    @Test
+    func `Show All keeps each folder under why it couldn't come back, in the message's order`() {
+        let folders = { (name: String) in (1...5).map { "~/\(name)\($0)" } }
+        let notice = CleanNotice.notPutBack(
+            folders("other"),
+            strays: ["~/stray"],
+            replaced: folders("new"),
+            missing: folders("gone"),
+        )
+        let list = notice.list
+        #expect(list.count == 1 + 3 * 6)
+        #expect(list[0].hasPrefix("Something else, probably from the Trash, is now at ~/stray."))
+        #expect(list[1].hasPrefix("Something new is in the same place"))
+        #expect(Array(list[2...6]) == folders("new"))
+        #expect(list[7] == "No longer in the Trash, so Pengki can't put back:")
+        #expect(Array(list[8...12]) == folders("gone"))
+        #expect(list[13].hasPrefix("The folder that held them changed"))
+        #expect(Array(list[14...]) == folders("other"))
+        #expect([1, 7, 13].allSatisfy { notice.message.contains(list[$0]) }, "the message's own words")
+    }
+
+    @Test
+    func `Show All has no reason with nothing under it`() {
+        let folders = (1...5).map { "~/gone\($0)" }
+        let notice = CleanNotice.notPutBack([], missing: folders)
+        #expect(notice.list == ["No longer in the Trash, so Pengki can't put back:"] + folders)
     }
 
     @Test(arguments: [(3, 2, false), (5, 1, true), (1, 5, true)])
@@ -132,7 +159,7 @@ struct CleanNoticeTests {
             strays: (0..<strays).map { "~/stray\($0)" },
         )
         #expect(notice.message.contains("more.") == isListed)
-        #expect(notice.list.count == (isListed ? strays + folders : 0))
+        #expect(notice.list.count == (isListed ? strays + 1 + folders : 0), "with the reason for the folders")
     }
 
     @Test
@@ -143,7 +170,7 @@ struct CleanNoticeTests {
             "Look for them there:\n\n~/Projects/app1/.build\n\n~/Projects/app2/.build\n\n"
                 + "~/Projects/app3/.build\n\nAnd 43 more.",
         ))
-        #expect(notice.list == folders)
+        #expect(Array(notice.list.dropFirst()) == folders)
     }
 
     @Test
