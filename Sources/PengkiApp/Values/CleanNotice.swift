@@ -93,37 +93,53 @@ enum CleanNotice: Hashable, Identifiable {
             }
 
             return AlertLines(items.filter { !$0.lines.isEmpty }.map(\.summary) + gone).text
-        case let .notPutBack(folders, strays, replaced, missing):
-            let reasons = [
-                ("Something new is in the same place, and Pengki never replaces it. Still in the Trash:", replaced),
-                ("No longer in the Trash, so Pengki can't put back:", missing),
-                (
-                    "The folder that held them changed, or Pengki can't tell if the ones in the Trash are the same. "
-                        + "Look for them there:",
-                    folders,
-                ),
-            ]
-            let left = reasons.filter { !$0.1.isEmpty }.flatMap { [$0.0, AlertLines($0.1).text] }
-            return AlertLines((strays.isEmpty ? [] : [self.lines(strays: strays).text]) + left).whole
+        case .notPutBack:
+            return AlertLines(self.reasons.flatMap { [$0.reason, $0.lines.text].compactMap(\.self) }).whole
         }
     }
 
     /// Every line, when the message has only the first few or sums them up;
     /// empty when it says everything.
     var list: [String] {
-        // Each is shortened by itself.
-        let lines = switch self {
+        switch self {
         case let .leftAlone(items, gone):
-            [AlertLines(items.flatMap(\.lines) + gone)]
-        case let .notPutBack(folders, strays, replaced, missing):
-            [self.lines(strays: strays), AlertLines(replaced), AlertLines(missing), AlertLines(folders)]
+            let lines = AlertLines(items.flatMap(\.lines) + gone)
+            return lines.isShortened ? lines.lines : []
+        case .notPutBack:
+            // Each reason's folders are shortened by themselves.
+            let reasons = self.reasons
+            return reasons.contains(where: \.lines.isShortened)
+                ? reasons.flatMap { [$0.reason].compactMap(\.self) + $0.lines.lines }
+                : []
         case .notQuit,
              .appsOpen,
              .rowsTaken,
              .cleanedMeanwhile:
-            [AlertLines]()
+            return []
         }
-        return lines.contains(where: \.isShortened) ? lines.flatMap(\.lines) : []
+    }
+
+    /// Each reason folders weren't put back, in the order the notice says
+    /// them, with those folders; none for strays, whose lines each say it.
+    private var reasons: [(reason: String?, lines: AlertLines)] {
+        guard case let .notPutBack(folders, strays, replaced, missing) = self else {
+            return []
+        }
+
+        let reasons = [
+            (nil, self.lines(strays: strays)),
+            (
+                "Something new is in the same place, and Pengki never replaces it. Still in the Trash:",
+                AlertLines(replaced),
+            ),
+            ("No longer in the Trash, so Pengki can't put back:", AlertLines(missing)),
+            (
+                "The folder that held them changed, or Pengki can't tell if the ones in the Trash are the same. "
+                    + "Look for them there:",
+                AlertLines(folders),
+            ),
+        ]
+        return reasons.filter { !$0.1.lines.isEmpty }
     }
 
     private func lines(strays: [String]) -> AlertLines {
