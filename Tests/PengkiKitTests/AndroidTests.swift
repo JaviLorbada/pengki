@@ -108,6 +108,18 @@ struct AndroidTests {
     }
 
     @Test
+    func `an emulator that leaves isn't counted on its system image, until it is back`() async throws {
+        var report = try await self.report(self.androidMac())
+        let scanned = report
+        let pixel = try #require(report.emulators.first { $0.title == "Pixel 8" })
+        report.remove(pixel)
+        #expect(report.emulators.map(\.title) == ["Old Tablet"])
+        #expect(report.systemImages.map(\.emulatorCount) == [0, 1])
+        report.add(pixel)
+        #expect(report == scanned)
+    }
+
+    @Test
     func `flags system images and emulators unused for the threshold, by modification date`() async throws {
         let mac = self.androidMac()
         let report = try await report(mac)
