@@ -36,6 +36,7 @@ struct WorktreeScanner: ListingScanner {
         let repositories = self.repositories(among: gits, under: context.projects.roots, policy: context.policy)
         var seen: Set<String> = []
         var worktrees: [LinkedWorktrees.Worktree] = []
+        var closed: [String] = []
         var missesSome = false
         for repository in repositories {
             if Task.isCancelled {
@@ -60,13 +61,7 @@ struct WorktreeScanner: ListingScanner {
             for entry in GitWorktreeList(listing).linkedWorktrees {
                 // Git calls one it can't look into prunable, as one that is gone.
                 if context.policy.isStrictlyInsideHome(entry.path), FileSystem.isClosedFolder(entry.path) {
-                    missesSome = true
-                    if context.config.searchesWorktrees {
-                        context.warn(
-                            "Couldn't open the worktree \(context.policy.tilde(entry.path)), "
-                                + "so build folders in it may be missing.",
-                        )
-                    }
+                    closed.append(entry.path)
                 }
                 guard !entry.isPrunable, let real = context.policy.safePath(entry.path), seen.insert(real).inserted
                 else {
@@ -76,7 +71,7 @@ struct WorktreeScanner: ListingScanner {
                 worktrees.append(.init(entry: entry, real: real, repository: repository))
             }
         }
-        return LinkedWorktrees(worktrees: worktrees, missesSome: missesSome)
+        return LinkedWorktrees(worktrees: worktrees, closed: closed, missesSome: missesSome)
     }
 
     /// Whether to ask git about a repository. Its files are read on a thread
