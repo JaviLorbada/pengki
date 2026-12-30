@@ -77,19 +77,28 @@ final class WorktreesViewModel {
     }
 
     /// Removes the worktree on the sheet with git, then lists worktrees again.
+    /// One that got another disk since stays, and the sheet says so instead.
     func remove(_ worktree: GitWorktree) async {
         guard self.removalBlock == nil else {
             return
         }
 
-        let removed = await self.removal.run(
+        var removal = WorktreeRemoval.failed
+        await self.removal.run(
             worktree,
             failure: "Git didn't remove it. It may have changed since it was listed, or hold a submodule; run the "
                 + "command in Terminal to see why.",
-            remove: self.scan.removeWorktree,
-        )
-        if removed {
+        ) { worktree in
+            removal = await self.scan.removeWorktree(worktree)
+            return removal != .failed
+        }
+        switch removal {
+        case .removed:
             self.selectedPath = nil
+        case let .holdsDisks(disks):
+            self.removal.ask(worktree.replacing(mountedDisks: disks))
+        case .failed:
+            break
         }
     }
 

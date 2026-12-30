@@ -71,7 +71,7 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
     /// Where other disks are mounted in it, `build/mnt`: git would empty those
     /// too. Nil when macOS couldn't tell, or in a scan saved before Pengki
     /// looked.
-    public let mountedDisks: [String]?
+    public private(set) var mountedDisks: [String]?
 
     public init(
         path: String,
@@ -99,6 +99,13 @@ public struct GitWorktree: Sendable, Identifiable, Equatable, Codable {
 
     public var id: String {
         self.path
+    }
+
+    /// The worktree with the disks found mounted in it since it was listed.
+    public func replacing(mountedDisks: [String]?) -> GitWorktree {
+        var worktree = self
+        worktree.mountedDisks = mountedDisks
+        return worktree
     }
 
     /// The worktree's folder name, with its parent's when it is just the

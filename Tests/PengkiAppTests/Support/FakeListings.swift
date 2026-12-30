@@ -16,6 +16,8 @@ final class FakeListings: Listings {
     var isScanTaskRunning = false
     var policy: PathPolicy?
     var removes = true
+    /// The disks a worktree turns out to hold when it is removed.
+    var mountedDisks: [String]? = []
     private(set) var askedToRemove: [String] = []
 
     init(extras: Extras? = nil, android: AndroidReport? = nil) {
@@ -44,11 +46,16 @@ final class FakeListings: Listings {
         return self.removes
     }
 
-    func removeWorktree(_ worktree: GitWorktree) async -> Bool {
+    func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
         self.askedToRemove.append(worktree.path)
-        if self.removes {
-            self.extras?.worktrees.removeAll { $0.path == worktree.path }
+        guard self.mountedDisks == [] else {
+            return .holdsDisks(self.mountedDisks)
         }
-        return self.removes
+        guard self.removes else {
+            return .failed
+        }
+
+        self.extras?.worktrees.removeAll { $0.path == worktree.path }
+        return .removed
     }
 }

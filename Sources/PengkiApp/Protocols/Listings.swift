@@ -29,8 +29,8 @@ protocol Listings: AnyObject {
     /// Deletes or erases each simulator through simctl. Whether simctl did
     /// them all.
     func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool
-    /// Removes a worktree with git. Whether git removed it.
-    func removeWorktree(_ worktree: GitWorktree) async -> Bool
+    /// Removes a worktree with git, unless another disk is mounted in it.
+    func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval
 }
 
 extension Listings {

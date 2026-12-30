@@ -106,7 +106,7 @@ struct WorktreeTests {
         let engine = try mac.engine()
         let worktree = try #require(await engine.extras().worktrees.first)
 
-        #expect(await engine.removeWorktree(worktree))
+        #expect(await engine.removeWorktree(worktree) == .removed)
         #expect(!home.exists(clean))
         // With the path as git lists it, which may resolve symlinks HOME goes through.
         #expect(mac.tools.log.calls.contains {
@@ -132,7 +132,7 @@ struct WorktreeTests {
         let worktrees = await engine.extras().worktrees
         #expect(worktrees.count == 3)
         for worktree in worktrees {
-            #expect(await !engine.removeWorktree(worktree), "\(worktree.name)")
+            #expect(await engine.removeWorktree(worktree) == .failed, "\(worktree.name)")
             #expect(home.exists(worktree.path))
         }
         #expect(!mac.tools.log.calls.contains { $0.contains("worktree remove") })
@@ -149,12 +149,12 @@ struct WorktreeTests {
         #expect(worktree.keptBecause == nil)
 
         home.write("\(clean)/notes.txt", "draft\n")
-        #expect(await !engine.removeWorktree(worktree))
+        #expect(await engine.removeWorktree(worktree) == .failed)
         #expect(home.exists(clean))
         // Nor a folder git doesn't list as one of the repository's worktrees.
         var stranger = worktree
         stranger.path = home.fill(home.path("Workspace/Other"))
-        #expect(await !engine.removeWorktree(stranger))
+        #expect(await engine.removeWorktree(stranger) == .failed)
         #expect(home.exists(stranger.path))
     }
 
@@ -325,7 +325,7 @@ extension WorktreeTests {
         let worktree = try #require(await engine.extras().worktrees.first)
         #expect(worktree.changes == 0 && worktree.ignoredFiles == [".env"])
         #expect(worktree.keptBecause == "Holds .env, which git ignores")
-        #expect(await !engine.removeWorktree(worktree))
+        #expect(await engine.removeWorktree(worktree) == .failed)
         #expect(home.exists("\(secrets)/.env"))
         #expect(!mac.tools.log.calls.contains { $0.contains("worktree remove") })
     }
@@ -348,7 +348,7 @@ extension WorktreeTests {
 
         let worktree = try #require(await engine.extras().worktrees.first)
         #expect(worktree.ignoredFiles == [] && worktree.keptBecause == nil)
-        #expect(await engine.removeWorktree(worktree))
+        #expect(await engine.removeWorktree(worktree) == .removed)
         #expect(!home.exists(built))
     }
 

@@ -93,12 +93,15 @@ struct MountedDisksTests {
         self.mounts.mount(at: "\(real)/build/mnt")
         let after = try #require(await engine.extras().worktrees.first)
         #expect(after.keptBecause == "Another disk is mounted in it, build/mnt")
-        #expect(await !engine.removeWorktree(before))
+        #expect(await engine.removeWorktree(before) == .holdsDisks(["build/mnt"]))
 
         self.mounts.fail()
         let unknown = try #require(await engine.extras().worktrees.first)
         #expect(unknown.keptBecause == "Couldn't check whether another disk is mounted in it")
-        #expect(await !engine.removeWorktree(before))
+        #expect(await engine.removeWorktree(before) == .holdsDisks(nil))
+        // Whatever else is in it, since git goes ahead with files it ignores.
+        self.mac.home.write("\(path)/.env", "TOKEN=1\n")
+        #expect(await engine.removeWorktree(before) == .holdsDisks(nil))
         #expect(self.mac.home.exists(path))
     }
 }

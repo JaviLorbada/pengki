@@ -246,22 +246,22 @@ struct RemoveWorktreeSheetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Remove the worktree \(self.worktree.name)?")
+            Text(self.worktree.removalTitle)
                 .font(.title3.weight(.semibold))
-            Text(
-                "This frees \(SizeText.of(kilobytes: self.worktree.kilobytes)). " + self.worktree.whatHappens,
-            )
-            .foregroundStyle(.muted)
-            .fixedSize(horizontal: false, vertical: true)
-            DevelopmentNoteView()
-            VStack(alignment: .leading, spacing: 5) {
-                EyebrowView(text: "Runs")
-                Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8))
+            Text(self.worktree.removalText)
+                .foregroundStyle(.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if self.worktree.showsCommand {
+                DevelopmentNoteView()
+                VStack(alignment: .leading, spacing: 5) {
+                    EyebrowView(text: "Runs")
+                    Text(self.scan.policy.map { self.worktree.removalCommand(policy: $0) } ?? "")
+                        .font(.callout.monospaced())
+                        .textSelection(.enabled)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8))
+                }
             }
             if let error = worktrees.removal.error {
                 Label(error, systemImage: "exclamationmark.triangle")
@@ -274,18 +274,20 @@ struct RemoveWorktreeSheetView: View {
                     Text("Removing…").foregroundStyle(.muted)
                 }
                 Spacer()
-                Button("Cancel", role: .cancel) {
+                Button(self.worktree.showsCommand ? "Cancel" : "OK", role: .cancel) {
                     self.worktrees.removal.clearError()
                     self.dismiss()
                 }
-                .keyboardShortcut(.cancelAction)
-                Button("Remove Worktree", role: .destructive) {
-                    Task {
-                        await self.worktrees.remove(self.worktree)
+                .keyboardShortcut(self.worktree.showsCommand ? .cancelAction : .defaultAction)
+                if self.worktree.showsCommand {
+                    Button("Remove Worktree", role: .destructive) {
+                        Task {
+                            await self.worktrees.remove(self.worktree)
+                        }
                     }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(self.worktrees.removal.isRemoving || self.worktrees.removalBlock != nil)
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(self.worktrees.removal.isRemoving || self.worktrees.removalBlock != nil)
             }
         }
         .padding(20)
