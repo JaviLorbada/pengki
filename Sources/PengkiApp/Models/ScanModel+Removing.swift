@@ -29,7 +29,7 @@ extension ScanModel {
             for (index, worktree) in worktrees.enumerated() {
                 returns[index] = await engine.putBack(worktree)
             }
-            return returns.contains(.back)
+            return returns.contains(.back) || returns.contains(.incomplete)
         }
         return returns
     }

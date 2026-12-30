@@ -36,6 +36,24 @@ struct ScanModelWorktreeTests {
     }
 
     @Test
+    func `one whose branch git refuses is listed again too`() async throws {
+        let scan = try await self.fake.appWithAWorktree().scan
+        let worktree = try #require(scan.extras?.worktrees.first)
+        let loss = WorktreeLoss(changedFiles: ["notes.txt"])
+        guard case let .trashed(trashed) = await scan.removeWorktree(worktree, accepting: loss) else {
+            Issue.record("not moved to the Trash")
+            return
+        }
+
+        // The repository takes the branch meanwhile.
+        let runner = LiveProcessRunner(environment: self.fake.environment())
+        let output = await runner.run("git", ["-C", worktree.repository, "switch", "-q", "fix-login"])
+        try #require(output?.succeeded == true)
+        #expect(await scan.putBack([trashed]) == [.incomplete])
+        #expect(scan.extras?.worktrees.map(\.path) == [worktree.path])
+    }
+
+    @Test
     func `a removal waits for a scan, and one waits for another`() async throws {
         let scan = try await self.fake.appWithAWorktree().scan
         let worktree = try #require(scan.extras?.worktrees.first)

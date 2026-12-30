@@ -80,7 +80,7 @@ final class FakeListings: Listings {
     }
 
     func putBack(_ worktrees: [TrashedWorktree]) async -> [WorktreeReturn] {
-        if [.back, .forgotten].contains(self.putsBack) {
+        if [.back, .incomplete, .forgotten].contains(self.putsBack) {
             self.extras?.worktrees += worktrees.map(\.worktree)
         }
         return worktrees.map { _ in self.putsBack }

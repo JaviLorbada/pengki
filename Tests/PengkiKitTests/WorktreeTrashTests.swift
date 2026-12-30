@@ -159,7 +159,7 @@ struct WorktreeTrashTests {
         let list = try #require(await self.git.worktreeList(in: self.fixture.repository))
         #expect(list.contains("branch refs/heads/task"))
 
-        #expect(await engine.putBack(trashed) == .back)
+        #expect(await engine.putBack(trashed) == .incomplete)
         #expect(self.mac.home.exists("\(path)/notes.txt"))
         #expect(try await self.listed(engine).branch == nil)
     }
@@ -184,7 +184,8 @@ struct WorktreeTrashTests {
         self.fixture.commit(in: repository, "A template")
         self.fixture.git(["-C", repository, "switch", "-q", "main"])
 
-        #expect(await engine.putBack(trashed) == .back)
+        // Git refuses the branch, as it would write over the file.
+        #expect(await engine.putBack(trashed) == .incomplete)
         #expect(try String(contentsOfFile: "\(path)/\(file)", encoding: .utf8) == "TOKEN=1\n")
         #expect(try await self.listed(engine).branch == nil)
     }
@@ -299,6 +300,26 @@ extension WorktreeTrashTests {
         try FileManager.default.removeItem(atPath: #require(trashed.folder.trashed))
         #expect(await engine.putBack(trashed) == .missing)
         #expect(!home.exists(path))
+    }
+
+    /// Git may stop answering before Pengki has its list, or right after.
+    @Test(arguments: [false, true])
+    func `one that comes back while git doesn't answer isn't said to be forgotten, nor as it was`(
+        isListed: Bool,
+    ) async throws {
+        let path = self.worktree(holding: .lock)
+        let trashed = try await self.trashed(self.mac.engine())
+        #expect(trashed.branch == "task" && trashed.lock != nil)
+        let git = self.git
+        self.mac.tools.gitAnswer = { folder, question in
+            isListed && question == "worktree list" ? await git.worktreeList(in: folder) : nil
+        }
+        #expect(try await self.mac.engine().putBack(trashed) == .incomplete)
+        #expect(self.mac.home.exists("\(path)/README"))
+
+        // It is still a worktree, which git says once it answers.
+        self.mac.tools.gitAnswer = nil
+        #expect(try await self.listed(self.mac.engine()).branch == nil)
     }
 
     @Test

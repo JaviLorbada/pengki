@@ -53,37 +53,62 @@ extension Engine {
         guard !folder.restored.isEmpty else {
             return !folder.missing.isEmpty ? .missing : !folder.replaced.isEmpty ? .replaced : .failed
         }
-        guard let entry = await self.entry(of: trashed.worktree) else {
+        guard let real = self.linkedFolder(of: trashed.worktree) else {
             return .forgotten
         }
 
         let git = self.tools.git
+        guard let listing = await git.worktreeList(in: trashed.worktree.repository) else {
+            return .incomplete
+        }
+        guard let entry = self.entry(at: real, in: listing) else {
+            return .forgotten
+        }
+
+        var isWhole = true
         if let branch = trashed.branch {
-            _ = await git.make(.takeBranch(branch, worktree: entry.path))
+            isWhole = await git.make(.takeBranch(branch, worktree: entry.path))
         }
         if let keptBranch = trashed.keptBranch {
             _ = await git.make(.deleteBranch(keptBranch, worktree: entry.path))
         }
         if let lock = trashed.lock {
-            _ = await git.make(.lock(entry.path, reason: lock, repository: trashed.worktree.repository))
+            let isLocked = await git.make(.lock(entry.path, reason: lock, repository: trashed.worktree.repository))
+            isWhole = isWhole && isLocked
         }
-        return .back
+        return isWhole ? .back : .incomplete
     }
 
-    /// The worktree as git lists it, when both folders are inside the home
-    /// folder and not symlinks. Never the repository's main working copy, nor
-    /// a folder whose `.git` doesn't name that repository: the list cuts a
-    /// path at a line break, and another folder may have the name left.
+    /// The worktree as git lists it; nil when git doesn't, or doesn't answer.
     private func entry(of worktree: GitWorktree) async -> GitWorktreeList.Entry? {
-        guard let real = self.policy.safePath(worktree.path),
-              let repository = self.policy.safePath(worktree.repository),
-              WorktreeScanner().repository(ofWorktree: real)?.bytesEqual(repository) == true,
+        guard let real = self.linkedFolder(of: worktree),
               let listing = await self.tools.git.worktreeList(in: worktree.repository)
         else {
             return nil
         }
 
-        return GitWorktreeList(listing).linkedWorktrees.first {
+        return self.entry(at: real, in: listing)
+    }
+
+    /// The worktree's folder, when it and the repository's are inside the home
+    /// folder and not symlinks. Never one whose `.git` doesn't name that
+    /// repository: git's list cuts a path at a line break, and another folder
+    /// may have the name left.
+    private func linkedFolder(of worktree: GitWorktree) -> String? {
+        guard let real = self.policy.safePath(worktree.path),
+              let repository = self.policy.safePath(worktree.repository),
+              WorktreeScanner().repository(ofWorktree: real)?.bytesEqual(repository) == true
+        else {
+            return nil
+        }
+
+        return real
+    }
+
+    /// What git's list says of the worktree at `real`, never the repository's
+    /// main working copy.
+    private func entry(at real: String, in listing: String) -> GitWorktreeList.Entry? {
+        GitWorktreeList(listing).linkedWorktrees.first {
             !$0.isPrunable && FileSystem.physicalDirectory($0.path)?.bytesEqual(real) ?? false
         }
     }
