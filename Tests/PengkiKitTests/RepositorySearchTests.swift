@@ -207,7 +207,7 @@ struct RepositorySearchTests {
         let p = home.projects
         let checkout = "\(p)/App/.build/checkouts/parser"
         home.touch("\(p)/App/Package.swift")
-        home.fill("\(checkout)/.git/worktrees/fork")
+        home.write("\(checkout)/.git/worktrees/fork/gitdir", "\(checkout)/fork/.git\n")
         home.makeBareRepository("\(p)/App/.build/repositories/parser-09d89c53")
         home.write("\(checkout)/fork/.git", "gitdir: \(checkout)/.git/worktrees/fork\n")
         home.touch("\(checkout)/fork/Unsaved.swift")

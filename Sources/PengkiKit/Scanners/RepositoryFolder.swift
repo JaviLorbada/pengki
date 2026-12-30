@@ -95,8 +95,9 @@ struct RepositoryFolder {
         "\(FileSystem.isDirectory(self.gitFolder) ? self.gitFolder : self.path)/worktrees"
     }
 
-    /// What is in there, or nil when that can't be told.
-    private var linkedWorktrees: [String]? {
+    /// The names of what git keeps for each linked worktree, or nil when that
+    /// can't be told.
+    var linkedWorktrees: [String]? {
         // Foundation says that what is in a closed folder doesn't exist.
         guard !FileSystem.isUnreadable(self.worktreesFolder) else {
             return nil

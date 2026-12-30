@@ -16,7 +16,8 @@ struct RepositorySearch: Sendable {
     /// in `.build`, in SourceKit-LSP's `.build/index-build`, or in the
     /// `SourcePackages` of any folder Xcode builds into. Resolving the
     /// packages clones them again at the commits `Package.resolved` pins, but
-    /// not what someone made in one, such as a worktree: that counts.
+    /// not what someone made in one, such as a worktree, or from one, a
+    /// worktree elsewhere: that counts.
     let skipsPackageClones: Bool
     /// The changes that keep the folder too, for one in a worktree; nil for
     /// any other.
