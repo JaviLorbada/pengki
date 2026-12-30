@@ -37,10 +37,10 @@ struct CenterHeaderView: View {
     /// How far the words move up while the sidebar is hidden, which puts the
     /// title on the traffic lights' line.
     static let riseWithoutSidebar: CGFloat = 6
-    /// The inset above the row, the row, and what the words need under it.
-    static let height = WindowLayout.controlInset + rowHeight + 2
-    /// Where the floating inspector starts: 10 points under the controls.
-    static let floatingInspectorTop = WindowLayout.topRowLine + controlHeight / 2 + 10
+    static let height = WindowLayout.headerHeight
+    /// Where the floating inspector starts: a gap under the header, as it sits
+    /// a gap from the center panel's other edges.
+    static let floatingInspectorTop = height + WindowLayout.gap
 
     /// What the controls show in a width: the header's, less the window's
     /// controls. Each step still leaves the status's first sentence 212
