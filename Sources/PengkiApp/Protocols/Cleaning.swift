@@ -12,4 +12,9 @@ protocol Cleaning: AnyObject {
     func requestCleanParts(of item: Item) async
     /// Moves what cleaning `item` put in the Trash back where it was.
     func putBack(_ item: Item) async
+    /// What was cleaned of `item` before it was last measured and is still to
+    /// put back, the last cleaned first.
+    func earlierCleans(of item: Item) -> [EarlierClean]
+    /// Moves what `clean` took of `item` back where it was.
+    func putBack(_ clean: EarlierClean, of item: Item) async
 }

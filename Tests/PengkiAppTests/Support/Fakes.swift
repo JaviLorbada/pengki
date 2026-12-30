@@ -264,27 +264,6 @@ final class FakeUpdateChecking: UpdateChecking {
     }
 }
 
-/// A clean as the overview asks for it. Asking and putting back record what
-/// was asked, and nothing is cleaned.
-@MainActor
-final class FakeCleaning: Cleaning {
-    private(set) var requests: [[Item]] = []
-    private(set) var partsRequests: [Item] = []
-    private(set) var putBacks: [Item] = []
-
-    func requestClean(_ items: [Item]) async {
-        self.requests.append(items)
-    }
-
-    func requestCleanParts(of item: Item) async {
-        self.partsRequests.append(item)
-    }
-
-    func putBack(_ item: Item) async {
-        self.putBacks.append(item)
-    }
-}
-
 /// This session's totals, as a test sets them.
 @MainActor
 final class FakeCleaningTotals: CleaningTotals {

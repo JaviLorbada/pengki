@@ -76,11 +76,17 @@ struct ItemsCardView: View {
                             largest: largest,
                             marked: row.isLive && self.marks.marked.contains(row.item),
                             canClean: row.isLive && !self.scan.isScanning && !self.scan.isCleaning,
+                            hasEarlierClean: self.overview.hasEarlierClean(row),
                             contrast: self.contrast,
                             showsBar: showsBar,
                             clean: {
                                 Task {
                                     await self.overview.clean(row.item)
+                                }
+                            },
+                            putBack: {
+                                Task {
+                                    await self.overview.putBackLastClean(of: row.item)
                                 }
                             },
                         )
@@ -110,9 +116,12 @@ struct ItemRowView: View {
     /// Whether it is ticked; never while it has nothing to clean.
     let marked: Bool
     let canClean: Bool
+    /// Whether something of it cleaned before the last scan can be put back.
+    let hasEarlierClean: Bool
     let contrast: ChartContrast
     var showsBar = true
     let clean: () -> Void
+    let putBack: () -> Void
 
     var body: some View {
         let selected = self.overview.selection == self.row.item
@@ -128,6 +137,7 @@ struct ItemRowView: View {
             marked: self.marked,
             warning: warning,
             lastUse: lastUse.text,
+            hasEarlierClean: self.hasEarlierClean,
         )
         VStack(alignment: .leading, spacing: 0) {
             self.columns(emphasized: emphasized, lastUse: lastUse, removed: removed)
@@ -154,6 +164,8 @@ struct ItemRowView: View {
         .accessibilityActions {
             if self.canClean {
                 Button("Clean", action: self.clean)
+            } else if self.hasEarlierClean, !self.row.isLive, self.overview.canPutBack {
+                Button("Put Back", action: self.putBack)
             }
             if self.row.isLive {
                 Button(self.marked ? "Unmark" : "Mark") {
@@ -187,6 +199,9 @@ struct ItemRowView: View {
                     // The family shows whole or not at all: cut down beside
                     // the label in a narrow window, it was stray letters.
                     ViewThatFits(in: .horizontal) {
+                        if self.hasEarlierClean, self.row.isLive {
+                            self.caption(lastUse, family: true, note: "some to put back")
+                        }
                         self.caption(lastUse, family: true)
                         self.caption(lastUse, family: false)
                     }
@@ -219,8 +234,15 @@ struct ItemRowView: View {
                 .inPlaceAtOnce(as: self.sizeText(removed: removed))
                 .frame(width: 64, alignment: .trailing)
 
-            RowActionView(row: self.row, removedBytes: removed, canClean: self.canClean, clean: self.clean)
-                .frame(width: 84, alignment: .trailing)
+            RowActionView(
+                row: self.row,
+                removedBytes: removed,
+                canClean: self.canClean,
+                clean: self.clean,
+                canPutBack: self.overview.canPutBack,
+                putBack: self.hasEarlierClean ? self.putBack : nil,
+            )
+            .frame(width: 84, alignment: .trailing)
         }
     }
 
@@ -249,24 +271,33 @@ struct ItemRowView: View {
     }
 
     /// Under the name: when it was last used, on a badge when that is worth
-    /// a look, then its family: "used 3 days ago · Xcode".
-    private func caption(_ lastUse: LastUse, family: Bool) -> some View {
+    /// a look, then its family: "used 3 days ago · Xcode". With room to
+    /// spare, `note` comes last.
+    private func caption(_ lastUse: LastUse, family: Bool, note: String? = nil) -> some View {
         let status = StatusColor(lastUse: lastUse.recency)
         return HStack(spacing: 6) {
             if let text = lastUse.text {
                 BadgeView(text: text, status: status)
                 if family, !status.hasBadge {
                     // Plain words would run into the family's.
-                    Text("·").font(.caption).foregroundStyle(.muted)
+                    self.captionText("·")
                 }
             }
             if family {
-                Text(self.row.item.family.name)
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
+                self.captionText(self.row.item.family.name)
+            }
+            if let note {
+                self.captionText("·")
+                self.captionText(note)
             }
         }
+    }
+
+    private func captionText(_ words: String) -> some View {
+        Text(words)
+            .font(.caption)
+            .foregroundStyle(.muted)
+            .lineLimit(1)
     }
 
     private var barColor: Color {
@@ -317,6 +348,9 @@ struct RowActionView: View {
     let removedBytes: Int64
     let canClean: Bool
     let clean: () -> Void
+    let canPutBack: Bool
+    /// Puts back what was cleaned before the last scan; nil when nothing was.
+    let putBack: (() -> Void)?
 
     var body: some View {
         switch self.row.state {
@@ -344,6 +378,13 @@ struct RowActionView: View {
                     .disabled(!self.canClean)
                     // The list is the stop: mark the row and press Return,
                     // or use the inspector's Clean.
+                    .focusable(false)
+            } else if let putBack {
+                Button("Put Back", action: putBack)
+                    .controlSize(.small)
+                    .rowControl()
+                    .disabled(!self.canPutBack)
+                    // The list is the stop: the inspector has it too.
                     .focusable(false)
             } else {
                 // Takes the button's place: with nothing here the row would

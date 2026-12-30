@@ -152,6 +152,22 @@ final class OverviewViewModel {
         await self.cleaning.putBack(item)
     }
 
+    /// Whether something cleaned from `row`'s item before the last scan is
+    /// still to put back. Its row says so, or with nothing left to clean
+    /// offers it.
+    func hasEarlierClean(_ row: ScanRow) -> Bool {
+        row.state == .measured && !self.cleaning.earlierCleans(of: row.item).isEmpty
+    }
+
+    /// A row's Put Back: shows the item in the inspector, which has every
+    /// earlier clean, and puts back the last.
+    func putBackLastClean(of item: Item) async {
+        self.select(item)
+        if let clean = self.cleaning.earlierCleans(of: item).first {
+            await self.cleaning.putBack(clean, of: item)
+        }
+    }
+
     /// The inspector's Reveal in Finder, for one of the item's folders.
     func reveal(_ path: String) {
         self.finder.reveal(path)

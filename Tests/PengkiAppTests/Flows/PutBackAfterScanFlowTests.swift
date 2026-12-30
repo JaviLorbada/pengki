@@ -212,6 +212,43 @@ struct PutBackAfterScanFlowTests {
         #expect(app.cleaning.earlierCleans(of: .nodeModules).isEmpty)
     }
 
+    /// What the item's row offers in the list, as VoiceOver finds it.
+    private func row(_ item: Item, in app: AppCoordinator) throws -> AccessibilityElement {
+        let tree = AccessibilityTree(OverviewContentView().environment(models: app), width: 900, height: 1100)
+        let label = try SpokenRow(#require(app.scan.rows[item]), marked: false, warning: nil).label
+        return try #require(tree.all.first { $0.label == label })
+    }
+
+    @Test
+    func `a row with nothing left offers Put Back in place of Clean, the last clean first`() async throws {
+        let (app, folders) = try await self.scanned(["web"])
+        await self.clean(.nodeModules, in: app)
+        self.fake.write(128, to: "Workspace/web/node_modules")
+        await app.scan.scanAndWait()
+        await self.clean(.nodeModules, in: app)
+        await app.scan.scanAndWait()
+
+        let row = try self.row(.nodeModules, in: app)
+        try #require(row.actions == ["Put Back"])
+        row.perform("Put Back")
+        await Condition { app.scan.rows[.nodeModules]?.isLive == true && !app.scan.isCleaning }.met()
+        let blob = try FileManager.default.attributesOfItem(atPath: "\(folders[0])/blob")
+        #expect(blob[.size] as? Int == 128 * 1024)
+        #expect(app.cleaning.earlierCleans(of: .nodeModules).count == 1, "the inspector keeps the first")
+    }
+
+    @Test
+    func `a row with something new keeps Clean, and says there is some to put back`() async throws {
+        let (app, _) = try await self.scanned(["web"])
+        await self.clean(.nodeModules, in: app)
+        self.fake.write(128, to: "Workspace/web/node_modules")
+        await app.scan.scanAndWait()
+
+        let row = try self.row(.nodeModules, in: app)
+        #expect(row.actions == ["Mark", "Clean"])
+        #expect(row.value.contains("some to put back"))
+    }
+
     @Test
     func `the inspector has the button, off while the scan runs`() async throws {
         let (app, _) = try await self.scanned()
