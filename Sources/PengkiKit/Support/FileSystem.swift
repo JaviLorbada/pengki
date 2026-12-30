@@ -38,9 +38,9 @@ enum FileSystem {
 
     /// Why nothing at `path` can be looked at, when that isn't because
     /// nothing is there: such as a parent folder that can't be searched.
-    static func lookupFailure(_ path: String) -> Errno? {
+    static func lookupFailure(_ path: String, followingLinks: Bool = false) -> Errno? {
         var info = stat()
-        guard unsafe lstat(path, &info) != 0 else {
+        guard unsafe (followingLinks ? stat(path, &info) : lstat(path, &info)) != 0 else {
             return nil
         }
 
@@ -125,6 +125,21 @@ enum FileSystem {
         return text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
             .first
             .map { String($0.hasSuffix("\r") ? $0.dropLast() : $0) }
+    }
+
+    /// What a file of git's own holds, without the line endings after it, as
+    /// git reads one: a folder's name may hold a line ending too. Follows a
+    /// symlink, as git does.
+    static func gitText(of path: String) -> String? {
+        guard self.isRegularFile(path),
+              let data = FileManager.default.contents(atPath: path),
+              let text = String(data: data, encoding: .utf8)
+        else {
+            return nil
+        }
+
+        let end = text.unicodeScalars.lastIndex { $0 != "\n" && $0 != "\r" }
+        return end.map { String(text.unicodeScalars[...$0]) } ?? ""
     }
 
     /// The `basename` utility.

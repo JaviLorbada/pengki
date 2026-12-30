@@ -29,6 +29,24 @@ struct RepositoryFolder {
         }
     }
 
+    /// Whether it is a linked worktree, which its `.git` file says, or its
+    /// `.git` is a link to what git keeps for one. Nil when something is
+    /// there that can't be read, so it may be one. Follows links, as git does.
+    var isLinkedWorktree: Bool? {
+        guard !FileSystem.isDirectory(self.gitFolder) else {
+            let commondir = "\(self.gitFolder)/commondir"
+            return FileSystem.lookupFailure(commondir) == nil ? FileSystem.existsOrIsSymlink(commondir) : nil
+        }
+        guard FileSystem.isRegularFile(self.gitFolder) else {
+            return FileSystem.lookupFailure(self.gitFolder, followingLinks: true) == nil ? false : nil
+        }
+        guard let text = FileSystem.gitText(of: self.gitFolder) else {
+            return nil
+        }
+
+        return GitFile(text: text, of: self.gitFolder).map(\.isLinkedWorktrees) ?? false
+    }
+
     /// Whether git takes the `.git` for a repository, by the checks of its
     /// own `is_git_directory`: past one that isn't, it goes on to the folders
     /// above. A `commondir` sends it to another repository's folder.

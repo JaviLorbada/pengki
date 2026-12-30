@@ -21,6 +21,10 @@ actor ProjectSearch {
     let pruned: Set<String>
     /// The names one walk finds together; any other name gets a walk of its own.
     let sharedNames: Set<String>
+    /// Whether to go through a linked worktree that has the name of a build
+    /// folder: it holds someone's work, and build folders of its own. The
+    /// script takes it for one.
+    private let tellsWorktrees: Bool
     /// How long the walk waits on one root before it leaves the rest of it
     /// out; nil waits as long as the disk takes.
     let timeLimit: Duration?
@@ -56,6 +60,7 @@ actor ProjectSearch {
         self.library = "\(homeReal)/Library"
         self.pruned = outermostBuildFolders ? Self.prunedNames.union(Self.buildFolderNames) : Self.prunedNames
         self.sharedNames = outermostBuildFolders ? Self.searchedNames.union([self.gitName]) : []
+        self.tellsWorktrees = outermostBuildFolders
         self.timeLimit = timeLimit
         self.walker = walker
         self.guarded = guarded
@@ -121,6 +126,12 @@ actor ProjectSearch {
         }
         if entry.path.bytesEqual(self.library) {
             return .skipChildren
+        }
+        // The scanner keeps one that may be a worktree, and says so.
+        if self.tellsWorktrees, entry.kind == .directory, Self.buildFolderNames.contains(entry.name),
+           RepositoryFolder(path: entry.path).isLinkedWorktree == true
+        {
+            return .proceed
         }
         if names.contains(entry.name),
            entry.kind == .directory || entry.kind == .unreadable || entry.name == self.gitName
