@@ -49,8 +49,9 @@ extension Engine {
     /// Puts a worktree back from the Trash, as `putBack(_:)` does a folder,
     /// on the branch it had and locked if it was.
     public func putBack(_ trashed: TrashedWorktree) async -> WorktreeReturn {
-        guard !self.putBack(trashed.folder).restored.isEmpty else {
-            return .failed
+        let folder = self.putBack(trashed.folder)
+        guard !folder.restored.isEmpty else {
+            return !folder.missing.isEmpty ? .missing : !folder.replaced.isEmpty ? .replaced : .failed
         }
         guard let entry = await self.entry(of: trashed.worktree) else {
             return .forgotten
