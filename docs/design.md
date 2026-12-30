@@ -79,9 +79,8 @@ written with what matters most at its start, and that sentence stands alone. Its
 tooltip and VoiceOver keep them all. The controls turn into symbols under 570
 points, and a scan's bar goes under 640, which leaves the first sentence 212
 points on the Overview, the screen with the most controls. The Worktrees
-screen's project menu cuts a long name in the middle to leave as much, and
-without room for one it is a symbol. Unless the menu shows the whole name, it is
-over the list, on as many lines as it needs.
+screen's project menu leaves as much, and never cuts a name: without room for
+all of it the menu is a symbol, and the name is over the list, whole.
 
 While the sidebar is hidden the block starts after the window's controls, with
 its title on their line. The header is as tall as ever, so nothing jumps.

@@ -51,8 +51,7 @@ struct CenterHeaderView: View {
         var words: Bool
         /// The bar of how far a scan is.
         var bar: Bool
-        /// The widest the menu of worktrees' projects gets, which cuts a long
-        /// name; nil for its symbol.
+        /// The widest the menu of worktrees' projects gets; nil for its symbol.
         var projectMenu: CGFloat?
 
         init(width: CGFloat) {
@@ -62,8 +61,8 @@ struct CenterHeaderView: View {
             self.projectMenu = self.words ? min(180, 120 + max(0, width - 640)) : nil
         }
 
-        /// Whether that menu has the room for the whole name of `project`.
-        /// Otherwise the list under the header names it.
+        /// Whether that menu says `project`, which it never cuts. Otherwise it
+        /// is a symbol, and the list under the header names the project.
         func names(_ project: String) -> Bool {
             self.projectMenu.map { ProjectMenuName(project).width <= $0 } ?? false
         }

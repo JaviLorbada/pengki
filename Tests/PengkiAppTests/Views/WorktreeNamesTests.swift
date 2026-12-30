@@ -59,7 +59,7 @@ struct WorktreeNamesTests {
 
     /// In the header's own width, also less the window's controls.
     @Test(arguments: [WindowLayout.centerMinimumWidth, 570, 704, 1016], [false, true])
-    func `the list names the project unless the menu has the room for its whole name`(
+    func `the project shown is named whole, by the header's menu or over its list`(
         width: CGFloat,
         sidebarHidden: Bool,
     ) throws {
@@ -82,8 +82,10 @@ struct WorktreeNamesTests {
                 .all
                 .first { $0.label.hasPrefix("\(name), 1 worktree, ") }
             // A symbol's menu is 48 points wide, and the narrowest name's is wider.
-            let isWhole = menu.frame.width > 48 && menu.frame.width >= ProjectMenuName(name).width - 1
-            #expect((heading == nil) == isWhole, "\(name) at \(width)")
+            #expect((heading == nil) == (menu.frame.width > 48), "\(name) at \(width)")
+            if heading == nil {
+                #expect(menu.frame.width >= ProjectMenuName(name).width - 1, "\(name) at \(width)")
+            }
         }
     }
 
