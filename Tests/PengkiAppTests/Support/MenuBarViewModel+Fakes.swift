@@ -4,12 +4,14 @@ extension MenuBarViewModel {
     /// On fakes, except for those a test hands it.
     convenience init(
         scan: FakeScanning = FakeScanning(),
+        results: FakeScanResults = FakeScanResults(),
         window: FakeNavigation = FakeNavigation(),
         updates: FakeUpdateChecking = FakeUpdateChecking(),
         app: FakeActivator = FakeActivator(),
     ) {
         self.init(
             scan: scan as any Scanning,
+            results: results as any ScanResults,
             window: window as any Navigation,
             updates: updates as any UpdateChecking,
             app: app as any AppActivating,

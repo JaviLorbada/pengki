@@ -15,12 +15,20 @@ final class MenuBarViewModel {
     /// each new request, with SwiftUI's own action.
     private(set) var closeRequests = 0
     private let scan: any Scanning
+    private let results: any ScanResults
     private let window: any Navigation
     private let updates: any UpdateChecking
     private let app: any AppActivating
 
-    init(scan: any Scanning, window: any Navigation, updates: any UpdateChecking, app: any AppActivating) {
+    init(
+        scan: any Scanning,
+        results: any ScanResults,
+        window: any Navigation,
+        updates: any UpdateChecking,
+        app: any AppActivating,
+    ) {
         self.scan = scan
+        self.results = results
         self.window = window
         self.updates = updates
         self.app = app
@@ -31,6 +39,11 @@ final class MenuBarViewModel {
     /// on the item opens it on the one that is.
     func activeSpaceChanged() {
         self.closeRequests += 1
+    }
+
+    /// What the panel lists of the caches.
+    var caches: PanelCaches {
+        PanelCaches(self.results.tally)
     }
 
     /// Opens a cache's items in the window, whose scene then closes the panel
