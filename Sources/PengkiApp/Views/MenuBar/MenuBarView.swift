@@ -145,12 +145,8 @@ struct MenuBarPanelView: View {
             .foregroundStyle(Self.textColor)
             VStack(spacing: 6) {
                 VStack(spacing: 0) {
-                    ForEach(Family.allCases) { family in
-                        PanelCacheRowView(
-                            family: family,
-                            kilobytes: self.scan.tally.measuredKilobytes(of: family),
-                            open: { self.menuBar.open(family) },
-                        )
+                    ForEach(self.menuBar.caches.rows) { cache in
+                        PanelCacheRowView(cache: cache, open: { self.menuBar.open(cache.family) })
                     }
                 }
                 Divider()

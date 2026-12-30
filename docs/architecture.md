@@ -458,7 +458,7 @@ bringing the app forward, and opening at login.
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles, and Reveal in Finder. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `BiggestThingsViewModel` | The biggest single things of every screen in one list, those flagged as unused or all of them, the one selected, and opening it on its own screen, where it is cleaned. | Biggest things |
-| `MenuBarViewModel` | Opening a cache in the window; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
+| `MenuBarViewModel` | The caches with their sizes, and opening one in the window; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
@@ -497,7 +497,7 @@ view model's test needs no scan.
 
 | Protocol | What it gives | Who conforms | Who takes it |
 |---|---|---|---|
-| `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `BiggestThingsViewModel`, `ReclaimableSpaceIntent` |
+| `ScanResults` | The tally, the facts the status lines are written from, whether a clean holds the rows, and paths with a `~`. | `ScanModel` | `OverviewViewModel`, `MarksModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel`, `BiggestThingsViewModel`, `MenuBarViewModel`, `ReclaimableSpaceIntent` |
 | `Listings` | The Xcodes, runtimes, simulators, worktrees, Android and coding agents lists; removing one runtime, simulator or worktree, what a worktree would lose and putting it back, erasing a simulator, and deleting several. | `ScanModel` | The Xcodes, runtimes, simulators, worktrees, Android, agents and biggest things view models |
 | `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, and the search of a folder Xcode didn't make for a git repository. | `ScanModel` | `CleaningModel` |
 | `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | `RecordingCleaner`, around the kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |

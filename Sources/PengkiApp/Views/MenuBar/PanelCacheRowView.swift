@@ -5,18 +5,16 @@ import SwiftUI
 /// row opens it in the window, and is highlighted under the pointer as the
 /// panel's menu items are.
 struct PanelCacheRowView: View {
-    let family: Family
-    /// Nil until something is known of it.
-    let kilobytes: Int64?
+    let cache: PanelCache
     let open: () -> Void
 
     var body: some View {
         Button(action: self.open) {
             HStack(spacing: 8) {
-                DotView(color: Palette.color(self.family))
-                Text(self.family.name)
+                DotView(color: Palette.color(self.cache.family))
+                Text(self.cache.family.name)
                 Spacer()
-                Text(self.kilobytes.map { SizeText.of(kilobytes: $0) } ?? "–")
+                Text(self.cache.kilobytes.map { SizeText.of(kilobytes: $0) } ?? "–")
                     .monospacedDigit()
                     .foregroundStyle(.muted)
             }

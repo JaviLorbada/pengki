@@ -185,7 +185,13 @@ final class AppCoordinator {
             preferences: preferences,
         )
         self.activator = activator ?? ApplicationActivator()
-        self.menuBar = MenuBarViewModel(scan: scan, window: window, updates: self.updates, app: self.activator)
+        self.menuBar = MenuBarViewModel(
+            scan: scan,
+            results: scan,
+            window: window,
+            updates: self.updates,
+            app: self.activator,
+        )
         let loginItem = loginItem ?? MainAppLoginItem()
         self.settings = SettingsViewModel(loginItem: loginItem)
         let home = environment["HOME"] ?? NSHomeDirectory()
