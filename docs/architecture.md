@@ -165,7 +165,8 @@ listing asks git about the repositories and linked worktrees among them, none
 inside another, and none inside a build folder, where a repository is a
 build's own checkout. It doesn't start git for one whose `.git` holds no
 `worktrees`, as most don't (`RepositoryFolder`), and asks whenever it can't
-be sure.
+be sure. Git runs without variables such as `GIT_DIR` here, and for a removal,
+or it would answer for the repository they name.
 
 The listing and the search for build folders share git's answer
 (`SharedAnswer`). `WorktreeSearch` is a second `ProjectSearch`, through the

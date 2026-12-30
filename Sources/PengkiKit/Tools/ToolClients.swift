@@ -45,8 +45,10 @@ public protocol XcodeSelectReading: Sendable {
 }
 
 /// `git`, asked whether it tracks anything in a folder, and about the
-/// worktrees of a repository. Cancelling the task ends a question, and
-/// everything git started; removing a worktree is never stopped halfway.
+/// worktrees of a repository. About those it runs without the variables that
+/// name another one, such as `GIT_DIR`: each is about the folder it is given.
+/// Cancelling the task ends a question, and everything git started; removing
+/// a worktree is never stopped halfway.
 public protocol GitClient: Sendable {
     /// What `git ls-files` prints for `name` in the absolute path
     /// `directory`, whatever letter case git records either in; nil when git
@@ -241,10 +243,7 @@ public struct LiveGitClient: GitClient {
         let arguments = [
             "--no-literal-pathspecs", "-C", directory, "ls-files", "--", ":(icase,literal)\(directory)/\(name)",
         ]
-        if variables.isEmpty {
-            return await self.text(arguments)
-        }
-        return await self.text(variables.flatMap { ["-u", $0] } + ["git"] + arguments, from: "env")
+        return await self.text(arguments, ignoring: variables)
     }
 
     public func worktreeList(in directory: String) async -> String? {
@@ -270,20 +269,40 @@ public struct LiveGitClient: GitClient {
     public func removeWorktree(_ path: String, from repository: String) async -> Bool {
         // Git looks for changes with a `git status` of its own, which takes
         // `status.showUntrackedFiles` from the settings.
-        await self.runner
-            .run(
-                "git",
-                ["-C", repository, "-c", "status.showUntrackedFiles=normal", "worktree", "remove", path],
-            )?
-            .succeeded ?? false
+        let output = await self.run(
+            ["-C", repository, "-c", "status.showUntrackedFiles=normal", "worktree", "remove", path],
+            stopsWhenCancelled: false,
+        )
+        return output?.succeeded ?? false
     }
 
-    private func text(_ arguments: [String], from tool: String = "git") async -> String? {
-        guard let output = await runner.run(tool, arguments, stopsWhenCancelled: true), output.succeeded else {
+    private func text(
+        _ arguments: [String],
+        ignoring variables: [String] = GitTracking.repositoryVariables,
+    ) async -> String? {
+        guard let output = await run(arguments, ignoring: variables, stopsWhenCancelled: true), output.succeeded else {
             return nil
         }
 
         return output.text
+    }
+
+    /// Runs git without `variables`: all that tie it to one repository, unless
+    /// told otherwise.
+    private func run(
+        _ arguments: [String],
+        ignoring variables: [String] = GitTracking.repositoryVariables,
+        stopsWhenCancelled: Bool,
+    ) async -> ProcessOutput? {
+        guard !variables.isEmpty else {
+            return await self.runner.run("git", arguments, stopsWhenCancelled: stopsWhenCancelled)
+        }
+
+        return await self.runner.run(
+            "env",
+            variables.flatMap { ["-u", $0] } + ["git"] + arguments,
+            stopsWhenCancelled: stopsWhenCancelled,
+        )
     }
 }
 
