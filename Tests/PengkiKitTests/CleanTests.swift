@@ -94,6 +94,28 @@ struct CleanTests {
         #expect(putBack.missing == (isThere ? putBack.failed : []))
     }
 
+    @Test
+    func `measuring one item again finds what came back, and tells of nothing else`() async throws {
+        let mac = FakeMac()
+        mac.home.fill(mac.home.path(".npm/_cacache"))
+        let engine = try mac.engine()
+        let before = try await self.scanned(.npmCache, engine)
+        _ = await engine.putBack(engine.clean(before, mode: .trash))
+
+        let events = await engine.measure(.npmCache).collected()
+        #expect(events.result(.npmCache) == before)
+        #expect(events.allSatisfy { event in
+            switch event {
+            case .started(.npmCache),
+                 .progress(.npmCache, _),
+                 .finished:
+                true
+            default:
+                false
+            }
+        })
+    }
+
     /// Whether or not Pengki could tell, right after the move, which one it was.
     @Test(arguments: [true, false])
     func `put back leaves another folder that took its place in the Trash`(isKnown: Bool) async throws {

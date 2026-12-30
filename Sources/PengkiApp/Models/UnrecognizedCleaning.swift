@@ -21,9 +21,10 @@ final class UnrecognizedCleaning {
         self.marks = marks
     }
 
-    /// A new scan: the rows list what is there now.
-    func reset() {
-        self.cleans = [:]
+    /// `item` is measured again, and its row lists what is there now: gives
+    /// up what was cleaned of it, for `EarlierCleans` to keep.
+    func takeCleans(of item: Item) -> UnrecognizedClean? {
+        self.cleans.removeValue(forKey: item)
     }
 
     /// Whether ticked folders are being searched for git repositories.

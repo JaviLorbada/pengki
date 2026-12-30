@@ -53,8 +53,9 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
     /// item was measured, and until the extras were listed too.
     private(set) var scanTiming: (items: Double, total: Double)?
 
-    /// What the coordinator hears from a scan: it started; its items are
-    /// all measured, or it stopped before that; everything is in and kept.
+    /// What the coordinator hears from a scan: it starts, and the rows are
+    /// still the last one's; its items are all measured, or it stopped before
+    /// that; everything is in and kept.
     @ObservationIgnored var onStart: (() -> Void)?
     @ObservationIgnored var onItemsMeasured: ((_ stopped: Bool) -> Void)?
     @ObservationIgnored var onFinished: (() -> Void)?
@@ -122,6 +123,9 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
             return
         }
 
+        // First, while the rows still say what was cleaned.
+        self.onStart?()
+
         // What was on screen becomes the dimmed "last scan" until replaced.
         self.rows = Dictionary(uniqueKeysWithValues: engine.items.map { item in
             var row = ScanRow(item: item)
@@ -140,7 +144,6 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
         self.isLoadingAgents = engine.config.includeAgents
         self.stopwatch = ScanStopwatch(listing: engine.config)
         self.scanTiming = nil
-        self.onStart?()
 
         // The last scan may still be listing: this one lists it all again.
         self.scanTask?.cancel()
@@ -443,11 +446,6 @@ extension ScanModel {
         self.removedBytes[item] = removedBytes
     }
 
-    /// While deleting `item`, how much of it is gone so far; 0 otherwise.
-    func removedBytes(of item: Item) -> Int64 {
-        self.removedBytes[item] ?? 0
-    }
-
     /// The whole of `item` went: with `outcome` when something was removed,
     /// back to measured when nothing was.
     func finishCleaning(_ item: Item, outcome: CleanOutcome?) {
@@ -477,6 +475,19 @@ extension ScanModel {
     func putBackParts(_ item: Item, whole: ItemResult) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
             self.rows[item]?.result = whole
+        }
+    }
+
+    /// Folders cleaned before this scan came back to `item`: only measuring it
+    /// again says what is there now, as sizes of two scans don't add up.
+    func measureAgain(_ item: Item) async {
+        guard let engine, let row = self.rows[item] else {
+            return
+        }
+
+        self.rows[item] = ScanRow(item: item, previous: row.remaining ?? row.previous)
+        for await event in engine.measure(item) {
+            self.apply(event)
         }
     }
 }

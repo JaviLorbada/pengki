@@ -35,6 +35,9 @@ protocol ScanRows: AnyObject {
     func putBack(_ item: Item)
     /// Parts of `item` came back from the Trash, and it is `whole` again.
     func putBackParts(_ item: Item, whole: ItemResult)
+    /// Measures `item` again, alone, once folders the scan never saw came
+    /// back; without a row, there is nothing to do.
+    func measureAgain(_ item: Item) async
     /// `path` with the home folder as `~`.
     func tilde(_ path: String) -> String
 }

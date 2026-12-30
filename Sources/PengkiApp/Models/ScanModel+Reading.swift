@@ -68,4 +68,9 @@ extension ScanModel {
 
         return parts.reduce(0) { $0 + result.kilobytes(of: $1) }
     }
+
+    /// While deleting `item`, how much of it is gone so far; 0 otherwise.
+    func removedBytes(of item: Item) -> Int64 {
+        self.removedBytes[item] ?? 0
+    }
 }

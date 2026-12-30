@@ -24,7 +24,9 @@ final class CleaningModel: Cleaning {
     /// inspector reports and can put back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
     /// Its part for the folders Xcode didn't make.
-    private let unrecognized: UnrecognizedCleaning
+    let unrecognized: UnrecognizedCleaning
+    /// Its part for what was cleaned before the last scan.
+    let earlier: EarlierCleans
     /// How many questions and cleans are on their way: asked for, or next
     /// after an answer.
     private var underway = 0
@@ -37,6 +39,7 @@ final class CleaningModel: Cleaning {
         self.marks = marks
         self.apps = apps
         self.unrecognized = UnrecognizedCleaning(scan: scan, marks: marks)
+        self.earlier = EarlierCleans(scan: scan)
         self.moveToTrash = moveToTrash
     }
 
@@ -53,14 +56,16 @@ final class CleaningModel: Cleaning {
         self.cleanNotice = nil
     }
 
-    /// A new scan: the last parts cleans no longer match the rows.
+    /// A new scan: what was cleaned no longer matches the rows it brings, so
+    /// what can be put back is kept apart from them.
     func reset() {
-        self.partsCleans = [:]
-        self.unrecognized.reset()
+        self.scan.rows.keys.forEach(self.setApart)
     }
 
-    func lastPartsClean(of item: Item) -> PartsClean? {
-        self.partsCleans[item]
+    /// The same for one item, about to be measured again.
+    private func setApart(_ item: Item) {
+        let parts = self.partsCleans.removeValue(forKey: item)
+        self.earlier.keep(item, parts: parts, folders: self.unrecognized.takeCleans(of: item))
     }
 
     /// The parts clean the inspector tells of: while the item is measured, and
@@ -418,6 +423,17 @@ extension CleaningModel {
 // MARK: Put Back
 
 extension CleaningModel {
+    /// Moves what `clean` took of `item` before the last scan back where it
+    /// was, and measures the item again: tools may have filled it since.
+    func putBack(_ clean: EarlierClean, of item: Item) async {
+        guard let putBack = await self.earlier.putBack(clean, of: item, setApart: { self.setApart(item) }) else {
+            return
+        }
+
+        self.totals = self.totals.puttingBack(clean.kilobytes(of: putBack.restored))
+        self.show(CleanNotice(putBack, tilde: self.scan.tilde))
+    }
+
     /// Moves what cleaning `item` put in the Trash back where it was. It
     /// takes the rows as a clean does, so it waits for none and none for it.
     func putBack(_ item: Item) async {
@@ -475,11 +491,6 @@ extension CleaningModel {
 // MARK: Folders Xcode didn't make
 
 extension CleaningModel {
-    /// The folders Xcode didn't make cleaned since the scan, to put back.
-    var unrecognizedCleans: [Item: UnrecognizedClean] {
-        self.unrecognized.cleans
-    }
-
     /// Whether ticked folders are being searched for git repositories, or
     /// were and wait for their turn to be asked about.
     var isChecking: Bool {
