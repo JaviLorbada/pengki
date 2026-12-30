@@ -98,7 +98,7 @@ struct MenuBarGlyph {
 }
 
 /// What the menu bar item opens: what the last scan found per family, when
-/// that was, the two things to do from here, and, listed as menu items in
+/// that was, with Scan Now beside it, Open, and, listed as menu items in
 /// groups, what the app menu has: About and Check for Updates…, then
 /// Settings…, then Quit, which with Show in Dock off and the window closed
 /// are otherwise out of reach. While an update waits, its row heads the
@@ -168,15 +168,24 @@ struct MenuBarPanelView: View {
                 .accessibilityElement(children: .combine)
             }
             .foregroundStyle(Self.textColor)
-            Text(StatusText.menuBar(self.scan.statusFacts))
-                .font(.caption)
-                .foregroundStyle(.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Button(self.menuBar.scanTitle) {
-                    self.menuBar.scanNow()
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(StatusText.menuBar(self.scan.statusFacts))
+                    if self.menuBar.showsScanNow {
+                        Button("Scan Now") {
+                            self.menuBar.scanNow()
+                        }
+                        .buttonStyle(.link)
+                        // The line's muted color would reach the link too.
+                        .foregroundStyle(.link)
+                        .disabled(!self.menuBar.canScanNow)
+                    }
                 }
-                .disabled(!self.menuBar.canScanNow)
+                Text("Scans once a day while \(ProductInfo.name) runs.")
+            }
+            .font(.caption)
+            .foregroundStyle(.muted)
+            HStack {
                 Spacer()
                 Button("Open \(ProductInfo.name)") {
                     self.openWindow(id: "main")

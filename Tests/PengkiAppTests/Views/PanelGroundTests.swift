@@ -17,7 +17,9 @@ struct PanelGroundTests {
         [
             "the free space": CGRect(x: 180, y: 14, width: 84, height: 20),
             "the sizes": CGRect(x: 214, y: 42, width: 50, height: 104),
-            "the last scan": CGRect(x: 16, y: 180, width: 248, height: 30),
+            // Up to Scan Now, which is a link.
+            "the last scan": CGRect(x: 16, y: height - 206, width: 76, height: 16),
+            "the note": CGRect(x: 16, y: height - 190, width: 200, height: 16),
             "the shortcuts": CGRect(x: 238, y: height - 80, width: 26, height: 64),
         ]
     }

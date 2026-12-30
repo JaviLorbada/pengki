@@ -6,22 +6,23 @@ import Testing
 @Suite("Menu bar panel")
 struct MenuBarViewModelTests {
     @Test
-    func `Scan Now starts a scan, says so while it runs, and waits when the window couldn't scan either`() {
+    func `Scan Now starts a scan, isn't there while it runs, and waits when the window couldn't scan either`() {
         let scan = FakeScanning()
         let menuBar = MenuBarViewModel(scan: scan, updates: FakeUpdateChecking(), app: FakeActivator())
-        #expect(menuBar.scanTitle == "Scan Now")
+        #expect(menuBar.showsScanNow)
         #expect(menuBar.canScanNow)
         menuBar.scanNow()
         #expect(scan.scans == 1)
 
         scan.isScanning = true
-        #expect(menuBar.scanTitle == "Scanning…")
+        #expect(!menuBar.showsScanNow, "the line it is on says how far the scan has got")
         #expect(!menuBar.canScanNow)
         menuBar.scanNow()
         #expect(scan.scans == 1, "a scan already runs")
 
         scan.isScanning = false
         scan.canScanOrStop = false
+        #expect(menuBar.showsScanNow)
         #expect(!menuBar.canScanNow)
         menuBar.scanNow()
         #expect(scan.scans == 1)
