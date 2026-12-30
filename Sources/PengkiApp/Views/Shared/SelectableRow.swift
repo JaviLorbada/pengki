@@ -13,7 +13,7 @@ struct SelectableRow: ViewModifier {
         content
             .padding(.horizontal, 14)
             // Around a name of several lines; one line has more.
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
             .frame(minHeight: 40)
             .fixedSize(horizontal: false, vertical: true)
             .tableRowSelection(self.isSelected)

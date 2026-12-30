@@ -137,7 +137,7 @@ struct ItemRowView: View {
         VStack(alignment: .leading, spacing: 0) {
             self.columns(emphasized: emphasized, lastUse: lastUse, removed: removed)
                 // Around a name of several lines; one line has as much.
-                .padding(.vertical, 4)
+                .padding(.vertical, 5)
                 .frame(minHeight: ItemsCardView.rowHeight - 1)
                 .fixedSize(horizontal: false, vertical: true)
             if let warning {
