@@ -54,7 +54,8 @@ public protocol GitClient: Sendable {
     /// `directory`, whatever letter case git records either in; nil when git
     /// fails. Git runs without the environment variables in `variables`.
     func trackedFiles(in directory: String, named name: String, ignoring variables: [String]) async -> String?
-    /// What `git -C directory worktree list --porcelain` prints, nil when git fails.
+    /// What `git -C directory worktree list --porcelain -z` prints, or a git
+    /// too old for `-z` without it; nil when git fails.
     func worktreeList(in directory: String) async -> String?
     /// What `git -C directory status --porcelain -z --ignored=matching`
     /// prints, an entry for each changed or untracked file and each path
@@ -247,7 +248,13 @@ public struct LiveGitClient: GitClient {
     }
 
     public func worktreeList(in directory: String) async -> String? {
-        await self.text(["-C", directory, "worktree", "list", "--porcelain"])
+        let arguments = ["-C", directory, "worktree", "list", "--porcelain"]
+        let output = await self.run(arguments + ["-z"], stopsWhenCancelled: true)
+        // Git before 2.36 doesn't know `-z` here, and exits with 129 for that.
+        if output?.status == 129 {
+            return await self.text(arguments)
+        }
+        return output.flatMap { $0.succeeded ? $0.text : nil }
     }
 
     public func status(in directory: String) async -> String? {
