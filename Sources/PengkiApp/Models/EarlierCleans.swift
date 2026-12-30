@@ -8,6 +8,8 @@ import PengkiKit
 final class EarlierCleans {
     /// Each item's, the last cleaned last.
     private var cleans: [Item: [EarlierClean]] = [:]
+    /// What a Put Back couldn't bring back, before the last scan or since.
+    private var tried: Set<CleanOutcome.Removed> = []
     @ObservationIgnored private var lastID = 0
     private let scan: any ScanRows
 
@@ -39,8 +41,16 @@ final class EarlierCleans {
         let since = self.scan.rows[item].flatMap { EarlierClean($0, id: self.lastID + 1) }
         let all = cleans + [since].compactMap(\.self)
         return cleans.reversed().filter { clean in
-            !all.contains { $0.id > clean.id && !$0.wasTried && $0.holds(clean) }
+            !all.contains { $0.id > clean.id && $0.holds(clean, tried: self.tried) }
         }
+    }
+
+    /// `putBack` was tried with `outcomes`: what couldn't come back no longer
+    /// holds up the folders that were inside it.
+    func tried(_ outcomes: [CleanOutcome], _ putBack: PutBackOutcome) {
+        let removed = Set(outcomes.flatMap(\.removed))
+        self.tried.subtract(removed)
+        self.tried.formUnion(removed.filter { putBack.failed.contains($0.original) })
     }
 
     /// Moves `clean`'s folders back where they were, each only where nothing
@@ -56,6 +66,7 @@ final class EarlierCleans {
         for outcome in clean.outcomes {
             result = await result.adding(cleaner.putBack(outcome))
         }
+        self.tried(clean.outcomes, result)
         self.cleans[item] = self.cleans[item]?.compactMap { $0.id == clean.id ? $0.left(after: result) : $0 }
         if !result.restored.isEmpty {
             setApart()

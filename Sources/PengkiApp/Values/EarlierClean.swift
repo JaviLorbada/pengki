@@ -11,8 +11,6 @@ struct EarlierClean: Identifiable {
     /// Each folder's size, by its path; none for folders Xcode didn't make,
     /// which a scan doesn't measure.
     let sizes: [String: Int64]
-    /// Whether a Put Back left some of it in the Trash.
-    private(set) var wasTried = false
 
     /// Where its folders were.
     var folders: [String] {
@@ -33,10 +31,11 @@ struct EarlierClean: Identifiable {
     }
 
     /// Whether one of its folders held one of `other`'s, as DerivedData holds
-    /// a project's: put back first, `other` would stand in its way.
-    func holds(_ other: EarlierClean) -> Bool {
-        self.folders.contains { folder in
-            other.folders.contains { $0.hasPrefix("\(folder)/") }
+    /// a project's: put back first, `other` would stand in its way. Those that
+    /// were `tried` and couldn't come back hold nothing up.
+    func holds(_ other: EarlierClean, tried: Set<CleanOutcome.Removed>) -> Bool {
+        self.outcomes.flatMap(\.removed).contains { removed in
+            !tried.contains(removed) && other.folders.contains { $0.hasPrefix("\(removed.original)/") }
         }
     }
 
@@ -45,7 +44,6 @@ struct EarlierClean: Identifiable {
     func left(after putBack: PutBackOutcome) -> EarlierClean? {
         let done = Set(putBack.restored + putBack.missing)
         var left = self
-        left.wasTried = true
         for index in left.outcomes.indices {
             left.outcomes[index].removed.removeAll { done.contains($0.original) }
         }

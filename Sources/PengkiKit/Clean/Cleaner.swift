@@ -12,7 +12,7 @@ public enum CleanMode: Sendable, Equatable {
 
 /// What cleaning one item did.
 public struct CleanOutcome: Sendable {
-    public struct Removed: Sendable, Equatable {
+    public struct Removed: Sendable, Hashable {
         /// The resolved path the folder had.
         public var original: String
         /// Where it is now, for `.trash`; nil when it was deleted.
