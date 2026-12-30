@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Asks before a folder in `~/.gradle` goes to the Trash, laid out as the
-/// question before a clean.
+/// Asks before an emulator, or a folder in `~/.gradle`, goes to the Trash, laid
+/// out as the question before a clean.
 struct MoveToTrashSheetView: View {
     @Environment(AndroidViewModel.self) private var android
     @Environment(\.dismiss) private var dismiss

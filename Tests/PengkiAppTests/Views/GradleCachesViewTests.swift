@@ -21,17 +21,11 @@ struct GradleCachesViewTests {
     }
 
     @Test(arguments: [420, 900])
-    func `a row and the inspector move it to the Trash, and the SDK's rows still only reveal`(width: CGFloat) async {
+    func `a row and the inspector move it to the Trash`(width: CGFloat) async {
         let app = await self.scannedApp()
         #expect(self.labels(GradleCachesContentView(), in: app, width: width).contains("Move to Trash"))
         let inspector = self.labels(AndroidInspectorView(), in: app, width: 320)
         #expect(inspector.contains("Move to Trash") && inspector.contains("Reveal in Finder"))
-
-        app.scan.showListings(extras: nil, android: sampleAndroid)
-        app.window.show(.androidSDK)
-        let sdk = self.labels(AndroidSDKContentView(), in: app, width: width)
-        #expect(sdk.contains("Reveal in Finder") && !sdk.contains("Move to Trash"))
-        #expect(!self.labels(AndroidInspectorView(), in: app, width: 320).contains("Move to Trash"))
     }
 
     @Test

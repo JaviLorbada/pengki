@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The sheets that ask before removing what a scan listed: a runtime, a
-/// simulator, the previews and tests simulators, a worktree, or a folder of
-/// Gradle's.
+/// simulator, the previews and tests simulators, a worktree, an emulator,
+/// or a folder of Gradle's.
 struct RemovalSheetsModifier: ViewModifier {
     @Environment(RuntimesViewModel.self) private var runtimes
     @Environment(SimulatorsViewModel.self) private var simulators

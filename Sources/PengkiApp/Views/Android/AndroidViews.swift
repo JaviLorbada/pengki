@@ -2,8 +2,8 @@ import PengkiKit
 import SwiftUI
 
 // The Android Studio screens: its installs, the SDK and emulators, and
-// Gradle's shared caches. Listed for a look; only Gradle's folders go to the
-// Trash from here.
+// Gradle's shared caches. Listed for a look; only emulators and Gradle's folders
+// go to the Trash from here.
 
 struct AndroidStudiosView: View {
     var body: some View {
@@ -17,29 +17,23 @@ struct AndroidSDKView: View {
     }
 }
 
-struct AndroidStudiosContentView: View {
-    @Environment(ScanModel.self) private var scan
-
-    var body: some View {
-        AndroidScreenView("Android Studio versions") { spoken in
-            AndroidCardView(
-                title: "Android Studio",
-                note: "",
-                entries: self.scan.android?.studios ?? [],
-                empty: "No Android Studio found in the applications folders.",
-                spoken: spoken,
-            )
-        }
-    }
-}
-
 struct AndroidSDKContentView: View {
     @Environment(AndroidViewModel.self) private var android
     @Environment(ScanModel.self) private var scan
 
     var body: some View {
         let android = self.scan.android
-        AndroidScreenView("SDK and emulators") { spoken in
+        AndroidScreenView(
+            "SDK and emulators",
+            footer: "An emulator goes only when you move it to the Trash here. \(ProductInfo.name) only lists the "
+                + "rest: remove it from Android Studio, or in Finder.",
+        ) { spoken in
+            TrashNoticeView(
+                trashed: self.android.trashedText,
+                problem: self.android.problem,
+                block: self.android.removalBlock,
+                putBack: self.android.putBack,
+            )
             AndroidCardView(
                 title: "Emulators",
                 note: "flagged after \(self.android.staleDays) days unchanged",
@@ -180,7 +174,7 @@ struct AndroidRowView: View {
                 .lineLimit(1)
                 .frame(width: 64, alignment: .trailing)
             Group {
-                if self.entry.kind == .gradleCache {
+                if self.entry.goesToTrash {
                     self.button("Move to Trash", symbol: "trash", block: self.android.removalBlock) {
                         Task {
                             await self.android.askToRemove(self.entry)
@@ -203,7 +197,7 @@ struct AndroidRowView: View {
         }
         .contextMenu {
             // The other rows have a button for it.
-            if self.entry.kind == .gradleCache {
+            if self.entry.goesToTrash {
                 Button("Reveal in Finder") {
                     self.android.reveal(self.entry)
                 }
@@ -248,7 +242,7 @@ struct AndroidInspectorView: View {
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
                 Group {
-                    if entry.kind == .gradleCache {
+                    if entry.goesToTrash {
                         Button("Move to Trash") {
                             Task {
                                 await self.android.askToRemove(entry)
@@ -312,7 +306,7 @@ struct AndroidDetailsView: View {
                     }
                 }
                 // Outside the section, whose muted text would hide that it's a link.
-                if self.entry.kind == .gradleCache {
+                if self.entry.goesToTrash {
                     Button("Reveal in Finder") {
                         self.android.reveal(self.entry)
                     }
@@ -323,7 +317,7 @@ struct AndroidDetailsView: View {
             if let usage = AndroidWords.usage(entry, staleDays: android.staleDays) {
                 InspectorSectionView(badge == nil ? "Usage" : "Why it is flagged") { Text(usage) }
             }
-            InspectorSectionView(self.entry.kind == .gradleCache ? "What happens" : "To remove it") {
+            InspectorSectionView(self.entry.goesToTrash ? "What happens" : "To remove it") {
                 Text(AndroidWords.removal(self.entry))
             }
         }
@@ -424,7 +418,8 @@ enum AndroidWords {
             "In Android Studio, Settings > Languages & Frameworks > Android SDK: uncheck it and apply. Projects that "
                 + "need it download it again."
         case .emulator:
-            "In Android Studio's Device Manager, choose Delete from the emulator's menu. Its apps and data go with it."
+            "It goes to the Trash with the file Android Studio lists it by, so you can put it back. "
+                + "\(entry.afterTrash.after)."
         case .gradleCache:
             [
                 "It goes to the Trash, so you can put it back.",

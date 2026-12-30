@@ -145,7 +145,7 @@ enum StatusText {
         }
 
         return "\(SizeText.of(kilobytes: android.sdkKilobytes)) in the SDK and emulators. "
-            + "\(ProductInfo.name) never removes these."
+            + "\(ProductInfo.name) never removes these on its own."
     }
 
     static func gradleCaches(_ android: AndroidReport?, isLoading: Bool) -> String {
