@@ -1,11 +1,15 @@
 import PengkiKit
 import SwiftUI
 
-/// A project's name and what its worktrees take, over a card with them.
+/// A project's name and, among others, what its worktrees take, over a card
+/// with them.
 struct WorktreeProjectView: View {
     let project: WorktreeProject
     /// Whether the header names it, as the only one shown.
     let isNamed: Bool
+    /// Whether it is the only one shown: the header's status says how many
+    /// worktrees it has and what they take, so its heading doesn't.
+    let isAlone: Bool
     /// The selected worktree, by its path.
     let selected: String?
     let spoken: AccessibilityFocusState<String?>.Binding
@@ -51,7 +55,10 @@ struct WorktreeProjectView: View {
         WholeNameView(name: self.project.name).font(.headline.weight(.bold))
     }
 
+    @ViewBuilder
     private var note: some View {
-        Text(self.project.note).font(.callout).foregroundStyle(.muted)
+        if !self.isAlone {
+            Text(self.project.note).font(.callout).foregroundStyle(.muted)
+        }
     }
 }

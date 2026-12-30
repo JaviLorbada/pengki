@@ -123,7 +123,7 @@ struct CenterHeaderViewTests {
         let list = AccessibilityTree(screen, width: width, height: 300)
         let isSymbol = menu.frame.width <= 48
         #expect(isSymbol == (width == 460))
-        #expect(list.all.contains { $0.label.hasPrefix("Pebble, 1 worktree, ") } == isSymbol, "at \(width)")
+        #expect(list.all.contains { $0.label == "Pebble" } == isSymbol, "at \(width)")
     }
 
     @Test(arguments: widths)

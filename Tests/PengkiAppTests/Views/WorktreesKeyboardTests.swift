@@ -27,7 +27,7 @@ struct WorktreesKeyboardTests {
         keyboard.tab()
         let list = try #require(keyboard.tree.all.first { $0.role == "AXGroup" && $0.label == "Worktrees" })
         #expect(list.isFocused)
-        #expect(list.children.first?.label.hasPrefix("portfolio, 5 worktrees, ") == true, "the project's heading")
+        #expect(list.children.first?.label == "portfolio", "the project's heading")
         let rows = Array(list.children.dropFirst())
         #expect(rows.count == sampleWorktrees.count)
         for (row, worktree) in zip(rows, sampleWorktrees) {

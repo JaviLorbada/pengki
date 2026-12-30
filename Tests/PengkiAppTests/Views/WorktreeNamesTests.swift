@@ -53,8 +53,8 @@ struct WorktreeNamesTests {
         self.app.worktrees.project = self.worktree.repository
         let window = self.window(width: width)
         #expect(window.all.contains { $0.role == "AXMenuButton" && $0.title == self.project })
-        let heading = try #require(window.all.first { $0.label.hasPrefix("\(self.project), 1 worktree, ") }).frame
-        #expect(heading.height >= self.nameHeight(width: heading.width + 1) + 12, "\(heading) at \(width)")
+        let heading = try #require(window.all.first { $0.label == self.project && $0.role != "AXMenuButton" }).frame
+        #expect(heading.height >= self.nameHeight(width: heading.width + 1) - 1, "\(heading) at \(width)")
     }
 
     /// In the header's own width, also less the window's controls.
@@ -80,7 +80,7 @@ struct WorktreeNamesTests {
                 .environment(\.headerInset, inset)
             let heading = AccessibilityTree(list, width: width, height: 300)
                 .all
-                .first { $0.label.hasPrefix("\(name), 1 worktree, ") }
+                .first { $0.label == name }
             // A symbol's menu is 48 points wide, and the narrowest name's is wider.
             #expect((heading == nil) == (menu.frame.width > 48), "\(name) at \(width)")
             if heading == nil {
@@ -113,6 +113,14 @@ struct WorktreeNamesTests {
         let list = self.list(width: width)
         #expect(try self.isWhole(self.branch, in: list, font: .body.weight(.medium)))
         #expect(try self.isWhole(#require(self.worktree.loss), in: list, font: .caption))
+    }
+
+    @Test
+    func `the only project shown has its name alone over it, since the header says how much`() {
+        let headings = { self.list(width: 900).all.map(\.label).filter { $0.hasPrefix(self.project) } }
+        #expect(headings().first?.hasPrefix("\(self.project), 1 worktree, ") == true, "among others")
+        self.app.worktrees.project = self.worktree.repository
+        #expect(headings() == [self.project])
     }
 
     @Test
