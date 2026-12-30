@@ -95,7 +95,7 @@ struct CleanQuestionTests {
             stage: .confirm,
         )
         #expect(CleanQuestion(pending, moveToTrash: false).lines == [
-            CleanQuestionLine(kind: .download, names: "Site/node_modules", size: SizeText.of(kilobytes: 40)),
+            CleanQuestionLine(kind: .download, names: "site/node_modules", size: SizeText.of(kilobytes: 40)),
         ])
     }
 }
