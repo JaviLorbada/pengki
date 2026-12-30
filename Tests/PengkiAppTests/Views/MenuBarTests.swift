@@ -206,10 +206,11 @@ extension NSImage {
 }
 
 extension NSBitmapImageRep {
-    /// The relative luminance of the pixel at a point, as WCAG defines it.
+    /// The relative luminance of the pixel at a point, as WCAG defines it, in
+    /// an image `ImageRenderer` drew. Its pixels are sRGB, and `colorAt` labels
+    /// them calibrated RGB: converted, 8.4:1 came out as 6.3:1.
     func luminance(atPoint point: CGPoint, scale: CGFloat) -> Double {
-        guard let color = colorAt(x: Int(point.x * scale), y: Int(point.y * scale))?.usingColorSpace(.sRGB)
-        else {
+        guard let color = colorAt(x: Int(point.x * scale), y: Int(point.y * scale)) else {
             return 0
         }
 
