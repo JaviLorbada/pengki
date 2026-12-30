@@ -42,6 +42,10 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   Xcode make of your packages don't count, since resolving the packages makes
   them again, but a worktree you made in one does. If you've edited one in a
   `checkouts` folder, save your edits before cleaning.
+- **No worktree taken for a build folder.** A git worktree called `build`,
+  `target` or `node_modules` is never listed as one, and Pengki checks again
+  right before a folder goes. A folder whose `.git` it can't read may be a
+  worktree, so it stays too, with a warning.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that

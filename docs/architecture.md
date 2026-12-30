@@ -116,12 +116,18 @@ search runs inside the measurer's walk, so a scan walks no folder twice.
 `pengki` leaves a kept folder out with a warning; the app's scan lists it
 with the others, flagged in the result's `kept`
 (`ScanConfig.listsKeptFolders`), and warns at its row.
-A clean asks both questions again right before each build folder goes
+A linked worktree with a build folder's name is never one: `ProjectSearch`
+goes through it, as through any other, and lists only the build folders inside.
+Its `.git` file tells, by the path it names or the `commondir` there
+(`RepositoryFolder.isLinkedWorktree`). One whose `.git` can't be read stays,
+with a warning.
+A clean asks all of this again right before each build folder goes
 (`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and
 skips one with a new answer, with a warning. It doesn't search a folder the
-scan already flagged. The search is a walk of its own, about a second for
-250,000 files and folders. Under the script's name there is no repository
-search and no second question, as [parity.md](parity.md) says.
+scan already flagged for repositories. The search is a walk of its own, about
+a second for 250,000 files and folders. Under the script's name there is no
+repository search, no check for a worktree and no second question, as
+[parity.md](parity.md) says.
 
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's
