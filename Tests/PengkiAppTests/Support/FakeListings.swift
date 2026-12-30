@@ -23,6 +23,8 @@ final class FakeListings: Listings {
     var canLook = true
     /// What happens before it answers.
     var whileLooking: (GitWorktree) async -> Void = { _ in }
+    /// Set when another folder takes a worktree's place as it goes.
+    var keptWarning: String?
     /// What becomes of each worktree put back.
     var putsBack = WorktreeReturn.back
     private(set) var askedToRemove: [String] = []
@@ -66,6 +68,9 @@ final class FakeListings: Listings {
         }
 
         self.askedToRemove.append(worktree.path)
+        if let keptWarning {
+            return .kept(warning: keptWarning)
+        }
         guard self.removes else {
             return .failed
         }

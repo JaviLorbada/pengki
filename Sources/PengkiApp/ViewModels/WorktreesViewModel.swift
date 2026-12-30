@@ -125,8 +125,9 @@ final class WorktreesViewModel {
         switch await self.scan.removeWorktree(asked.worktree, accepting: asked.loss) {
         case let .holdsMore(loss):
             self.ask(WorktreeQuestion(worktree: asked.worktree, loss: loss, isAgain: true))
-        case .kept,
-             .failed:
+        case let .kept(warning):
+            self.problem = warning
+        case .failed:
             self.problem = asked.failure
         case let gone:
             self.took(gone)
@@ -147,6 +148,8 @@ final class WorktreesViewModel {
         }
         if case let .holdsMore(loss) = removal {
             self.removal.ask(WorktreeQuestion(worktree: asked.worktree, loss: loss, isAgain: true))
+        } else if case let .kept(warning) = removal {
+            self.problem = warning
         } else if removal.isGone {
             self.took(removal)
         }
