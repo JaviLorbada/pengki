@@ -70,6 +70,33 @@ struct PanelCaches {
         }
     }
 
+    /// The ring's pieces, a row's each: always every one, with 0 for what has
+    /// nothing left, since Charts can crash when a sector leaves a ring that
+    /// moves.
+    var slices: [PanelSlice] {
+        // By each row's own size: the shares of its items, small ones drawn
+        // larger, would add up to more than a bigger row of one item gets.
+        let shares = ChartScale.shares(PanelEntry.allCases.map { Double(self.tally.kilobytes(of: $0.items)) })
+        return zip(PanelEntry.allCases, shares).map { entry, share in
+            PanelSlice(entry: entry, share: share, tone: self.tone(of: entry))
+        }
+    }
+
+    private func tone(of entry: PanelEntry) -> PanelSlice.Tone {
+        if self.tally.showsOnlyPrevious(entry.items) {
+            return .lastScan
+        }
+        return self.state(of: entry) == .box(isOn: true) ? .ticked : .unticked
+    }
+
+    /// Everything was measured, and nothing is left: no size that couldn't be
+    /// told either.
+    var hasNothingToClean: Bool {
+        !self.tally.rows.isEmpty && self.tally.rows.allSatisfy { row in
+            row.state == .cleaned || (row.state == .measured && !row.isLive && row.sizeKnown)
+        }
+    }
+
     var reclaimableKilobytes: Int64 {
         self.tally.reclaimableKilobytes
     }

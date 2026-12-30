@@ -90,7 +90,11 @@ struct Tally {
 
     /// Whether everything shown for the family comes from the last scan.
     func familyShowsPrevious(_ family: Family) -> Bool {
-        let rows = family.items.compactMap { self.byItem[$0] }
+        self.showsOnlyPrevious(family.items)
+    }
+
+    func showsOnlyPrevious(_ items: [Item]) -> Bool {
+        let rows = items.compactMap { self.byItem[$0] }
         return rows.contains(where: \.showsPrevious) && !rows.contains { $0.wasMeasured || $0.isCounting }
     }
 

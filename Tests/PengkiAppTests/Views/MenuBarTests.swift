@@ -86,7 +86,7 @@ struct MenuBarTests {
                 on: background,
             )
             let free = image.strongestContrast(
-                in: CGRect(x: 170, y: 14, width: 94, height: 24),
+                in: CGRect(x: 218, y: 14, width: 94, height: 24),
                 scale: 2,
                 on: background,
             )
@@ -132,7 +132,7 @@ struct MenuBarTests {
 
     private func panelHeight(_ app: AppCoordinator) -> CGFloat {
         NSHostingController(rootView: MenuBarPanelView().environment(models: app))
-            .sizeThatFits(in: CGSize(width: 280, height: 2000))
+            .sizeThatFits(in: CGSize(width: 328, height: 2000))
             .height
     }
 
