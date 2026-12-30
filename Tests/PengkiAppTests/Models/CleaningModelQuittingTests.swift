@@ -10,15 +10,13 @@ struct CleaningModelQuittingTests {
     /// Cleans three items, with `during` on the model as each goes.
     private func clean(
         failing: Set<String> = [],
-        during: @escaping @MainActor (CleaningModel, Item) -> Void,
+        during: @escaping @MainActor (CleaningModel, Item) async -> Void,
     ) async -> (cleaning: CleaningModel, rows: FakeScanRows) {
         let model = Mutex<CleaningModel?>(nil)
         let results = [Item.derivedData, .npmCache, .toolCaches].map { ItemResult($0, kilobytes: 64) }
         let rows = FakeScanRows(results, cleaner: FakeCleaner(failing: failing) { item in
-            await MainActor.run {
-                if let cleaning = model.withLock({ $0 }) {
-                    during(cleaning, item)
-                }
+            if let cleaning = model.withLock({ $0 }) {
+                await during(cleaning, item)
             }
         })
         let cleaning = CleaningModel(scan: rows, marks: FakeMarking(), apps: FakeRunningApps(), moveToTrash: true)
@@ -46,6 +44,37 @@ struct CleaningModelQuittingTests {
         #expect(rows.cleaner.cleaned == [.derivedData])
         #expect(rows.rows[.derivedData]?.state == .cleaned)
         #expect(rows.rows[.npmCache]?.state == .measured)
+    }
+
+    @Test
+    func `Quit Now starts no other item while a scan that is slow to stop holds the app back`() async {
+        let scan = FakeScanStopping()
+        scan.isScanTaskRunning = true
+        scan.neverEnds = true
+        let asker = FakeQuitAsker()
+        let app = FakeActivator()
+        var held: Task<Void, Never>?
+        let (cleaning, rows) = await self.clean { cleaning, item in
+            guard item == .derivedData else {
+                return
+            }
+
+            let quit = QuitModel(scan: scan, cleaning: cleaning, asker: asker, app: app)
+            #expect(quit.requested(bySystem: false) == .stay)
+            await Condition { asker.prompt != nil }.met()
+            asker.answer(.quitNow)
+            await quit.question?.value
+            #expect(app.terminated, "it doesn't wait for the item")
+            #expect(quit.requested(bySystem: false) == .later, "the scan's tools end first")
+            held = quit.held
+        }
+        #expect(rows.cleaner.cleaned == [.derivedData])
+        #expect(rows.rows[.npmCache]?.state == .measured)
+        #expect(rows.rows[.toolCaches]?.state == .measured)
+        #expect(cleaning.totals.trashedKilobytes + cleaning.totals.deletedKilobytes == 64, "only what went is counted")
+        #expect(cleaning.cleanNotice == nil)
+        scan.neverEnds = false
+        await held?.value
     }
 
     @Test

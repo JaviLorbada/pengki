@@ -101,6 +101,9 @@ final class QuitModel {
                 self.cleaning.quitCancelled()
                 return
             case .quitNow:
+                // It doesn't wait for the item, but the app may still wait
+                // for a scan to stop, and no other item starts meanwhile.
+                self.cleaning.stopAfterItem()
                 self.quitsNow = true
             case .finishItem:
                 self.cleaning.stopAfterItem()
