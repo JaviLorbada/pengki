@@ -190,6 +190,18 @@ struct WorktreeTrashTests {
     }
 
     @Test
+    func `its branch is free too when it names git's folder from where it is`() async throws {
+        let path = self.worktree(holding: .changes)
+        self.mac.home.write("\(path)/.git", "gitdir: ../../../Workspace/App/.git/worktrees/task\n")
+        let before = try await self.said(of: path)
+        let engine = try self.mac.engine()
+        let trashed = try await self.trashed(engine)
+        #expect(trashed.branch == "task")
+        #expect(await engine.putBack(trashed) == .back)
+        #expect(try await self.said(of: path) == before)
+    }
+
+    @Test
     func `commits on no branch stay on one made for them, whatever becomes of the worktree`() async throws {
         let taken = "pengki-task"
         self.fixture.git(["-C", self.fixture.repository, "branch", taken])
