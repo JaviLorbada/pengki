@@ -164,6 +164,31 @@ struct WorktreeTrashTests {
         #expect(try await self.listed(engine).branch == nil)
     }
 
+    @Test(arguments: [(".env", ".env"), ("Config/keys.txt", "Config/keys.txt"), ("Config/keys.txt", "Config")])
+    func `a file git ignored is as it was, also when its branch got one in its place meanwhile`(
+        file: String,
+        committed: String,
+    ) async throws {
+        let home = self.mac.home
+        let path = self.fixture.add(home.path(".tool/worktrees/task"), branch: "task")
+        home.write("\(path)/.gitignore", ".env\nConfig/\n")
+        self.fixture.git(["-C", path, "commit", "-qam", "Ignore them"])
+        home.write("\(path)/\(file)", "TOKEN=1\n")
+        let engine = try self.mac.engine()
+        let trashed = try await self.trashed(engine)
+
+        let repository = self.fixture.repository
+        self.fixture.git(["-C", repository, "switch", "-q", "task"])
+        home.write("\(repository)/\(committed)", "TOKEN=\n")
+        self.fixture.git(["-C", repository, "add", "-f", committed])
+        self.fixture.commit(in: repository, "A template")
+        self.fixture.git(["-C", repository, "switch", "-q", "main"])
+
+        #expect(await engine.putBack(trashed) == .back)
+        #expect(try String(contentsOfFile: "\(path)/\(file)", encoding: .utf8) == "TOKEN=1\n")
+        #expect(try await self.listed(engine).branch == nil)
+    }
+
     @Test
     func `commits on no branch stay on one made for them, whatever becomes of the worktree`() async throws {
         let taken = "pengki-task"
