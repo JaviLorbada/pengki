@@ -24,10 +24,25 @@ extension GitWorktree {
         if let innerRepository {
             return "a git repository, \(innerRepository)"
         }
-        if self.changes == 0, let first = self.ignoredFiles?.first, let count = self.ignoredFiles?.count {
-            return "\(first)\(count == 1 ? "" : " and \(count - 1) more"), ignored by git"
+        if let ignoredLoss {
+            return ignoredLoss
         }
         return self.wouldLose.map { "\($0.prefix(1).lowercased())\($0.dropFirst())" }
+    }
+
+    /// What a row says of the files git ignores, with no changes to say first.
+    private var ignoredLoss: String? {
+        guard self.changes == 0, let files = self.ignored?.names else {
+            return nil
+        }
+
+        return "\(files[0])\(files.count == 1 ? "" : " and \(files.count - 1) more"), ignored by git"
+    }
+
+    /// `loss` for the inspector, which says the files git ignores on a line of
+    /// their own: nil when they are all there is to say.
+    var lossBesideIgnoredFiles: String? {
+        self.loss == self.ignoredLoss ? nil : self.loss
     }
 
     /// What the inspector calls that: another disk's files are elsewhere too.
@@ -97,12 +112,8 @@ extension GitWorktree {
         .joined(separator: ", ")
     }
 
-    /// The files git ignores that only it has, a line each; nil when none.
-    var ignoredFilesList: String? {
-        guard let ignoredFiles, !ignoredFiles.isEmpty else {
-            return nil
-        }
-
-        return ignoredFiles.joined(separator: "\n")
+    /// The files git ignores that only it has; nil when none.
+    var ignored: IgnoredFiles? {
+        IgnoredFiles(self.ignoredFiles)
     }
 }

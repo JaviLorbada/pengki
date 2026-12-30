@@ -16,11 +16,14 @@ struct WorktreeDetailsView: View {
             Text(SizeText.of(kilobytes: self.worktree.kilobytes))
                 .font(.largeTitle.weight(.bold))
                 .monospacedDigit()
-            if let loss = self.worktree.loss {
+            if self.worktree.loss != nil {
                 InspectorSectionView(self.worktree.lossHeading) {
-                    WorktreeCautionView(text: loss)
-                    if let files = self.worktree.ignoredFilesList {
-                        Text(files)
+                    if let loss = self.worktree.lossBesideIgnoredFiles {
+                        WorktreeCautionView(text: loss)
+                    }
+                    if let files = self.worktree.ignored {
+                        WorktreeCautionView(text: files.title)
+                        Text(files.names.joined(separator: "\n"))
                             .font(.caption.monospaced())
                             .textSelection(.enabled)
                     }
