@@ -125,17 +125,16 @@ struct DiskMeterView: View {
         let usedOther = max(total - free - reclaimable, 0)
 
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(self.scan.volumeName).font(.callout.weight(.semibold))
-                Spacer()
-                if let space {
-                    Text(space.freeOfTotal)
-                        .font(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(.muted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .inPlaceAtOnce(as: space.freeOfTotal)
+            // Beside the name while both fit whole, under it otherwise.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    self.volume
+                    Spacer()
+                    self.freeSpace
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    self.volume
+                    self.freeSpace
                 }
             }
             GeometryReader { proxy in
@@ -158,6 +157,21 @@ struct DiskMeterView: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var volume: some View {
+        Text(self.scan.volumeName).font(.callout.weight(.semibold))
+    }
+
+    @ViewBuilder
+    private var freeSpace: some View {
+        if let space = self.scan.diskSpace {
+            Text(space.freeOfTotal)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(.muted)
+                .inPlaceAtOnce(as: space.freeOfTotal)
+        }
     }
 }
 
