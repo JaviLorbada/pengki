@@ -184,7 +184,11 @@ struct AndroidTests {
         #expect(AndroidSDKFolder(folder).title == title)
     }
 
-    @Test(arguments: [("caches", "Dependency and build caches"), ("jdks", "Downloaded JDKs"), ("mine", "mine")])
+    @Test(arguments: [
+        ("caches", "Dependency and build caches"),
+        ("init.d", "Build scripts of your own"),
+        ("mine", "mine")
+    ])
     func `a Gradle folder reads as what it holds, or as itself`(folder: String, title: String) {
         #expect(GradleFolder(folder).title == title)
     }
