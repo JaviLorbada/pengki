@@ -333,4 +333,21 @@ extension WorktreesViewModelTests {
         )
         #expect(worktrees.trashed.isEmpty && worktrees.worktrees.contains(self.worktree))
     }
+
+    @Test(arguments: [false, true])
+    func `another folder that took its place is said above the list, with where it went`(isSheet: Bool) async {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = self.model(listings)
+        listings.losses[self.worktree.path] = self.two
+        listings.keptWarning = "It is in the Trash: ~/.Trash/task"
+        let question = WorktreeQuestion(worktree: self.worktree, loss: self.two)
+        if isSheet {
+            await worktrees.askToRemove(self.worktree)
+            await worktrees.remove(question)
+        } else {
+            await worktrees.confirm(question)
+        }
+        #expect(worktrees.problem == "It is in the Trash: ~/.Trash/task")
+        #expect(worktrees.removal.pending == nil && worktrees.removal.error == nil && worktrees.trashed.isEmpty)
+    }
 }
