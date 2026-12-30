@@ -6,6 +6,13 @@ import Testing
 /// repository goes on, around its way to the Trash and back.
 @Suite("Worktrees that change meanwhile")
 struct WorktreeMeanwhileTests {
+    /// A step git waits in, with the branch still checked out.
+    enum Step: CaseIterable {
+        case squash
+        case patch
+        case picks
+    }
+
     private let mac = FakeMac()
     private let fixture: WorktreeFixture
 
@@ -144,5 +151,37 @@ struct WorktreeMeanwhileTests {
         #expect(warning.contains("another folder took its place"))
         #expect(warning.contains("~/.Trash/task") == !comesBack)
         #expect(home.exists(comesBack ? "\(path)/theirs" : "\(self.mac.tools.trashFolder)/task/theirs"))
+    }
+
+    /// Git wouldn't take the branch back until the step is done.
+    @Test(arguments: Step.allCases)
+    func `its branch stays with it while a step git began waits in it`(step: Step) async throws {
+        let home = self.mac.home
+        let path = self.add()
+        home.write("\(path)/README", "Ours\n")
+        self.fixture.git(["-C", path, "commit", "-qam", "Ours"])
+        let repository = self.fixture.repository
+        for text in ["Theirs", "Theirs too"] {
+            home.write("\(repository)/README", "\(text)\n")
+            self.fixture.git(["-C", repository, "commit", "-qam", text])
+        }
+        switch step {
+        case .squash:
+            self.fixture.git(["-C", path, "merge", "-q", "--squash", "main"])
+        case .patch:
+            self.fixture.git(["-C", repository, "format-patch", "-q", "-1", "-o", home.path("Patches")])
+            self.fixture.git(["-C", path, "am", "-q", home.path("Patches/0001-Theirs-too.patch")])
+        case .picks:
+            self.fixture.git(["-C", path, "cherry-pick", "main~1", "main"])
+            home.write("\(path)/README", "Both\n")
+            self.fixture.git(["-C", path, "commit", "-qam", "Both"])
+        }
+        home.write("\(path)/notes.txt", "draft\n")
+        let before = await [self.git.worktreeList(in: repository), self.git.status(in: path)]
+        let engine = try self.mac.engine()
+        let trashed = try await self.trashed(engine)
+        #expect(trashed.branch == nil)
+        #expect(await engine.putBack(trashed) == .back)
+        #expect(await [self.git.worktreeList(in: repository), self.git.status(in: path)] == before)
     }
 }
