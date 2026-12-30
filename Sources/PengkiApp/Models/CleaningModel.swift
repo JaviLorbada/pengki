@@ -444,6 +444,7 @@ extension CleaningModel {
         }
 
         let result = await cleaner.putBack(outcome)
+        self.earlier.tried([outcome], result)
         if !result.failed.isEmpty, !result.restored.isEmpty, let before = row.result {
             // Only some came back: they are on the row, and the rest can be tried again.
             let clean = PartsClean(outcome: PartsCleanOutcome(whole: outcome, of: before), before: before)
@@ -469,6 +470,7 @@ extension CleaningModel {
         }
 
         let putBack = await cleaner.putBack(partsClean.outcome.outcome)
+        self.earlier.tried([partsClean.outcome.outcome], putBack)
         // The rest was deleted for good: what came back is all there is.
         let restWasDeleted = row.state == .cleaned
         if restWasDeleted {
@@ -524,10 +526,12 @@ extension CleaningModel {
     /// Moves the folders cleaned from `item` since the scan back where they
     /// were, and onto its list. One that can't come back can be tried again.
     func putBackFolders(of item: Item) async {
+        let taken = self.unrecognized.cleans[item]?.taken ?? []
         guard let putBack = await self.unrecognized.putBack(of: item) else {
             return
         }
 
+        self.earlier.tried(taken.map(\.outcome), putBack)
         self.show(CleanNotice(putBack, tilde: self.scan.tilde))
     }
 }
