@@ -1,3 +1,5 @@
+import Foundation
+
 /// Removing a git worktree. A scan never does; only an explicit request.
 extension Engine {
     /// What removing `worktree` would lose now, for the question; nil when
@@ -115,10 +117,11 @@ extension Engine {
         }
 
         let gitFolder = GitFile("\(real)/.git")?.gitFolder
-        _ = await git.make(.renewIndex(worktree: entry.path))
+        let isRenewed = await git.make(.renewIndex(worktree: entry.path))
+        let isKept = isRenewed || gitFolder.map { self.touch("\($0)/index") } ?? false
         // Again, as close as it gets to the folder going.
         let isFree = self.mountedDisks(in: real) == []
-        guard isFree, case let .removed(folder)? = try? self.trash(real, approved: approved) else {
+        guard isKept, isFree, case let .removed(folder)? = try? self.trash(real, approved: approved) else {
             if let keptBranch {
                 _ = await git.make(.deleteBranch(keptBranch, worktree: entry.path))
             }
@@ -129,7 +132,8 @@ extension Engine {
             _ = await git.make(.unlock(entry.path, repository: worktree.repository))
         }
         var left: String?
-        if let branch = entry.branch, let gitFolder, !self.isHalfway(gitFolder),
+        // With an index git can't write, it couldn't take the branch back.
+        if isRenewed, let branch = entry.branch, let gitFolder, !self.isHalfway(gitFolder),
            await git.make(.leaveBranch(gitFolder: gitFolder))
         {
             left = branch
@@ -141,6 +145,18 @@ extension Engine {
             branch: left,
             lock: loss.lock,
         ))
+    }
+
+    /// Dates the index now, which is all git goes by to keep its record of a
+    /// worktree whose folder is gone. For when git can't write the index, as
+    /// with a lock left by one that crashed.
+    private func touch(_ index: String) -> Bool {
+        do {
+            try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: index)
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// Whether a merge, a cherry-pick or a revert waits in it for its
