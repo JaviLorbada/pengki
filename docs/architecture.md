@@ -176,10 +176,11 @@ keeps out of a project folder inside a worktree, of what DerivedData's item has
 there, and of a build folder around either. All this is so that nothing counts
 twice. Either search goes through a linked worktree called `build`, or like any
 other build folder, instead of listing it: its `.git` file tells
-(`GitFile.isLinkedWorktrees`), and a clean asks that again. When git can't list
-a repository's worktrees, or one the search would go through can't be opened,
-which git tells no differently from one that is gone, a warning says that
-folders may be missing, and the items' sizes aren't known.
+(`RepositoryFolder.isLinkedWorktree`), and a clean asks that again. One whose
+`.git` can't be read stays, with a warning. When git can't list a repository's
+worktrees, or one the search would go through can't be opened, a warning says
+that folders may be missing, and the items' sizes aren't known. Git tells a
+closed worktree no differently from one that is gone.
 
 A read in a folder macOS guards, like ~/Documents, can wait on macOS's
 access prompt, and can't be interrupted. So each root's walk runs on a

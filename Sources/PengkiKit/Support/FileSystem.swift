@@ -38,9 +38,9 @@ enum FileSystem {
 
     /// Why nothing at `path` can be looked at, when that isn't because
     /// nothing is there: such as a parent folder that can't be searched.
-    static func lookupFailure(_ path: String) -> Errno? {
+    static func lookupFailure(_ path: String, followingLinks: Bool = false) -> Errno? {
         var info = stat()
-        guard unsafe lstat(path, &info) != 0 else {
+        guard unsafe (followingLinks ? stat(path, &info) : lstat(path, &info)) != 0 else {
             return nil
         }
 
@@ -100,6 +100,21 @@ enum FileSystem {
         }
 
         return real
+    }
+
+    /// `path` with its links resolved as far as it can be looked at: what is
+    /// gone, or in a closed folder, keeps its name.
+    static func resolved(_ path: String) -> String {
+        if let real = unsafe realpath(path, nil) {
+            defer { unsafe free(real) }
+            return unsafe String(cString: real)
+        }
+        guard path.contains("/"), path != "/" else {
+            return path
+        }
+
+        let parent = self.resolved(self.dirname(path))
+        return "\(parent == "/" ? "" : parent)/\(self.basename(path))"
     }
 
     /// Names inside a directory, without `.` and `..`, in no particular order.

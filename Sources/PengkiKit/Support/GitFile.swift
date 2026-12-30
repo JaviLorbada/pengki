@@ -6,8 +6,17 @@ struct GitFile {
 
     /// Nil when `path` isn't such a file, or can't be read.
     init?(_ path: String) {
+        guard let line = FileSystem.firstLine(of: path) else {
+            return nil
+        }
+
+        self.init(line: line, of: path)
+    }
+
+    /// Nil when `line`, the first of the file at `path`, names no folder.
+    init?(line: String, of path: String) {
         let key = "gitdir: "
-        guard let line = FileSystem.firstLine(of: path), line.hasPrefix(key) else {
+        guard line.hasPrefix(key) else {
             return nil
         }
 
