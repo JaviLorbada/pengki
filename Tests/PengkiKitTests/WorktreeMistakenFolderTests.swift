@@ -1,8 +1,9 @@
 import Testing
 @testable import PengkiKit
 
-/// Git prints a line break in a worktree's name as it is, so its list reads as
-/// if the worktree were the folder with the name's first line.
+/// A git too old for `worktree list -z` prints a line break in a worktree's name
+/// as it is, so its list reads as if the worktree were the folder with the
+/// name's first line.
 @Suite("Folders mistaken for a worktree")
 struct WorktreeMistakenFolderTests {
     enum Mistaken: CaseIterable {
@@ -38,10 +39,17 @@ struct WorktreeMistakenFolderTests {
         return folder
     }
 
+    private func engineWithOldGit() throws -> Engine {
+        let engine = try self.mac.engine()
+        var tools = engine.tools
+        tools.git = LiveGitClient(runner: OldGit(git: LiveProcessRunner(environment: self.mac.home.environment)))
+        return try Engine(config: engine.config, tools: tools)
+    }
+
     @Test(arguments: Mistaken.allCases)
     func `a folder that isn't the worktree git lists stays, whatever was accepted`(mistaken: Mistaken) async throws {
         let folder = self.folder(mistaken)
-        let engine = try self.mac.engine()
+        let engine = try self.engineWithOldGit()
         let listed = try #require(await engine.extras().worktrees.first {
             $0.path == folder && $0.repository == self.fixture.repository
         })
