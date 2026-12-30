@@ -80,7 +80,7 @@ extension Engine {
             .map { "\(folder)/\($0)" }
         // A folder that can't be listed still opens the file with its name.
         return (listed.contains(own) ? listed : listed + [own])
-            .map { EmulatorStartFile($0) }
+            .map { EmulatorStartFile($0, android: "\(self.policy.homeReal)/.android") }
             .filter { $0.id != nil && ($0.starts(id) || (!$0.isClear && $0.path == own)) }
     }
 

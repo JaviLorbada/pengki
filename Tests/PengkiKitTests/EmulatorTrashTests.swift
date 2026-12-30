@@ -108,6 +108,14 @@ struct EmulatorTrashTests {
         #expect(self.trashed == ["Pixel.avd", "Pixel.ini"], "\(removal)")
     }
 
+    @Test
+    func `when ~/.android/avd is a link, a relative path still starts in ~/.android`() async throws {
+        self.home.symlink(self.home.fill(self.home.path("AndroidAVDs")), at: self.avd)
+        let entry = try await self.pixel(ini: "path=/nowhere/Pixel.avd\npath.rel=avd/Pixel.avd\n")
+        let removal = try await self.engine().moveToTrash(entry)
+        #expect(self.trashed == ["Pixel.avd", "Pixel.ini"], "\(removal)")
+    }
+
     @Test(arguments: [true, false])
     func `an ini that can't be read, or is a link, goes and comes back as it is`(isLink: Bool) async throws {
         let entry = try await self.pixel()

@@ -6,7 +6,9 @@ struct EmulatorStartFile {
     private let leads: [FileID]?
     let id: FileID?
 
-    init(_ path: String) {
+    /// `android` is `~/.android`, where a relative path starts, wherever its
+    /// `avd` folder leads.
+    init(_ path: String, android: String) {
         self.path = path
         self.id = FileID(path)
         guard FileSystem.isRegularFile(path), !FileSystem.isSymlink(path), !FileSystem.isUnreadable(path) else {
@@ -17,7 +19,6 @@ struct EmulatorStartFile {
         // Android Studio reads `path` first and the emulator `path.rel`, which
         // starts in `~/.android`. Each takes the other when its folder is gone.
         let properties = Properties(path)
-        let android = FileSystem.dirname(FileSystem.dirname(path))
         self.leads = [properties["path"], properties["path.rel"].map { "\(android)/\($0)" }]
             .compactMap(\.self)
             .compactMap(FileSystem.physicalDirectory)
