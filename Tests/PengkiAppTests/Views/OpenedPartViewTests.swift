@@ -159,8 +159,8 @@ struct OpenedPartViewTests {
     /// line right after the five shown: under the button, before a scroll.
     private let folders = (0..<12).map { "/w/clients/2026/project-\($0)/node_modules" }
 
-    @Test(arguments: [500, 640, 800])
-    func `the opened folder comes whole into view, over the button`(height: CGFloat) async throws {
+    /// The inspector with the last of the folders opened.
+    private func openedLast(room: ScrollBarRoom = ScrollBarRoom(), height: CGFloat) -> AccessibilityTree {
         self.open(.folder(self.folders[11]), of: .nodeModules)
         self.app.showResults([ItemResult(
             item: .nodeModules,
@@ -169,23 +169,62 @@ struct OpenedPartViewTests {
             location: "node_modules next to a package.json, in project folders",
             folderKilobytes: Dictionary(uniqueKeysWithValues: self.folders.enumerated().map { ($1, Int64(120 - $0)) }),
         )])
-        let tree = AccessibilityTree(
-            ItemInspectorView().environment(models: self.app),
+        return AccessibilityTree(
+            ScrollBarRoomView(room: room).environment(models: self.app),
             width: WindowLayout.inspectorWidth,
             height: height,
         )
-        func line() -> AccessibilityElement? {
-            tree.all.first { $0.value.contains("Opened from Biggest things") }
+    }
+
+    private func openedLine(in tree: AccessibilityTree) -> CGRect? {
+        tree.all.first { $0.value.contains("Opened from Biggest things") }?.frame
+    }
+
+    /// Whether all of the opened line shows, over the button.
+    private func showsOpenedLine(in tree: AccessibilityTree) -> Bool {
+        guard let line = self.openedLine(in: tree),
+              let button = tree.all.first(where: { $0.label.hasPrefix("Clean") })?.frame
+        else {
+            return false
         }
-        // A scroll asked for as the inspector shows lands on a later pass.
-        for _ in 0..<5 {
-            _ = tree.root
-            await Task.yield()
+
+        return line.height > 40 && line.minY >= button.maxY && line.maxY <= tree.root.frame.maxY
+    }
+
+    /// Looks until `isMet` holds: a scroll and a layout land on a later pass,
+    /// and nothing tells when. Only one that never comes takes the limit.
+    private func comesTrue(within limit: Duration = .seconds(60), _ isMet: () -> Bool) async throws -> Bool {
+        let deadline = ContinuousClock.now + limit
+        while !isMet() {
+            guard ContinuousClock.now < deadline else {
+                return false
+            }
+
+            try await Task.sleep(for: .milliseconds(20))
         }
-        let opened = try #require(line()).frame
-        let button = try #require(tree.all.first { $0.label.hasPrefix("Clean") }).frame
-        #expect(opened.height > 40)
-        #expect(opened.minY >= button.maxY, "\(opened) is under \(button)")
-        #expect(opened.maxY <= tree.root.frame.maxY, "\(opened) is over the top")
+        return true
+    }
+
+    @Test(arguments: [500, 640, 800])
+    func `the opened folder comes whole into view, over the button`(height: CGFloat) async throws {
+        let tree = self.openedLast(height: height)
+        #expect(try await self.comesTrue { self.showsOpenedLine(in: tree) })
+    }
+
+    /// A Mac whose bars always show may say so only after the scroll.
+    @Test(arguments: [500, 640])
+    func `the opened folder stays in view when scroll bars then take room and its lines wrap`(
+        height: CGFloat,
+    ) async throws {
+        let room = ScrollBarRoom()
+        let tree = self.openedLast(room: room, height: height)
+        #expect(try await self.comesTrue { self.showsOpenedLine(in: tree) })
+        let before = try #require(self.openedLine(in: tree)).height
+
+        // In the turn it scrolls, SwiftUI holds the line there by itself.
+        await Task.yield()
+        room.take()
+        #expect(try await self.comesTrue { (self.openedLine(in: tree)?.height ?? 0) > before })
+        #expect(try await self.comesTrue { self.showsOpenedLine(in: tree) })
     }
 }
