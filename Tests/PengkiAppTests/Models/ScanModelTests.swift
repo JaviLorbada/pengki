@@ -361,7 +361,7 @@ extension ScanModelTests {
             redrawn.withLock { $0 = true }
         }
 
-        scan.cleaningProgress(item, removedBytes: 4096)
+        scan.cleaningProgress(item, DeleteProgress(countedBytes: 4096))
         #expect(!redrawn.withLock { $0 }, "ten times a second, every view reading the rows would redraw")
         #expect(scan.removedBytes(of: item) == 4096)
 

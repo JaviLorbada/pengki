@@ -57,11 +57,18 @@ struct ScanRowRecentTests {
 
     @Test
     func `while one is deleted, the row's size stays, as it was never in it`() {
-        let row = self.builds.row().startingClean(of: 0)
+        let row = self.builds.row().startingClean(of: 0, uncounted: 1024)
         #expect(row.losesNothingMeasured)
-        #expect(row.leftKilobytes(removedBytes: 1024 * 1024) == 3072)
-        let both = self.builds.row().startingClean(of: 3072)
-        #expect(both.leftKilobytes(removedBytes: 4096 * 1024) == 0)
+        #expect(row.leftKilobytes(removedBytes: 0) == 3072)
+        #expect(row.cleaningProgress(removedInAll: 512 * 1024) == 0.5)
+    }
+
+    @Test
+    func `with one that counts, how far it got is of both, whichever goes first`() {
+        let row = self.builds.row().startingClean(of: 3072, uncounted: 1024)
+        #expect(row.cleaningProgress(removedInAll: 1024 * 1024) == 0.25)
+        #expect(row.cleaningProgress(removedBytes: 0) == nil, "the ring hasn't lost any of it")
+        #expect(row.cleaningProgress(removedInAll: 4096 * 1024) == 1)
     }
 
     @Test

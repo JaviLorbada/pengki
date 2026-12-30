@@ -62,6 +62,7 @@ struct CleaningModelRecentTests {
         #expect(question.kilobytes == 4096)
         await cleaning.confirmClean(question)
         #expect(rows.started.map(\.kilobytes) == [3072])
+        #expect(rows.started.map(\.uncounted) == [1024])
         #expect(rows.took[.swiftpmBuilds] == 3072)
         #expect(rows.rows[.swiftpmBuilds]?.kilobytes == 0)
         #expect(cleaning.deletedThisSession == 4096)

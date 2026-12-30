@@ -8,15 +8,19 @@ import PengkiKit
 /// `Engine` conforms, and `RecordingCleaner`, which writes down what it took.
 /// `CleaningModel` uses it; its tests hand it a fake that never touches the disk.
 protocol Cleaner: Sendable {
-    /// Cleans one scanned item, to the Trash or for good. `progress` gets the
-    /// bytes removed so far, from any thread.
-    func clean(_ result: ItemResult, mode: CleanMode, progress: (@Sendable (Int64) -> Void)?) async -> CleanOutcome
+    /// Cleans one scanned item, to the Trash or for good. `progress` gets what
+    /// is gone so far, from any thread.
+    func clean(
+        _ result: ItemResult,
+        mode: CleanMode,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
+    ) async -> CleanOutcome
     /// Cleans some parts of a scanned item: some of its folders, or parts of DerivedData.
     func clean(
         _ parts: Set<ItemPart>,
         of result: ItemResult,
         mode: CleanMode,
-        progress: (@Sendable (Int64) -> Void)?,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
     ) async -> PartsCleanOutcome
     /// Moves a folder Xcode didn't make, picked by itself, to the Trash.
     /// `told` is what the question said of it, and of which folder.

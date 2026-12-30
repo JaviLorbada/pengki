@@ -21,6 +21,8 @@ struct ScanRow: Identifiable {
     /// While cleaning parts of it, what they take of its size; the whole
     /// otherwise.
     var cleaningKilobytes: Int64?
+    /// What the clean takes besides, of folders its size doesn't count.
+    var cleaningUncounted: Int64 = 0
     var outcome: CleanOutcome?
     /// What the clean that runs, or ran last, takes of it; nil when that
     /// clean left it alone. The ring keeps its segment in place until the
@@ -38,8 +40,8 @@ struct ScanRow: Identifiable {
         self.result?.kilobytes ?? self.progressBytes / 1024
     }
 
-    /// While cleaning, what is still on disk once `removedBytes` are gone,
-    /// which can be of folders that don't count too.
+    /// While cleaning, what is still on disk once `removedBytes` of its size
+    /// are gone.
     /// The count lives in `ScanModel`, apart from the rows, so it can change
     /// without every view that reads the rows redrawing.
     func leftKilobytes(removedBytes: Int64) -> Int64 {
@@ -47,10 +49,18 @@ struct ScanRow: Identifiable {
         return max(0, self.kilobytes - min(taking, removedBytes / 1024))
     }
 
-    /// How far deleting has got, once it has removed something; moving
-    /// to the Trash takes no time and has none.
+    /// How far deleting what counts has got, once it has removed something;
+    /// moving to the Trash takes no time and has none.
     func cleaningProgress(removedBytes: Int64) -> Double? {
-        let total = self.cleaningKilobytes ?? self.kilobytes
+        self.progress(removedBytes, of: self.cleaningKilobytes ?? self.kilobytes)
+    }
+
+    /// How far deleting all that goes has got, folders that don't count too.
+    func cleaningProgress(removedInAll: Int64) -> Double? {
+        self.progress(removedInAll, of: (self.cleaningKilobytes ?? self.kilobytes) + self.cleaningUncounted)
+    }
+
+    private func progress(_ removedBytes: Int64, of total: Int64) -> Double? {
         guard self.state == .cleaning, removedBytes > 0, total > 0 else {
             return nil
         }
@@ -155,12 +165,14 @@ struct ScanRow: Identifiable {
         self.state == .cleaning && self.cleaningKilobytes == 0
     }
 
-    /// The row as a clean starts on it, whole or only `kilobytes` of it. With
-    /// 0, what the same clean took of it before stays its share.
-    func startingClean(of kilobytes: Int64?) -> ScanRow {
+    /// The row as a clean starts on it, whole or only `kilobytes` of it, with
+    /// `uncounted` more of folders that don't count. With 0, what the same clean
+    /// took of it before stays its share.
+    func startingClean(of kilobytes: Int64?, uncounted: Int64 = 0) -> ScanRow {
         var row = self
         row.state = .cleaning
         row.cleaningKilobytes = kilobytes
+        row.cleaningUncounted = uncounted
         if self.share == nil || !row.losesNothingMeasured {
             row.share = CleanShare(before: self.kilobytes, taking: kilobytes ?? self.kilobytes)
         }

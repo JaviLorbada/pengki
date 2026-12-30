@@ -163,6 +163,10 @@ the rest again, once the manifest is seen to be there, and keeps a folder that
 was settled at the scan and changed since. It never tries one in a worktree
 twice: what held it up may be a build.
 
+Deleting for good reports all the bytes that went and, apart, those the item's
+size had (`DeleteProgress`). The row's circle fills with the first; its size, the
+ring's total and the bites go by the second, whichever folder goes first.
+
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's
 name, whose search goes inside `.build` and `target`, each name takes a walk

@@ -35,6 +35,10 @@ final class FakeScanResults: ScanResults {
         self.removed[item] ?? 0
     }
 
+    func removedInAll(of item: Item) -> Int64 {
+        self.removed[item] ?? 0
+    }
+
     /// The sample data's home, `/Users/someone`, as `~`.
     func tilde(_ path: String) -> String {
         path.hasPrefix("/Users/someone/") ? "~" + path.dropFirst("/Users/someone".count) : path
@@ -55,7 +59,7 @@ final class FakeScanRows: ScanRows {
     private(set) var cleansBegun = 0
     private(set) var warnings: [String] = []
     /// Each time a row started cleaning: its item, and what it was to take.
-    private(set) var started: [(item: Item, kilobytes: Int64?)] = []
+    private(set) var started: [(item: Item, kilobytes: Int64?, uncounted: Int64)] = []
     /// What a delete has removed so far, by item, apart from the rows as in `ScanModel`.
     private(set) var removed: [Item: Int64] = [:]
     /// What the last clean of parts of an item said it took, by item.
@@ -105,13 +109,13 @@ final class FakeScanRows: ScanRows {
         self.warnings += warnings
     }
 
-    func startCleaning(_ item: Item, kilobytes: Int64?) {
-        self.started.append((item, kilobytes))
-        self.rows[item] = self.rows[item]?.startingClean(of: kilobytes)
+    func startCleaning(_ item: Item, kilobytes: Int64?, uncounted: Int64) {
+        self.started.append((item, kilobytes, uncounted))
+        self.rows[item] = self.rows[item]?.startingClean(of: kilobytes, uncounted: uncounted)
     }
 
-    func cleaningProgress(_ item: Item, removedBytes: Int64) {
-        self.removed[item] = removedBytes
+    func cleaningProgress(_ item: Item, _ progress: DeleteProgress) {
+        self.removed[item] = progress.countedBytes
     }
 
     func finishCleaning(_ item: Item, outcome: CleanOutcome?) {
@@ -186,10 +190,14 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
         self.state.withLock { $0.putBacks }
     }
 
-    func clean(_ result: ItemResult, mode: CleanMode, progress: (@Sendable (Int64) -> Void)?) async -> CleanOutcome {
+    func clean(
+        _ result: ItemResult,
+        mode: CleanMode,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
+    ) async -> CleanOutcome {
         self.state.withLock { $0.cleaned.append(result.item) }
         await self.during(result.item)
-        progress?(result.kilobytes * 1024)
+        progress?(DeleteProgress(removedBytes: result.kilobytes * 1024, countedBytes: result.kilobytes * 1024))
         return self.removing(result.paths, of: result.item, mode: mode)
     }
 
@@ -197,7 +205,7 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
         _ parts: Set<ItemPart>,
         of result: ItemResult,
         mode: CleanMode,
-        progress: (@Sendable (Int64) -> Void)?,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
     ) async -> PartsCleanOutcome {
         self.state.withLock { $0.cleaned.append(result.item) }
         var paths: [ItemPart: [String]] = [:]

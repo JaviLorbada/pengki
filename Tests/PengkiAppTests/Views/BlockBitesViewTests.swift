@@ -57,13 +57,13 @@ struct BlockBitesViewTests {
     func `blocks that come back in the middle of a clean are felt from the next bite`() async {
         _ = self.scan.beginCleaning()
         self.scan.startCleaning(.derivedData, kilobytes: nil)
-        self.scan.cleaningProgress(.derivedData, removedBytes: 20_000_000 * 1024)
+        self.scan.cleaningProgress(.derivedData, DeleteProgress(countedBytes: 20_000_000 * 1024))
         let drawn = DrawnView(self.blocks, width: 700, height: 300)
         // A bite moves for less than this, so one that went in again would be felt by now.
         try? await Task.sleep(for: .seconds(1))
         #expect(self.trackpad.ticks == 0, "the bites it came back to")
 
-        self.scan.cleaningProgress(.derivedData, removedBytes: 30_000_000 * 1024)
+        self.scan.cleaningProgress(.derivedData, DeleteProgress(countedBytes: 30_000_000 * 1024))
         await Condition { self.trackpad.ticks > 0 }.met()
         _ = drawn
     }
@@ -131,7 +131,7 @@ struct BlockBitesViewTests {
     func `where a block has been bitten nothing shows, not the block under the bites`() throws {
         _ = self.scan.beginCleaning()
         self.scan.startCleaning(.derivedData, kilobytes: nil)
-        self.scan.cleaningProgress(.derivedData, removedBytes: 20_000_000 * 1024)
+        self.scan.cleaningProgress(.derivedData, DeleteProgress(countedBytes: 20_000_000 * 1024))
         let picture = try self.picture()
         // The biggest block comes first, beside the total and the families, and goes from its corner.
         let corner = picture.colorAt(x: 170 + 20, y: 20)

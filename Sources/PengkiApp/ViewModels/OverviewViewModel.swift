@@ -229,6 +229,12 @@ final class OverviewViewModel {
         row.state == .cleaning ? self.scan.removedBytes(of: row.item) : 0
     }
 
+    /// How far a clean has got with all it deletes of a row's item, folders
+    /// that don't count too; nil until it has removed something.
+    func cleaningProgress(of row: ScanRow) -> Double? {
+        row.state == .cleaning ? row.cleaningProgress(removedInAll: self.scan.removedInAll(of: row.item)) : nil
+    }
+
     /// The ring's total: the space to reclaim, counting down while a clean
     /// deletes an item. Kept out of `Tally`, so the totals, the segments
     /// and the legend move only as an item starts or ends; only the ring's

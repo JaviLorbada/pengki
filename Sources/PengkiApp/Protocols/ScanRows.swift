@@ -28,10 +28,11 @@ protocol ScanRows: AnyObject {
     /// results kept for the next launch; `warnings` join the scan's.
     func endCleaning(warnings: [String])
     /// `item`'s row starts cleaning; `kilobytes` is what it will take, when
-    /// only parts of it go.
-    func startCleaning(_ item: Item, kilobytes: Int64?)
+    /// only parts of it go, and `uncounted` what it takes besides, of folders
+    /// that don't count.
+    func startCleaning(_ item: Item, kilobytes: Int64?, uncounted: Int64)
     /// While deleting, how much of `item` is gone so far.
-    func cleaningProgress(_ item: Item, removedBytes: Int64)
+    func cleaningProgress(_ item: Item, _ progress: DeleteProgress)
     /// The whole of `item` went, with `outcome`; nil when nothing was removed.
     func finishCleaning(_ item: Item, outcome: CleanOutcome?)
     /// Parts of `item` went, and `left` is what remains of it. `took` is the
