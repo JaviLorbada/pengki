@@ -127,8 +127,10 @@ extension DebugLaunch {
     }
 
     /// Clicks the window at `point`, in points from its top-left corner, with
-    /// a mouse down and up sent to this app only. The up is queued first, so
-    /// a drag the down starts, such as the title bar's, ends.
+    /// a mouse down and up in this app's own event queue, where the mouse's
+    /// arrive too. Handed straight to the window, which AppKit says never to
+    /// do, some downs reached it and the click still did nothing. The click
+    /// happens as the run loop turns, after this returns.
     @MainActor
     static func click(at point: CGPoint, in window: NSWindow) -> String {
         guard let content = window.contentView, let frameView = unsafe content.superview else {
@@ -137,15 +139,18 @@ extension DebugLaunch {
 
         let location = NSPoint(x: point.x, y: window.frame.height - point.y)
         let hit = frameView.hitTest(frameView.convert(location, from: nil))
+        // The mouse's events count up, and a down and its up share a number.
+        let now = ProcessInfo.processInfo.systemUptime
+        let number = Int(now * 1000)
         func event(_ type: NSEvent.EventType) -> NSEvent? {
             NSEvent.mouseEvent(
                 with: type,
                 location: location,
                 modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
+                timestamp: now,
                 windowNumber: window.windowNumber,
                 context: nil,
-                eventNumber: 0,
+                eventNumber: number,
                 clickCount: 1,
                 pressure: type == .leftMouseDown ? 1 : 0,
             )
@@ -154,8 +159,8 @@ extension DebugLaunch {
             return "could not make a click"
         }
 
+        NSApplication.shared.postEvent(down, atStart: false)
         NSApplication.shared.postEvent(up, atStart: false)
-        window.sendEvent(down)
         return unsafe String(
             format: "clicked %.0f,%.0f, key window %@: %@ %@, %@",
             point.x,
