@@ -20,7 +20,7 @@ struct BadgeColors {
             self.fill = .black.opacity(increased ? 0.4 : 0.2)
             self.edge = increased ? .white : nil
         } else {
-            self.text = color.mix(with: scheme == .dark ? .white : .black, by: increased ? 0.65 : 0.5, in: .device)
+            self.text = color.words(in: scheme, increasedContrast: increased)
             self.fill = color.opacity(increased ? 0.2 : 0.14)
             self.edge = increased ? color : nil
         }

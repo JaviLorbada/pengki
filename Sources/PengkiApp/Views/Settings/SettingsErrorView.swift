@@ -7,7 +7,7 @@ struct SettingsErrorView: View {
     var body: some View {
         Label(self.text, systemImage: "exclamationmark.triangle")
             .font(.callout)
-            .foregroundStyle(StatusColor.flagged.color)
+            .foregroundStyle(StatusColor.flagged.words)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

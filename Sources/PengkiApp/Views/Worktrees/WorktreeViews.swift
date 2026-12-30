@@ -196,7 +196,7 @@ struct WorktreeDetailsView: View {
                     .monospacedDigit()
                 Text(kept == nil ? "nothing to lose" : "keeps work")
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(kept == nil ? AnyShapeStyle(StatusColor.flagged.color) : AnyShapeStyle(.muted))
+                    .foregroundStyle(kept == nil ? AnyShapeStyle(StatusColor.flagged.words) : AnyShapeStyle(.muted))
             }
             InspectorSectionView("Repository") {
                 Text("\(self.worktree.repositoryName), " + (self.worktree.branch.map { "branch \($0)" } ?? "detached"))
@@ -265,7 +265,7 @@ struct RemoveWorktreeSheetView: View {
             }
             if let error = worktrees.removal.error {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(StatusColor.flagged.color)
+                    .foregroundStyle(StatusColor.flagged.words)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {

@@ -335,7 +335,7 @@ struct RowActionView: View {
         case .cleaned:
             Text(self.row.canPutBack ? "In Trash" : "Deleted")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(StatusColor.done.color)
+                .foregroundStyle(StatusColor.done.words)
         case .measured:
             if self.row.isLive {
                 Button("Clean", action: self.clean)

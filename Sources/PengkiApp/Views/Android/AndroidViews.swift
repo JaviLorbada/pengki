@@ -285,7 +285,7 @@ struct AndroidDetailsView: View {
                     .monospacedDigit()
                 Text(badge ?? AndroidWords.state(self.entry))
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(badge == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
+                    .foregroundStyle(badge == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.words))
             }
             InspectorSectionView("Where") {
                 Text(self.scan.tilde(self.entry.path))

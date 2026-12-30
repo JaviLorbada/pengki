@@ -141,6 +141,12 @@ selection, 4.5:1 or more on the system blue. With Increase Contrast all of
 these are 7:1 or more, and the badge takes an edge, since a tint alone is
 easy to lose.
 
+Words with no badge under them, such as "144 days unused" beside a size or
+"In Trash" at a row's end, take `StatusColor`'s `words`. In the light they are
+as dark as a badge's, since the color itself is about 2:1 there; in the dark
+they are the color, and on a selected row they are white. That is 4.5:1 or more,
+and 7:1 with Increase Contrast. `make lint` stops words in the color itself.
+
 Red is no status: nothing the app shows is that urgent, and orange already
 asks for a look.
 

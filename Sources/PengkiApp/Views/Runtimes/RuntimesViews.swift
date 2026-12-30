@@ -184,7 +184,7 @@ struct RuntimeDetailsView: View {
                     .monospacedDigit()
                 Text(badge ?? "in use")
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(badge == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.color))
+                    .foregroundStyle(badge == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.words))
             }
             InspectorSectionView(badge == nil ? "Usage" : "Why it is flagged") {
                 Text(RuntimeWords.usage(self.runtime, staleDays: self.runtimes.staleDays))
@@ -238,7 +238,7 @@ struct RemoveRuntimeSheetView: View {
             }
             if let error = runtimes.removal.error {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(StatusColor.flagged.color)
+                    .foregroundStyle(StatusColor.flagged.words)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {

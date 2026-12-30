@@ -17,9 +17,9 @@ struct SimulatorActionSheetView: View {
                 .fixedSize(horizontal: false, vertical: true)
             DevelopmentNoteView()
             if let blocked = self.simulatorsViewModel.pendingRemovalBlock {
-                Text(blocked).foregroundStyle(StatusColor.flagged.color)
+                Text(blocked).foregroundStyle(StatusColor.flagged.words)
             } else if let error = self.simulatorsViewModel.removal.error {
-                Text(error).foregroundStyle(StatusColor.flagged.color)
+                Text(error).foregroundStyle(StatusColor.flagged.words)
             }
             HStack {
                 if self.simulatorsViewModel.isConfirmingRemoval {

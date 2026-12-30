@@ -206,6 +206,56 @@ extension PaletteTests {
         }
     }
 
+    /// A status's words outside a badge, as they are drawn in one appearance.
+    private func words(_ status: StatusColor, dark: Bool, increased: Bool, onSelection: Bool = false) -> NSColor {
+        var environment = EnvironmentValues()
+        environment.colorScheme = dark ? .dark : .light
+        environment._colorSchemeContrast = increased ? .increased : .standard
+        environment.backgroundProminence = onSelection ? .increased : .standard
+        let color = status.words.resolve(in: environment).resolve(in: environment)
+        return NSColor(cgColor: color.cgColor) ?? .clear
+    }
+
+    @Test(arguments: [StatusColor.flagged, .done])
+    func `a status's words read at 4.5 to 1 or more without a badge, and 7 to 1 with Increase Contrast`(
+        status: StatusColor,
+    ) {
+        for dark in [false, true] {
+            // A sheet and Settings are close to the panel; white is the most
+            // a light one can be.
+            let sheet = NSColor(rgb: dark ? 0x323232 : 0xFFFFFF)
+            for increased in [false, true] {
+                let words = self.words(status, dark: dark, increased: increased)
+                for surface in self.surfaces(dark: dark, increasedContrast: increased) + [sheet] {
+                    let ratio = self.contrast(words, surface)
+                    #expect(ratio >= (increased ? 7 : 4.5), "dark \(dark), increased \(increased): \(ratio):1")
+                }
+            }
+        }
+    }
+
+    @Test
+    func `"In Trash" reads at 4.5 to 1 or more on a selected row, in the window in front or behind`() {
+        for dark in [false, true] {
+            // The system's selection, blue in front and gray behind.
+            let front = NSColor(rgb: dark ? 0x0059D1 : 0x0064E1)
+            let behind = NSColor(rgb: dark ? 0x464646 : 0xDCDCDC)
+            let inFront = self.contrast(self.words(.done, dark: dark, increased: false, onSelection: true), front)
+            let isBehind = self.contrast(self.words(.done, dark: dark, increased: false), behind)
+            #expect(inFront >= 4.5, "dark \(dark), in front: \(inFront):1")
+            #expect(isBehind >= 4.5, "dark \(dark), behind: \(isBehind):1")
+        }
+    }
+
+    @Test
+    func `in the dark a status's words are its own color`() {
+        var environment = EnvironmentValues()
+        environment.colorScheme = .dark
+        for status in [StatusColor.flagged, .done] {
+            #expect(status.words.resolve(in: environment) == status.color)
+        }
+    }
+
     @Test
     func `with Increase Contrast a badge takes an edge that stands 3 to 1 from the card, and none without`() throws {
         for color in self.badgeColors {
