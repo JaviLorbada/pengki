@@ -105,11 +105,13 @@ struct QuitModelTests {
 
     @Test
     func `Quit Now quits though the clean still runs`() async {
-        let quit = self.quit(during: FakeCleanStopping(Self.second()))
+        let cleaning = FakeCleanStopping(Self.second())
+        let quit = self.quit(during: cleaning)
         _ = quit.requested(bySystem: false)
         await Condition { self.asker.prompt != nil }.met()
         self.asker.answer(.quitNow)
         await quit.question?.value
+        #expect(cleaning.asked == [.quit, .stop])
         #expect(self.app.terminated)
         #expect(quit.requested(bySystem: false) == .now, "what terminating asks isn't asked about again")
     }
