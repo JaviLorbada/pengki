@@ -81,6 +81,8 @@ points, and a scan's bar goes under 640, which leaves the first sentence 212
 points on the Overview, the screen with the most controls. The Worktrees
 screen's project menu leaves as much, and never cuts a name: without room for
 all of it the menu is a symbol, and the name is over the list, whole.
+The symbol looks on while a project is chosen: white on the accent, as Clean is,
+or on a selected row's gray in a window behind others.
 The only project shown has no count there, since the status gives it.
 
 While the sidebar is hidden the block starts after the window's controls, with

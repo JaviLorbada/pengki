@@ -3,14 +3,22 @@ import SwiftUI
 
 /// The header's menu that shows one project's worktrees, or all of them. It
 /// says which, or is a symbol where the header has no room for the whole name.
+/// The symbol looks on while one is chosen.
 struct WorktreeProjectMenuView: View {
     @Environment(WorktreesViewModel.self) private var worktrees
+    @Environment(\.appearsActive) private var appearsActive
     let fit: CenterHeaderView.Fit
 
     var body: some View {
         @Bindable var worktrees = self.worktrees
         let projects = self.worktrees.projects
         let shown = ProjectMenuName(projects.chosen?.name ?? "All Projects")
+        let isNamed = self.fit.names(shown.text)
+        let look = ProjectMenuLook(
+            isChosen: projects.chosen != nil,
+            isNamed: isNamed,
+            appearsActive: self.appearsActive,
+        )
         Menu {
             Picker("Project", selection: $worktrees.project) {
                 Text("All Projects").tag(String?.none)
@@ -24,7 +32,7 @@ struct WorktreeProjectMenuView: View {
             .labelsHidden()
         } label: {
             HStack(spacing: shown.spacing) {
-                if self.fit.names(shown.text) {
+                if isNamed {
                     Text(shown.text).fixedSize()
                     Image(systemName: "chevron.down")
                         .imageScale(.small)
@@ -37,6 +45,7 @@ struct WorktreeProjectMenuView: View {
                     HeaderSymbolView(name: "line.3.horizontal.decrease")
                         .accessibilityHidden(false)
                         .accessibilityLabel(shown.text)
+                        .foregroundStyle(look.symbol)
                 }
             }
             .padding(.horizontal, shown.padding)
@@ -48,7 +57,7 @@ struct WorktreeProjectMenuView: View {
         .menuStyle(.button)
         .menuIndicator(.hidden)
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(.regular.tint(look.tint).interactive(), in: .capsule)
         .help("Show one project's worktrees, or all of them")
     }
 }
