@@ -97,10 +97,10 @@ struct MenuBarGlyph {
     }
 }
 
-/// What the menu bar item opens: what the last scan found per family and what
-/// the ticked ones add up to, when that was, with Scan Now beside it, Open
-/// and Clean, and, listed as menu items in groups, what the app menu has:
-/// About and Check for Updates…, then
+/// What the menu bar item opens: what the last scan found, as a ring and per
+/// family, with a tick for what to clean, when that was, with Scan Now beside
+/// it, Open and Clean, and, listed as menu items in groups, what the app menu
+/// has: About and Check for Updates…, then
 /// Settings…, then Quit, which with Show in Dock off and the window closed
 /// are otherwise out of reach. While an update waits, its row heads the
 /// list, in a group of its own, after the item's orange dot: Update
@@ -144,7 +144,8 @@ struct MenuBarPanelView: View {
                 }
             }
             .foregroundStyle(Self.textColor)
-            VStack(spacing: 6) {
+            HStack(spacing: 16) {
+                PanelRingView(caches: self.menuBar.caches)
                 VStack(spacing: 0) {
                     ForEach(self.menuBar.caches.rows) { cache in
                         PanelCacheRowView(
@@ -155,16 +156,6 @@ struct MenuBarPanelView: View {
                     }
                 }
                 .disabled(!self.menuBar.canTick)
-                Divider()
-                HStack {
-                    Text("Reclaimable").fontWeight(.semibold)
-                    Spacer()
-                    Text(SizeText.of(kilobytes: self.menuBar.caches.reclaimableKilobytes))
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                }
-                .font(.callout)
-                .accessibilityElement(children: .combine)
             }
             .foregroundStyle(Self.textColor)
             VStack(alignment: .leading, spacing: 3) {
@@ -262,7 +253,7 @@ struct MenuBarPanelView: View {
             .padding(.horizontal, -PanelMenuItemStyle.inset)
         }
         .padding(16)
-        .frame(width: 280)
+        .frame(width: 328)
         .panelGround()
         .onChange(of: self.menuBar.closeRequests) {
             self.dismiss()

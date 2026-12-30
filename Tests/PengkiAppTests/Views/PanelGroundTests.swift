@@ -15,12 +15,13 @@ struct PanelGroundTests {
     /// Where the panel's gray texts are, in points.
     private func mutedText(height: CGFloat) -> [String: CGRect] {
         [
-            "the free space": CGRect(x: 180, y: 14, width: 84, height: 20),
-            "the sizes": CGRect(x: 214, y: 42, width: 50, height: 104),
+            "the free space": CGRect(x: 228, y: 14, width: 84, height: 20),
+            "the ring's caption": CGRect(x: 36, y: 104, width: 62, height: 15),
+            "the sizes": CGRect(x: 262, y: 42, width: 50, height: 104),
             // Up to Scan Now, which is a link.
             "the last scan": CGRect(x: 16, y: height - 206, width: 76, height: 16),
             "the note": CGRect(x: 16, y: height - 190, width: 200, height: 16),
-            "the shortcuts": CGRect(x: 238, y: height - 80, width: 26, height: 64),
+            "the shortcuts": CGRect(x: 286, y: height - 80, width: 26, height: 64),
         ]
     }
 
@@ -57,7 +58,7 @@ struct PanelGroundTests {
     }
 
     /// Where the caches' names are, past their dots, in points.
-    private let cacheNames = CGRect(x: 48, y: 42, width: 60, height: 104)
+    private let cacheNames = CGRect(x: 160, y: 42, width: 60, height: 104)
 
     /// On a material, as macOS draws the panel, where the system's own styles
     /// turn vibrant.

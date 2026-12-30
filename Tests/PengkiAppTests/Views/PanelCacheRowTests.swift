@@ -13,7 +13,7 @@ struct PanelCacheRowTests {
     private func panel() -> (AppCoordinator, AccessibilityTree) {
         let app = self.fake.app()
         app.showResults(sampleResults)
-        return (app, AccessibilityTree(MenuBarPanelView().environment(models: app), width: 280, height: 480))
+        return (app, AccessibilityTree(MenuBarPanelView().environment(models: app), width: 328, height: 480))
     }
 
     private func boxes(in tree: AccessibilityTree) -> [AccessibilityElement] {
@@ -44,7 +44,7 @@ struct PanelCacheRowTests {
     func `a press anywhere on a row ticks it, and Clean's size follows`() throws {
         let (app, tree) = self.panel()
         let rows = tree.all.filter { ["AXCheckBox", "AXButton"].contains($0.role) }.prefix(6)
-        #expect(rows.allSatisfy { $0.frame.width == 264 }, "past the panel's text, to 8 off its edges")
+        #expect(rows.allSatisfy { $0.frame.width == 196 }, "as wide as the ring leaves it")
         #expect(rows.map(\.frame.height) == [24, 37, 24, 24, 24, 24])
         let before = app.menuBar.cleanTitle
         try #require(self.boxes(in: tree).first { $0.label.hasPrefix("npm") }).press()
@@ -56,7 +56,36 @@ struct PanelCacheRowTests {
     @Test
     func `a cache that was cleaned says so`() {
         let cache = PanelCache(entry: .cache(.npm), kilobytes: 0, state: .cleaned)
-        let tree = AccessibilityTree(PanelCacheRowView(cache: cache, toggle: {}, open: {}), width: 264, height: 24)
+        let tree = AccessibilityTree(PanelCacheRowView(cache: cache, toggle: {}, open: {}), width: 196, height: 24)
         #expect(tree.all.first { $0.role == "AXButton" }?.label == "npm, Cleaned")
+    }
+
+    @Test
+    func `a row fits beside the ring: hundreds of gigabytes behind a tick, tens behind Open…`() {
+        let fits = { (entry: PanelEntry, kilobytes: Int64, state: PanelCache.State) in
+            let cache = PanelCache(entry: entry, kilobytes: kilobytes, state: state)
+            return NSHostingView(rootView: PanelCacheRowView(cache: cache, toggle: {}, open: {}).fixedSize())
+                .fittingSize
+                .width <= 180
+        }
+        for entry in PanelEntry.allCases {
+            #expect(fits(entry, 0, .cleaned), "\(entry)")
+            #expect(
+                entry.comesBack ? fits(entry, 877_900_000, .box(isOn: true)) : fits(entry, 87_790_000, .opens),
+                "\(entry)",
+            )
+        }
+    }
+
+    @Test
+    func `with everything cleaned, the ring says there is nothing to clean`() {
+        let words = { (state: ScanRow.State) in
+            let caches = PanelCaches(Tally(ordered: [ScanRow(.npmCache, state, kilobytes: 1000)]), chosen: nil)
+            return AccessibilityTree(PanelRingView(caches: caches), width: 100, height: 100)
+                .all
+                .map { $0.label.isEmpty ? $0.value : $0.label }
+        }
+        #expect(words(.cleaned).contains("Nothing to clean"))
+        #expect(words(.measured).contains { $0.contains("reclaimable") })
     }
 }

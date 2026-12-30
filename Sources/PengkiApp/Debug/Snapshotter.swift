@@ -100,7 +100,7 @@ private struct MenuBarSnapshot: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
                 .padding([.horizontal, .bottom], 8)
         }
-        .frame(width: 296)
+        .frame(width: 344)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 }

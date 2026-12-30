@@ -48,7 +48,7 @@ struct PanelCleaningFlowTests {
     func `the panel then says what went and puts it back, in the same height`() async throws {
         self.fake.writeFourItems()
         let app = await self.fake.scannedApp()
-        let panel = AccessibilityTree(MenuBarPanelView().environment(models: app), width: 280, height: 440)
+        let panel = AccessibilityTree(MenuBarPanelView().environment(models: app), width: 328, height: 440)
         let texts = { panel.all.map { $0.label.isEmpty ? $0.value : $0.label } }
         // From the volume's name, the first row, to Quit, the last.
         let height = { () -> CGFloat? in

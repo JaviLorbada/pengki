@@ -125,6 +125,9 @@ struct PanelCachesTests {
                 row.kilobytes == last.kilobytes || !Set(measured).isDisjoint(with: row.entry.items)
             })
             #expect(caches.rows.compactMap(\.kilobytes).reduce(0, +) == caches.reclaimableKilobytes)
+            let pieces = caches.slices
+            #expect(pieces.map(\.entry) == PanelEntry.allCases, "the ring's keep their order too")
+            #expect(pieces.first { $0.entry == .cache(.xcode) }.map { $0.share > 0 } == true, "and never drop to 0")
         }
         let ended = self.rows(items.map { ScanRow($0.item, .measured, kilobytes: $0.after, previous: $0.before) })
         #expect(ended.contains { $0.entry == .apart(.simulators) } == (after > 0))
@@ -201,5 +204,70 @@ struct PanelCachesTests {
         #expect(PanelQuestion.appsOpen([.xcode, .simulator]).line
             == "Xcode and Simulator are open, so Clean asks first.")
         #expect(PanelQuestion.keptFolder.line == "A folder holds a git repository, so Clean asks first.")
+    }
+
+    @Test
+    func `the ring has a piece per row, at 0 with nothing left, and the ticked ones stand out`() {
+        let slices = PanelCaches(
+            Tally(ordered: [
+                ScanRow(.derivedData, .measured, kilobytes: 8000),
+                ScanRow(.simulators, .measured, kilobytes: 5000, previous: 5000),
+                ScanRow(.swiftpmCache, .cleaned, kilobytes: 3000),
+                ScanRow(.homebrew, .measured, kilobytes: 9000),
+                ScanRow(.npmCache, .waiting, kilobytes: 0, previous: 1000),
+            ]),
+            chosen: [.xcode, .swiftPackages, .npm],
+        ).slices
+        #expect(slices.map(\.entry) == PanelEntry.allCases)
+        #expect(slices.map(\.tone) == [.ticked, .unticked, .unticked, .unticked, .lastScan, .unticked])
+        #expect(slices.map { $0.share > 0 } == [true, true, false, true, true, false])
+        #expect(abs(slices.reduce(0) { $0 + $1.share } - 1) < 0.001)
+    }
+
+    @Test
+    func `a bigger cache never gets a smaller piece of the ring, however many small items the other has`() {
+        // In 64 MB blocks, but Homebrew: 2.4 GB in one item, and Other tools' 1.6 GB in four.
+        let small: [(item: Item, blocks: Int64)] = [
+            (.simulators, 13), (.cargoBuilds, 7), (.cocoapodsPods, 4), (.toolCaches, 9), (.gradleBuilds, 4),
+        ]
+        let large: [(item: Item, blocks: Int64)] = [
+            (.compilationCache, 113), (.derivedData, 58), (.deviceSupport, 12), (.xcodeBuilds, 7), (.deviceInstalls, 7),
+            (.sourcePackages, 42), (.swiftpmCache, 24), (.swiftpmBuilds, 12), (.nodeModules, 32), (.npmCache, 13),
+        ]
+        let homebrew = ItemResult(.homebrew, kilobytes: 2_343_750)
+        for items in [small + large, small] {
+            let tally = Tally(measured: [homebrew] + items.map { ItemResult($0.item, kilobytes: $0.blocks * 65536) })
+            let slices = PanelCaches(tally, chosen: nil).slices
+            let largestFirst = slices
+                .sorted { tally.kilobytes(of: $0.entry.items) > tally.kilobytes(of: $1.entry.items) }
+            #expect(largestFirst.map(\.entry) == slices.sorted { $0.share > $1.share }.map(\.entry))
+            #expect(abs(slices.reduce(0) { $0 + $1.share } - 1) < 0.001, "they fill the ring")
+        }
+    }
+
+    @Test
+    func `a tiny cache is still seen in the ring, whose pieces go round as the window's do`() {
+        let slices = PanelCaches(
+            Tally(measured: [ItemResult(.derivedData, kilobytes: 190_000_000), ItemResult(.npmCache, kilobytes: 9)]),
+            chosen: nil,
+        ).slices
+        #expect(slices.first { $0.entry == .cache(.npm) }?.share == ChartScale.minimumShare)
+        let families = slices.map(\.entry.family)
+        #expect(families == Family.allCases.flatMap { family in families.filter { $0 == family } })
+    }
+
+    @Test
+    func `there is nothing to clean once all of it was measured and none is left`() {
+        let hasNothing = { (rows: [ScanRow]) in
+            PanelCaches(Tally(ordered: rows), chosen: nil).hasNothingToClean
+        }
+        let npm = ScanRow(.npmCache, .cleaned, kilobytes: 1000)
+        var homebrew = ScanRow(.homebrew, .measured, kilobytes: 0)
+        #expect(hasNothing([npm, homebrew]))
+        homebrew.result?.sizeKnown = false
+        #expect(!hasNothing([npm, homebrew]), "its size couldn't be told")
+        #expect(!hasNothing([npm, ScanRow(.homebrew, .measured, kilobytes: 900)]))
+        #expect(!hasNothing([npm, ScanRow(.homebrew, .waiting, kilobytes: 0)]), "not measured yet")
+        #expect(!hasNothing([]), "before the first scan")
     }
 }

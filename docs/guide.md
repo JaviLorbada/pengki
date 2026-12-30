@@ -91,13 +91,13 @@ has grown a lot. An orange dot in its ring means an update is waiting: open the
 panel and choose Update Available…, or Install Update and Relaunch once it is
 downloaded. No update window opens on its own.
 
-Its panel lists your caches. Tick the ones to clean, and Clean says how much
-that is and moves it to the Trash, whatever the window's Move to Trash says. The
-first time the three biggest are ticked, and after that your own choice. When
-Clean has to ask first, as with Xcode open, it says why and asks in the window.
-Homebrew and simulators without a runtime have no tick, since they are deleted
-for good: their rows open them in the window. A cache you cleaned says so until
-the next scan, and opens in the window too.
+Its panel shows your caches, as a ring and in a list. Tick the ones to clean,
+and Clean says how much that is and moves it to the Trash, whatever the window's
+Move to Trash says. The first time the three biggest are ticked, and after that
+your own choice. When Clean has to ask first, as with Xcode open, it says why
+and asks in the window. Homebrew and simulators without a runtime have no tick,
+since they are deleted for good: their rows open them in the window. A cache you
+cleaned says so until the next scan, and opens in the window too.
 
 Afterwards Put Back takes Clean's place, until you change a tick or Pengki scans
 again. The space is free once you empty the Trash.
