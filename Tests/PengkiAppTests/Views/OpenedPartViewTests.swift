@@ -156,8 +156,9 @@ struct OpenedPartViewTests {
     }
 
     /// Folders of a build item, the first the biggest, so the last is the
-    /// line right after the five shown: under the button, before a scroll.
-    private let folders = (0..<12).map { "/w/clients/2026/project-\($0)/node_modules" }
+    /// line right after the five shown: under the button, before a scroll. Each
+    /// path fits on one line until a scroll bar takes room.
+    private let folders = (0..<12).map { "/w/client/2026/project-\($0)/node_modules" }
 
     /// The inspector with the last of the folders opened.
     private func openedLast(in inspector: some View = ItemInspectorView(), height: CGFloat) -> AccessibilityTree {
