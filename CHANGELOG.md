@@ -8,6 +8,31 @@ version's notes from its section. A section can end with a Before and after
 table of its pull requests' screenshots, which the release page shows and the
 update window leaves out.
 
+## 0.14.2
+
+### ✨ Highlights
+
+- 🐞 **The ring waits for your click.** Moving the pointer over it could change
+  the screen, from Xcode to Overview, say. Now only a click does.
+- 🐞 **The panel gets out of the way.** The menu bar item's panel closes when you
+  open Pengki, Settings or About from it, as a menu does, instead of staying on
+  top of the window.
+- ♿ **The panel reads well over anything.** Its gray text, such as the sizes and
+  "Last scanned…", is easy to read whatever is behind it, also a white window in
+  the dark appearance.
+
+### 🧹 Also in this release
+
+- 🐞 A click on the outer ring opens the right cache everywhere around it, and one
+  outside the circle does nothing.
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| Dark, over a white window | <img width="328" alt="Before" src="https://github.com/user-attachments/assets/b502618b-642c-4fcc-a7c2-ff212c2ec8e1"> | <img width="328" alt="After" src="https://github.com/user-attachments/assets/733bad0c-f125-4385-b456-53f948de453f"> |
+| Light, over a black window | <img width="328" alt="Before" src="https://github.com/user-attachments/assets/7f97816a-96cd-4a51-8b34-75bbdd3ab569"> | <img width="328" alt="After" src="https://github.com/user-attachments/assets/4e19fe7d-b811-4519-8573-01ee950f64cd"> |
+
 ## 0.14.1
 
 ### ✨ Highlights
