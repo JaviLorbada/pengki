@@ -14,6 +14,9 @@ final class MenuBarViewModel {
     /// How many times the panel was asked to close. The panel closes on
     /// each new request, with SwiftUI's own action.
     private(set) var closeRequests = 0
+    /// Selects an item that has a row of its own in the panel, once the
+    /// window shows its cache.
+    var onOpenItem: ((Item) -> Void)?
     private let scan: any Scanning
     private let results: any ScanResults
     private let window: any Navigation
@@ -48,8 +51,11 @@ final class MenuBarViewModel {
 
     /// Opens a cache's items in the window, whose scene then closes the panel
     /// with `bringToFront()`.
-    func open(_ family: Family) {
-        self.window.open(.cache(family))
+    func open(_ entry: PanelEntry) {
+        self.window.open(.cache(entry.family))
+        if case let .apart(item) = entry {
+            self.onOpenItem?(item)
+        }
     }
 
     /// Not beside "Scanning, 3 of 11 items measured."

@@ -12,23 +12,22 @@ struct PanelCacheRowTests {
     private func panel() -> (AppCoordinator, AccessibilityTree) {
         let app = self.fake.app()
         app.showResults(sampleResults)
-        return (app, AccessibilityTree(MenuBarPanelView().environment(models: app), width: 280, height: 440))
+        return (app, AccessibilityTree(MenuBarPanelView().environment(models: app), width: 280, height: 480))
     }
 
     @Test
-    func `each cache is a button with its name and size, and a press anywhere on its row opens it`() throws {
+    func `each cache is a button with its name and size, and a press anywhere on its row opens it`() {
         let (app, tree) = self.panel()
-        let labels = Family.allCases.map { family in
-            "\(family.name), \(SizeText.of(kilobytes: app.scan.tally.kilobytes(of: family)))"
-        }
+        let sizes = app.menuBar.caches.rows.map { SizeText.of(kilobytes: $0.kilobytes ?? 0) }
+        let names = ["Xcode", "Simulators without a runtime", "Swift packages", "Homebrew", "npm", "Other tools"]
+        let labels = zip(names, sizes).map { "\($0), \($1)" }
         let rows = tree.all.filter { $0.role == "AXButton" && labels.contains($0.label) }
         #expect(rows.map(\.label) == labels)
-        #expect(
-            rows.allSatisfy { $0.frame.size == CGSize(width: 264, height: 24) },
-            "past the panel's text, to 8 off its edges",
-        )
-        try #require(rows.last).press()
-        #expect(app.window.screen == .cache(.otherTools))
+        #expect(rows.allSatisfy { $0.frame.width == 264 }, "past the panel's text, to 8 off its edges")
+        #expect(rows.map(\.frame.height) == [24, 37, 24, 24, 24, 24])
+        rows[1].press()
+        #expect(app.window.screen == .cache(.xcode))
+        #expect(app.overview.selection == .simulators)
         #expect(app.window.openRequests == 1)
     }
 }

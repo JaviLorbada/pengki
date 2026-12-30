@@ -56,7 +56,11 @@ struct Tally {
     }
 
     func kilobytes(of family: Family) -> Int64 {
-        self.counted.filter { $0.item.family == family }.reduce(0) { $0 + $1.shownKilobytes }
+        self.kilobytes(of: family.items)
+    }
+
+    func kilobytes(of items: [Item]) -> Int64 {
+        self.counted.filter { items.contains($0.item) }.reduce(0) { $0 + $1.shownKilobytes }
     }
 
     /// What each family takes of the legend's bar: the sum of its items'
@@ -70,14 +74,18 @@ struct Tally {
 
     /// The family's size once anything is known about it, nil before.
     func measuredKilobytes(of family: Family) -> Int64? {
-        let known = family.items.contains { item in
+        self.measuredKilobytes(of: family.items)
+    }
+
+    func measuredKilobytes(of items: [Item]) -> Int64? {
+        let known = items.contains { item in
             guard let row = self.byItem[item] else {
                 return false
             }
 
             return row.wasMeasured || row.isCounting || row.showsPrevious
         }
-        return known ? self.kilobytes(of: family) : nil
+        return known ? self.kilobytes(of: items) : nil
     }
 
     /// Whether everything shown for the family comes from the last scan.
