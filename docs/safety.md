@@ -58,7 +58,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   folder would empty that disk too. Such a folder stays whole, and a note says
   where the disk is. Pengki looks again right before a folder goes, and keeps it
   when it can't tell. A worktree with a disk in it stays too. Eject the disk to
-  clean the folder.
+  clean the folder. `simctl` and `brew` remove their own files, and Pengki
+  doesn't look for disks in those.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that
