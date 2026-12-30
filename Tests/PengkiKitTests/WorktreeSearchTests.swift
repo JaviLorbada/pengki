@@ -95,4 +95,22 @@ struct WorktreeSearchTests {
                 ? ["Couldn't open the worktree \(worktree), so build folders in it may be missing."]
                 : []))
     }
+
+    @Test
+    func `when git can't list them, one that shares another repository may miss some, and a broken one none`()
+        async throws
+    {
+        let projects = "\(self.builds.home)/Workspace"
+        self.builds.mac.home.write("\(projects)/Shared/.git/commondir", "../../../Elsewhere/.git\n")
+        self.builds.mac.home.mkdir("\(projects)/Broken/.git")
+        self.builds.mac.tools.gitAnswer = { _, question in question == "worktree list" ? nil : "" }
+
+        let (_, warnings) = try await self.builds.scan(with: self.builds.mac.engine(clock: self.builds.later))
+        #expect(warnings.sorted() == ["App", "Shared"].map {
+            "Couldn't list the worktrees of \(projects)/\($0), so build folders in them may be missing."
+        })
+        let own = RepositoryFolder(path: "\(projects)/Broken")
+        #expect(!own.mayMissLinkedWorktrees(environment: [:]))
+        #expect(own.mayMissLinkedWorktrees(environment: ["GIT_COMMON_DIR": "/elsewhere"]))
+    }
 }
