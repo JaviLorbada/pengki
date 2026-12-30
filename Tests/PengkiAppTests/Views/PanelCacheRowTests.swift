@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 @testable import PengkiApp
 
-/// What VoiceOver finds in the menu bar panel for the caches.
+/// What VoiceOver finds in the menu bar panel for the caches and Clean.
 @MainActor
 @Suite("Menu bar panel's rows")
 struct PanelCacheRowTests {
@@ -41,17 +41,16 @@ struct PanelCacheRowTests {
     }
 
     @Test
-    func `a press anywhere on a row ticks it, and the total follows`() throws {
+    func `a press anywhere on a row ticks it, and Clean's size follows`() throws {
         let (app, tree) = self.panel()
         let rows = tree.all.filter { ["AXCheckBox", "AXButton"].contains($0.role) }.prefix(6)
         #expect(rows.allSatisfy { $0.frame.width == 264 }, "past the panel's text, to 8 off its edges")
         #expect(rows.map(\.frame.height) == [24, 37, 24, 24, 24, 24])
-        let before = app.menuBar.caches.kilobytes
+        let before = app.menuBar.cleanTitle
         try #require(self.boxes(in: tree).first { $0.label.hasPrefix("npm") }).press()
         #expect(self.boxes(in: tree).map(\.value) == ["1", "1", "1", "1"])
-        #expect(app.menuBar.caches.kilobytes > before)
-        let ticked = "Ticked, \(SizeText.of(kilobytes: app.menuBar.caches.kilobytes))"
-        #expect(tree.all.contains { $0.label == ticked || $0.value == ticked })
+        #expect(app.menuBar.cleanTitle != before)
+        #expect(tree.all.contains { $0.role == "AXButton" && $0.label == app.menuBar.cleanTitle })
     }
 
     @Test

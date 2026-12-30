@@ -188,6 +188,7 @@ final class AppCoordinator {
         self.menuBar = MenuBarViewModel(
             scan: scan,
             results: scan,
+            cleaning: cleaning,
             window: window,
             preferences: preferences,
             updates: self.updates,
@@ -287,15 +288,17 @@ final class AppCoordinator {
         self.rename.launchingFinished()
     }
 
-    /// The window is up: a scan, when the preferences ask for one at launch;
-    /// in a development build, then a screenshot or a debug run when asked.
+    /// The window is up: a scan, when the preferences ask for one at launch,
+    /// unless a clean needs the rows, as when the menu bar panel opened it to
+    /// clean; in a development build, then a screenshot or a debug run when
+    /// asked.
     func windowAppeared() async {
         #if DEBUG
         if DebugLaunch.isRequested {
             FileHandle.standardError.write(Data("debug launch: window appeared\n".utf8))
         }
         #endif
-        if self.preferences.scanOnLaunch {
+        if self.preferences.scanOnLaunch, self.cleaning.canAsk {
             self.scan.scan()
         }
         #if DEBUG
