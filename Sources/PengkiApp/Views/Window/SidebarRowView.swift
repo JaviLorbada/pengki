@@ -20,10 +20,20 @@ struct SidebarRowView: View {
 
     var body: some View {
         Label {
-            HStack(spacing: 4) {
-                Text(self.title).lineLimit(1)
-                Spacer(minLength: 0)
+            // The size on the name's first line, where macOS keeps the dot.
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                // Never cut: a name too long for a line takes two, which the
+                // list doesn't let it unless told.
+                Text(self.title)
+                    .modifier(RoomWhenChosen(alignment: .leading))
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Two lines get the room one has, whose row stays as tall.
+                    .padding(.vertical, 4)
                 SidebarSizeView(kilobytes: self.kilobytes, showsZero: self.showsZero)
+                    .modifier(RoomWhenChosen(alignment: .trailing))
+                    .fixedSize()
                     .opacity(self.isPrevious ? 0.5 : 1)
             }
         } icon: {
