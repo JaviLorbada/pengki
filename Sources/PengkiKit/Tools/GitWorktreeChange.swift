@@ -11,7 +11,8 @@ public enum GitWorktreeChange: Sendable, Equatable {
     /// folder for the worktree, as the worktree is in the Trash by then.
     case leaveBranch(gitFolder: String)
     /// Checks the branch out again, running no hook. Git refuses one that
-    /// another folder has checked out since.
+    /// another folder has checked out since, or that has a file now where the
+    /// worktree holds one git ignores.
     case takeBranch(String, worktree: String)
     case lock(String, reason: String, repository: String)
     case unlock(String, repository: String)
@@ -27,7 +28,7 @@ public enum GitWorktreeChange: Sendable, Equatable {
         case let .leaveBranch(gitFolder):
             ["--git-dir=\(gitFolder)", "update-ref", "--no-deref", "HEAD", "HEAD"]
         case let .takeBranch(branch, worktree):
-            ["-C", worktree, "-c", "core.hooksPath=/dev/null", "switch", "-q", branch]
+            ["-C", worktree, "-c", "core.hooksPath=/dev/null", "switch", "-q", "--no-overwrite-ignore", branch]
         case let .lock(worktree, reason, repository):
             ["-C", repository, "worktree", "lock"] + (reason.isEmpty ? [] : ["--reason", reason]) + [worktree]
         case let .unlock(worktree, repository):
