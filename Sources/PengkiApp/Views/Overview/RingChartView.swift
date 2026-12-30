@@ -205,7 +205,8 @@ struct RingChartView: View {
     }
 }
 
-/// One ring of sectors. Clicking a sector reports its id.
+/// One ring of sectors. Clicking a sector reports its id; the pointer passing
+/// over one does nothing.
 struct RingView: View {
     struct Segment: Identifiable {
         let id: String
@@ -217,7 +218,6 @@ struct RingView: View {
     let innerRatio: Double
     let contrast: ChartContrast
     let onSelect: (String) -> Void
-    @State private var selectedValue: Double?
 
     /// The segments, and a whole one in their place while none has a size,
     /// which stays at 0 the rest of the time: Charts crashes when a sector
@@ -238,21 +238,33 @@ struct RingView: View {
             .cornerRadius(2)
         }
         .chartLegend(.hidden)
-        .chartAngleSelection(value: self.$selectedValue)
-        .onChange(of: self.selectedValue) { _, value in
-            guard let value else {
-                return
-            }
+        // Not `chartAngleSelection`, which on a Mac follows the pointer.
+        .chartOverlay { chart in
+            Color.clear
+                .contentShape(.rect)
+                .gesture(SpatialTapGesture().onEnded { click in
+                    self.select(chart.value(atAngle: chart.angle(at: click.location), as: Double.self))
+                })
+        }
+        // The corners of the inner ring's chart leave the outer ring its clicks.
+        .contentShape(Circle())
+    }
 
-            var running = 0.0
-            for segment in self.drawn where segment.weight > 0 {
-                running += segment.weight
-                if value <= running {
-                    if segment.id != "empty" {
-                        self.onSelect(segment.id)
-                    }
-                    break
+    /// Reports the segment at `value`, how far round the ring the click was,
+    /// counted in weight.
+    private func select(_ value: Double?) {
+        guard let value else {
+            return
+        }
+
+        var running = 0.0
+        for segment in self.drawn where segment.weight > 0 {
+            running += segment.weight
+            if value <= running {
+                if segment.id != "empty" {
+                    self.onSelect(segment.id)
                 }
+                break
             }
         }
     }
