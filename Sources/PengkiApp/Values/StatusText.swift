@@ -65,20 +65,13 @@ enum StatusText {
         return line
     }
 
-    /// "Last scanned 3 hours ago." under the menu bar panel's totals, or
+    /// "Last scanned 3 hours ago." under the menu bar panel's caches, or
     /// what is happening.
     static func menuBar(_ facts: Facts) -> String {
         if facts.isScanning {
             return "Scanning, \(facts.measured) of \(facts.items) items measured."
         }
-        if let lastScan = facts.lastScan {
-            return "Last scanned \(self.relative(lastScan, to: facts.now)). Scans again a day later while "
-                + "\(ProductInfo.name) runs."
-        }
-        if let previousScanDate = facts.previousScanDate {
-            return "Last scanned \(self.relative(previousScanDate, to: facts.now))."
-        }
-        return "Not scanned yet."
+        return facts.latestScan.map { "Last scanned \(self.relative($0, to: facts.now))." } ?? "Not scanned yet."
     }
 
     /// Beside the overview list's title: how far the scan has got, or how

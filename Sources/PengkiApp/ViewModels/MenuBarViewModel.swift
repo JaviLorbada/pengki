@@ -30,8 +30,9 @@ final class MenuBarViewModel {
         self.closeRequests += 1
     }
 
-    var scanTitle: String {
-        self.scan.isScanning ? "Scanning…" : "Scan Now"
+    /// Not beside "Scanning, 3 of 11 items measured."
+    var showsScanNow: Bool {
+        !self.scan.isScanning
     }
 
     /// Scan Now uses the same lock as Scan Again in the window.

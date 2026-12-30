@@ -56,8 +56,7 @@ struct StatusTextTests {
         #expect(StatusText.overview(StatusText.Facts(), runningApps: [], trashedKilobytes: 0, deletedKilobytes: 0)
             == "Not scanned yet.")
         #expect(StatusText.menuBar(StatusText.Facts()) == "Not scanned yet.")
-        #expect(StatusText.menuBar(StatusText.Facts(lastScan: self.now, now: self.now))
-            == "Last scanned just now. Scans again a day later while Pengki runs.")
+        #expect(StatusText.menuBar(StatusText.Facts(lastScan: self.now, now: self.now)) == "Last scanned just now.")
     }
 
     @Test
