@@ -6,6 +6,7 @@ extension MenuBarViewModel {
         scan: FakeScanning = FakeScanning(),
         results: FakeScanResults = FakeScanResults(),
         window: FakeNavigation = FakeNavigation(),
+        preferences: Preferences = Preferences(storage: InMemoryPreferencesStore()),
         updates: FakeUpdateChecking = FakeUpdateChecking(),
         app: FakeActivator = FakeActivator(),
     ) {
@@ -13,6 +14,7 @@ extension MenuBarViewModel {
             scan: scan as any Scanning,
             results: results as any ScanResults,
             window: window as any Navigation,
+            preferences: preferences,
             updates: updates as any UpdateChecking,
             app: app as any AppActivating,
         )

@@ -18,11 +18,10 @@ final class MenuBarViewModel {
     /// Selects an item that has a row of its own in the panel, once the
     /// window shows its cache.
     var onOpenItem: ((Item) -> Void)?
-    /// The caches ticked, nil until someone ticks one: it starts with the biggest.
-    private var chosen: Set<Family>?
     private let scan: any Scanning
     private let results: any ScanResults
     private let window: any Navigation
+    private let preferences: Preferences
     private let updates: any UpdateChecking
     private let app: any AppActivating
 
@@ -30,12 +29,14 @@ final class MenuBarViewModel {
         scan: any Scanning,
         results: any ScanResults,
         window: any Navigation,
+        preferences: Preferences,
         updates: any UpdateChecking,
         app: any AppActivating,
     ) {
         self.scan = scan
         self.results = results
         self.window = window
+        self.preferences = preferences
         self.updates = updates
         self.app = app
     }
@@ -47,13 +48,13 @@ final class MenuBarViewModel {
         self.closeRequests += 1
     }
 
-    /// The caches with their ticks.
+    /// The caches with their ticks, as chosen here before.
     var caches: PanelCaches {
-        PanelCaches(self.results.tally, chosen: self.chosen)
+        PanelCaches(self.results.tally, chosen: self.preferences.panelCaches)
     }
 
     func toggle(_ family: Family) {
-        self.chosen = self.caches.toggling(family)
+        self.preferences.panelCaches = self.caches.toggling(family)
     }
 
     /// Opens a cache the panel can't clean in the window, whose scene then

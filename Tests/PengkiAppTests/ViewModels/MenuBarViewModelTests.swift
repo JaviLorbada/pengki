@@ -44,16 +44,18 @@ struct MenuBarViewModelTests {
     }
 
     @Test
-    func `a tick changes what the ticked caches add up to`() {
+    func `a tick changes what the ticked caches add up to, and is there the next launch`() {
         let results = FakeScanResults([
             ItemResult(.derivedData, kilobytes: 8000),
             ItemResult(.npmCache, kilobytes: 1000),
         ])
-        let menuBar = MenuBarViewModel(results: results)
+        let storage = InMemoryPreferencesStore()
+        let menuBar = MenuBarViewModel(results: results, preferences: Preferences(storage: storage))
         #expect(menuBar.caches.kilobytes == 9000)
         menuBar.toggle(.xcode)
         #expect(menuBar.caches.kilobytes == 1000)
-        #expect(menuBar.caches.ticked == [.npm])
+        let relaunched = MenuBarViewModel(results: results, preferences: Preferences(storage: storage))
+        #expect(relaunched.caches.ticked == [.npm])
     }
 
     @Test
