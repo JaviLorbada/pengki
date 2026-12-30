@@ -11,8 +11,8 @@ struct WorktreeSearch: Sendable {
     /// Nil when there is nothing more to search, and no worktree was missed.
     init?(_ linked: LinkedWorktrees, in context: ScanContext) async {
         // What is in Caches is other items' to take whole, or not Pengki's.
-        let caches = "\(context.policy.homeReal)/Library/Caches"
-        let kept = linked.outside([FileSystem.physicalDirectory(caches) ?? caches])
+        let caches = FileSystem.resolved("\(context.policy.homeReal)/Library/Caches")
+        let kept = linked.outside([caches])
         let isNeeded = !kept.closed.isEmpty || !kept.outside(context.projects.roots).worktrees.isEmpty
         // Everything in DerivedData goes, and counts, with it.
         let derivedData = isNeeded ? await DerivedDataScanner().collect(in: context) : []
@@ -25,7 +25,8 @@ struct WorktreeSearch: Sendable {
         // The search through a project folder was in the worktrees it holds,
         // though it says nothing about a closed one.
         let outside = searched.outside(context.projects.roots)
-        let claimed = context.projects.roots + derivedData
+        // The walk keeps out of Caches too, which can be a link into a worktree.
+        let claimed = context.projects.roots + derivedData + [caches]
         let missesSome = linked.missesSome || !searched.closed.isEmpty
         guard !outside.worktrees.isEmpty || missesSome else {
             return nil
