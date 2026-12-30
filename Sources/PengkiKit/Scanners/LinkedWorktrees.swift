@@ -18,8 +18,7 @@ struct LinkedWorktrees: Sendable {
 
     /// Each once, in the order git lists them.
     let worktrees: [Worktree]
-    /// The paths of those in the home folder that can't be opened, as git
-    /// lists them.
+    /// Those in the home folder that can't be opened, resolved.
     let closed: [String]
     /// Whether git couldn't list the worktrees of a repository that may have some.
     let missesSome: Bool
