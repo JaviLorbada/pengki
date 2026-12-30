@@ -123,4 +123,27 @@ struct MissedWorktreesTests {
         #expect(result.sizeKnown == !hasWorktree)
         #expect(warnings == (hasWorktree ? [self.unlisted(invalid)] : []))
     }
+
+    @Test
+    func `a commondir has git list another repository's worktrees, so only those can be missing`() async throws {
+        let home = self.builds.mac.home
+        let named = WorktreeFixture(home, at: "\(self.builds.home)/Elsewhere/Tool")
+        named.add("\(self.builds.home)/.agent/worktrees/tool", branch: "tool")
+        let sharing = "\(self.builds.home)/Workspace/Sharing"
+        home.git(["init", "-q", sharing])
+        home.write("\(sharing)/.git/commondir", "../../../Elsewhere/Tool/.git\n")
+        let ignored = "\(sharing)/.git/worktrees/ignored/gitdir"
+        home.write(ignored, "")
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        unsafe chmod(ignored, 0)
+        let complete = try await self.builds.scan(with: engine)
+        #expect(complete.result.sizeKnown)
+        #expect(complete.warnings == [])
+
+        unsafe chmod(ignored, 0o644)
+        unsafe chmod("\(named.repository)/.git/worktrees/tool/gitdir", 0)
+        let short = try await self.builds.scan(with: engine)
+        #expect(!short.result.sizeKnown)
+        #expect(short.warnings == [self.unlisted(sharing)])
+    }
 }

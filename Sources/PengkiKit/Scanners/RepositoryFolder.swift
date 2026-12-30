@@ -24,9 +24,11 @@ struct RepositoryFolder {
     }
 
     /// Whether git's list may be short, though it didn't fail: it leaves out,
-    /// without a word, each worktree whose `gitdir` it can't read.
+    /// without a word, each worktree whose `gitdir` it can't read. A
+    /// `commondir` makes that another repository's worktrees.
     var mayHideLinkedWorktrees: Bool {
-        self.asGitReads.contains { folder in
+        let named = GitFile("\(self.gitFolder)/commondir", key: "").map { [RepositoryFolder(path: $0.gitFolder)] }
+        return (named ?? self.asGitReads).contains { folder in
             guard let kept = folder.linkedWorktrees else {
                 return true
             }
