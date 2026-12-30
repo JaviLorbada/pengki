@@ -64,12 +64,19 @@ struct WorktreeTrashTests {
         try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path)
     }
 
-    /// All git says of the worktree and its branch, staged and not.
+    /// All git says of the worktree and its branch, what is staged by its
+    /// contents, and every file in the folder with what it holds.
     private func said(of path: String) async throws -> [String] {
-        try await [
+        let runner = LiveProcessRunner(environment: self.mac.home.environment)
+        let staged = await runner.run("git", ["-C", path, "ls-files", "--stage"])
+        let files = try FileManager.default.subpathsOfDirectory(atPath: path).sorted().compactMap { file in
+            FileManager.default.contents(atPath: "\(path)/\(file)").map { "\(file): \($0.base64EncodedString())" }
+        }
+        return try await [
             #require(self.git.worktreeList(in: self.fixture.repository)),
             #require(self.git.status(in: path)),
-        ]
+            #require(staged).text,
+        ] + files
     }
 
     private func listed(_ engine: Engine) async throws -> GitWorktree {
