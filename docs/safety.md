@@ -64,8 +64,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   project folders stays while anything in it, at any depth, has changed in the
   last day, and a warning says so. Pengki looks again right before the folder
   goes, and doesn't try a second time when something holds the folder up. The
-  worktree itself isn't touched. Build folders in your project folders don't
-  wait.
+  worktree itself isn't touched, also when it is called `build` or
+  `node_modules`. Build folders in your project folders don't wait.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that

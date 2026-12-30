@@ -14,4 +14,10 @@ struct GitFile {
         let named = String(line.dropFirst(key.count))
         self.gitFolder = named.hasPrefix("/") ? named : "\(FileSystem.dirname(path))/\(named)"
     }
+
+    /// Whether it is a linked worktree's: git keeps those folders in a
+    /// repository's `worktrees`, and a submodule's elsewhere.
+    var isLinkedWorktrees: Bool {
+        FileSystem.basename(FileSystem.dirname(self.gitFolder)) == "worktrees"
+    }
 }
