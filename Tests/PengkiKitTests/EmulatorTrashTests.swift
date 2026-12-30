@@ -17,10 +17,14 @@ struct EmulatorTrashTests {
         FileSystem.childNames(self.mac.tools.trashFolder).sorted()
     }
 
-    /// An engine whose Trash refuses `refuses`.
-    private func engine(refuses: String? = nil) throws -> Engine {
+    /// An engine whose Trash refuses `refuses`, and won't give `keeps` back.
+    private func engine(refuses: String? = nil, keeps: String? = nil) throws -> Engine {
         var tools = self.mac.tools.tools
-        tools.trash = HalfwayTrash(trash: FolderTrash(folder: self.mac.tools.trashFolder), refuses: refuses)
+        tools.trash = HalfwayTrash(
+            trash: FolderTrash(folder: self.mac.tools.trashFolder),
+            refuses: refuses,
+            keeps: keeps,
+        )
         return try Engine(config: ScanConfig.fromEnvironment(self.home.environment), tools: tools)
     }
 
@@ -54,15 +58,15 @@ struct EmulatorTrashTests {
     func `its folder and its ini go together, and come back together`() async throws {
         let entry = try await self.pixel()
         let engine = try self.engine()
-        guard case let .moved(parts) = await engine.moveToTrash(entry) else {
+        guard case var .moved(parts) = await engine.moveToTrash(entry) else {
             Issue.record("It stayed")
             return
         }
 
         #expect(self.names() == ["Tablet.avd", "Tablet.ini"])
         #expect(self.trashed == ["Pixel.avd", "Pixel.ini"])
-        #expect(await engine.putBack(parts).failed.isEmpty)
-        #expect(self.names() == self.all && self.trashed.isEmpty)
+        #expect(await engine.putBack(&parts).failed.isEmpty)
+        #expect(self.names() == self.all && parts.isEmpty && self.trashed.isEmpty)
         #expect(self.home.isFile("\(self.avd)/Pixel.avd/userdata.img"))
     }
 
@@ -71,6 +75,51 @@ struct EmulatorTrashTests {
         let entry = try await self.pixel()
         try await self.expectStays(self.engine(refuses: refused).moveToTrash(entry), refused, "some of it is in use.")
         #expect(self.names() == self.all && self.trashed.isEmpty)
+    }
+
+    @Test
+    func `an ini that can't come back either is said, with where it is`() async throws {
+        let entry = try await self.pixel()
+        let removal = try await self.engine(refuses: "Pixel.avd", keeps: "Pixel.ini").moveToTrash(entry)
+        self.expectStays(removal, "Pixel.ini couldn't be put back", "~/.Trash/Pixel.ini")
+        #expect(self.names() == ["Pixel.avd", "Tablet.avd", "Tablet.ini"])
+    }
+
+    @Test
+    func `when one of the two can't come back, neither does, until both can`() async throws {
+        let entry = try await self.pixel()
+        let engine = try self.engine()
+        guard case var .moved(parts) = await engine.moveToTrash(entry) else {
+            Issue.record("It stayed")
+            return
+        }
+
+        self.home.write("\(entry.path)/userdata.img", "a new one")
+        let outcome = await engine.putBack(&parts)
+        #expect(outcome == PutBackOutcome(failed: [entry.path], replaced: [entry.path]))
+        #expect(self.names() == ["Pixel.avd", "Tablet.avd", "Tablet.ini"])
+        #expect(self.trashed == ["Pixel.avd", "Pixel.ini"] && parts.count == 2)
+
+        try FileManager.default.removeItem(atPath: entry.path)
+        #expect(await engine.putBack(&parts).failed.isEmpty)
+        #expect(self.names() == self.all && parts.isEmpty)
+    }
+
+    @Test(arguments: ["Pixel.avd", "Pixel.ini"])
+    func `once one of the two left the Trash, neither comes back`(gone: String) async throws {
+        let entry = try await self.pixel()
+        let engine = try self.engine()
+        guard case var .moved(parts) = await engine.moveToTrash(entry) else {
+            Issue.record("It stayed")
+            return
+        }
+
+        try FileManager.default.removeItem(atPath: "\(self.mac.tools.trashFolder)/\(gone)")
+        let missing = ["\(FileSystem.dirname(entry.path))/\(gone)"]
+        #expect(await engine.putBack(&parts) == PutBackOutcome(failed: missing, missing: missing))
+        #expect(self.names() == ["Tablet.avd", "Tablet.ini"])
+        // Its folder can still be taken out of the Trash by hand.
+        #expect(parts.count == (gone == "Pixel.avd" ? 0 : 2))
     }
 
     @Test(arguments: ["Elsewhere/Pixel.avd", "Gone/Pixel.avd", "../outside/Pixel.avd"])
@@ -136,6 +185,29 @@ struct EmulatorTrashTests {
         _ = try await self.engine().moveToTrash(entry)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.home.path(closed))
         #expect(self.trashed == ["Pixel.avd", "Pixel.ini"])
+    }
+
+    @Test(arguments: [true, false])
+    func `an ini that can't be read, or is a link, comes back as it is`(isLink: Bool) async throws {
+        let entry = try await self.pixel()
+        let ini = "\(self.avd)/Pixel.ini"
+        if isLink {
+            // To another emulator's, which stays.
+            try FileManager.default.removeItem(atPath: ini)
+            self.home.symlink("\(self.avd)/Tablet.ini", at: ini)
+        } else {
+            try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: ini)
+        }
+        let engine = try self.engine()
+        guard case var .moved(parts) = await engine.moveToTrash(entry) else {
+            Issue.record("It stayed")
+            return
+        }
+
+        #expect(self.names() == ["Tablet.avd", "Tablet.ini"])
+        #expect(await engine.putBack(&parts).failed.isEmpty)
+        #expect(self.names() == self.all && self.trashed.isEmpty)
+        #expect(self.home.isSymlink(ini) == isLink && FileSystem.isUnreadable(ini) != isLink)
     }
 
     @Test
