@@ -71,4 +71,47 @@ struct WorktreeEnvironmentTests {
         let clean = try #require(worktrees.first { $0.name == "feature" })
         #expect(await engine.removeWorktree(clean) == .removed)
     }
+
+    @Test(arguments: [("GIT_DIR", ".git"), ("GIT_COMMON_DIR", ".git"), ("GIT_INDEX_FILE", ".git/index")])
+    func `a worktree goes to the Trash and back in its own repository, whatever a variable names`(
+        variable: String,
+        path: String,
+    ) async throws {
+        let fixture = self.builds.fixture
+        let other = self.other()
+        let loose = fixture.add("\(self.builds.home)/.agent/worktrees/loose", branch: nil)
+        fixture.commit(in: loose, "Only here")
+        self.builds.mac.home.write("\(self.builds.worktree)/README", "Changed\n")
+        let folders = [fixture.repository, self.builds.worktree, loose, other.repository]
+        let before = await self.said(of: folders)
+        let engine = try self.engine(with: [variable: "\(other.repository)/\(path)"])
+
+        for (name, branch, made) in [("feature", "feature", nil), ("loose", nil, "pengki-loose")] {
+            let worktree = try #require(await engine.extras().worktrees.first { $0.name == name })
+            let loss = try #require(await engine.loss(of: worktree))
+            guard case let .trashed(trashed) = await engine.removeWorktree(worktree, accepting: loss) else {
+                Issue.record("\(name) stayed")
+                return
+            }
+
+            #expect(trashed.branch == branch && trashed.keptBranch == made)
+            #expect(await engine.putBack(trashed) == .back)
+        }
+        #expect(await self.said(of: folders) == before)
+    }
+
+    /// All git says of the folders, without the variable: their worktrees,
+    /// branches and changes.
+    private func said(of folders: [String]) async -> [String?] {
+        let git = LiveGitClient(runner: LiveProcessRunner(environment: self.builds.mac.home.environment))
+        var said: [String?] = []
+        for folder in folders {
+            await said += [
+                git.worktreeList(in: folder),
+                git.status(in: folder),
+                git.refsContainingHead(in: folder),
+            ]
+        }
+        return said
+    }
 }
