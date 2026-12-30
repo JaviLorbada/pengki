@@ -32,7 +32,7 @@ final class CleaningModel: Cleaning {
     /// How many questions and cleans are on their way: asked for, or next
     /// after an answer.
     private var underway = 0
-    private let scan: any ScanRows
+    let scan: any ScanRows
     private let marks: any Marking
     private let apps: any RunningApps
 

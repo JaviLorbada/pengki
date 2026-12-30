@@ -2,12 +2,12 @@ import Observation
 import PengkiKit
 
 /// The menu bar item's own state and actions, and its panel's: the caches'
-/// ticks, cleaning those ticked, opening a cache in the window, an update that
-/// waits, Scan Now, Check for Updates…, bringing the app to the front once the
-/// window, Settings or About opens, and before Sparkle's windows do, Quit, and
-/// closing the panel when the active Space changes, an update takes over or it
-/// opened a window. What the last scan found the panel reads from the scan as
-/// it is, through `Tally` and `StatusText`.
+/// ticks, cleaning those ticked and putting them back, opening a cache in the
+/// window, an update that waits, Scan Now, Check for Updates…, bringing the app
+/// to the front once the window, Settings or About opens, and before Sparkle's
+/// windows do, Quit, and closing the panel when the active Space changes, an
+/// update takes over or it opened a window. What the last scan found the panel
+/// reads from the scan as it is, through `Tally` and `StatusText`.
 @MainActor
 @Observable
 final class MenuBarViewModel {
@@ -17,6 +17,8 @@ final class MenuBarViewModel {
     /// Selects an item that has a row of its own in the panel, once the
     /// window shows its cache.
     var onOpenItem: ((Item) -> Void)?
+    /// What the panel's last clean was asked to take, until a tick changes.
+    private var lastCleaned: [Item] = []
     private let scan: any Scanning
     private let results: any ScanResults
     private let cleaning: any PanelCleaning
@@ -66,6 +68,7 @@ final class MenuBarViewModel {
         }
 
         self.preferences.panelCaches = self.caches.toggling(family)
+        self.lastCleaned = []
     }
 
     /// Opens a cache the panel can't clean in the window, whose scene then
@@ -77,15 +80,31 @@ final class MenuBarViewModel {
         }
     }
 
+    /// When the last scan was, or how much the last clean moved.
+    var statusLine: String {
+        self.trashed.map { "\(SizeText.of(kilobytes: $0)) is in the Trash." }
+            ?? StatusText.menuBar(self.results.statusFacts)
+    }
+
+    /// When it scans by itself; after a clean, why there is no more free
+    /// space yet.
+    var note: String {
+        self.offersPutBack ? "Empty it to get the space back." : "Scans once a day while \(ProductInfo.name) runs."
+    }
+
     /// "Clean 22.3 GB", with no size while a scan is still counting it, or
     /// with none to say.
     var cleanTitle: String {
-        // Not while something is put back, which takes the rows too.
-        if self.results.tally.rows.contains(where: { $0.state == .cleaning }) {
+        if self.isCleaning {
             return "Cleaning…"
         }
         let kilobytes = self.caches.kilobytes
         return self.scan.isScanning || kilobytes == 0 ? "Clean" : "Clean \(SizeText.of(kilobytes: kilobytes))"
+    }
+
+    /// Not while something is put back, which takes the rows too.
+    private var isCleaning: Bool {
+        self.results.tally.rows.contains { $0.state == .cleaning }
     }
 
     var canClean: Bool {
@@ -103,15 +122,45 @@ final class MenuBarViewModel {
 
         let caches = self.caches
         self.preferences.panelCaches = caches.ticked
+        self.lastCleaned = []
         self.window.open(.overview)
         if self.cleaning.canAsk {
+            self.lastCleaned = caches.items
             await self.cleaning.requestClean(caches.items)
         }
     }
 
-    /// Not beside "Scanning, 3 of 11 items measured."
+    /// How much of the last clean can be put back; nil once a scan has
+    /// replaced the rows, or all of it is back.
+    private var trashed: Int64? {
+        self.isCleaning ? nil : self.cleaning.kilobytesInTrash(of: self.lastCleaned)
+    }
+
+    /// Whether Put Back takes Clean's place.
+    var offersPutBack: Bool {
+        self.trashed != nil
+    }
+
+    var canPutBack: Bool {
+        self.offersPutBack && self.results.canBeginCleaning
+    }
+
+    /// Puts back what the last clean moved. The window opens to say what
+    /// couldn't come.
+    func putBack() async {
+        guard self.canPutBack else {
+            return
+        }
+
+        await self.cleaning.putBack(self.lastCleaned)
+        if !self.cleaning.canAsk {
+            self.window.open(.overview)
+        }
+    }
+
+    /// Only beside when the last scan was.
     var showsScanNow: Bool {
-        !self.scan.isScanning
+        !self.scan.isScanning && !self.offersPutBack
     }
 
     /// Scan Now uses the same lock as Scan Again in the window.

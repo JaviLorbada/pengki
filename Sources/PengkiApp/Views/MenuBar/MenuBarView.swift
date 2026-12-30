@@ -169,7 +169,7 @@ struct MenuBarPanelView: View {
             .foregroundStyle(Self.textColor)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(StatusText.menuBar(self.scan.statusFacts))
+                    Text(self.menuBar.statusLine)
                     if self.menuBar.showsScanNow {
                         Button("Scan Now") {
                             self.menuBar.scanNow()
@@ -180,7 +180,7 @@ struct MenuBarPanelView: View {
                         .disabled(!self.menuBar.canScanNow)
                     }
                 }
-                Text("Scans once a day while \(ProductInfo.name) runs.")
+                Text(self.menuBar.note)
             }
             .font(.caption)
             .foregroundStyle(.muted)
@@ -190,13 +190,22 @@ struct MenuBarPanelView: View {
                     self.menuBar.bringToFront()
                 }
                 Spacer()
-                Button(self.menuBar.cleanTitle) {
-                    Task {
-                        await self.menuBar.clean()
+                if self.menuBar.offersPutBack {
+                    Button("Put Back") {
+                        Task {
+                            await self.menuBar.putBack()
+                        }
                     }
+                    .disabled(!self.menuBar.canPutBack)
+                } else {
+                    Button(self.menuBar.cleanTitle) {
+                        Task {
+                            await self.menuBar.clean()
+                        }
+                    }
+                    .buttonStyle(.prominentAction)
+                    .disabled(!self.menuBar.canClean)
                 }
-                .buttonStyle(.prominentAction)
-                .disabled(!self.menuBar.canClean)
             }
             .controlSize(.large)
             Divider()

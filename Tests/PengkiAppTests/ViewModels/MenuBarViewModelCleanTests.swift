@@ -84,4 +84,47 @@ struct MenuBarViewModelCleanTests {
         menuBar.toggle(.npm)
         #expect(!menuBar.caches.ticked.contains(.npm))
     }
+
+    @Test
+    func `after a clean, Put Back is in Clean's place, with how much went, until it is back`() async {
+        let menuBar = self.menuBar
+        #expect(!menuBar.offersPutBack)
+        self.cleaning.inTrash = 12_000_000
+        #expect(!menuBar.offersPutBack, "the window cleaned that")
+        await menuBar.clean()
+        #expect(menuBar.offersPutBack)
+        #expect(menuBar.statusLine == "\(SizeText.of(kilobytes: 12_000_000)) is in the Trash.")
+        #expect(menuBar.note == "Empty it to get the space back.")
+        #expect(!menuBar.showsScanNow)
+
+        self.results.canBeginCleaning = false
+        #expect(!menuBar.canPutBack)
+        self.results.canBeginCleaning = true
+        await menuBar.putBack()
+        #expect(self.cleaning.putBacks == [[.derivedData, .swiftpmCache, .toolCaches]])
+        #expect(!menuBar.offersPutBack)
+        #expect(menuBar.statusLine == "Not scanned yet.")
+        #expect(menuBar.showsScanNow)
+    }
+
+    @Test
+    func `a tick changed after a clean brings Clean back`() async {
+        let menuBar = self.menuBar
+        self.cleaning.inTrash = 12_000_000
+        await menuBar.clean()
+        menuBar.toggle(.npm)
+        #expect(!menuBar.offersPutBack)
+        #expect(menuBar.canClean)
+    }
+
+    @Test(arguments: [true, false])
+    func `the window opens only for what couldn't be put back`(cameBack: Bool) async {
+        let menuBar = self.menuBar
+        self.cleaning.inTrash = 12_000_000
+        await menuBar.clean()
+        self.window.show(.worktrees)
+        self.cleaning.canAsk = cameBack
+        await menuBar.putBack()
+        #expect(self.window.screen == (cameBack ? .worktrees : .overview))
+    }
 }
