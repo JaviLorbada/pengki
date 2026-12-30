@@ -37,7 +37,7 @@ struct RecentChangesTests {
         let file = try FileHandle(forWritingTo: URL(fileURLWithPath: "\(folder)/file"))
         try file.write(contentsOf: Data("more\n".utf8))
         try file.close()
-        self.home.setModifiedThroughout(build, Date(timeIntervalSince1970: 0))
+        self.home.setModified("\(folder)/file", Date(timeIntervalSince1970: 0))
         #expect(await asking.findsChange(in: build, now: quiet))
         #expect(await !asking.findsChange(in: build, now: FolderClock(after: build).settled))
     }
