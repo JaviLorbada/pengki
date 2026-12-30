@@ -37,6 +37,9 @@ struct PendingClean: Identifiable {
     /// That a build may be running in the folders it takes that had just
     /// changed: "It changed 20 minutes ago, so …"
     let recentNote: String
+    /// What it says of the folders it takes that hold an Xcode archive, which
+    /// `partsSubject` leaves out; nil when it takes none.
+    let archiveNote: ArchiveNote?
     /// Where it goes; nil goes by the window's toggle when it is answered.
     let mode: CleanMode?
 
@@ -54,6 +57,7 @@ struct PendingClean: Identifiable {
         xcodeName: String = "",
         keptNote: String = "",
         recentNote: String = "",
+        archiveNote: ArchiveNote? = nil,
         mode: CleanMode? = nil,
     ) {
         self.items = items
@@ -69,6 +73,7 @@ struct PendingClean: Identifiable {
         self.xcodeName = xcodeName
         self.keptNote = keptNote
         self.recentNote = recentNote
+        self.archiveNote = archiveNote
         self.mode = mode
     }
 
@@ -99,17 +104,16 @@ struct PendingClean: Identifiable {
     }
 
     /// Whether some of it is deleted for good, not moved to the Trash, where
-    /// folders Xcode didn't make always go.
+    /// folders Xcode didn't make, or with an archive, always go.
     func deletes(moveToTrash: Bool) -> Bool {
-        !moveToTrash && (self.takesWholeItems || !self.parts.isEmpty)
+        !moveToTrash && (self.takesWholeItems || !self.parts.isEmpty) && self.archiveNote?.isAll != true
     }
 
     /// Whether some of it can't be put back: what is deleted, and what
     /// simctl and brew remove whatever the mode.
     func takesForGood(moveToTrash: Bool) -> Bool {
-        self
-            .deletes(moveToTrash: moveToTrash) ||
-            (self.takesWholeItems && self.items.contains(where: \.cleanedByItsTool))
+        let byItsTool = self.takesWholeItems && self.items.contains(where: \.cleanedByItsTool)
+        return byItsTool || self.deletes(moveToTrash: moveToTrash)
     }
 
     /// Whether some of it can be cleaned with Xcode and Simulator open.

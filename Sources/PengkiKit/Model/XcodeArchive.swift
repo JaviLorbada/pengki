@@ -22,6 +22,11 @@ public struct XcodeArchive: Sendable, Equatable, Codable {
         self.born = nil
     }
 
+    /// "App.xcarchive", as Finder has it.
+    public var name: String {
+        FileSystem.basename(self.path)
+    }
+
     /// The one at `path`, as it is now.
     init(at path: String) {
         var status = stat()

@@ -15,8 +15,8 @@ enum StatusColor: CaseIterable {
     case flagged
     /// Done: cleaned, in the Trash.
     case done
-    /// Careful before acting: a folder holds a git repository, or just changed
-    /// and may be in a build, the scan left notes.
+    /// Careful before acting: a folder holds a git repository or an Xcode
+    /// archive, or just changed and may be in a build, the scan left notes.
     case caution
 
     /// Flagged, or nothing to flag: what a row's dot and tint say about a
@@ -26,13 +26,14 @@ enum StatusColor: CaseIterable {
     }
 
     /// What a last use says: active while in use now, careful when it just
-    /// changed, flagged once unused, and nothing to flag when used recently or
+    /// changed or holds an archive, flagged once unused, and nothing to flag when used recently or
     /// without a date.
     init(lastUse recency: Recency?) {
         switch recency {
         case .inUse:
             self = .active
-        case .justChanged:
+        case .justChanged,
+             .holdsArchive:
             self = .caution
         case .unused:
             self = .flagged

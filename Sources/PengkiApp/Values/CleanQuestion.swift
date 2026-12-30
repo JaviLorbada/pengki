@@ -9,8 +9,8 @@ struct CleanQuestion {
     let destination: String
     /// The dearest first, one for each cost.
     let lines: [CleanQuestionLine]
-    /// A git repository that goes too, a folder that just changed, a project
-    /// open in Xcode: a sentence each.
+    /// A git repository that goes too, an Xcode archive, a folder that just
+    /// changed, a project open in Xcode: a sentence each.
     let cautions: [String]
     /// Whether yes deletes for good, rather than moves to the Trash.
     let deletes: Bool
@@ -25,7 +25,7 @@ struct CleanQuestion {
         self.takesForGood = pending.takesForGood(moveToTrash: moveToTrash)
         self.destination = Self.destination(of: pending, folders: folders, moveToTrash: moveToTrash)
         self.lines = Self.lines(for: pending, folders: folders, moveToTrash: moveToTrash)
-        let notes = [pending.recentNote, pending.keptNote].filter { !$0.isEmpty }
+        let notes = [pending.archiveNote?.caution ?? "", pending.recentNote, pending.keptNote].filter { !$0.isEmpty }
         self.cautions = folders.cautions + notes + (Self.xcodeNote(for: pending).map { [$0] } ?? [])
     }
 
@@ -35,8 +35,10 @@ struct CleanQuestion {
         moveToTrash: Bool,
     ) -> String {
         if pending.deletes(moveToTrash: moveToTrash) {
-            // Folders Xcode didn't make go to the Trash whatever the toggle says.
-            return folders.subject.map { "\($0) can be put back. The rest can't." } ?? "None of it can be put back."
+            // Folders Xcode didn't make, or with an archive, go to the Trash
+            // whatever the toggle says.
+            return (folders.subject ?? pending.archiveNote?.subject)
+                .map { "\($0) can be put back. The rest can't." } ?? "None of it can be put back."
         }
         let byTool = pending.takesWholeItems ? pending.items.filter(\.cleanedByItsTool) : []
         let simulators = byTool.contains(.simulators)
@@ -64,7 +66,8 @@ struct CleanQuestion {
         moveToTrash: Bool,
     ) -> [CleanQuestionLine] {
         guard pending.takesWholeItems else {
-            return [self.partsLine(for: pending, moveToTrash: moveToTrash), folders.line].compactMap(\.self)
+            return [self.partsLine(for: pending, moveToTrash: moveToTrash), pending.archiveNote?.line, folders.line]
+                .compactMap(\.self)
         }
 
         let kinds = Dictionary(grouping: pending.items) { CleanQuestionLine.Kind($0, moveToTrash: moveToTrash) }
@@ -92,9 +95,10 @@ struct CleanQuestion {
         )
     }
 
-    /// What was ticked in one item, which has one cost.
+    /// What was ticked in one item, which has one cost, but the folders with
+    /// an archive.
     private static func partsLine(for pending: PendingClean, moveToTrash: Bool) -> CleanQuestionLine? {
-        guard let item = pending.items.first, !pending.parts.isEmpty else {
+        guard let item = pending.items.first, !pending.parts.isEmpty, pending.archiveNote?.isAll != true else {
             return nil
         }
 
@@ -102,7 +106,7 @@ struct CleanQuestion {
         return CleanQuestionLine(
             kind: kind,
             names: CleanPrompt.capitalized(pending.partsSubject),
-            size: SizeText.of(kilobytes: pending.kilobytes),
+            size: SizeText.of(kilobytes: pending.kilobytes - (pending.archiveNote?.kilobytes ?? 0)),
         )
     }
 
@@ -112,10 +116,11 @@ struct CleanQuestion {
             return nil
         }
 
-        return pending.xcodeName.isEmpty
-            ? "Xcode is open: if one of these projects is open in it, close it there first. Xcode builds them again "
-                + "either way."
-            : "Xcode is open: if \(pending.xcodeName) is open in it, close it there first. Xcode builds it again "
-                + "either way."
+        let (project, again) = pending.xcodeName.isEmpty
+            ? ("one of these projects", "them")
+            : (pending.xcodeName, "it")
+        return "Xcode is open: if \(project) is open in it, close it there first."
+            // Not what an archive holds.
+            + (pending.archiveNote == nil ? " Xcode builds \(again) again either way." : "")
     }
 }

@@ -11,8 +11,13 @@ enum CleanPrompt {
         case .confirm:
             if let folders = UnrecognizedNote(folders: pending.folders).subject {
                 self.title(for: pending, size: size, folders: folders, moveToTrash: moveToTrash)
+            } else if !pending.deletes(moveToTrash: moveToTrash) {
+                "Clean \(size)?"
+            } else if let archived = pending.archiveNote {
+                "Delete \(SizeText.of(kilobytes: pending.kilobytes - archived.kilobytes)) for good, "
+                    + "and move \(archived.subject) to the Trash?"
             } else {
-                moveToTrash ? "Clean \(size)?" : "Delete \(size) for good?"
+                "Delete \(size) for good?"
             }
         }
     }
@@ -85,7 +90,7 @@ enum CleanPrompt {
             let sizeB = result.kilobytes(of: b)
             return sizeA != sizeB ? sizeA > sizeB : a.sentenceName(in: result) < b.sentenceName(in: result)
         }
-        let subject = self.partsSubject(sorted, of: item, in: result)
+        let subject = self.partsSubject(sorted.filter { !result.holdsArchive($0) }, of: item, in: result)
         return PendingClean(
             items: [item],
             stage: stage,
@@ -100,6 +105,7 @@ enum CleanPrompt {
             xcodeName: parts.count == 1 ? sorted[0].listName(in: result) : "",
             keptNote: KeptNote(sorted, of: result).text,
             recentNote: RecentNote(sorted, of: result, now: now, programs: programs).text,
+            archiveNote: ArchiveNote(sorted, of: result),
         )
     }
 

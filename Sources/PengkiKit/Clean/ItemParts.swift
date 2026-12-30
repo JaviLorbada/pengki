@@ -169,14 +169,19 @@ extension ItemResult {
         return self.uncountedFolder(path) != nil
     }
 
+    /// The Xcode archives in `part`, when it is a folder.
+    public func archives(in part: ItemPart) -> [XcodeArchive] {
+        guard case let .folder(path) = part else {
+            return []
+        }
+
+        return self.uncountedFolder(path)?.archives ?? []
+    }
+
     /// Whether `part` is a folder with an Xcode archive, which only goes to the
     /// Trash.
     public func holdsArchive(_ part: ItemPart) -> Bool {
-        guard case let .folder(path) = part else {
-            return false
-        }
-
-        return self.uncountedFolder(path)?.archives.isEmpty == false
+        !self.archives(in: part).isEmpty
     }
 
     /// The kept folder at `path`, an uncounted one with a git repository too.

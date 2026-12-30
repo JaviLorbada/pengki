@@ -10,7 +10,8 @@ extension ScanRows {
         apps: any RunningApps,
         stage: PendingClean.Stage,
     ) async -> PendingClean {
-        let recent = self.rows[item]?.uncountedFolders(among: parts) ?? []
+        let uncounted = self.rows[item]?.uncountedFolders(among: parts) ?? []
+        let recent = uncounted.filter { $0.lastChange != nil }.map(\.path)
         let programs = recent.isEmpty ? [:] : await self.programs(in: recent)
         return CleanPrompt.partsQuestion(
             parts,

@@ -9,7 +9,8 @@ import PengkiKit
 /// the date says, "changed 3 weeks ago". Once it is unused after Settings'
 /// "Flag as unused after", it counts the days, "144 days unused", as the
 /// other screens' flags do. A folder that changed too recently to count says
-/// when, "changed 20 minutes ago", whoever wrote it. A DerivedData project
+/// when, "changed 20 minutes ago", whoever wrote it, and one with an Xcode
+/// archive says just that, "has an archive". A DerivedData project
 /// whose project is gone says so, and one from a scan saved before dates says
 /// the day it was built.
 struct LastUse {
@@ -27,6 +28,8 @@ struct LastUse {
     private let gone: Bool
     /// Whether it changed so recently that it doesn't count yet.
     private let justChanged: Bool
+    /// Whether it holds an Xcode archive, which says more than any date.
+    private let holdsArchive: Bool
     private let now: Date
     /// Settings' "Flag as unused after", in days.
     private let unusedAfter: Int
@@ -39,6 +42,7 @@ struct LastUse {
         self.item = row.item
         self.date = shows ? result?.lastModified : row.onlyRecentChange
         self.justChanged = row.onlyRecentChange != nil
+        self.holdsArchive = row.onlyHoldsArchive
         self.undated = nil
         self.xcodeOpen = shows && running.contains(.xcode)
         self.gone = false
@@ -49,6 +53,7 @@ struct LastUse {
     /// A part's: a DerivedData project's, or one of the item's folders.
     init(part: ItemPart, of result: ItemResult, running: Set<DeveloperApp>, now: Date, unusedAfter: Int) {
         self.item = result.item
+        self.holdsArchive = result.holdsArchive(part)
         switch part {
         case let .folder(path):
             let project = result.derivedData?.projects.first { $0.folder == path }
@@ -76,6 +81,9 @@ struct LastUse {
     /// "in use now", "used 3 weeks ago", "changed yesterday", "144 days
     /// unused", "project gone", "built 2026-10-19"; nil when nothing says.
     var text: String? {
+        if self.holdsArchive {
+            return "has an archive"
+        }
         if self.gone {
             return "project gone"
         }
@@ -103,6 +111,9 @@ struct LastUse {
         }
         if self.justChanged {
             return .justChanged
+        }
+        if self.holdsArchive {
+            return .holdsArchive
         }
         return self.date.map { self.days(since: $0) < self.unusedAfter ? .recent : .unused }
     }

@@ -1,8 +1,8 @@
 import Foundation
 import PengkiKit
 
-/// What a row says of its folders that changed too recently to count: a build
-/// may be running in one, so only ticking it cleans it.
+/// What a row says of its folders that don't count: a build may be running in
+/// one, or it holds an Xcode archive, so only ticking it cleans it.
 extension ScanRow {
     /// What they take, once this scan measured them.
     var uncountedKilobytes: Int64 {
@@ -23,18 +23,28 @@ extension ScanRow {
         self.isLive || self.uncountedKilobytes == 0 ? nil : self.result?.uncounted?.compactMap(\.lastChange).max()
     }
 
+    /// Whether it has nothing else to clean, and one of them holds an archive.
+    var onlyHoldsArchive: Bool {
+        self.uncountedKilobytes > 0 && !self.isLive && self.holdsArchive
+    }
+
+    private var holdsArchive: Bool {
+        self.result?.uncounted?.contains { !$0.archives.isEmpty } ?? false
+    }
+
     /// "1.2 GB not counted yet", or "1.2 GB more not counted yet" beside what
-    /// does count.
+    /// does count. Without the "yet" when an archive keeps one from it for good.
     var uncountedNote: String? {
         guard self.uncountedKilobytes > 0 else {
             return nil
         }
 
-        return "\(SizeText.of(kilobytes: self.uncountedKilobytes)) \(self.isLive ? "more " : "")not counted yet"
+        return "\(SizeText.of(kilobytes: self.uncountedKilobytes)) \(self.isLive ? "more " : "")not counted"
+            + (self.holdsArchive ? "" : " yet")
     }
 
     /// The ones that cleaning `parts` of it takes.
-    func uncountedFolders(among parts: Set<ItemPart>) -> [String] {
-        (self.result?.uncounted ?? []).map(\.path).filter { parts.contains(.folder($0)) }
+    func uncountedFolders(among parts: Set<ItemPart>) -> [UncountedFolder] {
+        (self.result?.uncounted ?? []).filter { parts.contains(.folder($0.path)) }
     }
 }
