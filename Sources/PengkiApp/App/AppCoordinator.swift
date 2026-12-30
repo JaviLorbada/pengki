@@ -4,7 +4,8 @@ import SwiftUI
 /// The top of the app: builds the dependencies, the shared models and the
 /// view models, and wires what one model's events set off in the others.
 ///
-/// - A scan starting clears the marks and the last parts cleans.
+/// - A scan starting clears the marks, and sets what is in the Trash apart
+///   from the new rows, still to put back.
 /// - A scan's items all measured tick the biggest and, unless it was
 ///   stopped, select the first.
 /// - A scan finished checks DerivedData's growth and may notify.

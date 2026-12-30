@@ -61,6 +61,7 @@ struct ItemDetailsView: View {
         let pointedOut = self.overview.pointedOut(in: self.row)
         VStack(alignment: .leading, spacing: 14) {
             self.header(self.row)
+            EarlierCleansView(item: item)
             self.location(self.row, pointedOut)
             VStack(alignment: .leading, spacing: 5) {
                 EyebrowView(text: "What happens", isHeading: true)

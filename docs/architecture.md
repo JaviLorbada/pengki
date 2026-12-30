@@ -407,6 +407,7 @@ bringing the app forward, and opening at login.
 | `LastScan` | `ScanModel`'s part for the last scan, kept for the next launch: its results once every item was measured, and the extras listed again after a removal. | `ScanModel` only |
 | `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts and the clean's sheet |
 | `UnrecognizedCleaning` | `CleaningModel`'s part for the folders Xcode didn't make: the search before the question, moving them to the Trash, Put Back. | `CleaningModel` only |
+| `EarlierCleans` | `CleaningModel`'s part for what was cleaned before the last scan: each clean, until it is put back or the app quits. Its sizes are of an older scan, so they never go into a row; the item is measured again instead. | `CleaningModel` only |
 | `MarksModel` | What is ticked: items, parts, and folders Xcode didn't make; a scan ticks nothing. The ticked rows, Mark all and Mark none are of one cache or of all; each caller says which. | Items list, inspector, `CleaningModel` |
 | `RunningAppsModel` | Whether Xcode and Simulator are open, and quitting them. | `CleaningModel`, `SimulatorsViewModel`, the status line |
 | `UpdatesModel` | Whether the build updates itself, Check for Updates…, the automatic checks, as Sparkle keeps them, and an update the automatic check found waiting. | The app menu, Settings, the menu bar |
@@ -493,7 +494,7 @@ sequenceDiagram
   You->>Header: Scan Again
   Header->>Scan: scan()
   Scan->>Coordinator: onStart
-  Coordinator->>Coordinator: clear the marks and the last parts cleans
+  Coordinator->>Coordinator: clear the marks, set what is in the Trash apart to put back
   Scan->>Engine: scan(.interactive)
   par the items, four at a time
     Engine-->>Scan: started, progress, finished

@@ -10,9 +10,11 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 
 - **A scan only looks.** In the app nothing is marked until you mark it, and
   nothing goes until you press Clean. `pengki` on its own only reports.
-- **The app uses the Trash.** Put Back returns what you cleaned, until the next
-  scan; after that, the folders are still in the Trash. It can't if a tool has
-  made the folder again or you've emptied the Trash. Simulators, runtimes,
+- **The app uses the Trash.** Put Back returns what you cleaned, until you quit
+  Pengki, however many scans run meanwhile; after that, the folders are still in
+  the Trash. It never replaces anything: when a tool has made the folder again,
+  the new one stays, and so does yours, in the Trash. It can't return what you
+  emptied from the Trash. Either way it says so. Simulators, runtimes,
   worktrees and Homebrew's files skip the Trash, so the app asks first.
   Deleting everything for good is a setting, and asks too.
 - **The command line tool doesn't.** `pengki --run` deletes for good, after

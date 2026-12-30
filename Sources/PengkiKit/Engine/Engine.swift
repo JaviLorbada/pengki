@@ -92,6 +92,19 @@ public struct Engine: Sendable {
         }
     }
 
+    /// Measures one item again, as a scan does, and tells nothing else: the
+    /// scan before said what it warns of. For a row whose folders changed.
+    public func measure(_ item: Item, _ options: ScanOptions = .interactive) -> AsyncStream<ScanEvent> {
+        AsyncStream { continuation in
+            let task = Task(priority: options.priority) {
+                let context = self.listingContext(concurrentFolders: options.concurrentFolders)
+                _ = await ScanRun(context: context, items: [item], events: continuation).measure(item)
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// Sends the project folders the scan searches, and returns the run
     /// that scans them.
     private func startRun(_ options: ScanOptions, events: AsyncStream<ScanEvent>.Continuation) -> ScanRun {
@@ -155,14 +168,14 @@ public struct Engine: Sendable {
         await AndroidScanner().scan(in: self.listingContext())
     }
 
-    private func listingContext() -> ScanContext {
+    private func listingContext(concurrentFolders: Int = 1) -> ScanContext {
         ScanContext(
             config: self.config,
             policy: self.policy,
             dependencies: self.dependencies,
             roots: self.policy.projectFolders(self.config.projectDirectories).roots,
             measurer: self.measurer,
-            concurrentFolders: 1,
+            concurrentFolders: concurrentFolders,
             warn: { _ in },
         )
     }

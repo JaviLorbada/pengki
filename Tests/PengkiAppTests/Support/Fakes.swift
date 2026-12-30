@@ -126,6 +126,17 @@ final class FakeScanRows: ScanRows {
         self.rows[item]?.result = whole
     }
 
+    /// What measuring an item again finds; nothing new for one not here.
+    var foundAgain: [Item: ItemResult] = [:]
+
+    func measureAgain(_ item: Item) async {
+        guard let result = self.foundAgain[item] ?? self.rows[item]?.result else {
+            return
+        }
+
+        self.rows[item] = ScanRow(item: item, state: .measured, result: result)
+    }
+
     func tilde(_ path: String) -> String {
         path
     }
