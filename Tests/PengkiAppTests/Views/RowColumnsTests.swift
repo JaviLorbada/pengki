@@ -49,4 +49,33 @@ struct RowColumnsTests {
         let end = try self.drawn(self.rows[1], width: width).end()
         #expect(abs(end - (width - 14 - 84 - 12)) <= 1.5, "none ends at \(end)")
     }
+
+    /// Rows of the listings with a button at their end.
+    nonisolated static let listed: [(name: String, row: @MainActor @Sendable () -> AnyView)] = [
+        ("worktree", { AnyView(WorktreeRowView(worktree: sampleWorktrees[2], largest: 1)) }),
+        ("runtime", { AnyView(RuntimeRowView(runtime: sampleExtras.runtimes[1], largest: 1)) }),
+        ("xcode", { AnyView(XcodeRowView(xcode: sampleExtras.xcodes[0], largest: 1)) }),
+        ("android", { AnyView(AndroidRowView(entry: sampleAndroid.platforms[0], largest: 1)) }),
+        ("simulator", {
+            let simulator = sampleSimulators[0]
+            return AnyView(SimulatorRowView(simulator: simulator, largest: 1, staleDays: 30, isSelected: false) {})
+        }),
+    ]
+
+    @Test(arguments: listed, [420, 600, 900])
+    func `a listing's row ends where its card's title line does`(
+        _ listed: (name: String, row: @MainActor @Sendable () -> AnyView),
+        width: CGFloat,
+    ) throws {
+        let end = try DrawnRow(listed.row(), in: self.app, width: width).end()
+        #expect(abs(end - (width - 14)) <= 1.5, "\(listed.name) ends at \(end)")
+    }
+
+    @Test(arguments: [400, 900])
+    func `an item's row ends there too, with a button or with words`(width: CGFloat) throws {
+        for row in self.rows where row.state != .measured || row.isLive {
+            let end = try self.drawn(row, width: width).end()
+            #expect(abs(end - (width - 14)) <= 1.5, "\(row.state) ends at \(end)")
+        }
+    }
 }

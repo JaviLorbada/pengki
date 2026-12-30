@@ -216,7 +216,7 @@ struct AndroidRowView: View {
                         self.android.reveal(self.entry)
                     }
                     .controlSize(.small)
-                    .frame(width: 118)
+                    .frame(width: 118, alignment: .trailing)
                 }
             }
             .rowControl()
