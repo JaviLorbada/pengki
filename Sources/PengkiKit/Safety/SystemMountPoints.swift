@@ -24,11 +24,10 @@ public struct SystemMountPoints: MountPointsReading {
         }
     }
 
-    /// Where `disk` is mounted, as its path is seen from `/`.
+    /// Where `disk` is mounted.
     private func path(of disk: statfs) -> String {
-        let path = withUnsafeBytes(of: disk.f_mntonname) { bytes in
+        withUnsafeBytes(of: disk.f_mntonname) { bytes in
             unsafe String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
         }
-        return path.hasPrefix("/System/Volumes/Data/") ? path.removingPrefix("/System/Volumes/Data") : path
     }
 }
