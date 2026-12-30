@@ -138,6 +138,29 @@ struct CleanTests {
         #expect(home.isFile("\(trashed)/theirs"))
     }
 
+    /// Whether or not Pengki could tell, right after the move, which one it was.
+    @Test(arguments: [true, false])
+    func `with its place taken, put back says so only of a folder still in the Trash`(isKnown: Bool) async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        home.fill(home.path(".npm/_cacache"))
+        let engine = try mac.engine()
+        var outcome = try await engine.clean(self.scanned(.npmCache, engine), mode: .trash)
+        // The folder was made again, and another one has its name in the Trash.
+        let trashed = try #require(outcome.removed.first?.trashed)
+        if !isKnown {
+            outcome.removed[0].trashedID = nil
+        }
+        try FileManager.default.removeItem(atPath: trashed)
+        home.write("\(trashed)/theirs", "theirs\n")
+        home.write(home.path(".npm/_cacache/new"), "new\n")
+
+        let putBack = await engine.putBack(outcome)
+        #expect(putBack == PutBackOutcome(failed: outcome.removed.map(\.original)))
+        #expect(home.isFile("\(trashed)/theirs"))
+        #expect(home.isFile(home.path(".npm/_cacache/new")))
+    }
+
     @Test
     func `put back refuses when the parent now leads outside home`() async throws {
         let mac = FakeMac()

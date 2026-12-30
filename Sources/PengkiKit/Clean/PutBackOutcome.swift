@@ -5,7 +5,8 @@ public struct PutBackOutcome: Sendable, Equatable {
     /// Those of `failed` where something else stands right after the move:
     /// what came out of the Trash instead, or took the place just then.
     public private(set) var strays: [String]
-    /// Those of `failed` with something new in their place, which stays.
+    /// Those of `failed` still in the Trash, with something new in their
+    /// place, which stays.
     public private(set) var replaced: [String]
     /// Those of `failed` no longer in the Trash: nothing can bring them back.
     public private(set) var missing: [String]

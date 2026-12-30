@@ -308,12 +308,14 @@ extension Engine {
                 result = result.adding(PutBackOutcome(failed: [removed.original], missing: [removed.original]))
                 continue
             }
-            if FileSystem.existsOrIsSymlink(removed.original) {
-                result = result.adding(PutBackOutcome(failed: [removed.original], replaced: [removed.original]))
-                continue
-            }
+            // First, as another folder can have its name in the Trash by now.
             guard let known = removed.trashedID, FileID(trashed) == known else {
                 result = result.adding(PutBackOutcome(failed: [removed.original]))
+                continue
+            }
+
+            if FileSystem.existsOrIsSymlink(removed.original) {
+                result = result.adding(PutBackOutcome(failed: [removed.original], replaced: [removed.original]))
                 continue
             }
 
