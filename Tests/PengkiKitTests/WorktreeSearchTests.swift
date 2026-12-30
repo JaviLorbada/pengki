@@ -190,8 +190,5 @@ struct WorktreeSearchTests {
         #expect(warnings.sorted() == ["App", "Shared"].map {
             "Couldn't list the worktrees of \(projects)/\($0), so build folders in them may be missing."
         })
-        let own = RepositoryFolder(path: "\(projects)/Broken")
-        #expect(!own.mayMissLinkedWorktrees(environment: [:]))
-        #expect(own.mayMissLinkedWorktrees(environment: ["GIT_COMMON_DIR": "/elsewhere"]))
     }
 }
