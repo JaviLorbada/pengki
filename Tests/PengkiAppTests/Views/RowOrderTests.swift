@@ -111,6 +111,26 @@ struct RowOrderTests {
     }
 
     @Test
+    func `an item's name is whole in the narrowest card, in a taller row`() {
+        let row = { (item: Item) in
+            ItemRowView(
+                row: ScanRow(item, .measured, kilobytes: 9_000_000),
+                largest: 9_000_000,
+                marked: false,
+                canClean: true,
+                hasEarlierClean: false,
+                contrast: ChartContrast(.standard),
+                showsBar: false,
+                clean: {},
+                putBack: {},
+            )
+        }
+        #expect(self.height(row(.npmCache), width: 416) == ItemsCardView.rowHeight - 1)
+        #expect(self.height(row(.homebrew), width: 416) > ItemsCardView.rowHeight)
+        #expect(self.height(row(.homebrew), width: 900) == ItemsCardView.rowHeight - 1)
+    }
+
+    @Test
     func `a detail shows enough of itself or nothing`() {
         for width in stride(from: CGFloat(180), through: 400, by: 20) {
             let row = RowWordsView(name: "web") {
