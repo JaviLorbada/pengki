@@ -27,6 +27,8 @@ final class CleaningModel: Cleaning {
     let unrecognized: UnrecognizedCleaning
     /// Its part for what was cleaned before the last scan.
     let earlier: EarlierCleans
+    /// Its part for how far a clean is, and for quitting during one.
+    let run = CleanRun()
     /// How many questions and cleans are on their way: asked for, or next
     /// after an answer.
     private var underway = 0
@@ -290,6 +292,7 @@ extension CleaningModel {
             return
         }
 
+        defer { self.run.ended() }
         self.unrecognized.cleanStarts()
         let mode: CleanMode = self.moveToTrash ? .trash : .delete
         var leftAlone: [LeftAlone] = []
@@ -297,7 +300,10 @@ extension CleaningModel {
 
         // Xcode may have been opened since the question was asked.
         await self.apps.refresh()
-        for item in items {
+        for (index, item) in items.enumerated() {
+            guard self.run.starts(item, number: index + 1, of: items.count) else {
+                break
+            }
             guard let row = self.scan.rows[item], row.isLive, var result = row.result else {
                 continue
             }
@@ -355,9 +361,10 @@ extension CleaningModel {
             return
         }
 
+        defer { self.run.ended() }
         self.unrecognized.cleanStarts()
         guard let row = self.scan.rows[item], row.state == .measured, row.isLive || parts.isEmpty,
-              let result = row.result
+              let result = row.result, self.run.starts(item)
         else {
             self.scan.endCleaning(warnings: [])
             return
@@ -368,7 +375,7 @@ extension CleaningModel {
             await self.apps.refresh()
             if !self.apps.running.isEmpty {
                 self.scan.endCleaning(warnings: [])
-                self.cleanNotice = .appsOpen(self.apps.running)
+                self.show(.appsOpen(self.apps.running))
                 return
             }
         }
@@ -412,9 +419,9 @@ extension CleaningModel {
         }
     }
 
-    /// Shows `notice`, when it has something to say.
+    /// Shows `notice`, when it has something to say and the app isn't quitting.
     private func show(_ notice: CleanNotice) {
-        guard !notice.isEmpty else {
+        guard !notice.isEmpty, !self.run.isQuitting else {
             return
         }
 
@@ -495,17 +502,6 @@ extension CleaningModel {
 // MARK: Folders Xcode didn't make
 
 extension CleaningModel {
-    /// Whether ticked folders are being searched for git repositories, or
-    /// were and wait for their turn to be asked about.
-    var isChecking: Bool {
-        self.unrecognized.isChecking
-    }
-
-    /// Stops that search, and with it the clean: nothing is asked.
-    func stopChecking() {
-        self.unrecognized.stopChecking()
-    }
-
     /// Whether the window has nothing else to ask or say, and nothing is
     /// being cleaned.
     private var canAsk: Bool {

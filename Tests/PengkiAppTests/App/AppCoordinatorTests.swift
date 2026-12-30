@@ -32,36 +32,18 @@ struct AppCoordinatorTests {
     }
 
     @Test
-    func `quitting waits only while a scan runs, and goes ahead once the scan has stopped`() async {
+    func `quitting stops a scan first, and goes ahead once it has stopped`() async {
         let fake = FakeApp()
         fake.writeFourItems()
         let app = fake.scanningApp()
-        #expect(app.quitRequested(), "nothing runs, so it quits at once")
-        #expect(app.quitting == nil)
+        #expect(app.quit.requested(bySystem: false) == .now, "nothing runs, so it quits at once")
 
         app.scan.scan()
-        #expect(!app.quitRequested())
-        #expect(!app.quitRequested(), "asked again, it still waits, once")
-        await app.quitting?.value
+        #expect(app.quit.requested(bySystem: false) == .later)
+        await app.quit.held?.value
         #expect(fake.activator.resumedQuits == 1)
         await Condition { !app.scan.isScanTaskRunning }.met()
         #expect(!app.scan.isScanning)
-    }
-
-    @Test(.timeLimit(.minutes(2)))
-    func `quitting goes ahead after two seconds, though a tool hasn't ended`() async {
-        let fake = FakeApp()
-        fake.writeFourItems()
-        let tools = Tools.unavailable
-        tools.stopping.began()
-        let app = fake.scanningApp(dependencies: Dependencies(tools: tools))
-        app.scan.scan()
-        let asked = ContinuousClock.now
-        #expect(!app.quitRequested())
-        await app.quitting?.value
-        #expect(fake.activator.resumedQuits == 1)
-        #expect(ContinuousClock.now - asked >= .seconds(2))
-        tools.stopping.finished()
     }
 
     @Test

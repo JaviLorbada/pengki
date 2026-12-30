@@ -8,8 +8,15 @@ struct ApplicationActivator: AppActivating {
         NSApplication.shared.activate()
     }
 
+    /// From the run loop, not from the task that may ask: a quit that is
+    /// held back waits inside `terminate`, and would hold up the main queue,
+    /// and with it what it waits for.
     func terminate() {
-        NSApplication.shared.terminate(nil)
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated {
+                NSApplication.shared.terminate(nil)
+            }
+        }
     }
 
     /// The answer to the `.terminateLater` the app delegate gave.

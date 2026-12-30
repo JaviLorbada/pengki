@@ -24,6 +24,11 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   too, and those need an `npm install`, a `pod install` or a full build
   before a project runs again. To keep them, add
   `--skip node-modules,cocoapods-pods,cargo-builds`.
+- **Quitting doesn't cut a clean short.** Quit while it cleans, and it asks:
+  finish the item it is on and quit, quit now, or cancel. Quitting now can
+  leave that item partly cleaned, which the next scan shows. When your Mac
+  logs out, restarts or shuts down it asks nothing: it starts no other item
+  and goes within two seconds.
 - **It waits for Xcode.** DerivedData, the shared compilation caches and
   package checkouts, Device Support, the device install cache and simulators
   without a runtime wait until Xcode and Simulator have quit. The app offers

@@ -147,6 +147,7 @@ flowchart TB
     Updates[UpdatesModel]
     Dock[DockModel]
     Rename[AppRenameModel]
+    Quit[QuitModel]
   end
 
   subgraph Kit["PengkiKit"]
@@ -157,7 +158,7 @@ flowchart TB
 
   Coordinator["AppCoordinator<br/>builds the models, hands each<br/>the others, wires their events"]
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
-  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space · the trackpad's ticks<br/>the crunch"]
+  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · asking before quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space · the trackpad's ticks<br/>the crunch"]
   CLI["pengki<br/>command line"]
   Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]

@@ -158,13 +158,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Every way to quit comes here: the app menu, the menu bar panel, an
-    /// update, logging out. During a scan, the app stays until the scan's
-    /// tools have ended, at most two seconds, as `AppCoordinator` says.
+    /// update, logging out. `QuitModel` says whether the app can go.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let app else {
             return .terminateNow
         }
 
-        return app.quitRequested() ? .terminateNow : .terminateLater
+        return switch app.quit.requested(bySystem: QuitEvent().isFromSystem) {
+        case .now:
+            .terminateNow
+        case .later:
+            .terminateLater
+        case .stay:
+            .terminateCancel
+        }
     }
 }

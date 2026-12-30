@@ -320,6 +320,7 @@ The app adds its own:
 | Updates | `AppUpdating` | `SparkleUpdater`, in a build with a feed; none in a development build | None, or `FakeUpdater`; screenshots use `StandInUpdater`, which checks nothing |
 | The Dock icon | `DockIconShowing` | `ActivationPolicyDockIcon`, the app's activation policy | `FakeDockIcon`, which keeps what was asked |
 | Bringing the app to the front, quitting it | `AppActivating` | `ApplicationActivator`, through `NSApplication` | `FakeActivator`, which keeps what was asked |
+| Asking about quitting during a clean | `QuitAsking` | `QuitAlert`, an alert of its own, since the window may be closed | `FakeQuitAsker`, which a test answers |
 | Changes of Space | `ActiveSpaceObserving` | `WorkspaceActiveSpace`, the workspace's message after each change | `FakeActiveSpace`, which a test changes |
 | The trackpad's ticks | `TrackpadTicking` | `HapticTrackpad`, through `NSHapticFeedbackManager` | `FakeTrackpad`, which counts them |
 | The crunch of a bite | `CrunchPlaying` | `SystemCrunch`, through System Sound Services | `FakeCrunch`, which counts the plays |
@@ -376,6 +377,7 @@ flowchart TB
     Updates[UpdatesModel]
     Dock[DockModel]
     Rename[AppRenameModel]
+    Quit[QuitModel]
   end
 
   subgraph Kit["PengkiKit"]
@@ -386,7 +388,7 @@ flowchart TB
 
   Coordinator["AppCoordinator<br/>builds the models, hands each<br/>the others, wires their events"]
   Values["Tally · StatusText · CleanPrompt<br/>numbers and words, as plain values"]
-  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space · the trackpad's ticks<br/>the crunch"]
+  Seams["App seams<br/>preferences · last scan · notifications<br/>quitting · asking before quitting · opening links · revealing in Finder · copying<br/>updates · the Dock icon · bringing forward, quitting<br/>opening at login · the app's own file<br/>the tool's link · changes of Space · the trackpad's ticks<br/>the crunch"]
   CLI["pengki<br/>command line"]
   Intents["App Intents<br/>Spotlight · Shortcuts"]
   Mac[("macOS<br/>files · Trash · simctl · brew · git")]
@@ -441,6 +443,8 @@ bringing the app forward, and opening at login.
 | `CleaningModel` | A clean from the question to the end: quitting Xcode, confirming, the Trash or deleting, Put Back, cleaning parts, this session's totals, the notices. | Overview footer, items list, inspector, the window's alerts and the clean's sheet |
 | `UnrecognizedCleaning` | `CleaningModel`'s part for the folders Xcode didn't make: the search before the question, moving them to the Trash, Put Back. | `CleaningModel` only |
 | `EarlierCleans` | `CleaningModel`'s part for what was cleaned before the last scan: each clean, until it is put back or the app quits, and which item was cleaned last. Its sizes are of an older scan, so they never go into a row; the item is measured again instead. | `CleaningModel` only |
+| `CleanRun` | `CleaningModel`'s part for how far a clean is, and whether it stops after the item it is on because the app is quitting. | `CleaningModel` only |
+| `QuitModel` | Whether the app can quit. At once with nothing running. A scan is stopped first, two seconds at most. A clean is asked about: finish the item it is on, quit now, or cancel. Logging out, restarting and shutting down ask nothing: no other item starts, and the app goes within two seconds. | The app delegate |
 | `MarksModel` | What is ticked: items, parts, and folders Xcode didn't make; a scan ticks nothing. The ticked rows, Mark all and Mark none are of one cache or of all; each caller says which. | Items list, inspector, `CleaningModel` |
 | `RunningAppsModel` | Whether Xcode and Simulator are open, and quitting them. | `CleaningModel`, `SimulatorsViewModel`, the status line |
 | `UpdatesModel` | Whether the build updates itself, Check for Updates…, the automatic checks, as Sparkle keeps them, and an update the automatic check found waiting. | The app menu, Settings, the menu bar |
@@ -451,7 +455,7 @@ bringing the app forward, and opening at login.
 | `SessionTotals` | What this session moved to the Trash and deleted, less what came back. | `CleaningModel` |
 | `CleanPrompt` | The questions' titles and names, by name up to three and by count past that, and why Xcode has to quit. | `CleaningModel`, the window's alerts, `CleanQuestion` |
 | `CleanQuestion` | What the question before a clean says: where it goes, a line for each cost with its items and size, and what needs care. | The clean's sheet |
-| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; selects one of the biggest things opened on its own screen; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background; and quitting during a scan, which stops it and waits for its tools to end, two seconds at most. | The app's scenes and menus, the app delegate |
+| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; selects one of the biggest things opened on its own screen; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; and what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background. | The app's scenes and menus, the app delegate |
 
 State is `private(set)`. What a view binds stays settable (the screen, the
 chart, the Trash toggle, an open sheet); everything else changes through a
@@ -477,6 +481,8 @@ view model's test needs no scan.
 | `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel`, `BiggestThingsViewModel` |
 | `Cleaning` | Asking to clean items or an item's ticked parts, Put Back, and what can be put back from before the last scan. | `CleaningModel` | `OverviewViewModel` |
 | `CleaningTotals` | What this session moved to the Trash and deleted. | `CleaningModel` | `OverviewViewModel` |
+| `CleanStopping` | How far a clean is, stopping it after the item it is on, and letting it go on. | `CleaningModel` | `QuitModel` |
+| `ScanStopping` | Whether a scan runs, and stopping it with its tools. | `ScanModel` | `QuitModel` |
 | `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `AgentsViewModel`, `BiggestThingsViewModel`, `ScanIntent` |
 | `Scanning` | Whether a scan runs, whether the window's scan control is available, and starting a scan. | `ScanModel` | `MenuBarViewModel`, `ScanIntent` |
 | `UpdateChecking` | Whether the build updates itself, whether a check can start, starting one, and the update that waits, with installing it once it is downloaded. | `UpdatesModel` | `MenuBarViewModel` |
@@ -495,7 +501,7 @@ Three things have no protocol, on purpose:
 Below the models, the kit's own protocols fake the world: the disk,
 processes, simctl, brew, git, the Trash and the clock, in `Dependencies`;
 the app adds quitting apps, notifications, updates, the Dock icon,
-bringing the app forward and quitting it, opening it at login, the
+bringing the app forward, quitting it and asking first, opening it at login, the
 command line tool's link, the trackpad's ticks, the crunch, the
 preferences store and the last scan's file.
 
@@ -512,7 +518,7 @@ The app's folders follow those kinds, and its tests use the same ones.
 | `ViewModels` | A view model per screen, and `Removal`. |
 | `Values` | Plain values that work out the numbers and the words, among them `Tally` (the totals), `StatusText` and `CleanPrompt` (the words), `LastUse` (when something was last used), `BiggestThings` (the biggest single things from every screen, as one list), `RingBite` (a segment while a clean eats it) and `WindowLayout` (the columns' sizes). |
 | `Views` | A folder per screen (`Overview`, `Xcodes`, `Runtimes`, `Simulators`, `Worktrees`, `Android`, `Agents`), the window's frame (`Window`), `MenuBar`, `Settings`, pieces the screens share (`Shared`, among them `ListKeys`, a list's keyboard: one Tab stop, the arrows inside it), and `Style`: the palette, the status colors (`StatusColor`), how the charts draw at each contrast (`ChartContrast`) and the icon. |
-| `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward and quitting it, the login item, the command line tool's link, the trackpad's ticks, the crunch, and when launching finishes. |
+| `System` | The app's own ways into macOS: its live dependencies, quitting Xcode, Reveal in Finder, the pasteboard, opening a page in the browser, Sparkle, the Dock icon, bringing the app forward, quitting it and asking first, the login item, the command line tool's link, the trackpad's ticks, the crunch, and when launching finishes. |
 | `Debug` | Development builds only: the debug launch and the screenshots. |
 
 ### A scan
