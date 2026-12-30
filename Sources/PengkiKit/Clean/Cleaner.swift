@@ -340,7 +340,7 @@ extension Engine {
     /// One that can't be looked at, or whose disk isn't there, may come back.
     private func leftTheTrash(_ trashed: String) -> Bool {
         !FileSystem.existsOrIsSymlink(trashed) && FileSystem.lookupFailure(trashed) == nil
-            && FileSystem.existsOrIsSymlink(FileSystem.dirname(trashed))
+            && FileSystem.physicalDirectory(FileSystem.dirname(trashed)) != nil
     }
 
     /// Moves `trashed` back, which counts only when it is the `known` folder
