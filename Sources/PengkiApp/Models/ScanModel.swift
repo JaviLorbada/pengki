@@ -11,7 +11,7 @@ import SwiftUI
 /// cleaning and removing a listing each require the others to be idle.
 @MainActor
 @Observable
-final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
+final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
     let volumeName: String
     let preferences: Preferences
     /// Rebuilt from the preferences when a scan starts. The shared models

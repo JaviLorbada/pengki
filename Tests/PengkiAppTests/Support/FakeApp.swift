@@ -18,6 +18,7 @@ struct FakeApp {
     let storage = InMemoryPreferencesStore()
     let dockIcon = FakeDockIcon()
     let activator = FakeActivator()
+    let quitAsker = FakeQuitAsker()
     let loginItem = FakeLoginItem()
     let toolLink = FakeAppLink()
     let skillLinks = FakeSkillLinks()
@@ -167,6 +168,7 @@ struct FakeApp {
             pasteboard: self.pasteboard,
             dockIcon: self.dockIcon,
             activator: self.activator,
+            quitAsker: self.quitAsker,
             loginItem: self.loginItem,
             toolLink: self.toolLink,
             skillLinks: self.skillLinks,

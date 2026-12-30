@@ -153,8 +153,16 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
     /// The folders that can't come back, as something else did.
     private let strays: Set<String>
 
-    init(failing: Set<String> = [], skipping: Set<String> = [], strays: Set<String> = []) {
-        (self.failing, self.skipping, self.strays) = (failing, skipping, strays)
+    /// Runs while an item is being cleaned.
+    private let during: @Sendable (Item) async -> Void
+
+    init(
+        failing: Set<String> = [],
+        skipping: Set<String> = [],
+        strays: Set<String> = [],
+        during: @escaping @Sendable (Item) async -> Void = { _ in },
+    ) {
+        (self.failing, self.skipping, self.strays, self.during) = (failing, skipping, strays, during)
     }
 
     var cleaned: [Item] {
@@ -172,6 +180,7 @@ final class FakeCleaner: Cleaner, @unchecked Sendable {
 
     func clean(_ result: ItemResult, mode: CleanMode, progress: (@Sendable (Int64) -> Void)?) async -> CleanOutcome {
         self.state.withLock { $0.cleaned.append(result.item) }
+        await self.during(result.item)
         progress?(result.kilobytes * 1024)
         return self.removing(result.paths, of: result.item, mode: mode)
     }

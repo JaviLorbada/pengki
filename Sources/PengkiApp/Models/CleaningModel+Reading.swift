@@ -21,4 +21,15 @@ extension CleaningModel {
     var unrecognizedCleans: [Item: UnrecognizedClean] {
         self.unrecognized.cleans
     }
+
+    /// Whether ticked folders are being searched for git repositories, or
+    /// were and wait for their turn to be asked about.
+    var isChecking: Bool {
+        self.unrecognized.isChecking
+    }
+
+    /// Stops that search, and with it the clean: nothing is asked.
+    func stopChecking() {
+        self.unrecognized.stopChecking()
+    }
 }
