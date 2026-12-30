@@ -224,9 +224,7 @@ struct PartsListView: View {
                 if line.part == nil {
                     self.showAll(line)
                 } else {
-                    Text(line.name)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                    WholeNameView(name: line.name)
                         .help(line.help)
                 }
                 Spacer(minLength: 4)

@@ -63,20 +63,23 @@ struct UnrecognizedListView: View {
                 .disabled(!self.folders.canTick)
                 // The line is the stop, so the box isn't a second one.
                 .focusable(false)
+                // The middle of the name, on one line or more, as on the
+                // Overview's rows.
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
             }
             // A dark mark on the yellow, as on a kept folder's row.
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.caption)
                 .foregroundStyle(.black, StatusColor.caution.color)
                 .accessibilityHidden(true)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
             VStack(alignment: .leading, spacing: 4) {
-                Text(line.name)
+                WholeNameView(name: line.name)
                     .font(.callout)
                     // As the item's own size is, until this scan reaches it.
                     .foregroundStyle(line.isFromLastScan ? AnyShapeStyle(.muted) : AnyShapeStyle(.primary))
                     .help(line.isFromLastScan ? "From the last scan" : "")
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
                 Text(line.place)
                     .font(.caption2.monospaced())
                     .foregroundStyle(.muted)

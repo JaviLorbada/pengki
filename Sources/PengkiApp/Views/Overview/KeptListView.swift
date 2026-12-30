@@ -46,12 +46,13 @@ struct KeptListView: View {
                 .disabled(!self.kept.canTick)
                 // The line is the stop, so the box isn't a second one.
                 .focusable(false)
+                // The middle of the name, on one line or more, as on the
+                // Overview's rows.
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(line.name)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                    WholeNameView(name: line.name)
                     Spacer(minLength: 4)
                     Text(line.size)
                         .fontWeight(.semibold)
@@ -59,6 +60,7 @@ struct KeptListView: View {
                         .lineLimit(1)
                 }
                 .font(.callout)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
                 // Whole, on as many lines as it takes; Copy Path copies it.
                 Text(line.path)
                     .font(.caption2.monospaced())
