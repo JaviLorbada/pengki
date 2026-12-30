@@ -63,6 +63,11 @@ the title has over it. Every control is 28 points tall, symbols in the same 20
 by 16 box, 18 from the header's top and foot, and the first card starts 18 under
 it. A floating inspector starts a gap under the header.
 
+The chart picker's chosen segment is a gray capsule in the light appearance,
+about 1.3:1 from its white track, and lighter glass in the dark one. In the
+light it is a plain fill: there the glass draws white, whatever its tint. With
+Increase Contrast it takes an edge, 3:1 or more.
+
 With less room the status drops whole sentences, the last first, so each is
 written with what matters most at its start, and that sentence stands alone. Its
 tooltip and VoiceOver keep them all. The controls turn into symbols under 570

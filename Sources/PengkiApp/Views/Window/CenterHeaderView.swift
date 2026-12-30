@@ -220,7 +220,7 @@ struct ScanCapsuleView: View {
     }
 }
 
-/// Ring or Blocks as a glass track with a glass thumb under the chosen one,
+/// Ring or Blocks as a glass track with a thumb under the chosen one,
 /// the way macOS 26 draws a segmented control in a toolbar; outside one, the
 /// system control has no glass. Click a segment to choose it, or drag the
 /// thumb and let go nearer the other.
@@ -284,10 +284,8 @@ struct ChartStylePickerView: View {
     @ViewBuilder
     private var thumb: some View {
         if let frame = self.thumbFrame {
-            Color.clear
+            ChosenSegmentView(glass: self.glass)
                 .frame(width: frame.width, height: frame.height)
-                .glassEffect(.regular.tint(Palette.raisedSegment.opacity(0.8)).interactive(), in: .capsule)
-                .glassEffectID("thumb", in: self.glass)
                 .offset(x: frame.minX, y: frame.minY)
                 .accessibilityHidden(true)
         }
