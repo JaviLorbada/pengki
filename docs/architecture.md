@@ -523,7 +523,7 @@ bringing the app forward, and opening at login.
 | `SessionTotals` | What this session moved to the Trash and deleted, less what came back. | `CleaningModel` |
 | `CleanPrompt` | The questions' titles and names, by name up to three and by count past that, and why Xcode has to quit. | `CleaningModel`, the window's alerts, `CleanQuestion` |
 | `CleanQuestion` | What the question before a clean says: where it goes, a line for each cost with its items and size, and what needs care. | The clean's sheet |
-| `TrashQuestion` | What the question before a folder of Gradle's goes to the Trash says: what comes after, what may not come back, and what is running. | Its sheet |
+| `TrashQuestion` | What the question before a folder of Gradle's or an emulator goes to the Trash says: what comes after, what may not come back, and what is running. | Its sheet |
 | `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; selects one of the biggest things opened on its own screen; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; and what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background. | The app's scenes and menus, the app delegate |
 
 State is `private(set)`. What a view binds stays settable (the screen, the
