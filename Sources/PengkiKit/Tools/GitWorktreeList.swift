@@ -17,9 +17,12 @@ struct GitWorktreeList {
     let linkedWorktrees: [Entry]
 
     /// Entries are separated by blank lines; each starts with `worktree <path>`.
+    /// With `-z` a line ends in a NUL, so that a path, or why one is locked,
+    /// may hold a line break.
     init(_ listing: String) {
+        let lineEnd: Character = listing.contains("\0") ? "\0" : "\n"
         var entries: [Entry] = []
-        for line in listing.split(separator: "\n", omittingEmptySubsequences: false) {
+        for line in listing.split(separator: lineEnd, omittingEmptySubsequences: false) {
             if line.hasPrefix("worktree ") {
                 entries.append(Entry(path: String(line.dropFirst("worktree ".count))))
             } else if !entries.isEmpty {
