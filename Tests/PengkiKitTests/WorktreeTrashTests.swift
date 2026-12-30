@@ -216,7 +216,10 @@ struct WorktreeTrashTests {
         self.fixture.git(["-C", self.fixture.repository, "branch", "-D", "pengki-task-2"])
         #expect(await self.git.commitsOnNoBranch(in: self.fixture.repository) == 2)
     }
+}
 
+/// What git keeps of a worktree in the Trash, or can't say of one.
+extension WorktreeTrashTests {
     @Test
     func `git keeps its record of an old worktree in the Trash, and one it forgot comes back as files`() async throws {
         let path = self.worktree(holding: .ignoredFile)
@@ -251,6 +254,25 @@ struct WorktreeTrashTests {
         #expect(self.mac.home.exists(index))
         #expect(await engine.putBack(trashed) == .back)
         #expect(try await self.said(of: path) == before)
+    }
+
+    @Test
+    func `one whose commits git can't read goes once that is accepted, and comes back`() async throws {
+        let path = self.worktree(holding: .commits)
+        let engine = try self.mac.engine()
+        let worktree = try await self.listed(engine)
+        // Git still lists it, but can't read the commit it is at.
+        let head = "\(self.fixture.repository)/.git/worktrees/task/HEAD"
+        self.mac.home.write(head, String(repeating: "1", count: 40) + "\n")
+        let loss = try #require(await engine.loss(of: worktree))
+        #expect(loss.commits == nil)
+        #expect(await engine.removeWorktree(worktree) == .holdsMore(loss))
+        #expect(self.mac.home.exists("\(path)/README"))
+
+        let trashed = try await self.trashed(engine)
+        #expect(trashed.keptBranch == nil && !self.mac.home.exists(path))
+        #expect(await engine.putBack(trashed) == .back)
+        #expect(self.mac.home.exists("\(path)/README"))
     }
 
     @Test
