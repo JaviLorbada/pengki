@@ -31,6 +31,20 @@ struct PanelCachesTests {
         ])
     }
 
+    @Test(arguments: [nil, [.xcode, .homebrew, .npm], [], Set(Family.allCases)])
+    func `what the ticks take is what the ticked rows add up to, and nothing its own tool deletes`(
+        chosen: Set<Family>?,
+    ) {
+        let caches = PanelCaches(self.tally, chosen: chosen)
+        #expect(caches.kilobytes == caches.rows
+            .filter { $0.state == .box(isOn: true) }
+            .compactMap(\.kilobytes)
+            .reduce(0, +))
+        #expect(caches.items.allSatisfy { !$0.cleanedByItsTool })
+        #expect(caches.items.isEmpty == (chosen == []))
+        #expect(caches.rows.compactMap(\.kilobytes).reduce(0, +) == self.tally.reclaimableKilobytes)
+    }
+
     @Test
     func `a tick comes off and on`() {
         let first = PanelCaches(self.tally, chosen: [.npm])
@@ -39,12 +53,13 @@ struct PanelCachesTests {
     }
 
     @Test
-    func `the last scan's sizes tick the biggest`() {
+    func `the last scan's sizes tick the biggest, though there is nothing to take until this one's`() {
         let tally = Tally(ordered: [
             ScanRow(.derivedData, .waiting, kilobytes: 0, previous: 8000),
             ScanRow(.npmCache, .measured, kilobytes: 0),
         ])
         #expect(PanelCaches(tally, chosen: nil).ticked == [.xcode])
+        #expect(PanelCaches(tally, chosen: nil).items.isEmpty)
         #expect(PanelCaches(Tally(ordered: []), chosen: nil).ticked.isEmpty, "before the first scan")
         let first = [ScanRow(.npmCache, .measured, kilobytes: 1000), ScanRow(.toolCaches, .measuring, kilobytes: 0)]
         #expect(PanelCaches(Tally(ordered: first), chosen: nil).ticked.isEmpty, "until the first scan ends")

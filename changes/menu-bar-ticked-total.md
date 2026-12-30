@@ -1,0 +1,1 @@
+- See what the caches you ticked in the menu bar item's panel add up to.

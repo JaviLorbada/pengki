@@ -91,7 +91,7 @@ has grown a lot. An orange dot in its ring means an update is waiting: open the
 panel and choose Update Available…, or Install Update and Relaunch once it is
 downloaded. No update window opens on its own.
 
-Its panel lists your caches. Tick the ones you want to clean: the three
+Its panel lists your caches. Tick some to see what they add up to: the three
 biggest are ticked to begin with. Homebrew and simulators without a runtime have
 no tick, since they are deleted for good: their rows open them in the window. A
 cache you cleaned says so until the next scan, and opens in the window too.

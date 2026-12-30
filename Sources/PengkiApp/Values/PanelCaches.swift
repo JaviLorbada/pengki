@@ -1,10 +1,11 @@
 import PengkiKit
 
-/// The rows of the menu bar panel, and which of them are ticked. Their sizes
-/// add up to what is reclaimable. While a scan runs none comes, goes or moves,
-/// so a click lands on the row it was meant for: each keeps its last size until
-/// the new one is in, and what was found where there was no row waits for the
-/// end.
+/// The rows of the menu bar panel, which of them are ticked, and what those
+/// take. The rows' sizes add up to what is reclaimable, and the ticked ones'
+/// to what they take: only what the Trash can give back. While a scan runs no
+/// row comes, goes or moves, so a click lands on the one it was meant for: each
+/// keeps its last size until the new one is in, and what was found where there
+/// was no row waits for the end.
 struct PanelCaches {
     /// The caches ticked: as chosen, or the three biggest while no one has,
     /// and none until a first scan has ended and can tell which those are.
@@ -33,6 +34,20 @@ struct PanelCaches {
         self.ticked = chosen ?? Set(
             sizes.filter { $0.kilobytes > 0 }.sorted { $0.kilobytes > $1.kilobytes }.prefix(count).map(\.family),
         )
+    }
+
+    /// What is ticked and there to clean, largest first.
+    var items: [Item] {
+        self.taken.map(\.item)
+    }
+
+    /// How much that is.
+    var kilobytes: Int64 {
+        self.taken.reduce(0) { $0 + $1.kilobytes }
+    }
+
+    private var taken: [ScanRow] {
+        self.tally.live.filter { self.ticked.contains($0.item.family) && !$0.item.cleanedByItsTool }
     }
 
     /// The ticks once `family`'s is changed.
