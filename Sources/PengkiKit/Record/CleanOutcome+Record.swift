@@ -76,7 +76,7 @@ extension CleanOutcome {
             outcome.removed[index].kilobytes = kilobytes
             outcome.removed[index].atLeast = !result.sizeKnown || kilobytes == nil
         }
-        outcome.stopped = Set((self.failed + self.skipped).filter { deleted[$0, default: 0] > 0 })
+        outcome.stopped = Set((self.failed + self.skipped).filter { deleted[$0] != nil })
         return outcome
     }
 }
