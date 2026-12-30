@@ -57,11 +57,10 @@ struct WorktreeCopyTests {
     }
 
     @Test
-    func `the inspector says where the commits stay, and lists the files git ignores`() {
+    func `the inspector says where the commits stay`() {
         #expect(sampleWorktrees[2].whatHappens.hasSuffix("The branch stays in portfolio, with all its commits."))
         #expect(sampleWorktrees[1].whatHappens.hasSuffix("A branch already holds its commits."))
-        #expect(GitWorktree(named: "a", ignoredFiles: [".env", ".idea/"]).ignoredFilesList == ".env\n.idea/")
-        #expect(sampleWorktrees[2].ignoredFilesList == nil)
+        #expect(sampleWorktrees[2].ignored == nil)
         // A scan saved before Pengki looked can't say.
         var unknown = sampleWorktrees[2]
         unknown.ignoredFiles = nil

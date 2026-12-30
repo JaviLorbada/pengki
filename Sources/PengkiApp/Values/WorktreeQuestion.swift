@@ -112,21 +112,21 @@ struct WorktreeQuestion: Equatable, Identifiable {
     }
 
     private var ignored: WorktreeLossLine? {
-        guard let files = self.loss.ignoredFiles, !files.isEmpty else {
+        guard let files = IgnoredFiles(self.loss.ignoredFiles) else {
             return nil
         }
 
-        let names = self.names(files)
-        return files.count == 1
+        let names = self.names(files.names)
+        return files.names.count == 1
             ? .init(
-                title: "1 file git ignores",
+                title: files.title,
                 detail: names,
                 sentence: "It holds \(names), which git ignores, so this may be the only copy.",
             )
             : .init(
-                title: "\(files.count) files git ignores",
+                title: files.title,
                 detail: names,
-                sentence: "It holds \(files.count) files git ignores, so these may be the only copies: \(names).",
+                sentence: "It holds \(files.title), so these may be the only copies: \(names).",
             )
     }
 
