@@ -147,7 +147,10 @@ struct WorktreeQuestion: Equatable, Identifiable {
             return nil
         }
 
-        let detail = "Git couldn't say all it holds."
+        let commits = self.loss.commits == nil
+            ? " Commits on no branch may be lost once you empty the Trash."
+            : ""
+        let detail = "Git couldn't say all it holds. It may have work that's nowhere else." + commits
         return .init(title: "Maybe more", detail: detail, sentence: detail)
     }
 
