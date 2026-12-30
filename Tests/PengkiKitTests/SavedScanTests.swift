@@ -48,7 +48,7 @@ struct SavedScanTests {
                         kilobytes: 146,
                     )],
                     worktrees: ["\(home)/.agent/task/.build": "task"],
-                    recent: [RecentFolder(
+                    uncounted: [UncountedFolder(
                         path: "\(home)/.agent/task/.build",
                         kilobytes: 97,
                         lastChange: Date(timeIntervalSince1970: 1_791_999_000),

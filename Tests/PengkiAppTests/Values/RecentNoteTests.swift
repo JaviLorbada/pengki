@@ -41,9 +41,9 @@ struct RecentNoteTests {
             kilobytes: 0,
             location: "",
             worktrees: [paths[0]: "one", paths[1]: "two"],
-            recent: [
-                RecentFolder(path: paths[0], kilobytes: 1, lastChange: self.builds.now.addingTimeInterval(-3600)),
-                RecentFolder(path: paths[1], kilobytes: 1, lastChange: self.builds.lastChange),
+            uncounted: [
+                UncountedFolder(path: paths[0], kilobytes: 1, lastChange: self.builds.now.addingTimeInterval(-3600)),
+                UncountedFolder(path: paths[1], kilobytes: 1, lastChange: self.builds.lastChange),
             ],
         )
         let text = "2 of the folders changed lately, two/.build \(self.builds.ago), "

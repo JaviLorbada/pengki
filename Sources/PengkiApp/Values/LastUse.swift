@@ -52,7 +52,7 @@ struct LastUse {
         switch part {
         case let .folder(path):
             let project = result.derivedData?.projects.first { $0.folder == path }
-            let recent = result.recentFolder(path)
+            let recent = result.uncountedFolder(path)
             self.date = recent?.lastChange ?? project?.lastModified ?? result.folderLastModified?[path]
             self.justChanged = recent != nil
             self.undated = project?.statusText

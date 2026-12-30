@@ -4,7 +4,7 @@ public import Foundation
 /// build may be running in it. It isn't among its item's `paths` and counts in
 /// no size, so cleaning the item never takes it. Only cleaning it as a part of
 /// the item, picked by itself, does.
-public struct RecentFolder: Sendable, Equatable, Codable {
+public struct UncountedFolder: Sendable, Equatable, Codable {
     /// The folder, resolved.
     public let path: String
     /// Its size, as `du -sk` prints it.

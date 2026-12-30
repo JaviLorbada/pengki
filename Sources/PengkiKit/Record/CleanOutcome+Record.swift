@@ -68,7 +68,7 @@ extension CleanOutcome {
         let measured = { (path: String) -> Int64? in
             // An item with one folder may have only the size of the whole.
             let whole = result.paths == [path] ? result.kilobytes : nil
-            let size = result.recentFolder(path)?.kilobytes ?? result.folderKilobytes.map { $0[path] } ?? whole
+            let size = result.uncountedFolder(path)?.kilobytes ?? result.folderKilobytes.map { $0[path] } ?? whole
             return size == 0 && !result.sizeKnown ? nil : size
         }
         let took = { (path: String) -> Int64? in

@@ -153,7 +153,7 @@ status change time, which macOS sets and no tool can set back. The folder itself
 goes by its modification date, since Put Back changes the other.
 
 `pengki` leaves such a folder out with a warning. The app gets it in
-`ItemResult.recent`, with its size and its last change: it isn't among `paths`
+`ItemResult.uncounted`, with its size and its last change: it isn't among `paths`
 and counts in no size, so whatever cleans the item, or everything, can't take
 it. Only a clean of that one `ItemPart` does, which someone picked, and
 `CleaningModel` always asks first (`RecentNote`). Right before, it looks for a

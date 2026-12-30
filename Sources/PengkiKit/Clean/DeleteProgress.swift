@@ -2,7 +2,7 @@
 public struct DeleteProgress: Sendable, Equatable {
     /// The bytes gone of all that goes.
     public let removedBytes: Int64
-    /// Those of them the item's size had: not a recent folder's.
+    /// Those of them the item's size had: not of a folder that isn't counted.
     public let countedBytes: Int64
 
     public init(removedBytes: Int64 = 0, countedBytes: Int64 = 0) {

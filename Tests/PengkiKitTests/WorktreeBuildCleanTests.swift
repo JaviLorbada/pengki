@@ -65,7 +65,7 @@ struct WorktreeBuildCleanTests {
         #expect(home.exists(recent))
 
         let left = result.emptied
-        #expect(left.recent == result.recent)
+        #expect(left.uncounted == result.uncounted)
         let picked = await engine.clean([.folder(recent)], of: left, mode: mode)
         #expect(picked.cleaned == [.folder(recent)])
         #expect(!home.exists(recent))
@@ -82,7 +82,7 @@ struct WorktreeBuildCleanTests {
         let outcome = await engine.clean([.folder(recent)], of: result, mode: .trash)
         let left = result.removing(outcome.cleaned)
         #expect(left.kilobytes == result.kilobytes)
-        #expect(left.recent == [])
+        #expect(left.uncounted == [])
         #expect(left.worktrees == [:])
 
         let restored = await outcome.restored(by: engine.putBack(outcome.outcome))

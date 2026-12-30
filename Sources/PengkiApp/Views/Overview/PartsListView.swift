@@ -99,7 +99,7 @@ struct PartsListView: View {
         var part: ItemPart?
 
         /// Whether it just changed, so its size counts nowhere.
-        var isRecent: Bool {
+        var isUncounted: Bool {
             self.recency == .justChanged
         }
     }
@@ -119,12 +119,12 @@ struct PartsListView: View {
 
         let folders = self.result
             .listedPaths
-            .filter { !self.result.keeps(.folder($0)) || self.result.isRecent(.folder($0)) }
+            .filter { !self.result.keeps(.folder($0)) || self.result.isUncounted(.folder($0)) }
             .map { (path: $0, kilobytes: self.result.kilobytes(of: .folder($0))) }
             .sorted { $0.kilobytes > $1.kilobytes }
         let names = Self.folderNames(self.result.listedPaths, worktrees: self.result.worktrees)
         let first = FirstRows(folders, limit: self.showsAll ? nil : Self.shown) {
-            self.isOpened(.folder($0.path)) || self.result.isRecent(.folder($0.path))
+            self.isOpened(.folder($0.path)) || self.result.isUncounted(.folder($0.path))
         }
         var lines = first.shown.map { folder in
             let lastUse = self.overview.lastUse(of: .folder(folder.path), in: self.result)
@@ -215,7 +215,7 @@ struct PartsListView: View {
                 .buttonStyle(.link)
                 .font(.caption2)
             }
-            if lines.contains(where: \.isRecent) {
+            if lines.contains(where: \.isUncounted) {
                 Text(
                     "A folder that changed in the \(QuietTime().text) before the scan isn't counted, "
                         + "since something may be building in it. It goes only when you tick it.",
@@ -249,7 +249,7 @@ struct PartsListView: View {
                 Text(SizeText.of(kilobytes: line.kilobytes))
                     .fontWeight(.semibold)
                     .monospacedDigit()
-                    .foregroundStyle(line.isRecent ? AnyShapeStyle(.muted) : AnyShapeStyle(.primary))
+                    .foregroundStyle(line.isUncounted ? AnyShapeStyle(.muted) : AnyShapeStyle(.primary))
                     .frame(width: 60, alignment: .trailing)
             }
             .font(.callout)
@@ -273,7 +273,7 @@ struct PartsListView: View {
             }
             ThinBarView(
                 fraction: Double(line.kilobytes) / largest,
-                color: line.isRecent ? StatusColor.neutral.color : self.color,
+                color: line.isUncounted ? StatusColor.neutral.color : self.color,
                 height: 3,
             )
             .padding(.leading, indent)

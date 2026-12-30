@@ -75,7 +75,7 @@ struct ScanRowRecentTests {
     func `once cleaned or being cleaned, nothing of it is left to tell`() {
         var row = self.builds.row(settled: 0)
         row.state = .cleaning
-        #expect(row.recentKilobytes == 0)
+        #expect(row.uncountedKilobytes == 0)
         #expect(row.uncountedNote == nil)
         #expect(!row.hasPartsToClean)
     }

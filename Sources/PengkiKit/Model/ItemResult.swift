@@ -35,7 +35,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     /// Those folders that changed since, in path order, never among `paths`.
     /// Nil when the scan doesn't list them (`ScanConfig.listsKeptFolders`), or
     /// went through no such worktree, and in scans saved before.
-    public internal(set) var recent: [RecentFolder]?
+    public internal(set) var uncounted: [UncountedFolder]?
     /// When anything in its folders last changed. Nil for Homebrew, which
     /// has no folders, and in scans saved before.
     public internal(set) var lastModified: Date?
@@ -71,7 +71,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         kept: [KeptFolder]? = nil,
         unrecognized: [UnrecognizedFolder]? = nil,
         worktrees: [String: String]? = nil,
-        recent: [RecentFolder]? = nil,
+        uncounted: [UncountedFolder]? = nil,
         lastModified: Date? = nil,
         folderLastModified: [String: Date]? = nil,
     ) {
@@ -85,7 +85,7 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
         self.kept = kept
         self.unrecognized = unrecognized
         self.worktrees = worktrees
-        self.recent = recent
+        self.uncounted = uncounted
         self.lastModified = lastModified
         self.folderLastModified = folderLastModified
     }

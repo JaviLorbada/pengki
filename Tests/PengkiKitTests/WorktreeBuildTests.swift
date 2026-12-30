@@ -50,8 +50,8 @@ struct WorktreeBuildTests {
         let (result, warnings) = try await self.builds.scan(with: engine)
         #expect(result.paths == [settled])
         #expect(result.kilobytes == SizeMeasurer().measure(settled).kilobytes)
-        #expect(result.recent == [
-            RecentFolder(
+        #expect(result.uncounted == [
+            UncountedFolder(
                 path: recent,
                 kilobytes: SizeMeasurer().measure(recent).kilobytes,
                 lastChange: FolderClock(after: recent).lastWholeSecond,
@@ -72,8 +72,8 @@ struct WorktreeBuildTests {
         home.fill("\(shipped)/App.xcarchive")
 
         let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(listsKeptFolders: true))
-        #expect(result.recent?.map(\.path) == [cloned])
-        #expect(result.recent?.first?.repository == "\(cloned)/dependency")
+        #expect(result.uncounted?.map(\.path) == [cloned])
+        #expect(result.uncounted?.first?.repository == "\(cloned)/dependency")
         #expect(result.keeps(.folder(cloned)))
         #expect(result.kept == [])
         #expect(warnings == [

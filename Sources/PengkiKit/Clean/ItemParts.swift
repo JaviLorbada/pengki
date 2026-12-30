@@ -90,7 +90,7 @@ extension DerivedDataBreakdown {
 
 extension ItemResult {
     /// What a part takes: from DerivedData's breakdown, or the folder's own
-    /// size when the scan measured each folder, or it is a recent one.
+    /// size when the scan measured each folder, or it is an uncounted one.
     public func kilobytes(of part: ItemPart) -> Int64 {
         if let derivedData {
             return derivedData.kilobytes(of: part)
@@ -99,12 +99,12 @@ extension ItemResult {
             return 0
         }
 
-        return self.folderKilobytes?[path] ?? self.recentFolder(path)?.kilobytes ?? 0
+        return self.folderKilobytes?[path] ?? self.uncountedFolder(path)?.kilobytes ?? 0
     }
 
-    /// What `parts` take of `kilobytes`, in which a recent folder doesn't count.
+    /// What `parts` take of `kilobytes`, in which an uncounted folder isn't.
     public func countedKilobytes(of parts: some Sequence<ItemPart>) -> Int64 {
-        parts.reduce(0) { $0 + (self.isRecent($1) ? 0 : self.kilobytes(of: $1)) }
+        parts.reduce(0) { $0 + (self.isUncounted($1) ? 0 : self.kilobytes(of: $1)) }
     }
 
     /// `part` as the inspector lists it: a folder in DerivedData that isn't a
@@ -153,26 +153,26 @@ extension ItemResult {
     /// `paths` and the folders that changed too recently to be among them:
     /// each can be picked by itself.
     public var listedPaths: [String] {
-        self.paths + (self.recent ?? []).map(\.path)
+        self.paths + (self.uncounted ?? []).map(\.path)
     }
 
     /// The folder at `path` that changed too recently to be among `paths`.
-    public func recentFolder(_ path: String) -> RecentFolder? {
-        self.recent?.first { $0.path.bytesEqual(path) }
+    public func uncountedFolder(_ path: String) -> UncountedFolder? {
+        self.uncounted?.first { $0.path.bytesEqual(path) }
     }
 
     /// Whether `part` is one of those.
-    public func isRecent(_ part: ItemPart) -> Bool {
+    public func isUncounted(_ part: ItemPart) -> Bool {
         guard case let .folder(path) = part else {
             return false
         }
 
-        return self.recentFolder(path) != nil
+        return self.uncountedFolder(path) != nil
     }
 
-    /// The kept folder at `path`, a recent one with a git repository too.
+    /// The kept folder at `path`, an uncounted one with a git repository too.
     public func keptFolder(_ path: String) -> KeptFolder? {
-        self.kept?.first { $0.path.bytesEqual(path) } ?? self.recentFolder(path)?.kept
+        self.kept?.first { $0.path.bytesEqual(path) } ?? self.uncountedFolder(path)?.kept
     }
 
     /// Whether `part` is a folder with a git repository, which goes with it.
@@ -217,7 +217,7 @@ extension ItemResult {
             result.folderLastModified?[path] = nil
             result.worktrees?[path] = nil
             result.kept?.removeAll { $0.path.bytesEqual(path) }
-            result.recent?.removeAll { $0.path.bytesEqual(path) }
+            result.uncounted?.removeAll { $0.path.bytesEqual(path) }
         }
         if let changes = result.folderLastModified {
             result.lastModified = changes.values.max()
@@ -233,9 +233,9 @@ extension ItemResult {
             result.derivedData = derivedData.restoring(parts, from: original)
         }
         for path in parts.flatMap(before.folders) where result.folders(of: .folder(path)).isEmpty {
-            if let folder = before.recentFolder(path) {
-                let recent = (result.recent ?? []) + [folder]
-                result.recent = recent.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
+            if let folder = before.uncountedFolder(path) {
+                let uncounted = (result.uncounted ?? []) + [folder]
+                result.uncounted = uncounted.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
             } else {
                 result.paths.append(path)
                 result.folderKilobytes?[path] = before.folderKilobytes?[path]
@@ -250,7 +250,7 @@ extension ItemResult {
         }
         result.paths = result.paths.sortedBytewise()
         for case let .folder(path) in parts {
-            // A recent one that is back has its repository with it.
+            // An uncounted one that is back has its repository with it.
             if let folder = before.keptFolder(path), result.keptFolder(path) == nil {
                 let kept = (result.kept ?? []) + [folder]
                 result.kept = kept.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
@@ -273,10 +273,10 @@ public struct PartsCleanOutcome: Sendable {
     }
 
     /// A clean of the whole of `result` that took some of its folders and
-    /// left others, skipped, failed or recent, part by part; nil when it left
-    /// none, or took none.
+    /// left others, skipped, failed or not counted, part by part; nil when it
+    /// left none, or took none.
     public init?(_ outcome: CleanOutcome, of result: ItemResult) {
-        let left = outcome.skipped + outcome.failed + (result.recent ?? []).map(\.path)
+        let left = outcome.skipped + outcome.failed + (result.uncounted ?? []).map(\.path)
         guard !outcome.removed.isEmpty, !left.isEmpty, result.folderKilobytes != nil
         else {
             return nil
@@ -355,8 +355,8 @@ extension Engine {
     /// Cleans some parts of a scanned item: some of its folders, or parts of
     /// DerivedData. Each part's folders go as a whole item's do, checked
     /// with the policy right before. A folder that isn't one of the item's,
-    /// or for DerivedData as one folder directly inside it, is left alone. A
-    /// recent one goes: whoever picked it was told that it had just changed.
+    /// or for DerivedData as one folder directly inside it, is left alone. An
+    /// uncounted one goes: whoever picked it was told why it isn't counted.
     public func clean(
         _ parts: Set<ItemPart>,
         of result: ItemResult,
@@ -385,7 +385,7 @@ extension Engine {
     }
 
     func paths(of parts: Set<ItemPart>, in result: ItemResult) -> [ItemPart: [String]] {
-        guard let first = result.paths.first ?? result.recent?.first?.path else {
+        guard let first = result.paths.first ?? result.uncounted?.first?.path else {
             return [:]
         }
 

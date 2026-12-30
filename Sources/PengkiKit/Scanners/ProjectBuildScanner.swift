@@ -1,4 +1,4 @@
-extension RecentFolder {
+extension UncountedFolder {
     /// The folder at `path`, as measured; nil when it hasn't changed lately.
     fileprivate init?(path: String, _ measurement: Measurement) {
         guard let lastChange = measurement.recentChange else {
@@ -59,7 +59,7 @@ public struct ProjectBuildScanner: Scanner {
             measured += found
         }
         measured.sort { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
-        let recent = measured.compactMap { RecentFolder(path: $0.path, $0.measurement) }
+        let uncounted = measured.compactMap { UncountedFolder(path: $0.path, $0.measurement) }
         measured.removeAll { $0.measurement.recentChange != nil }
         let folders = measured.map(\.path)
         let sizes = measured.map(\.measurement)
@@ -78,7 +78,7 @@ public struct ProjectBuildScanner: Scanner {
                 worktrees: names,
                 in: context,
             )
-            result.recent = worktrees.map { _ in recent }
+            result.uncounted = worktrees.map { _ in uncounted }
             return result
         }
         for folder in kept {
@@ -189,7 +189,7 @@ public struct ProjectBuildScanner: Scanner {
         }
 
         // After git's answer, so a build that starts while it is asked is seen.
-        let search = isInWorktree && result.recentFolder(folder) == nil
+        let search = isInWorktree && result.uncountedFolder(folder) == nil
             ? self.repositories.forWorktree(now: dependencies.clock.now())
             : self.repositories
         let reasons = await search.reasonsToKeep(folder)

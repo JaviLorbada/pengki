@@ -12,7 +12,7 @@ struct RecentNote {
     /// are the ones known to be at work in one, by folder.
     init(_ parts: [ItemPart], of result: ItemResult, now: Date, programs: [String: String] = [:]) {
         let recent = parts.compactMap { part -> (name: String, lastChange: Date, program: String?)? in
-            guard case let .folder(path) = part, let folder = result.recentFolder(path) else {
+            guard case let .folder(path) = part, let folder = result.uncountedFolder(path) else {
                 return nil
             }
 

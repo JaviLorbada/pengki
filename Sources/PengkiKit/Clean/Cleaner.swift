@@ -265,7 +265,7 @@ extension Engine {
         do {
             switch mode {
             case .delete:
-                let counted = result.recentFolder(path) == nil
+                let counted = result.uncountedFolder(path) == nil
                 defer {
                     tally.finish(path, counted: counted)
                 }

@@ -28,7 +28,7 @@ struct Tally {
     private func ordered(by size: (ScanRow) -> Int64) -> [ScanRow] {
         let byPrevious = { (a: ScanRow, b: ScanRow) in (a.previous?.kilobytes ?? 0) > (b.previous?.kilobytes ?? 0) }
         let measured = self.rows.filter(\.wasMeasured).sorted {
-            (size($0), $0.recentKilobytes) > (size($1), $1.recentKilobytes)
+            (size($0), $0.uncountedKilobytes) > (size($1), $1.uncountedKilobytes)
         }
         return measured + self.rows.filter { $0.state == .measuring }.sorted(by: byPrevious)
             + self.rows.filter { $0.state == .waiting || $0.state == .notMeasured }.sorted(by: byPrevious)

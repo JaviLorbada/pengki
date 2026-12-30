@@ -52,7 +52,7 @@ struct PutBackRecentFolderFlowTests {
     func `cleaned before a scan, it comes back after it, named above the list, and asks again`() async throws {
         let (app, _, recent) = try await self.scanned()
         let row = try #require(app.scan.rows[.swiftpmBuilds])
-        let size = SizeText.of(kilobytes: row.recentKilobytes)
+        let size = SizeText.of(kilobytes: row.uncountedKilobytes)
         try await app.cleaning.confirmClean(self.question(recent, in: app))
         #expect(self.exist(recent) == [false])
         await app.scan.scanAndWait()
@@ -68,7 +68,7 @@ struct PutBackRecentFolderFlowTests {
         #expect(app.overview.earlierCleansNote == nil)
         await Condition { self.fake.record.lines.count == 2 }.met()
         let lines = self.fake.record.lines
-        #expect(lines.map(\.change) == [row.recentKilobytes, -row.recentKilobytes])
+        #expect(lines.map(\.change) == [row.uncountedKilobytes, -row.uncountedKilobytes])
         #expect(lines.map(\.counted) == [lines.first?.date, lines.first?.date])
 
         #expect(try await !self.question(recent, in: app).recentNote.isEmpty)

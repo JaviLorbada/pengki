@@ -66,7 +66,7 @@ extension ItemResult {
 
     /// Whether it has something to list: also folders that don't count yet.
     var hasPartsToList: Bool {
-        !self.isEmpty || self.recent?.isEmpty == false
+        !self.isEmpty || self.uncounted?.isEmpty == false
     }
 
     /// Its parts, with each folder in DerivedData's rest on its own, or the
