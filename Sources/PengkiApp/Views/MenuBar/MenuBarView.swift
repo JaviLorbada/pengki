@@ -97,9 +97,10 @@ struct MenuBarGlyph {
     }
 }
 
-/// What the menu bar item opens: what the last scan found per family, when
-/// that was, with Scan Now beside it, Open, and, listed as menu items in
-/// groups, what the app menu has: About and Check for Updates…, then
+/// What the menu bar item opens: what the last scan found per family and what
+/// the ticked ones add up to, when that was, with Scan Now beside it, Open,
+/// and, listed as menu items in groups, what the app menu has: About and
+/// Check for Updates…, then
 /// Settings…, then Quit, which with Show in Dock off and the window closed
 /// are otherwise out of reach. While an update waits, its row heads the
 /// list, in a group of its own, after the item's orange dot: Update
@@ -154,15 +155,9 @@ struct MenuBarPanelView: View {
                     }
                 }
                 Divider()
-                HStack {
-                    Text("Reclaimable").fontWeight(.semibold)
-                    Spacer()
-                    Text(SizeText.of(kilobytes: self.menuBar.caches.reclaimableKilobytes))
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                }
-                .font(.callout)
-                .accessibilityElement(children: .combine)
+                self.total("Ticked", kilobytes: self.menuBar.caches.kilobytes)
+                self.total("Reclaimable", kilobytes: self.menuBar.caches.reclaimableKilobytes)
+                    .fontWeight(.semibold)
             }
             .foregroundStyle(Self.textColor)
             VStack(alignment: .leading, spacing: 3) {
@@ -249,6 +244,17 @@ struct MenuBarPanelView: View {
         .onChange(of: self.menuBar.closeRequests) {
             self.dismiss()
         }
+    }
+
+    private func total(_ name: String, kilobytes: Int64) -> some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Text(SizeText.of(kilobytes: kilobytes))
+                .monospacedDigit()
+        }
+        .font(.callout)
+        .accessibilityElement(children: .combine)
     }
 
     /// A menu item's title, and its shortcut to the right, as a menu shows it.

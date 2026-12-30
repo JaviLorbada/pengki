@@ -44,13 +44,15 @@ struct MenuBarViewModelTests {
     }
 
     @Test
-    func `a tick comes off, and the others stay`() {
+    func `a tick changes what the ticked caches add up to`() {
         let results = FakeScanResults([
             ItemResult(.derivedData, kilobytes: 8000),
             ItemResult(.npmCache, kilobytes: 1000),
         ])
         let menuBar = MenuBarViewModel(results: results)
+        #expect(menuBar.caches.kilobytes == 9000)
         menuBar.toggle(.xcode)
+        #expect(menuBar.caches.kilobytes == 1000)
         #expect(menuBar.caches.ticked == [.npm])
     }
 
