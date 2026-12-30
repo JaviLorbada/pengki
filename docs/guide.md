@@ -80,7 +80,7 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 | Xcode versions | The Xcodes you have installed | View only |
 | Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
 | Simulators | Each simulator's runtime, state, size and last use | See below |
-| Android Studio | Its versions, SDK, emulators and Gradle caches | View only |
+| Android Studio | Its versions, SDK, emulators and Gradle caches | The Gradle caches, a folder at a time, to the Trash, after a question. The rest is view only |
 | Worktrees | The git worktrees of the repositories in your project folders | One at a time, after a question that [names what you would lose](safety.md#your-code-stays) |
 | Coding agents | What [coding agents and AI tools](coding-agents.md) keep | View only |
 
@@ -93,6 +93,11 @@ Xcode makes some simulators on its own, for SwiftUI previews and parallel
 tests. They are listed apart, and Delete All removes every one that's shut
 down and names the booted ones it leaves. Xcode makes new ones when it needs
 them.
+
+**Gradle caches.** Each folder in `~/.gradle` has a Move to Trash. The question
+first says what downloads again, what doesn't come back, such as your scripts in
+`init.d`, and whether Gradle or Android Studio is running. Put Back is above the
+list until you quit Pengki. It never replaces a folder a build has made again.
 
 **Worktrees.** Pengki finds them wherever in your home folder they are, as long
 as their repository is in a project folder. The build folders in them, such as

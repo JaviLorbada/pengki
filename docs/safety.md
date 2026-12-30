@@ -158,6 +158,12 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 - **Simulator runtimes.** The app removes one from the Simulator runtimes
   screen, after asking, with Apple's own `xcrun simctl runtime delete`. The
   command line tool never does.
+- **Gradle's folders.** The Gradle caches screen moves a folder in `~/.gradle`
+  to the Trash, after asking, and never deletes one for good. The question says
+  what may not come back, and whether Gradle or Android Studio is running. It
+  looks again right before the folder goes, and asks once more if one has
+  started. Marking or cleaning everything leaves these folders alone, and the
+  command line tool never touches them.
 
 ## Never
 
