@@ -226,6 +226,37 @@ struct WorktreeTrashTests {
     }
 
     @Test
+    func `an old one whose index git can't write stays in its record too, and comes back as it was`() async throws {
+        let path = self.worktree(holding: .changes)
+        let index = "\(self.fixture.repository)/.git/worktrees/task/index"
+        // As a git that crashed leaves it.
+        self.mac.home.write("\(index).lock", "")
+        let before = try await self.said(of: path)
+        try self.age(index, days: 200)
+        let engine = try self.mac.engine()
+        let trashed = try await self.trashed(engine)
+        self.fixture.git(["-C", self.fixture.repository, "worktree", "prune", "--expire", "3.months.ago"])
+        #expect(self.mac.home.exists(index))
+        #expect(await engine.putBack(trashed) == .back)
+        #expect(try await self.said(of: path) == before)
+    }
+
+    @Test
+    func `one git would forget at once stays`() async throws {
+        let path = self.worktree(holding: .commits)
+        let engine = try self.mac.engine()
+        let worktree = try await self.listed(engine)
+        let loss = try #require(await engine.loss(of: worktree))
+        let gitFolder = "\(self.fixture.repository)/.git/worktrees/task"
+        self.mac.home.write("\(gitFolder)/index.lock", "")
+        try FileManager.default.removeItem(atPath: "\(gitFolder)/index")
+        let accepted = try #require(await engine.loss(of: worktree))
+        #expect(await engine.removeWorktree(worktree, accepting: accepted) == .failed)
+        #expect(loss.commits == 2 && self.mac.home.exists("\(path)/README"))
+        #expect(!self.mac.home.exists("\(self.fixture.repository)/.git/refs/heads/pengki-task"))
+    }
+
+    @Test
     func `what git couldn't say then and can now is news, and less than was said isn't`() {
         let known = WorktreeLoss(changedFiles: ["a", "b"], ignoredFiles: nil, commits: 2, lock: "a build")
         #expect(known.isCovered(by: known))
