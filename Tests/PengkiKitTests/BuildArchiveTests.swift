@@ -91,6 +91,27 @@ struct BuildArchiveTests {
     }
 
     @Test
+    func `one that doesn't say its day stays once another takes its place, until a new scan names that`() async throws {
+        let mac = FakeMac()
+        self.makeBuild(mac.home, "\(mac.home.projects)/App", (.xcodeBuilds, "build", "Package.swift"))
+        let archive = mac.home.fill("\(mac.home.projects)/App/build/App.xcarchive")
+        let engine = try mac.engine(includeExtras: false, listsKeptFolders: true)
+        let result = try #require(await engine.scan().collected().result(.xcodeBuilds))
+        let build = try #require(result.uncounted?.first?.path)
+        try FileManager.default.removeItem(atPath: archive)
+        mac.home.fill(archive)
+
+        let kept = await engine.clean([.folder(build)], of: result, mode: .trash)
+        #expect(kept.outcome.skipped == [build])
+        #expect(mac.home.exists(archive))
+
+        let again = try #require(await engine.scan().collected().result(.xcodeBuilds))
+        let gone = await engine.clean([.folder(build)], of: again, mode: .trash)
+        #expect(gone.cleaned == [.folder(build)])
+        #expect(!mac.home.exists(archive))
+    }
+
+    @Test
     func `one Pengki can't look all through isn't listed in the app either, since it may hold more`() async throws {
         let mac = FakeMac()
         let build = "\(mac.home.projects)/App/build"
