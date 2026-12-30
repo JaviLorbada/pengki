@@ -54,6 +54,10 @@ enum WindowLayout {
     /// edge: the center's title and controls, and the docked inspector's
     /// first line and toggle.
     static let topRowLine = controlInset + topRowHeight / 2
+    /// The center header, with its top row in the middle: the title and status
+    /// have as much room under them as over them. At 50 points, 2 under the
+    /// row, the status nearly touched the header's line.
+    static let headerHeight = topRowLine * 2
     /// The space above an inspector's first line, its eyebrow, which puts that
     /// line on the top row's line beside the inspector's toggle while the
     /// inspector is docked: the eyebrow's line is about 13 points.

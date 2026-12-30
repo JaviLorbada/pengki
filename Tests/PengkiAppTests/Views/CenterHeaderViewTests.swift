@@ -94,6 +94,21 @@ struct CenterHeaderViewTests {
         }
     }
 
+    @Test(arguments: widths)
+    func `the status has as much room under it as the title has over it`(width: CGFloat) throws {
+        let fake = FakeApp()
+        let app = fake.app(extras: sampleExtras)
+        for screen in [Screen.overview, .worktrees] {
+            app.window.screen = screen
+            let header = self.header(app, Self.longest, width: width, sidebarHidden: false)
+            let title = try #require(header.texts.first).frame
+            let status = try #require(header.texts.last).frame
+            let over = header.corner.y - title.maxY
+            let under = status.minY - (header.corner.y - CenterHeaderView.height)
+            #expect(abs(over - under) <= 1, "\(over) over, \(under) under, at \(width)")
+        }
+    }
+
     @Test
     func `with the sidebar hidden the title is on the traffic lights' line, and the header is as tall`() throws {
         let fake = FakeApp()

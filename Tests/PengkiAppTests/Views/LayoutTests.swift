@@ -173,9 +173,8 @@ extension LayoutTests {
         #expect(WindowLayout.controlInset + CenterHeaderView.rowHeight / 2 == WindowLayout.topRowLine)
         // The eyebrow's line is about 13 points.
         #expect(WindowLayout.inspectorTopPadding + 13 / 2 == WindowLayout.topRowLine)
-        // The floating inspector stays clear of the controls, in reach over it.
-        let controlsEnd = WindowLayout.topRowLine + CenterHeaderView.controlHeight / 2
-        #expect(CenterHeaderView.floatingInspectorTop == controlsEnd + 10)
+        // The floating inspector leaves the header's line in view, its controls in reach.
+        #expect(CenterHeaderView.floatingInspectorTop == CenterHeaderView.height + WindowLayout.gap)
     }
 
     @Test
