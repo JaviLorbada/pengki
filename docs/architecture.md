@@ -165,7 +165,9 @@ twice: what held it up may be a build.
 
 Deleting for good reports all the bytes that went and, apart, those the item's
 size had (`DeleteProgress`). The row's circle fills with the first; its size, the
-ring's total and the bites go by the second, whichever folder goes first.
+ring's total and the bites go by the second, whichever folder goes first. While
+such a folder is left, a clean of the whole item ends as one of its parts
+(`PartsCleanOutcome`), so it stays listed, to pick without a new scan.
 
 `ProjectSearch` finds every name it looks for in one walk through the
 project folders, which keeps out of every build folder. Under the script's

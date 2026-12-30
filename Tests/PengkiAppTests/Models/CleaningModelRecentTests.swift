@@ -89,17 +89,30 @@ struct CleaningModelRecentTests {
     }
 
     @Test
-    func `cleaning the item leaves it, with nothing to ask, and with only that there is nothing to clean`() async {
+    func `cleaning the item leaves it on the row, to clean next, and both can be put back`() async throws {
         let rows = self.rows()
         let cleaning = self.cleaning(rows)
         #expect(!cleaning.needsConfirmation([.swiftpmBuilds]))
         await cleaning.requestClean([.swiftpmBuilds])
-        await Condition { rows.rows[.swiftpmBuilds]?.state == .cleaned }.met()
-        #expect(rows.rows[.swiftpmBuilds]?.outcome?.removed.map(\.original) == [self.builds.settled])
-        #expect(cleaning.trashedThisSession == 3072)
+        await Condition { cleaning.trashedThisSession == 3072 && !rows.isCleaning }.met()
+        let left = try #require(rows.rows[.swiftpmBuilds])
+        #expect(left.result?.recent == self.builds.result().recent)
+        #expect(left.kilobytes == 0)
+        #expect(left.hasPartsToClean)
+        #expect(cleaning.toldPartsClean(of: .swiftpmBuilds)?.canPutBack == true)
 
-        let none = self.rows(settled: 0)
-        await self.cleaning(none).requestClean([.swiftpmBuilds])
-        #expect(none.cleansBegun == 0)
+        self.marks.parts[.swiftpmBuilds] = [.folder(self.builds.recent)]
+        try await cleaning.confirmClean(self.question(cleaning))
+        #expect(cleaning.trashedThisSession == 4096)
+        await cleaning.putBackParts(of: .swiftpmBuilds)
+        #expect(rows.rows[.swiftpmBuilds]?.result == self.builds.result())
+        #expect(cleaning.trashedThisSession == 0)
+    }
+
+    @Test
+    func `with only that there is nothing to clean`() async {
+        let rows = self.rows(settled: 0)
+        await self.cleaning(rows).requestClean([.swiftpmBuilds])
+        #expect(rows.cleansBegun == 0)
     }
 }
