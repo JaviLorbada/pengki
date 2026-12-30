@@ -13,7 +13,8 @@ import AppKit
 /// The clicks and keys are events sent to this app alone, which it handles as
 /// it does the mouse's and the keyboard's. After each step it waits for a
 /// clean or a scan the step started, and captures the window, with any
-/// question over it, as `<capture>-1.png` and on. At the end it says how many
+/// question over it, as `<capture>-1.png` and on. Before `key:cmd+q` it
+/// doesn't wait, so that quits during the clean. At the end it says how many
 /// windows Finder has gained.
 @MainActor
 struct WindowSteps {
@@ -24,8 +25,13 @@ struct WindowSteps {
     let capture: String
 
     /// Where a step lands: the window `PENGKI_PERFORM` opened, such as
-    /// Settings, or the main one, and in it the question over it.
+    /// Settings, or the main one, and in it the question over it; first, a
+    /// question that stands apart from both.
     private var front: NSWindow {
+        if let question = NSApplication.shared.modalWindow {
+            return question
+        }
+
         let window = DebugLaunch.opened ?? self.window
         return window.attachedSheet ?? window
     }
@@ -53,7 +59,7 @@ struct WindowSteps {
                 "no such step"
             }
             DebugLaunch.trace("step \(index + 1), \(step): \(done)")
-            await self.settle()
+            await self.settle(beforeQuitting: self.steps.dropFirst(index + 1).first == "key:cmd+q")
             self.picture(index + 1)
         }
         // Finder opens its windows in its own time.
@@ -65,10 +71,16 @@ struct WindowSteps {
     /// after the click, and nothing says that it is about to. The wait
     /// outlasts a double click, whose second click a button ignores: Put Back
     /// comes up where Clean was.
-    private func settle() async {
+    private func settle(beforeQuitting: Bool) async {
         try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval + 0.2))
-        await DebugLaunch.wait(atMost: .seconds(60)) { !self.app.scan.isCleaning && !self.app.scan.isScanning }
-        await DebugLaunch.waitForSteadyDrawing(of: self.window)
+        await DebugLaunch.wait(atMost: .seconds(60)) {
+            beforeQuitting || NSApplication.shared.modalWindow != nil
+                || !self.app.scan.isCleaning && !self.app.scan.isScanning
+        }
+        // Under a question about quitting, the clean goes on drawing.
+        if NSApplication.shared.modalWindow == nil {
+            await DebugLaunch.waitForSteadyDrawing(of: self.window)
+        }
         await DebugLaunch.waitForSteadyDrawing(of: self.front)
     }
 
