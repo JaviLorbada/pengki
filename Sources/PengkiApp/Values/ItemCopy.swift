@@ -79,7 +79,7 @@ extension Item {
             "Debug symbols for older OS versions. The newest version per device model stays; Xcode copies an older "
                 + "one's symbols again when a device that runs it connects."
         case .simulators:
-            "Simulator devices whose iOS version is no longer installed, so they cannot boot. Removed through "
+            "Simulator devices whose OS version is no longer installed, so they cannot boot. Removed through "
                 + "simctl, never with rm, so they can't be put back."
         case .swiftpmBuilds:
             "Build output and package checkouts of local packages. Folders tracked in git are skipped. The next "
