@@ -276,6 +276,32 @@ extension WorktreeTrashTests {
     }
 
     @Test
+    func `one that can't come back says why, and can be tried again unless it left the Trash`() async throws {
+        let home = self.mac.home
+        let path = self.worktree(holding: .changes)
+        let before = try await self.said(of: path)
+        let engine = try self.mac.engine()
+        var trashed = try await self.trashed(engine)
+        home.write("\(path)/new", "new\n")
+        #expect(await engine.putBack(trashed) == .replaced)
+        #expect(FileSystem.childNames(path) == ["new"])
+        try FileManager.default.removeItem(atPath: path)
+
+        // As with the Trash on a disk that isn't there for a moment.
+        let trash = self.mac.tools.trashFolder
+        try FileManager.default.moveItem(atPath: trash, toPath: home.outside("away"))
+        #expect(await engine.putBack(trashed) == .failed)
+        try FileManager.default.moveItem(atPath: home.outside("away"), toPath: trash)
+        #expect(await engine.putBack(trashed) == .back)
+        #expect(try await self.said(of: path) == before)
+
+        trashed = try await self.trashed(engine)
+        try FileManager.default.removeItem(atPath: #require(trashed.folder.trashed))
+        #expect(await engine.putBack(trashed) == .missing)
+        #expect(!home.exists(path))
+    }
+
+    @Test
     func `one git would forget at once stays`() async throws {
         let path = self.worktree(holding: .commits)
         let engine = try self.mac.engine()
