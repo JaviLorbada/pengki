@@ -1,6 +1,7 @@
 import AppKit
 
-/// A project's name in the header's menu, and the room it takes there whole.
+/// A project's name in the header's menu, which shows it whole or, without the
+/// room, as a symbol.
 struct ProjectMenuName {
     let text: String
     /// What is around it in the menu.

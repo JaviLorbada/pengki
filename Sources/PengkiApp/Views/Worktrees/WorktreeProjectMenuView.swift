@@ -2,7 +2,7 @@ import PengkiKit
 import SwiftUI
 
 /// The header's menu that shows one project's worktrees, or all of them. It
-/// says which, or is a symbol where the header has no room for a name.
+/// says which, or is a symbol where the header has no room for the whole name.
 struct WorktreeProjectMenuView: View {
     @Environment(WorktreesViewModel.self) private var worktrees
     let fit: CenterHeaderView.Fit
@@ -24,27 +24,22 @@ struct WorktreeProjectMenuView: View {
             .labelsHidden()
         } label: {
             HStack(spacing: shown.spacing) {
-                if self.fit.projectMenu == nil {
-                    // VoiceOver reads a menu's own label, not one set on it.
-                    HeaderSymbolView(name: "line.3.horizontal.decrease")
-                        .accessibilityHidden(false)
-                        .accessibilityLabel(shown.text)
-                } else {
-                    // Cut only without the room, and then the list has it whole.
-                    Text(shown.text)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .fixedSize(horizontal: self.fit.names(shown.text), vertical: false)
+                if self.fit.names(shown.text) {
+                    Text(shown.text).fixedSize()
                     Image(systemName: "chevron.down")
                         .imageScale(.small)
                         .fontWeight(.semibold)
                         .foregroundStyle(.muted)
                         .frame(width: shown.chevronWidth)
                         .accessibilityHidden(true)
+                } else {
+                    // VoiceOver reads a menu's own label, not one set on it.
+                    HeaderSymbolView(name: "line.3.horizontal.decrease")
+                        .accessibilityHidden(false)
+                        .accessibilityLabel(shown.text)
                 }
             }
             .padding(.horizontal, shown.padding)
-            .frame(maxWidth: self.fit.projectMenu)
             .frame(height: CenterHeaderView.controlHeight)
             .contentShape(.capsule)
         }
