@@ -144,17 +144,14 @@ struct MenuBarPanelView: View {
             }
             .foregroundStyle(Self.textColor)
             VStack(spacing: 6) {
-                ForEach(Family.allCases) { family in
-                    HStack(spacing: 8) {
-                        DotView(color: Palette.color(family))
-                        Text(family.name)
-                        Spacer()
-                        Text(self.scan.tally.measuredKilobytes(of: family).map { SizeText.of(kilobytes: $0) } ?? "–")
-                            .monospacedDigit()
-                            .foregroundStyle(.muted)
+                VStack(spacing: 0) {
+                    ForEach(Family.allCases) { family in
+                        PanelCacheRowView(
+                            family: family,
+                            kilobytes: self.scan.tally.measuredKilobytes(of: family),
+                            open: { self.menuBar.open(family) },
+                        )
                     }
-                    .font(.callout)
-                    .accessibilityElement(children: .combine)
                 }
                 Divider()
                 HStack {

@@ -29,6 +29,14 @@ struct MenuBarViewModelTests {
     }
 
     @Test
+    func `a cache opens in the window`() {
+        let window = FakeNavigation(.worktrees)
+        let menuBar = MenuBarViewModel(window: window)
+        menuBar.open(.homebrew)
+        #expect(window.screen == .cache(.homebrew))
+    }
+
+    @Test
     func `Check for Updates… asks the updates, and waits while a check runs`() {
         let updates = FakeUpdateChecking()
         let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: updates, app: FakeActivator())

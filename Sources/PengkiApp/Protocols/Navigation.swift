@@ -4,8 +4,9 @@
 /// `WindowViewModel` conforms. `OverviewViewModel` shows the overview when a
 /// family is picked; `AndroidViewModel` reads which Android screen shows;
 /// `BiggestThingsViewModel` shows the screen of the thing opened;
-/// `ScanIntent` opens the window on the overview. `Sendable` because an
-/// App Intent, which isn't on the main actor, keeps it.
+/// `MenuBarViewModel` opens the window on a cache, and `ScanIntent` on the
+/// overview. `Sendable` because an App Intent, which isn't on the main actor,
+/// keeps it.
 @MainActor
 protocol Navigation: AnyObject, Sendable {
     var screen: Screen { get }
