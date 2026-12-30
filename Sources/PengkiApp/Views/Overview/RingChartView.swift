@@ -16,6 +16,16 @@ struct RingChartView: View {
         min(240, max(150, (width - 20) * 0.45))
     }
 
+    /// The space between the ring and its legend.
+    private static func gap(forWidth width: CGFloat) -> CGFloat {
+        self.diameter(forWidth: width) < 200 ? 18 : 28
+    }
+
+    /// What the ring leaves its legend.
+    static func legendWidth(forWidth width: CGFloat) -> CGFloat {
+        width - self.diameter(forWidth: width) - self.gap(forWidth: width)
+    }
+
     /// Sized from the width it is given, never from what it last had: a view
     /// whose minimum follows its current width makes the window grow without end.
     var body: some View {
@@ -28,7 +38,7 @@ struct RingChartView: View {
     private func content(width: CGFloat) -> some View {
         let diameter = Self.diameter(forWidth: width)
         let shares = self.itemShares
-        return HStack(spacing: diameter < 200 ? 18 : 28) {
+        return HStack(spacing: Self.gap(forWidth: width)) {
             ZStack {
                 RingView(segments: self.outerSegments(shares), innerRatio: 0.75, contrast: self.contrast) {
                     self.select($0)
@@ -73,7 +83,7 @@ struct RingChartView: View {
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: self.overview.family)
             .overlay { self.spokenRing }
 
-            FamilyLegendView(contrast: self.contrast, showsShare: width - diameter > 260)
+            FamilyLegendView(contrast: self.contrast, width: Self.legendWidth(forWidth: width))
                 .frame(maxWidth: .infinity)
         }
     }
@@ -278,7 +288,8 @@ struct FamilyLegendView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     let contrast: ChartContrast
-    var showsShare = true
+    /// The room it has: the shares show where every name is whole beside them.
+    let width: CGFloat
 
     var body: some View {
         let total = Double(max(scan.tally.reclaimableKilobytes, 1))
@@ -310,9 +321,12 @@ struct FamilyLegendView: View {
                     } label: {
                         HStack(spacing: 10) {
                             RoundedRectangle(cornerRadius: 3).fill(Palette.color(family)).frame(width: 10, height: 10)
-                            Text(family.name).fontWeight(.medium).lineLimit(1)
-                            Spacer(minLength: 4)
-                            if self.showsShare {
+                            // Never cut: with no room for a line, a name takes two.
+                            Text(family.name)
+                                .fontWeight(.medium)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if self.width >= 246 {
                                 let share = self.scan.tally.reclaimableKilobytes > 0 && measured
                                     ? "\(Int((Double(kilobytes) / total * 100).rounded()))%"
                                     : ""
@@ -329,7 +343,6 @@ struct FamilyLegendView: View {
                                 .frame(width: 64, alignment: .trailing)
                         }
                         .monospacedDigit()
-                        .padding(.horizontal, 8)
                         .padding(.vertical, 6)
                         .contentShape(Rectangle())
                     }
