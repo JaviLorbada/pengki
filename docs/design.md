@@ -17,6 +17,12 @@ status. Everything else uses system materials, semantic colors and the
 status colors below. Muted text has its own color, 4.5:1 or more on the
 panels and cards, and 7:1 or more with Increase Contrast.
 
+The menu bar panel is glass, which takes on what is behind it: over a white
+window in the dark, or a black one in the light, it turns a middle gray that no
+muted text reads on. So `PanelGround` lays the window's panel color over it, at
+60 percent, or whole with Increase Contrast, and muted text there is a step
+stronger. That clears the same 4.5:1 and 7:1, whatever is behind.
+
 With Increase Contrast on, `ChartContrast` draws the charts stronger: faded
 segments (not selected, waiting, measuring, not measured, cleaned) keep
 more of their color, the ring's segments sit further apart, and each block
