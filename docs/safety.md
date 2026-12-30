@@ -106,7 +106,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   branch had. Pengki looks again right before, and asks again if there is more.
   Only another disk mounted in it has to be ejected first. Put Back returns the
   worktree with its branch, changes and lock, until you quit Pengki or empty the
-  Trash. After you quit, Put Back in the Finder still returns the folder, and for
+  Trash. It leaves the branch alone when that moved on meanwhile or is in use,
+  and says so, as it does when git doesn't answer. After you quit, Put Back in the Finder still returns the folder, and for
   about three months git takes it for a worktree again, on no branch. One with
   nothing to lose goes for good, with `git worktree remove`. A `.DS_Store`, and what sits in a folder that is made
   again, don't count: `.build`, `build`, `target`, `dist`, `node_modules`,
