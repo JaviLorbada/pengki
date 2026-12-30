@@ -81,6 +81,32 @@ struct MissedWorktreesTests {
         #expect(warnings == ["Skipped \(inner): Pengki couldn't read its .git, so it may be a git worktree."])
     }
 
+    @Test(arguments: [
+        (closed: "worktrees/feature/gitdir", isBelowAnother: false),
+        (closed: "worktrees/feature", isBelowAnother: false),
+        (closed: "worktrees", isBelowAnother: false),
+        (closed: ".", isBelowAnother: false),
+        (closed: ".", isBelowAnother: true),
+    ])
+    func `git's list is short, though it doesn't fail, when it can't read what it keeps for one`(
+        _ repository: (closed: String, isBelowAnother: Bool),
+    ) async throws {
+        if repository.isBelowAnother {
+            // Past a .git it can't read, git answers for this one.
+            self.builds.mac.home.git(["init", "-q", self.builds.home])
+        }
+        let folder = self.builds.build(in: self.builds.worktree)
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        #expect(try await self.builds.scan(with: engine).result.paths == [folder])
+        let closed = "\(self.builds.fixture.repository)/.git/\(repository.closed)"
+        unsafe chmod(closed, 0)
+        defer { unsafe chmod(closed, 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(!result.sizeKnown)
+        #expect(warnings == [self.unlisted("\(self.builds.home)/Workspace/App")])
+    }
+
     @Test(arguments: [true, false])
     func `git goes on to the repository above an invalid .git, whose worktrees a failed list may miss`(
         hasWorktree: Bool,
