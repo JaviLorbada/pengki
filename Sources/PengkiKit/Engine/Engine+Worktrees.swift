@@ -70,9 +70,13 @@ extension Engine {
     }
 
     /// The worktree as git lists it, when both folders are inside the home
-    /// folder and not symlinks. Never the repository's main working copy.
+    /// folder and not symlinks. Never the repository's main working copy, nor
+    /// a folder whose `.git` doesn't name that repository: the list cuts a
+    /// path at a line break, and another folder may have the name left.
     private func entry(of worktree: GitWorktree) async -> GitWorktreeList.Entry? {
-        guard let real = self.policy.safePath(worktree.path), self.policy.safePath(worktree.repository) != nil,
+        guard let real = self.policy.safePath(worktree.path),
+              let repository = self.policy.safePath(worktree.repository),
+              WorktreeScanner().repository(ofWorktree: real)?.bytesEqual(repository) == true,
               let listing = await self.tools.git.worktreeList(in: worktree.repository)
         else {
             return nil
