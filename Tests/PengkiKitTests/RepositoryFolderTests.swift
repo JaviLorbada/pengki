@@ -152,6 +152,7 @@ struct RepositoryFolderTests {
         let file = home.path("Tree/.git")
         home.write(file, "gitdir: /r/.git/worktrees/tree\n")
         home.write(home.path("Submodule/.git"), "gitdir: ../.git/modules/lib\n")
+        home.write(home.path("Away/.git"), "gitdir: ../Closed/lib\n")
         home.mkdir(home.path("Repository/.git"))
         home.symlink(home.path("missing"), at: home.path("Dangling/.git"))
         home.symlink(file, at: home.path("Link/.git"))
@@ -161,11 +162,51 @@ struct RepositoryFolderTests {
             RepositoryFolder(path: home.path(folder)).isLinkedWorktree
         }
         #expect(["Tree", "Link"].map(isLinkedWorktree) == [true, true])
-        #expect(["Submodule", "Repository", "Dangling", "None"].map(isLinkedWorktree) == [false, false, false, false])
+        #expect(["Submodule", "Away", "Repository", "Dangling", "None"].map(isLinkedWorktree)
+            == [false, false, false, false, false])
 
         unsafe chmod(file, 0)
         unsafe chmod(home.path("Closed"), 0)
         defer { unsafe chmod(home.path("Closed"), 0o755) }
-        #expect(["Tree", "Link", "Hidden", "Closed"].map(isLinkedWorktree) == [nil, nil, nil, nil])
+        #expect(["Tree", "Away", "Link", "Hidden", "Closed"].map(isLinkedWorktree) == [nil, nil, nil, nil, nil])
+    }
+
+    /// Git takes each of these.
+    @Test(arguments: [
+        "App/.git/worktrees/tree/", "App/.git/worktrees/tree//", "App/.git/worktrees/tree/.",
+        "App/.git/worktrees//tree", "App/.git/worktrees/./tree", "App/.git/worktrees/tree/logs/..",
+        "App/.git/worktrees/other/../tree", "App/.git/refs/../worktrees/tree", "App/.git/WORKTREES/tree",
+        "App/.git/worktrees/tree\r", "App/.git/worktrees/tree\n\n", "New\nline/.git/worktrees/tree",
+    ])
+    func `a linked worktree is one however its .git spells where git keeps it, also once that is gone`(
+        spelling: String,
+    ) {
+        let home = FakeHome()
+        home.write(home.path("Full/.git"), "gitdir: \(home.path(spelling))\n")
+        home.write(home.path("Relative/.git"), "gitdir: ../\(spelling)\n")
+
+        #expect(RepositoryFolder(path: home.path("Full")).isLinkedWorktree == true)
+        #expect(RepositoryFolder(path: home.path("Relative")).isLinkedWorktree == true)
+    }
+
+    @Test
+    func `a linked worktree is one through any link to where git keeps it`() {
+        let home = FakeHome()
+        let kept = home.path("App/.git/worktrees/tree")
+        home.write("\(kept)/commondir", "../..\n")
+        home.symlink(kept, at: home.path("Kept"))
+        home.symlink(FileSystem.dirname(kept), at: home.path("All"))
+        for spelling in ["Kept", "Kept/.", "Kept/../tree", "All/tree"] {
+            home.write(home.path("Tree/.git"), "gitdir: ../\(spelling)\n")
+            #expect(RepositoryFolder(path: home.path("Tree")).isLinkedWorktree == true, "\(spelling)")
+            #expect(
+                WorktreeScanner().repository(ofWorktree: home.path("Tree"))
+                    == FileSystem.physicalDirectory(home.path("App")),
+                "\(spelling)",
+            )
+        }
+
+        home.symlink(kept, at: home.path("Linked/.git"))
+        #expect(RepositoryFolder(path: home.path("Linked")).isLinkedWorktree == true)
     }
 }

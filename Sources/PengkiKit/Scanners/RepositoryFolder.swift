@@ -52,16 +52,23 @@ struct RepositoryFolder {
         return [self]
     }
 
-    /// Whether it is a linked worktree, which its `.git` file says. Nil when
-    /// something is there that can't be read, so it may be one.
+    /// Whether it is a linked worktree, which its `.git` file says, or its
+    /// `.git` is a link to what git keeps for one. Nil when something is
+    /// there that can't be read, so it may be one.
     var isLinkedWorktree: Bool? {
         // Git follows a link here too.
         let git = FileSystem.resolved(self.gitFolder)
+        guard !FileSystem.isDirectory(git) else {
+            return FileSystem.existsOrIsSymlink("\(git)/commondir")
+        }
         guard FileSystem.isRegularFile(git) else {
             return FileSystem.lookupFailure(git, followingLinks: true) == nil ? false : nil
         }
 
-        return FileSystem.firstLine(of: git).map { GitFile(line: $0, of: git)?.isLinkedWorktrees ?? false }
+        // Git starts from this folder, not from where the link leads.
+        return FileSystem.gitText(of: git).flatMap { text in
+            GitFile(text: text, of: self.gitFolder).map(\.isLinkedWorktrees) ?? false
+        }
     }
 
     /// Whether git may read another repository's folder for this one: the

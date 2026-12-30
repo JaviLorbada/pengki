@@ -203,6 +203,12 @@ struct WorktreeTests {
         home.write(home.path("w/.git"), "gitdir: ../Repo/.git/worktrees/w\n")
         let repository = try #require(FileSystem.physicalDirectory(home.path("Repo")))
         #expect(WorktreeScanner().repository(ofWorktree: home.path("w")) == repository)
+        home.write(home.path("w/.git"), "gitdir: ../Repo/.git/worktrees/w/.\n")
+        home.write(home.path("Repo/.git/worktrees/w/commondir"), "../..\r\n\n")
+        #expect(WorktreeScanner().repository(ofWorktree: home.path("w")) == repository)
+        // Without a commondir, the path is left to go by.
+        try FileManager.default.removeItem(atPath: home.path("Repo/.git/worktrees/w/commondir"))
+        #expect(WorktreeScanner().repository(ofWorktree: home.path("w")) == repository)
         // A submodule's names a folder under modules.
         home.mkdir(home.path("Repo/.git/modules/lib"))
         home.write(home.path("Repo/lib/.git"), "gitdir: ../.git/modules/lib\n")
