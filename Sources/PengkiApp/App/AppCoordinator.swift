@@ -189,6 +189,7 @@ final class AppCoordinator {
             scan: scan,
             results: scan,
             cleaning: cleaning,
+            apps: runningApps,
             window: window,
             preferences: preferences,
             updates: self.updates,

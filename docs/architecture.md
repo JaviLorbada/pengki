@@ -458,7 +458,7 @@ bringing the app forward, and opening at login.
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles, and Reveal in Finder. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `BiggestThingsViewModel` | The biggest single things of every screen in one list, those flagged as unused or all of them, the one selected, and opening it on its own screen, where it is cleaned. | Biggest things |
-| `MenuBarViewModel` | The caches with their ticks and what is left of each, what Clean says it takes, handing that to the window, Put Back, and opening one there; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
+| `MenuBarViewModel` | The caches with their ticks and what is left of each, what Clean says it takes, moving that to the Trash or handing it to the window to ask first, Put Back, and opening one there; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
@@ -502,9 +502,9 @@ view model's test needs no scan.
 | `ScanRows` | The rows as a clean changes them, the lock that hands over the `Cleaner` when scanning, cleaning and listing removal are idle, and the search of a folder Xcode didn't make for a git repository. | `ScanModel` | `CleaningModel` |
 | `Cleaner` | Cleaning an item, some of its parts or a folder Xcode didn't make, and Put Back. | `RecordingCleaner`, around the kit's `Engine` | `CleaningModel`, only from `ScanRows.beginCleaning()` |
 | `Marking` | The ticked parts and folders Xcode didn't make, ticking or toggling one, whether they can be ticked while a scan or a clean runs, and clearing what was cleaned. | `MarksModel` | `CleaningModel`, `KeptFoldersViewModel`, `UnrecognizedFoldersViewModel` |
-| `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel`, `BiggestThingsViewModel` |
+| `RunningApps` | Whether Xcode and Simulator are open, and quitting them. | `RunningAppsModel` | `CleaningModel`, `OverviewViewModel`, `SimulatorsViewModel`, `BiggestThingsViewModel`, `MenuBarViewModel` |
 | `Cleaning` | Asking to clean items or an item's ticked parts, Put Back, and what can be put back from before the last scan. | `CleaningModel` | `OverviewViewModel` |
-| `PanelCleaning` | Asking to clean items from the menu bar panel, whether the window can ask now, how much of them is in the Trash, and putting them back. | `CleaningModel` | `MenuBarViewModel` |
+| `PanelCleaning` | Moving items to the Trash from the menu bar panel without a question, asking about them in the window, whether it can ask now, how much of them is in the Trash, and putting them back. | `CleaningModel` | `MenuBarViewModel` |
 | `CleaningTotals` | What this session moved to the Trash and deleted. | `CleaningModel` | `OverviewViewModel` |
 | `CleanStopping` | How far a clean is, stopping it after the item it is on, and letting it go on. | `CleaningModel` | `QuitModel` |
 | `ScanStopping` | Whether a scan runs, and stopping it with its tools. | `ScanModel` | `QuitModel` |

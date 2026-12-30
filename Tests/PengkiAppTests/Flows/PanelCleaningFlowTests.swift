@@ -12,14 +12,32 @@ struct PanelCleaningFlowTests {
     private let fake = FakeApp()
 
     @Test
-    func `the window it opens doesn't scan over the clean`() async {
+    func `it moves the ticked caches to the Trash with no window, though the window's toggle deletes`() async {
         self.fake.writeFourItems()
         let app = await self.fake.scannedApp()
+        app.cleaning.moveToTrash = false
+        #expect(app.menuBar.caches.ticked == [.xcode, .swiftPackages, .otherTools])
+        await app.menuBar.clean()
+        #expect(app.window.openRequests == 0)
+        let library = "\(self.fake.home.path)/Library"
+        #expect(!FileManager.default.fileExists(atPath: "\(library)/Developer/Xcode/DerivedData/Atlas-abc"))
+        #expect(!FileManager.default.fileExists(atPath: "\(library)/Caches/org.swift.swiftpm"))
+        #expect(FileManager.default.fileExists(atPath: "\(self.fake.home.path)/.npm/_cacache"))
+        #expect(app.scan.rows.values.count(where: \.canPutBack) == 3)
+        #expect(app.cleaning.deletedThisSession == 0)
+    }
+
+    @Test
+    func `with Xcode open it asks in the window, which doesn't scan over the question or the clean`() async throws {
+        self.fake.writeFourItems()
+        let app = await self.fake.scannedApp(apps: FakeDeveloperApps(running: [.xcode]))
+        await app.runningApps.refresh()
         await app.menuBar.clean()
         #expect(app.window.openRequests == 1)
         await app.windowAppeared()
-        #expect(!app.scan.isScanning, "a scan would take the rows from the clean")
+        #expect(!app.scan.isScanning, "a scan would take the rows the question is about")
 
+        try await app.cleaning.quitAppsAndClean(#require(app.cleaning.pendingClean))
         await Condition { app.scan.rows[.derivedData]?.canPutBack == true && !app.scan.isCleaning }.met()
         await app.windowAppeared()
         #expect(app.scan.isScanning)
@@ -42,7 +60,6 @@ struct PanelCleaningFlowTests {
         #expect(texts().contains(title))
 
         await app.menuBar.clean()
-        await Condition { app.menuBar.offersPutBack && !app.scan.isCleaning }.met()
         #expect(texts().contains("Xcode, Cleaned"))
         #expect(texts().contains(title.replacing("Clean ", with: "") + " is in the Trash."))
         #expect(!texts().contains { $0.hasPrefix("Clean ") })
