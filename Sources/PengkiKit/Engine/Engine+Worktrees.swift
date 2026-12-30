@@ -116,7 +116,8 @@ extension Engine {
             return .failed
         }
 
-        let gitFolder = GitFile("\(real)/.git")?.gitFolder
+        // Resolved while the folder is there: git may name it from the worktree.
+        let gitFolder = GitFile("\(real)/.git").flatMap { FileSystem.physicalDirectory($0.gitFolder) }
         let isRenewed = await git.make(.renewIndex(worktree: entry.path))
         let isKept = isRenewed || gitFolder.map { self.touch("\($0)/index") } ?? false
         // Again, as close as it gets to the folder going.
