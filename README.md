@@ -31,8 +31,8 @@ behind. Pengki shows you where they are, and cleans only what you pick.
 - **Find what you forgot:** old simulators, runtimes and git worktrees, flagged
   for you, with the biggest things in one list.
 - **See what coding agents keep,** like Claude's and Codex's caches.
-- **Keep an eye on it** from the menu bar, with your free space and a scan once
-  a day.
+- **Keep an eye on it** from the menu bar, with your free space, a scan once a
+  day, and ticks for what to clean.
 
 It knows Xcode, SwiftPM, CocoaPods, Gradle, Cargo, npm, Homebrew and more.
 [See everything it cleans](docs/guide.md#what-it-cleans).

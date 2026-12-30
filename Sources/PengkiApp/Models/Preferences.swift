@@ -99,8 +99,8 @@ final class Preferences {
         didSet { self.storage.set(self.bitesCrunch, forKey: Key.bitesCrunch) }
     }
 
-    /// The caches ticked in the menu bar panel. Nil until someone ticks one:
-    /// it starts with the biggest.
+    /// The caches ticked in the menu bar panel. Nil until someone ticks or
+    /// cleans there: it starts with the biggest.
     var panelCaches: Set<Family>? {
         didSet { self.storage.set(self.panelCaches?.map(\.rawValue).sorted(), forKey: Key.panelCaches) }
     }

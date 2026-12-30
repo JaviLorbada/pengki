@@ -504,7 +504,7 @@ extension CleaningModel {
 extension CleaningModel {
     /// Whether the window has nothing else to ask or say, and nothing is
     /// being cleaned.
-    private var canAsk: Bool {
+    var canAsk: Bool {
         self.pendingClean == nil && self.cleanNotice == nil && self.underway == 0 && !self.isCleaning
     }
 

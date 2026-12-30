@@ -5,6 +5,7 @@ extension MenuBarViewModel {
     convenience init(
         scan: FakeScanning = FakeScanning(),
         results: FakeScanResults = FakeScanResults(),
+        cleaning: FakePanelCleaning = FakePanelCleaning(),
         window: FakeNavigation = FakeNavigation(),
         preferences: Preferences = Preferences(storage: InMemoryPreferencesStore()),
         updates: FakeUpdateChecking = FakeUpdateChecking(),
@@ -13,6 +14,7 @@ extension MenuBarViewModel {
         self.init(
             scan: scan as any Scanning,
             results: results as any ScanResults,
+            cleaning: cleaning as any PanelCleaning,
             window: window as any Navigation,
             preferences: preferences,
             updates: updates as any UpdateChecking,
