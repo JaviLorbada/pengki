@@ -306,6 +306,7 @@ extension CleaningModel {
                 leftAlone.append(LeftAlone(item: item, lines: ["Skipped \(item.name): \(self.apps.sentence)"]))
                 continue
             }
+            self.earlier.cleaning(item)
             self.scan.startCleaning(item, kilobytes: nil)
             let outcome = await self.scan.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
             // Or while this item went. Nothing waits from here to the next
@@ -372,6 +373,7 @@ extension CleaningModel {
             }
         }
 
+        self.earlier.cleaning(item)
         var warnings: [String] = []
         var gone: [String] = []
         if !parts.isEmpty {

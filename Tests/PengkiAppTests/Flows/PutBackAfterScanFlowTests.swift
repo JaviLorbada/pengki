@@ -95,6 +95,7 @@ struct PutBackAfterScanFlowTests {
         try await self.putBackFirst(.nodeModules, in: app)
         #expect(app.cleaning.cleanNotice == .notPutBack([], missing: folders.map(app.scan.tilde)))
         #expect(app.cleaning.earlierCleans(of: .nodeModules).isEmpty)
+        #expect(app.overview.earlierCleansNote == nil)
         #expect(app.cleaning.trashedThisSession > 0, "it did go to the Trash")
     }
 
@@ -247,6 +248,29 @@ struct PutBackAfterScanFlowTests {
         let row = try self.row(.nodeModules, in: app)
         #expect(row.actions == ["Mark", "Clean"])
         #expect(row.value.contains("some to put back"))
+    }
+
+    @Test(arguments: [[Item.nodeModules, .npmCache], [.npmCache, .nodeModules]])
+    func `a button above the list goes to the last item cleaned, until all is back`(_ items: [Item]) async throws {
+        self.fake.write(64, to: ".npm/_cacache")
+        let (app, _) = try await self.scanned()
+        // As wide as the center panel is in the narrowest window.
+        let tree = AccessibilityTree(OverviewContentView().environment(models: app), width: 440, height: 1100)
+        let button = { tree.all.first { $0.label.hasSuffix("from earlier can be put back") } }
+        for item in items {
+            await self.clean(item, in: app)
+        }
+        #expect(button() == nil, "the rows themselves say so until a scan")
+        await app.scan.scanAndWait()
+
+        let shown = try #require(button())
+        #expect(shown.role == "AXButton")
+        shown.press()
+        #expect(app.overview.selection == items.last)
+        for item in items {
+            try await self.putBackFirst(item, in: app)
+        }
+        #expect(button() == nil)
     }
 
     @Test

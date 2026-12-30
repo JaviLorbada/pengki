@@ -159,6 +159,28 @@ final class OverviewViewModel {
         row.state == .measured && !self.cleaning.earlierCleans(of: row.item).isEmpty
     }
 
+    /// The items on the list with something cleaned before the last scan to
+    /// put back, the last cleaned first.
+    private var earlierCleanedItems: [Item] {
+        self.cleaning.earlierCleanedItems.filter { self.isListed($0) && self.scan.scanOrder.contains($0) }
+    }
+
+    /// Above the list: what can be put back from before the last
+    /// scan, as its row may be far down the list; nil when nothing can.
+    var earlierCleansNote: String? {
+        EarlierClean.note(self.earlierCleanedItems.flatMap(self.cleaning.earlierCleans))
+    }
+
+    /// Clicking that note: selects the last item cleaned, and gives it, for
+    /// the list to scroll to.
+    func selectLastCleaned() -> Item? {
+        let item = self.earlierCleanedItems.first
+        if let item {
+            self.select(item)
+        }
+        return item
+    }
+
     /// A row's Put Back: shows the item in the inspector, which has every
     /// earlier clean, and puts back the last.
     func putBackLastClean(of item: Item) async {

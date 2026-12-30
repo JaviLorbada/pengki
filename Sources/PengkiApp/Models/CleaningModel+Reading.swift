@@ -12,6 +12,11 @@ extension CleaningModel {
         self.earlier.offered(of: item)
     }
 
+    /// The items with such a clean, the last cleaned first.
+    var earlierCleanedItems: [Item] {
+        self.earlier.items
+    }
+
     /// The folders Xcode didn't make cleaned since the scan, to put back.
     var unrecognizedCleans: [Item: UnrecognizedClean] {
         self.unrecognized.cleans

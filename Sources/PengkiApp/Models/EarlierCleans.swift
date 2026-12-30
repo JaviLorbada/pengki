@@ -10,11 +10,24 @@ final class EarlierCleans {
     private var cleans: [Item: [EarlierClean]] = [:]
     /// What a Put Back couldn't bring back, before the last scan or since.
     private var tried: Set<CleanOutcome.Removed> = []
+    /// The items cleaned since the app opened, the last cleaned last.
+    private var order: [Item] = []
     @ObservationIgnored private var lastID = 0
     private let scan: any ScanRows
 
     init(scan: any ScanRows) {
         self.scan = scan
+    }
+
+    /// The items with something to offer, the last cleaned first.
+    var items: [Item] {
+        self.order.reversed().filter { !self.offered(of: $0).isEmpty }
+    }
+
+    /// `item` is being cleaned, after every other so far.
+    func cleaning(_ item: Item) {
+        self.order.removeAll { $0 == item }
+        self.order.append(item)
     }
 
     /// Keeps what was cleaned of `item` since it was measured, before its row

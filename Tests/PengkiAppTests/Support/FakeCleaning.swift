@@ -13,6 +13,9 @@ final class FakeCleaning: Cleaning {
     /// The ids of the earlier cleans asked to come back.
     private(set) var earlierPutBacks: [Int] = []
 
+    /// The items of `earlier`, the last cleaned first.
+    var earlierCleanedItems: [Item] = []
+
     func earlierCleans(of item: Item) -> [EarlierClean] {
         self.earlier[item] ?? []
     }
