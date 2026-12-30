@@ -15,6 +15,12 @@ struct ItemInspectorView: View {
                     // starts short for the next.
                     ItemDetailsView(row: row)
                         .id(item)
+                        // Its width changes only when a scroll bar that always
+                        // shows takes its room. Lines wrap then, and would push
+                        // the opened one back under the button.
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+                            proxy.scrollTo(OpenedLineID())
+                        }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 .safeAreaBar(edge: .bottom) {
