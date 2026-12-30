@@ -135,9 +135,10 @@ enum CleanPrompt {
         }
     }
 
-    /// "the compilation cache" at the start of a sentence.
+    /// "the compilation cache" at the start of a sentence or a line, where a
+    /// folder keeps the name it has: "fix-login/.build".
     static func capitalized(_ text: String) -> String {
-        text.prefix(1).uppercased() + text.dropFirst()
+        text.hasPrefix("the ") ? "T\(text.dropFirst())" : text
     }
 
     /// "A", "A and B", "A, B and C".

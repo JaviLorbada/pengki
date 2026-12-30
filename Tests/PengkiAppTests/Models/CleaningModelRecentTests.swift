@@ -37,7 +37,7 @@ struct CleaningModelRecentTests {
         #expect(rows.cleansBegun == 0, "nothing goes before the answer")
         let words = CleanQuestion(question, moveToTrash: true)
         #expect(words.title == "Clean \(SizeText.of(kilobytes: 1024))?")
-        #expect(words.lines.map(\.names) == ["Fix-login/.build"])
+        #expect(words.lines.map(\.names) == ["fix-login/.build"])
         #expect(words.cautions == ["It changed \(self.builds.ago), so something may be building in it."])
 
         await cleaning.confirmClean(question)
