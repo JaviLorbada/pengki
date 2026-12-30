@@ -21,12 +21,31 @@ struct ArchiveCleanTests {
         self.makeArchive(made: "2026-10-19T08:00:00Z")
     }
 
-    /// The archive a script leaves, made on `day`.
-    private func makeArchive(made day: String) {
+    /// An archive that got into the folder after the scan.
+    enum Newcomer: CaseIterable {
+        case elsewhere
+        /// Written over the one the scan named, on another day.
+        case samePath
+        /// In the place of one that didn't say its day, and as silent about it.
+        case samePathUndated
+    }
+
+    /// The archive a script leaves, made on `day`, unless it doesn't say.
+    private func makeArchive(made day: String?) {
         self.mac.home.fill("\(self.archive)/dSYMs")
+        guard let day else {
+            return
+        }
+
         self.mac.home.write("\(self.archive)/Info.plist", """
         <plist version="1.0"><dict><key>CreationDate</key><date>\(day)</date></dict></plist>
         """)
+    }
+
+    /// Puts an archive that doesn't say its day in the place of the one there.
+    private func replaceWithUndated() throws {
+        try FileManager.default.removeItem(atPath: self.archive)
+        self.makeArchive(made: nil)
     }
 
     /// The item as a scan that found only this folder would leave it.
@@ -64,21 +83,39 @@ struct ArchiveCleanTests {
         #expect(self.mac.home.exists(self.archive))
     }
 
-    @Test(arguments: [false, true])
-    func `an archive made since the scan keeps it, at the same path too`(samePath: Bool) async throws {
+    @Test(arguments: Newcomer.allCases)
+    func `an archive made since the scan keeps it, at the same path too`(_ newcomer: Newcomer) async throws {
+        if newcomer == .samePathUndated {
+            try self.replaceWithUndated()
+        }
         let result = self.result()
-        if samePath {
-            self.makeArchive(made: "2026-10-20T08:00:00Z")
-        } else {
+        switch newcomer {
+        case .elsewhere:
             self.mac.home.fill("\(self.build)/Second.xcarchive")
+        case .samePath:
+            self.makeArchive(made: "2026-10-20T08:00:00Z")
+        case .samePathUndated:
+            try self.replaceWithUndated()
         }
 
         let outcome = try await self.mac.engine().clean([.folder(self.build)], of: result, mode: .trash)
-        let name = samePath ? "ios/App.xcarchive" : "Second.xcarchive"
+        let name = newcomer == .elsewhere ? "Second.xcarchive" : "ios/App.xcarchive"
         #expect(outcome.outcome.warnings == [
             "Skipped \(self.build): it holds an Xcode archive, \(name). Move the archive out to clean this folder.",
         ])
         #expect(self.mac.home.exists(self.archive))
+    }
+
+    @Test
+    func `one that doesn't say its day goes too, also as a saved scan named it`() async throws {
+        try self.replaceWithUndated()
+        let named = self.result()
+        #expect(named.uncounted?[0].archives[0].created == nil)
+
+        let saved = try JSONDecoder().decode(ItemResult.self, from: JSONEncoder().encode(named))
+        let outcome = try await self.mac.engine().clean([.folder(self.build)], of: saved, mode: .trash)
+        #expect(outcome.cleaned == [.folder(self.build)])
+        #expect(outcome.outcome.canPutBack)
     }
 
     @Test

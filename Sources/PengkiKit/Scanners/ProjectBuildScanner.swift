@@ -199,7 +199,7 @@ public struct ProjectBuildScanner: Scanner {
             return self.changedWarning(folder, policy: policy)
         }
         let told = uncounted?.archives ?? []
-        if let archive = reasons.archives.first(where: { !told.contains(XcodeArchive(at: $0)) }) {
+        if let archive = reasons.archives.first(where: { !XcodeArchive(at: $0).isOne(of: told) }) {
             return self.warning(folder, holding: archive, policy: policy)
         }
         guard result.keptFolder(folder) == nil, let repository = reasons.repository else {
