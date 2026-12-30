@@ -15,6 +15,7 @@ final class FakeListings: Listings {
     var isLoadingAgents = false
     var isRemovingListing = false
     var isScanTaskRunning = false
+    var isCleaning = false
     var policy: PathPolicy?
     var removes = true
     /// What each worktree would lose, by its path; nothing if not here.

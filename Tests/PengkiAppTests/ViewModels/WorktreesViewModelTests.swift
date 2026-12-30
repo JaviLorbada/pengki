@@ -206,7 +206,7 @@ extension WorktreesViewModelTests {
             await worktrees.askToRemove(self.worktree)
             let question = try #require(isBrief ? worktrees.alert : worktrees.removal.pending)
             #expect(question == WorktreeQuestion(worktree: self.worktree, loss: loss))
-            #expect((worktrees.alert == nil) != isBrief || (worktrees.removal.pending == nil) == isBrief)
+            #expect((worktrees.alert == nil) != isBrief && (worktrees.removal.pending == nil) == isBrief)
             #expect(listings.askedToRemove.isEmpty && worktrees.selectedPath == self.worktree.path)
 
             worktrees.dismissAlert()
