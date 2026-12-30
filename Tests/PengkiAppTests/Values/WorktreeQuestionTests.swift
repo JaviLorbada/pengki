@@ -39,9 +39,13 @@ struct WorktreeQuestionTests {
         (WorktreeLoss(hasSubmodules: true), "It holds submodules, with any commits made in them."),
         (WorktreeLoss(lock: ""), "It's locked. Something may be using it."),
         (WorktreeLoss(lock: "a build"), "It's locked. Something may be using it. Git's reason: “a build”."),
-        (WorktreeLoss(changedFiles: nil), "Git couldn't say all it holds."),
-        (WorktreeLoss(ignoredFiles: nil), "Git couldn't say all it holds."),
-        (WorktreeLoss(commits: nil), "Git couldn't say all it holds."),
+        (WorktreeLoss(changedFiles: nil), "Git couldn't say all it holds. It may have work that's nowhere else."),
+        (WorktreeLoss(ignoredFiles: nil), "Git couldn't say all it holds. It may have work that's nowhere else."),
+        (
+            WorktreeLoss(commits: nil),
+            "Git couldn't say all it holds. It may have work that's nowhere else. "
+                + "Commits on no branch may be lost once you empty the Trash.",
+        ),
     ])
     func `with one thing to lose an alert names it, and says that it can be put back`(
         loss: WorktreeLoss,
