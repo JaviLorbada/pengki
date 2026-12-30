@@ -12,13 +12,8 @@ struct AgentPartRowView: View {
         let size = SizeText.of(kilobytes: self.part.kilobytes)
         HStack(spacing: 12) {
             DotView(color: StatusColor(self.part).color)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.part.kind.title).fontWeight(.medium).lineLimit(1).layoutPriority(1)
-                Text(self.part.paths.count == 1 ? "1 folder" : "\(self.part.paths.count) folders")
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+            RowWordsView(name: self.part.kind.title) {
+                RowDetailView(text: self.part.paths.count == 1 ? "1 folder" : "\(self.part.paths.count) folders")
             }
             if self.columns.showsBar {
                 ThinBarView(

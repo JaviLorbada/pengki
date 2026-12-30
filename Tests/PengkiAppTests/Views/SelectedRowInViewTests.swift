@@ -13,9 +13,11 @@ import Testing
     },
 )
 struct SelectedRowInViewTests {
-    /// Thirty, about twice what the window shows.
+    /// Thirty, about twice what the window shows, every other one with a name
+    /// that makes its row taller.
     private let listed = (0..<30).map { index in
-        Simulator(named: "iPhone \(index)", kilobytes: Int64(9_000_000 - index), daysAgo: 60)
+        let copy = index.isMultiple(of: 2) ? String(repeating: " for the next checkout", count: 6) : ""
+        return Simulator(named: "iPhone \(index)\(copy)", kilobytes: Int64(9_000_000 - index), daysAgo: 60)
     }
 
     /// Whether the selected row is `simulator`'s and all of it shows.

@@ -17,21 +17,14 @@ struct SimulatorRowView: View {
         let tint = StatusColor(self.simulator, staleDays: self.staleDays).color
         HStack(spacing: 12) {
             DotView(color: tint)
-            // The runtime and the badge give way first, then the name truncates.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.simulator.name).fontWeight(.medium).lineLimit(1).layoutPriority(2)
-                Text(self.simulator.detail)
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
+            RowWordsView(name: self.simulator.name) {
+                RowDetailView(text: self.simulator.detail)
                 if let badge {
-                    BadgeView(text: badge, status: .flagged)
+                    BadgeView(text: badge, status: .flagged).rowReason()
                 } else if self.simulator.isBooted {
-                    BadgeView(text: "booted", status: .active)
+                    BadgeView(text: "booted", status: .active).rowReason()
                 }
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
                 Text(self.simulator.lastUse(staleDays: self.staleDays))
                     .font(.callout)

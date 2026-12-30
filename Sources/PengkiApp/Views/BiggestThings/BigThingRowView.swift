@@ -14,19 +14,14 @@ struct BigThingRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             DotView(color: self.thing.status.color)
-            // What it belongs to gives way first, then when it was used,
-            // then the name truncates.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.thing.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(2)
+            RowWordsView(name: self.thing.name) {
                 if let lastUse = self.thing.lastUse {
-                    BadgeView(text: lastUse, status: StatusColor(lastUse: self.thing.recency)).layoutPriority(1)
+                    BadgeView(text: lastUse, status: StatusColor(lastUse: self.thing.recency)).rowReason()
                 }
                 if let detail = self.thing.detail {
-                    Text(detail).font(.caption).foregroundStyle(.muted).lineLimit(1)
+                    RowDetailView(text: detail)
                 }
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
                 Text(self.thing.place.screen.title)
                     .font(.callout)

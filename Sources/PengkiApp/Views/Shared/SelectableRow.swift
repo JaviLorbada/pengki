@@ -12,7 +12,10 @@ struct SelectableRow: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 14)
-            .frame(height: 40)
+            // Around a name of several lines; one line has more.
+            .padding(.vertical, 6)
+            .frame(minHeight: 40)
+            .fixedSize(horizontal: false, vertical: true)
             .tableRowSelection(self.isSelected)
             .contentShape(Rectangle())
             .onTapGesture { self.select() }

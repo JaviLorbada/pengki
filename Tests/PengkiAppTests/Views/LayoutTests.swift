@@ -91,7 +91,8 @@ extension LayoutTests {
             staleDays: 90,
             isSelected: true,
         ) {}
-        #expect(NSHostingController(rootView: row).sizeThatFits(in: .zero).height == 40)
+        let card = CGSize(width: WindowLayout.cardWidth(forCenterWidth: WindowLayout.centerMinimumWidth), height: 900)
+        #expect(NSHostingController(rootView: row).sizeThatFits(in: card).height == 40)
     }
 
     @Test

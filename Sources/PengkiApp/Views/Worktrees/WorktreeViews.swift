@@ -22,7 +22,6 @@ struct WorktreesContentView: View {
             ExtrasCardView(
                 title: "Worktrees",
                 note: "found through your project folders",
-                rowCount: self.scan.extras?.worktrees.count ?? 0,
             ) {
                 if let worktrees = scan.extras?.worktrees, !worktrees.isEmpty {
                     let largest = Double(worktrees.map(\.kilobytes).max() ?? 1)
@@ -80,20 +79,17 @@ struct WorktreeRowView: View {
         let tint = StatusColor(self.worktree).color
         HStack(spacing: 12) {
             DotView(color: tint)
-            // The reason or the branch gives way first, then the flag, then
-            // the name truncates.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.worktree.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(2)
+            RowWordsView(name: self.worktree.name) {
                 if let badge {
-                    BadgeView(text: badge, status: .flagged).help(badge).layoutPriority(1)
+                    BadgeView(text: badge, status: .flagged).help(badge).rowReason()
                 }
-                Text(self.worktree.caption)
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+                if kept == nil || badge != nil {
+                    RowDetailView(text: self.worktree.caption)
+                } else {
+                    // Why it stays is what the row is there to say.
+                    Text(self.worktree.caption).font(.caption).foregroundStyle(.muted).rowReason()
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if self.columns.showsDate {
                 Text(self.worktree.lastCommitText)
                     .font(.callout)

@@ -19,6 +19,10 @@ enum WindowLayout {
     static let inspectorWidth: CGFloat = 300
     /// The center column never gets narrower than this; screens must fit it.
     static let centerMinimumWidth: CGFloat = 460
+    /// How wide a screen's cards are in a center column of `width`: all of it
+    /// but the 22 points each screen leaves on either side.
+    static func cardWidth(forCenterWidth width: CGFloat) -> CGFloat { width - 44 }
+
     /// The lowest the window goes; columns must not ask for more height.
     static let minimumHeight: CGFloat = 560
     /// Room for the split view's dividers.

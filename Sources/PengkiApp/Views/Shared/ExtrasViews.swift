@@ -4,56 +4,63 @@ import SwiftUI
 // share: the cards, their columns and an empty row. The screens are in
 // RuntimesViews.swift and XcodesViews.swift.
 
-/// A card with a title line and rows. It tells its rows which columns fit,
-/// so a narrow window drops columns instead of making the card wider than
-/// its column.
+/// A card with a title line and rows, each as tall as its name needs. It tells
+/// its rows which columns fit, so a narrow window drops columns instead of
+/// making the card wider than its column.
 struct ExtrasCardView<Rows: View, Accessory: View>: View {
+    @Environment(\.cardWidth) private var width
     let title: String
     let note: String
-    /// Rows the card holds, each 41 points with its divider.
-    let rowCount: Int
     @ViewBuilder let rows: Rows
     /// What the title line holds at its end, such as a button.
     @ViewBuilder var accessory: Accessory
 
-    /// Sized from the width it is given (its height is fixed by its rows), so
-    /// its minimum never follows the width it last had.
     var body: some View {
-        GeometryReader { proxy in
-            VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    Text(self.title).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
-                    Text(self.note).font(.callout).foregroundStyle(.muted).lineLimit(1)
-                    Spacer(minLength: 0)
-                    self.accessory
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 34)
-                self.rows
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Text(self.title).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
+                Text(self.note).font(.callout).foregroundStyle(.muted).lineLimit(1)
+                Spacer(minLength: 0)
+                self.accessory
             }
-            .environment(\.extrasColumns, ExtrasColumns(width: proxy.size.width))
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            self.rows
         }
-        .frame(height: 34 + CGFloat(max(self.rowCount, 1)) * 41)
+        .environment(\.extrasColumns, ExtrasColumns(width: self.width))
+        // Its minimum never follows the width it last had.
+        .frame(minWidth: 0, maxWidth: .infinity)
         .card()
     }
 }
 
 extension ExtrasCardView where Accessory == EmptyView {
-    init(title: String, note: String, rowCount: Int, @ViewBuilder rows: () -> Rows) {
-        self.init(title: title, note: note, rowCount: rowCount, rows: rows) {
+    init(title: String, note: String, @ViewBuilder rows: () -> Rows) {
+        self.init(title: title, note: note, rows: rows) {
             EmptyView()
         }
     }
 }
 
-/// Which columns an extras row shows. The bar goes first, then the date.
+/// Which columns an extras row shows. The bar goes first, then the date, then
+/// the words on its button: each before a long name's flag would be cut.
 enum ExtrasColumns {
     case full
     case withoutBar
+    case withoutDate
     case compact
 
     init(width: CGFloat) {
-        self = width >= 700 ? .full : width >= 560 ? .withoutBar : .compact
+        self = switch width {
+        case 770...:
+            .full
+        case 660...:
+            .withoutBar
+        case 560...:
+            .withoutDate
+        default:
+            .compact
+        }
     }
 
     var showsBar: Bool {
@@ -61,12 +68,16 @@ enum ExtrasColumns {
     }
 
     var showsDate: Bool {
-        self != .compact
+        self == .full || self == .withoutBar
     }
 }
 
 extension EnvironmentValues {
     @Entry var extrasColumns = ExtrasColumns.compact
+    /// How wide the screen's cards are, from the center column. A card can't
+    /// read its own width and be as tall as its rows at once: read outside the
+    /// scroll view, it doesn't change with a scroll bar the rows bring either.
+    @Entry var cardWidth = WindowLayout.cardWidth(forCenterWidth: WindowLayout.centerMinimumWidth)
 }
 
 struct EmptyExtrasRowView: View {

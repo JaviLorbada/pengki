@@ -619,8 +619,10 @@ menu bar item is off, when no view is. Nothing cleans from an intent yet.
 
 ### Layout
 
-Layout decisions that depend on width are made inside a `GeometryReader`
-with a fixed height, so no view's minimum size follows the width it last had;
+Layout decisions that depend on width are made from a `GeometryReader`
+around the center column, outside its scroll view: cards read `cardWidth`, are
+as tall as their rows and have no minimum width, so no view's minimum size
+follows the width it last had, and a scroll bar never changes the columns;
 `WindowLayout` holds the column sizes the layout tests check every screen
 against, and `SettingsLayout` the sizes Settings opens at and resizes down to.
 
