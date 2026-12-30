@@ -302,9 +302,13 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning {
 // MARK: The last scan, for the next launch
 
 extension ScanModel {
+    private var savedScan: LastScan? {
+        self.engine.flatMap { LastScan(store: self.store, home: $0.policy.homeReal) }
+    }
+
     /// Shows the last launch's scan of this home, dimmed, until this one replaces it.
     private func restorePreviousScan() {
-        guard let engine, let saved = store?.load(home: engine.policy.homeReal) else {
+        guard let saved = self.savedScan?.load() else {
             return
         }
 
@@ -317,44 +321,14 @@ extension ScanModel {
         self.previousScanDate = saved.date
     }
 
-    /// Keeps this scan's results for the next launch. Cleaned items are kept
-    /// as found nothing, since they are gone.
     private func saveScan() {
-        guard let engine, let store else {
-            return
-        }
-
-        let results: [ItemResult] = self.scanOrder.compactMap { item in
-            guard let row = rows[item], row.wasMeasured else {
-                return nil
-            }
-
-            return row.remaining
-        }
-        guard results.count == self.scanOrder.count else {
-            return
-        }
-
-        let scan = SavedScan(
-            date: lastScan ?? Date(),
-            home: engine.policy.homeReal,
-            results: results,
+        self.savedScan?.keep(
+            self.scanOrder.compactMap { self.rows[$0] },
+            date: self.lastScan ?? Date(),
             extras: self.extras,
             android: self.android,
             agents: self.agents,
         )
-        try? store.save(scan)
-    }
-
-    /// Keeps the extras, listed again after a removal, with the last scan
-    /// saved. The rows may not be measured yet, so the rest stays as saved.
-    private func saveExtras() {
-        guard let engine, let store, var saved = store.load(home: engine.policy.homeReal) else {
-            return
-        }
-
-        saved.extras = self.extras
-        try? store.save(saved)
     }
 }
 
@@ -410,7 +384,7 @@ extension ScanModel {
         withAnimation(Motion.animation()) { self.extras = fresh }
         self.isLoadingExtras = false
         self.isLoadingWorktrees = false
-        self.saveExtras()
+        self.savedScan?.keep(extras: self.extras)
         self.measureDiskSpace()
         return true
     }
