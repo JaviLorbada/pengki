@@ -74,6 +74,22 @@ struct PanelCachesTests {
     }
 
     @Test
+    func `a cache says it was cleaned once nothing else is left of it, though its simulators are`() {
+        let rows = self.rows([
+            ScanRow(.derivedData, .cleaned, kilobytes: 8000),
+            ScanRow(.compilationCache, .measured, kilobytes: 0),
+            ScanRow(.simulators, .measured, kilobytes: 5000),
+            ScanRow(.homebrew, .cleaned, kilobytes: 900),
+            ScanRow(.npmCache, .cleaned, kilobytes: 1000),
+            ScanRow(.nodeModules, .cleaning, kilobytes: 500),
+            ScanRow(.toolCaches, .cleaned, kilobytes: 200),
+            ScanRow(.gradleBuilds, .measured, kilobytes: 100),
+        ])
+        #expect(rows.map(\.state) == [.cleaned, .opens, .opens, .cleaned, .opens, .opens])
+        #expect(rows[1].kilobytes == 5000)
+    }
+
+    @Test
     func `a size that couldn't be told isn't 0`() {
         var homebrew = ScanRow(.homebrew, .measured, kilobytes: 0)
         homebrew.result?.sizeKnown = false
@@ -86,5 +102,17 @@ struct PanelCachesTests {
             self.rows([homebrew]).first { $0.entry == .cache(.homebrew) }?.kilobytes == nil,
             "nor as the last scan had it",
         )
+    }
+
+    @Test
+    func `a cache with a size that couldn't be told doesn't say it was cleaned`() {
+        var folders = ScanRow(.nodeModules, .measured, kilobytes: 0)
+        let npm = {
+            self.rows([ScanRow(.npmCache, .cleaned, kilobytes: 1000), folders]).first { $0.entry == .cache(.npm) }
+        }
+        #expect(npm()?.state == .cleaned)
+        folders.result?.sizeKnown = false
+        #expect(npm()?.state != .cleaned)
+        #expect(npm()?.kilobytes == nil)
     }
 }
