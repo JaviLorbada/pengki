@@ -14,10 +14,14 @@ struct OpenedLine: ViewModifier {
                     .fill(Color(nsColor: .unemphasizedSelectedContentBackgroundColor))
                     // Past the text, which stays in line with the others.
                     .padding(.horizontal, -8)
+                    .id(OpenedLineID())
             }
         }
     }
 }
+
+/// What the inspector scrolls to: the opened line, of which there is only one.
+struct OpenedLineID: Hashable {}
 
 extension EnvironmentValues {
     /// Whether a view sits on an opened line's gray, where muted text needs
