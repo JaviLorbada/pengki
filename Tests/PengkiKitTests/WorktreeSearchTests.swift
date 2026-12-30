@@ -77,6 +77,7 @@ struct WorktreeSearchTests {
         let (result, warnings) = try await self.builds.scan(.gradleBuilds, with: engine)
         #expect(result.paths == [])
         #expect(result.kept == [])
+        #expect(!result.sizeKnown)
         #expect(warnings == [warning])
 
         let saved = ItemResult(

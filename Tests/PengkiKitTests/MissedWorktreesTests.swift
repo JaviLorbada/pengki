@@ -18,7 +18,7 @@ struct MissedWorktreesTests {
         }
     }
 
-    @Test(arguments: ["Closed"], [0, 0o300, 0o400] as [mode_t])
+    @Test(arguments: ["Closed", ".build", "build"], [0, 0o300, 0o400] as [mode_t])
     func `a closed folder in one is named once, whatever it lets be seen`(folder: String, mode: mode_t) async throws {
         let worktree = self.builds.worktree
         self.builds.build(in: worktree)
@@ -64,5 +64,16 @@ struct MissedWorktreesTests {
         }
         #expect(worktrees.hasMissedFolders == entry.isMissed)
         #expect(!projects.hasMissedFolders)
+    }
+
+    @Test
+    func `one called like a build folder, whose .git can't be read, hides those in it`() async throws {
+        let inner = self.builds.fixture.add("\(self.builds.worktree)/build", branch: "inner")
+        self.builds.build(in: "\(inner)/Tool")
+        unsafe chmod("\(inner)/.git", 0)
+
+        let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(clock: self.builds.later))
+        #expect(!result.sizeKnown)
+        #expect(warnings == ["Skipped \(inner): Pengki couldn't read its .git, so it may be a git worktree."])
     }
 }
