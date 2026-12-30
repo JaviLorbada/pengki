@@ -18,8 +18,9 @@ final class InMemoryPreferencesStore: PreferencesStore {
     func set(_ value: Any?, forKey key: String) { self.values[key] = value }
 }
 
-/// What the Settings window changes, and the Overview's order. The command
-/// line reads none of it: it keeps its environment variables and flags.
+/// What the Settings window changes, the Overview's order and the menu bar
+/// panel's ticks. The command line reads none of it: it keeps its
+/// environment variables and flags.
 @MainActor
 @Observable
 final class Preferences {
@@ -34,6 +35,7 @@ final class Preferences {
         static let showInDock = "showInDock"
         static let itemsOrder = "itemsOrder"
         static let bitesCrunch = "bitesCrunch"
+        static let panelCaches = "panelCaches"
     }
 
     /// Today's defaults, the folders the script searches.
@@ -97,6 +99,12 @@ final class Preferences {
         didSet { self.storage.set(self.bitesCrunch, forKey: Key.bitesCrunch) }
     }
 
+    /// The caches ticked in the menu bar panel. Nil until someone ticks one:
+    /// it starts with the biggest.
+    var panelCaches: Set<Family>? {
+        didSet { self.storage.set(self.panelCaches?.map(\.rawValue).sorted(), forKey: Key.panelCaches) }
+    }
+
     /// Show in Dock as its switch in Settings reads it: off without the menu
     /// bar item, since closing the window then quits the app and leaves the
     /// setting nothing to do. The saved choice stays, and shows again once
@@ -137,6 +145,8 @@ final class Preferences {
         self.itemsOrder = (storage.object(forKey: Key.itemsOrder) as? String)
             .flatMap(ItemsOrder.init(rawValue:)) ?? .size
         self.bitesCrunch = storage.object(forKey: Key.bitesCrunch) as? Bool ?? false
+        self.panelCaches = (storage.object(forKey: Key.panelCaches) as? [String])
+            .map { Set($0.compactMap(Family.init(rawValue:))) }
     }
 
     var usesDefaultProjectFolders: Bool {

@@ -25,6 +25,7 @@ struct PreferencesTests {
         #expect(preferences.showInMenuBar)
         #expect(preferences.showInDock)
         #expect(preferences.itemsOrder == .size)
+        #expect(preferences.panelCaches == nil)
         // The same folders the command line searches without PENGKI_PROJECT_DIRS.
         let config = preferences.scanConfig(environment: ["HOME": "/Users/someone"])
         #expect(config.projectDirectories.map { $0.replacing("~", with: "/Users/someone") }
@@ -46,6 +47,7 @@ struct PreferencesTests {
         preferences.showInMenuBar = false
         preferences.showInDock = false
         preferences.itemsOrder = .lastUse
+        preferences.panelCaches = [.npm, .xcode]
 
         let again = Preferences(storage: storage)
         #expect(again.projectFolders == ["~/Code"])
@@ -58,6 +60,7 @@ struct PreferencesTests {
         #expect(!again.showInMenuBar)
         #expect(!again.showInDock)
         #expect(again.itemsOrder == .lastUse)
+        #expect(again.panelCaches == [.npm, .xcode])
     }
 
     @Test
