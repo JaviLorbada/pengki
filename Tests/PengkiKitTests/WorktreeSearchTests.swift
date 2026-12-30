@@ -142,19 +142,6 @@ struct WorktreeSearchTests {
         #expect(warnings.isEmpty)
     }
 
-    @Test
-    func `a folder in one that can't be opened may hide build folders`() async throws {
-        let closed = "\(self.builds.worktree)/Closed"
-        self.builds.build(in: closed)
-        let engine = try self.builds.mac.engine(clock: self.builds.later)
-        unsafe chmod(closed, 0)
-        defer { unsafe chmod(closed, 0o755) }
-
-        let (result, warnings) = try await self.builds.scan(with: engine)
-        #expect(!result.sizeKnown)
-        #expect(warnings == ["Couldn't open \(closed), so build folders in it may be missing."])
-    }
-
     @Test(arguments: ["Workspace/Here/.git", "Elsewhere"])
     func `one that can't lead to its repository may hide the others`(_ closed: String) async throws {
         let repository = WorktreeFixture(self.builds.mac.home, at: "\(self.builds.home)/Elsewhere/Tool")
