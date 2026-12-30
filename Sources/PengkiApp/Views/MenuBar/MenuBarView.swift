@@ -146,7 +146,11 @@ struct MenuBarPanelView: View {
             VStack(spacing: 6) {
                 VStack(spacing: 0) {
                     ForEach(self.menuBar.caches.rows) { cache in
-                        PanelCacheRowView(cache: cache, open: { self.menuBar.open(cache.entry) })
+                        PanelCacheRowView(
+                            cache: cache,
+                            toggle: { self.menuBar.toggle(cache.entry.family) },
+                            open: { self.menuBar.open(cache.entry) },
+                        )
                     }
                 }
                 Divider()

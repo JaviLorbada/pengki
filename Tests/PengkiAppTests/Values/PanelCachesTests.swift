@@ -4,8 +4,48 @@ import Testing
 
 @Suite("Menu bar panel's caches")
 struct PanelCachesTests {
+    private let tally = Tally(measured: [
+        ItemResult(.derivedData, kilobytes: 8000),
+        ItemResult(.simulators, kilobytes: 5000),
+        ItemResult(.swiftpmCache, kilobytes: 3000),
+        ItemResult(.homebrew, kilobytes: 9000),
+        ItemResult(.npmCache, kilobytes: 1000),
+        ItemResult(.toolCaches, kilobytes: 2000),
+    ])
+
     private func rows(_ rows: [ScanRow]) -> [PanelCache] {
-        PanelCaches(Tally(ordered: rows)).rows
+        PanelCaches(Tally(ordered: rows), chosen: []).rows
+    }
+
+    @Test
+    func `while no one has chosen, the three biggest that the Trash can give back are ticked`() {
+        let caches = PanelCaches(self.tally, chosen: nil)
+        #expect(caches.ticked == [.xcode, .swiftPackages, .otherTools])
+        #expect(caches.rows.map(\.state) == [
+            .box(isOn: true),
+            .opens,
+            .box(isOn: true),
+            .opens,
+            .box(isOn: false),
+            .box(isOn: true),
+        ])
+    }
+
+    @Test
+    func `a tick comes off and on`() {
+        let first = PanelCaches(self.tally, chosen: [.npm])
+        #expect(first.toggling(.xcode) == [.npm, .xcode])
+        #expect(first.toggling(.npm) == [])
+    }
+
+    @Test
+    func `the last scan's sizes tick the biggest`() {
+        let tally = Tally(ordered: [
+            ScanRow(.derivedData, .waiting, kilobytes: 0, previous: 8000),
+            ScanRow(.npmCache, .measured, kilobytes: 0),
+        ])
+        #expect(PanelCaches(tally, chosen: nil).ticked == [.xcode])
+        #expect(PanelCaches(Tally(ordered: []), chosen: nil).ticked.isEmpty, "before the first scan")
     }
 
     @Test
@@ -15,7 +55,7 @@ struct PanelCachesTests {
             ItemResult(.simulators, kilobytes: 5000),
             ItemResult(.homebrew, kilobytes: 9000),
         ])
-        let rows = PanelCaches(tally).rows
+        let rows = PanelCaches(tally, chosen: []).rows
         #expect(rows.map(\.entry) == [
             .cache(.xcode),
             .apart(.simulators),
@@ -62,7 +102,7 @@ struct PanelCachesTests {
                 return ScanRow(row.item, state, kilobytes: [0, 0, 10, row.after][at], previous: row.before)
             }
             let measured = scan.filter(\.wasMeasured).map(\.item)
-            let caches = PanelCaches(Tally(ordered: scan))
+            let caches = PanelCaches(Tally(ordered: scan), chosen: [])
             #expect(caches.rows.map(\.entry) == last.map(\.entry))
             #expect(zip(caches.rows, last).allSatisfy { row, last in
                 row.kilobytes == last.kilobytes || !Set(measured).isDisjoint(with: row.entry.items)
@@ -85,7 +125,14 @@ struct PanelCachesTests {
             ScanRow(.toolCaches, .cleaned, kilobytes: 200),
             ScanRow(.gradleBuilds, .measured, kilobytes: 100),
         ])
-        #expect(rows.map(\.state) == [.cleaned, .opens, .opens, .cleaned, .opens, .opens])
+        #expect(rows.map(\.state) == [
+            .cleaned,
+            .opens,
+            .box(isOn: false),
+            .cleaned,
+            .box(isOn: false),
+            .box(isOn: false),
+        ])
         #expect(rows[1].kilobytes == 5000)
     }
 

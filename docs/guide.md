@@ -91,10 +91,10 @@ has grown a lot. An orange dot in its ring means an update is waiting: open the
 panel and choose Update Available…, or Install Update and Relaunch once it is
 downloaded. No update window opens on its own.
 
-Its panel lists your caches. Click one to open it in the window. One you cleaned
-says so until the next scan. Simulators without a runtime have a row of their
-own, since they are removed for good, and the rest of Xcode's caches go to the
-Trash.
+Its panel lists your caches. Tick the ones you want to clean: the three
+biggest are ticked to begin with. Homebrew and simulators without a runtime have
+no tick, since they are deleted for good: their rows open them in the window. A
+cache you cleaned says so until the next scan, and opens in the window too.
 
 - **Only in the menu bar.** Turn off Show in Dock in Settings. Once its windows
   close, Pengki is in the menu bar only. Settings…, Check for Updates… and

@@ -44,6 +44,17 @@ struct MenuBarViewModelTests {
     }
 
     @Test
+    func `a tick comes off, and the others stay`() {
+        let results = FakeScanResults([
+            ItemResult(.derivedData, kilobytes: 8000),
+            ItemResult(.npmCache, kilobytes: 1000),
+        ])
+        let menuBar = MenuBarViewModel(results: results)
+        menuBar.toggle(.xcode)
+        #expect(menuBar.caches.ticked == [.npm])
+    }
+
+    @Test
     func `Check for Updates… asks the updates, and waits while a check runs`() {
         let updates = FakeUpdateChecking()
         let menuBar = MenuBarViewModel(scan: FakeScanning(), updates: updates, app: FakeActivator())
