@@ -187,6 +187,22 @@ struct QuitModelTests {
     }
 
     @Test
+    func `logging out before the question has opened never opens it`() async {
+        let cleaning = FakeCleanStopping(Self.second())
+        let quit = self.quit(during: cleaning)
+        #expect(quit.requested(bySystem: false) == .stay)
+        #expect(quit.requested(bySystem: true) == .later)
+        #expect(quit.requested(bySystem: false) == .later, "asked again, the quit held back still goes ahead")
+        cleaning.end()
+        await quit.held?.value
+        self.asker.takeBack()
+        await quit.question?.value
+        #expect(self.asker.timesAsked == 0)
+        #expect(self.app.resumedQuits == 1)
+        #expect(!self.app.terminated)
+    }
+
+    @Test
     func `a Put Back is waited for without a question`() async {
         let cleaning = FakeCleanStopping(nil)
         let quit = self.quit(during: cleaning)

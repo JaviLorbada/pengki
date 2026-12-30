@@ -80,6 +80,12 @@ final class QuitModel {
         self.isAsking = true
         self.cleaning.quitAsked()
         self.question = Task {
+            // A logout can come before this starts, with no question to take back yet.
+            guard !Task.isCancelled else {
+                self.isAsking = false
+                return
+            }
+
             let updates = Task {
                 for await progress in Observations({ self.cleaning.progress }) {
                     if let progress {
