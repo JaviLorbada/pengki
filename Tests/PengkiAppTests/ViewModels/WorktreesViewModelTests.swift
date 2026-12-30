@@ -115,6 +115,26 @@ struct WorktreesViewModelTests {
         #expect(worktrees.alert != nil && worktrees.problem == nil)
     }
 
+    @Test(arguments: [true, false])
+    func `an answer that comes after another worktree was asked about is dropped`(canLook: Bool) async {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = self.model(listings)
+        let first = sampleWorktrees[0]
+        let second = sampleWorktrees[2]
+        // Two things to lose take the sheet, and the second question an alert.
+        listings.losses[first.path] = WorktreeLoss(changedFiles: ["README"], ignoredFiles: [".env"])
+        listings.whileLooking = { worktree in
+            if worktree == first {
+                await worktrees.askToRemove(second)
+                listings.canLook = canLook
+            }
+        }
+        await worktrees.askToRemove(first)
+        #expect(worktrees.alert == WorktreeQuestion(worktree: second, loss: WorktreeLoss()))
+        #expect(worktrees.removal.pending == nil && worktrees.problem == nil)
+        #expect(worktrees.selectedPath == second.path)
+    }
+
     @Test(arguments: [["build/mnt"], nil])
     func `one that got a disk since the scan stays, and an alert says so without git's command`(
         disks: [String]?,
