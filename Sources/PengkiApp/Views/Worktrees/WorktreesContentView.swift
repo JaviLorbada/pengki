@@ -22,6 +22,7 @@ struct WorktreesContentView: View {
                         WorktreeProjectView(
                             project: project,
                             isNamed: isNamed,
+                            isAlone: self.model.projects.shown.count == 1,
                             selected: selected,
                             spoken: self.$spoken,
                         )

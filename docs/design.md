@@ -81,6 +81,7 @@ points, and a scan's bar goes under 640, which leaves the first sentence 212
 points on the Overview, the screen with the most controls. The Worktrees
 screen's project menu leaves as much, and never cuts a name: without room for
 all of it the menu is a symbol, and the name is over the list, whole.
+The only project shown has no count there, since the status gives it.
 
 While the sidebar is hidden the block starts after the window's controls, with
 its title on their line. The header is as tall as ever, so nothing jumps.
