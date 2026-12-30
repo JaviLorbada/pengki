@@ -52,8 +52,11 @@ would move it, and a test measures it at each size.
 
 One rule on every screen: the title and the status are one block beside the
 controls, centered on their line and ending 24 points or more before the first,
-so no words go under a control. Every control is 28 points tall, symbols in the
-same 20 by 16 box, 18 under the panel's edge and 22 over the first card.
+so no words go under a control. That line is the middle of the header, 64 points
+tall (`WindowLayout.headerHeight`), so the status has as much room under it as
+the title has over it. Every control is 28 points tall, symbols in the same 20
+by 16 box, 18 from the header's top and foot, and the first card starts 18 under
+it. A floating inspector starts a gap under the header.
 
 With less room the status drops whole sentences, the last first, so each is
 written with what matters most at its start, and that sentence stands alone. Its
