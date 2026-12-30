@@ -26,6 +26,10 @@ struct HookedGit: GitClient {
         nil
     }
 
+    func commit(_: String, in _: String) -> String? {
+        nil
+    }
+
     func headCommitTime(in _: String) -> String? {
         nil
     }

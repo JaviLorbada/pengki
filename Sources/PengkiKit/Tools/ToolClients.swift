@@ -67,6 +67,9 @@ public protocol GitClient: Sendable {
     /// How many commits HEAD has that no branch and no remote branch holds;
     /// nil when git fails.
     func commitsOnNoBranch(in directory: String) async -> Int?
+    /// The commit `name` is at, such as HEAD or `refs/heads/main`; nil when
+    /// there is none, or git fails.
+    func commit(_ name: String, in directory: String) async -> String?
     /// When HEAD was committed, as `git log -1 --format=%ct` prints it; nil
     /// when git fails.
     func headCommitTime(in directory: String) async -> String?
@@ -272,6 +275,10 @@ public struct LiveGitClient: GitClient {
         await self
             .text(["-C", directory, "rev-list", "--count", "HEAD", "--not", "--branches", "--remotes"])
             .flatMap { Int($0) }
+    }
+
+    public func commit(_ name: String, in directory: String) async -> String? {
+        await self.text(["-C", directory, "rev-parse", "--verify", "--quiet", "\(name)^{commit}"])
     }
 
     public func headCommitTime(in directory: String) async -> String? {

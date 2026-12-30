@@ -67,7 +67,7 @@ extension Engine {
 
         var isWhole = true
         if let branch = trashed.branch {
-            isWhole = await git.make(.takeBranch(branch, worktree: entry.path))
+            isWhole = await self.takeBranch(branch, in: entry.path)
         }
         if let keptBranch = trashed.keptBranch {
             _ = await git.make(.deleteBranch(keptBranch, worktree: entry.path))
@@ -77,6 +77,20 @@ extension Engine {
             isWhole = isWhole && isLocked
         }
         return isWhole ? .back : .incomplete
+    }
+
+    /// Checks `branch` out in a worktree that is back, if it is still at the
+    /// same commit. Switching to one that moved on would change the files, or
+    /// what is staged. Whether git did.
+    private func takeBranch(_ branch: String, in path: String) async -> Bool {
+        let git = self.tools.git
+        guard let head = await git.commit("HEAD", in: path),
+              await git.commit("refs/heads/\(branch)", in: path) == head
+        else {
+            return false
+        }
+
+        return await git.make(.takeBranch(branch, worktree: path))
     }
 
     /// The worktree as git lists it; nil when git doesn't, or doesn't answer.
