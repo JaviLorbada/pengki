@@ -95,6 +95,25 @@ struct CleanTests {
     }
 
     @Test
+    func `with the Trash behind a link, its disk away for a moment, nothing left it, and it can come back`(
+    ) async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        home.fill(home.path(".npm/_cacache"))
+        home.symlink(home.outside("disk"), at: mac.tools.trashFolder)
+        try FileManager.default.createDirectory(atPath: home.outside("disk"), withIntermediateDirectories: true)
+        let engine = try mac.engine()
+        let outcome = try await engine.clean(self.scanned(.npmCache, engine), mode: .trash)
+        let originals = outcome.removed.map(\.original)
+
+        try FileManager.default.moveItem(atPath: home.outside("disk"), toPath: home.outside("away"))
+        #expect(await engine.putBack(outcome) == PutBackOutcome(failed: originals))
+        try FileManager.default.moveItem(atPath: home.outside("away"), toPath: home.outside("disk"))
+        #expect(await engine.putBack(outcome) == PutBackOutcome(restored: originals))
+        #expect(home.exists(home.path(".npm/_cacache/file")))
+    }
+
+    @Test
     func `measuring one item again finds what came back, and tells of nothing else`() async throws {
         let mac = FakeMac()
         mac.home.fill(mac.home.path(".npm/_cacache"))
