@@ -33,11 +33,23 @@ struct WorktreeScanner: ListingScanner {
 
     private func ask(in context: ScanContext) async -> LinkedWorktrees {
         let gits = await context.projects.gits().reduce(into: []) { $0.append($1) }
-        let repositories = self.repositories(among: gits, under: context.projects.roots, policy: context.policy)
+        let (repositories, hidden) = self.repositories(
+            among: gits,
+            under: context.projects.roots,
+            policy: context.policy,
+        )
         var seen: Set<String> = []
         var worktrees: [LinkedWorktrees.Worktree] = []
         var closed: [String] = []
-        var missesSome = false
+        var missesSome = !hidden.isEmpty
+        if context.config.searchesWorktrees {
+            for folder in hidden {
+                context.warn(
+                    "Couldn't tell which repository \(context.policy.tilde(folder)) belongs to, "
+                        + "so build folders in its worktrees may be missing.",
+                )
+            }
+        }
         for repository in repositories {
             if Task.isCancelled {
                 break
@@ -95,8 +107,13 @@ struct WorktreeScanner: ListingScanner {
     /// repository it belongs to, when that is inside the home folder, as
     /// removing a worktree checks. Nothing inside either counts, nor inside
     /// the dependency and build folders the search keeps out of, where
-    /// package checkouts would count as repositories.
-    private func repositories(among gits: [String], under roots: [String], policy: PathPolicy) -> [String] {
+    /// package checkouts would count as repositories. With them, the folders
+    /// that don't say which repository is theirs.
+    private func repositories(
+        among gits: [String],
+        under roots: [String],
+        policy: PathPolicy,
+    ) -> (toAsk: [String], hidden: [String]) {
         let stops = self.stops(among: gits, policy: policy)
         let folders = Set(stops.map(\.folder))
         var found: [String] = []
@@ -112,7 +129,28 @@ struct WorktreeScanner: ListingScanner {
                 found.append(repository)
             }
         }
-        return found
+        // The repository around one names it already.
+        let hidden = gits.filter { !FileSystem.isSymlink($0) }.map(FileSystem.dirname).filter { folder in
+            self.hidesRepository(folder, policy: policy)
+                && !roots.contains { self.isNested(folder, in: folders, below: $0) }
+        }
+        return (found, hidden)
+    }
+
+    /// Whether something that can't be read keeps a folder, a worktree or
+    /// maybe one, from leading to its repository in the home folder.
+    private func hidesRepository(_ folder: String, policy: PathPolicy) -> Bool {
+        guard RepositoryFolder(path: folder).isLinkedWorktree != nil else {
+            return true
+        }
+        guard let file = GitFile("\(folder)/.git"), file.isLinkedWorktrees,
+              self.repository(ofWorktree: folder) == nil
+        else {
+            return false
+        }
+
+        return FileSystem.lookupFailure(file.gitFolder, followingLinks: true) != nil
+            && policy.isStrictlyInsideHome(FileSystem.resolved(file.gitFolder))
     }
 
     /// Each folder whose `.git` makes it a repository or a linked worktree,

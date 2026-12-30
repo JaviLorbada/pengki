@@ -142,6 +142,38 @@ struct WorktreeSearchTests {
         #expect(warnings.isEmpty)
     }
 
+    @Test(arguments: ["Workspace/Here/.git", "Elsewhere"])
+    func `one that can't lead to its repository may hide the others`(_ closed: String) async throws {
+        let repository = WorktreeFixture(self.builds.mac.home, at: "\(self.builds.home)/Elsewhere/Tool")
+        let here = repository.add("\(self.builds.home)/Workspace/Here", branch: "here")
+        let folder = self.builds.build(in: repository.add("\(self.builds.home)/.agent/worktrees/tool", branch: "tool"))
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        #expect(try await self.builds.scan(with: engine).result.paths == [folder])
+        unsafe chmod("\(self.builds.home)/\(closed)", 0)
+        defer { unsafe chmod("\(self.builds.home)/\(closed)", 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(!result.sizeKnown)
+        #expect(warnings == [
+            "Couldn't tell which repository \(here) belongs to, so build folders in its worktrees may be missing.",
+        ])
+    }
+
+    @Test
+    func `one whose folder in the repository is closed still leads there`() async throws {
+        let repository = WorktreeFixture(self.builds.mac.home, at: "\(self.builds.home)/Elsewhere/Tool")
+        repository.add("\(self.builds.home)/Workspace/Here", branch: "here")
+        let folder = self.builds.build(in: repository.add("\(self.builds.home)/.agent/worktrees/tool", branch: "tool"))
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        let closed = "\(repository.repository)/.git/worktrees/Here"
+        unsafe chmod(closed, 0)
+        defer { unsafe chmod(closed, 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.paths == [folder])
+        #expect(warnings.isEmpty)
+    }
+
     @Test
     func `when git can't list them, one that shares another repository may miss some, and a broken one none`()
         async throws
