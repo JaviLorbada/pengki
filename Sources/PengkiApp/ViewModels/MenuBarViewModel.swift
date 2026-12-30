@@ -4,8 +4,8 @@ import PengkiKit
 /// The menu bar item's own state and actions, and its panel's: an update
 /// that waits, Scan Now, Check for Updates…, bringing the app to the front
 /// once the window, Settings or About opens, and before Sparkle's windows
-/// do, Quit, and closing the panel when the active Space changes or an
-/// update takes over. What the last scan found the panel reads from the
+/// do, Quit, and closing the panel when the active Space changes, an update
+/// takes over or it opened a window. What the last scan found the panel reads from the
 /// scan as it is, through `Tally` and `StatusText`.
 @MainActor
 @Observable
@@ -105,9 +105,11 @@ final class MenuBarViewModel {
     }
 
     /// Once the panel has opened the window, Settings or About, which only a
-    /// view can, with SwiftUI's actions: with the app out of the Dock, they
-    /// would otherwise open behind the app in front.
+    /// view can, with SwiftUI's actions: the panel closes, as a menu does, or
+    /// it would stay over them. With the app out of the Dock, they would
+    /// otherwise open behind the app in front.
     func bringToFront() {
+        self.closeRequests += 1
         self.app.activate()
     }
 
