@@ -36,7 +36,7 @@
 #   resizes to each in turn, and PROBE=1 writes <screen>-<width>.txt, whether
 #   the content fits the window; SIDEBAR_TIMING=1 traces the sidebar's
 #   width as it hides, SIDEBAR_WIDTH=298 sets the sidebar that wide, and
-#   SIDEBAR=hidden or shown hides or shows it;
+#   SIDEBAR=hidden hides it: it shows otherwise, whatever an earlier run saved;
 #   CAPTURE_LOG=file keeps the app's trace. RELEASE_LOOK=1 leaves out the
 #   development build's "Built from" note, as a release build does, for the
 #   README's screenshots. WORKTREES=none makes no
@@ -534,6 +534,11 @@ for screen in "${screens[@]}"; do
     # The app's trace, which says when the scan is done.
     log="${CAPTURE_LOG:-$work/$name.log}"
     [[ -z "${STEPS:-}" ]] || log="$out/$name-steps.txt"
+    # Whether the sidebar shows is saved too, and every checkout's debug build
+    # shares it: a run that hid it would move everything the next one clicks.
+    collapsed=NO
+    [[ "${SIDEBAR:-}" != hidden ]] || collapsed=YES
+    sidebar="(\"0, 0, 248, ${HEIGHT:-860}, $collapsed, NO\", \"0, 0, $WIDTH, ${HEIGHT:-860}, NO, NO\")"
     # Never an earlier run's pictures.
     rm -f "$out/$name.png" "$out/$name"-[0-9]*.png
     HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" PENGKI_TRASH_FOLDER="$work/trash-$name" \
@@ -542,9 +547,10 @@ for screen in "${screens[@]}"; do
       PENGKI_SELECT="${SELECT:-$select}" PENGKI_ACTIVE="${ACTIVE:-}" PENGKI_CHART="${CHART:-}" PENGKI_SCROLL="${SCROLL:-}" \
       PENGKI_STEPS="${STEPS:-}" PENGKI_PERFORM="${PERFORM:-}" PENGKI_SETTINGS="${SETTINGS:-}" PENGKI_HEIGHT="${HEIGHT:-}" PENGKI_MENU="${MENU:-}" \
       PENGKI_CLICK="${CLICK:-}" PENGKI_THEN_WIDTHS="${THEN_WIDTHS:-}" PENGKI_PROBE="${PROBE:+$out/$name.txt}" \
-      PENGKI_SIDEBAR_TIMING="${SIDEBAR_TIMING:-}" PENGKI_SIDEBAR_WIDTH="${SIDEBAR_WIDTH:-}" PENGKI_SIDEBAR="${SIDEBAR:-}" \
+      PENGKI_SIDEBAR_TIMING="${SIDEBAR_TIMING:-}" PENGKI_SIDEBAR_WIDTH="${SIDEBAR_WIDTH:-}" \
       PENGKI_UPDATE="${UPDATE:-}" \
-      "${guard[@]}" "$app/Contents/MacOS/Pengki" "${defaults_args[@]}" -"NSWindow Frame main" "100 200 $WIDTH ${HEIGHT:-860} 0 0 2560 1409 " >/dev/null 2>"$log" &
+      "${guard[@]}" "$app/Contents/MacOS/Pengki" "${defaults_args[@]}" -"NSWindow Frame main" "100 200 $WIDTH ${HEIGHT:-860} 0 0 2560 1409 " \
+      -"NSSplitView Subview Frames main, SidebarNavigationSplitView" "$sidebar" >/dev/null 2>"$log" &
   else
     HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" PENGKI_TRASH_FOLDER="$work/trash-$name" \
       PENGKI_APPLICATIONS_DIRS="$home/Applications" \
