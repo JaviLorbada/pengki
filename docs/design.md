@@ -167,11 +167,14 @@ its size, and under it in muted words "Downloads again when needed" or
 "Rebuilds when needed". What its own tool removes is a line with the caution
 sign while the rest goes to the Trash, "Can't be put back, but nothing uses
 it"; with the Trash off nothing can be put back, so it says "Nothing to redo".
+A folder with an Xcode archive has a line with that sign too, whatever the
+Trash: "Building doesn't bring back what's archived inside".
 
 What needs care comes after the costs, a sentence each beside the same sign: a
-git repository that goes too, a folder that just changed, so something may be
-building in it, or Xcode being open. Clean is the prominent action and answers
-Return. Delete, which nothing brings back, answers only a click.
+git repository that goes too, an Xcode archive, by its name and day, a folder
+that just changed, so something may be building in it, or Xcode being open.
+Clean is the prominent action and answers Return. Delete, which nothing brings
+back, answers only a click.
 
 The sheet is 420 points wide with 20 around it, 20 to the first line, 16
 between lines and 24 to the buttons. Signs sit in a 20 by 16 box, so the words

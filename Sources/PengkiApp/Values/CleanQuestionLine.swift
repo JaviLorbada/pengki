@@ -11,6 +11,8 @@ struct CleanQuestionLine: Equatable {
         /// Trash on.
         case removedByItsTool
         case nothing
+        /// Folders with an Xcode archive, which no build brings back.
+        case archived
         /// Folders Xcode didn't make, which no build brings back.
         case unrecognized
     }
@@ -47,6 +49,8 @@ extension CleanQuestionLine.Kind {
             "Can't be put back, but nothing uses it"
         case .nothing:
             "Nothing to redo"
+        case .archived:
+            "Building doesn't bring back what's archived inside"
         case .unrecognized:
             "Not made by Xcode, so building doesn't bring back what's inside"
         }
@@ -61,7 +65,8 @@ extension CleanQuestionLine.Kind {
             "hammer"
         case .nothing:
             "checkmark"
-        case .removedByItsTool,
+        case .archived,
+             .removedByItsTool,
              .unrecognized:
             "exclamationmark.triangle.fill"
         }
@@ -69,6 +74,6 @@ extension CleanQuestionLine.Kind {
 
     /// Whether its sign asks for care, in the caution status's color.
     var isCaution: Bool {
-        self == .removedByItsTool || self == .unrecognized
+        self == .removedByItsTool || self == .archived || self == .unrecognized
     }
 }

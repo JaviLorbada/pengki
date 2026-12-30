@@ -81,7 +81,7 @@ final class MarksModel: Marking {
     }
 
     /// Whether a clean of what is ticked in `item`, or of all of it, would
-    /// leave `part`: others are ticked, or it had just changed, and it isn't.
+    /// leave `part`: others are ticked, or it doesn't count, and it isn't.
     func leaves(_ part: ItemPart, of item: Item) -> Bool {
         let ticked = self.markedParts(of: item)
         let takesAll = ticked.isEmpty && self.markedFolders(of: item).isEmpty

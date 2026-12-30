@@ -15,7 +15,7 @@ struct PartsClean {
     let left: ItemResult
     /// What went.
     let kilobytes: Int64
-    /// What of it the item's size had: not a folder that had just changed.
+    /// What of it the item's size had: not a folder that doesn't count.
     let countedKilobytes: Int64
     /// "2 projects", "3 folders".
     let summary: String
@@ -33,6 +33,16 @@ struct PartsClean {
 
     var canPutBack: Bool {
         self.outcome.outcome.canPutBack
+    }
+
+    /// What to say when all of them were gone before it got to them.
+    var goneLines: [String] {
+        guard self.outcome.outcome.foundNothing, !self.outcome.gone.isEmpty else {
+            return []
+        }
+
+        let summary = CleanPrompt.partsSummary(Set(self.outcome.gone.map(self.before.listed)), in: self.before.item)
+        return ["\(self.before.item.name): \(summary) already gone, so there was nothing to clean."]
     }
 
     /// The item as `current` is, with the parts `putBack` brought back.

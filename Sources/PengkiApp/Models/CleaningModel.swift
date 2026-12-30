@@ -223,7 +223,7 @@ extension CleaningModel {
     /// for good, and Simulators and Homebrew always, since their tools delete
     /// them. Parts of what Xcode builds into do while Xcode is open, which
     /// may have the project open, and a clean that takes a folder kept for its
-    /// git repository, or one that had just changed, always does.
+    /// git repository, or one that doesn't count, always does.
     func needsConfirmation(_ items: [Item], parts: Set<ItemPart> = [], mode: CleanMode? = nil) -> Bool {
         self.resolved(mode) == .delete || items.contains(where: \.cleanedByItsTool)
             || (!parts.isEmpty && self.apps.running.contains(.xcode) && items.contains(where: \.xcodeBuildsInto))
@@ -394,20 +394,21 @@ extension CleaningModel {
         self.earlier.cleaning(item)
         var warnings: [String] = []
         var gone: [String] = []
-        if !parts.isEmpty {
-            let mode = self.resolved(nil)
-            let counted = result.countedKilobytes(of: parts)
-            let all = parts.reduce(0) { $0 + result.kilobytes(of: $1) }
+        // Those with an Xcode archive go to the Trash also when the rest is
+        // deleted, so on their own, to be put back.
+        let trashed = self.resolved(nil) == .trash ? parts : parts.filter(result.holdsArchive)
+        for (parts, mode) in [(parts.subtracting(trashed), CleanMode.delete), (trashed, .trash)] where !parts.isEmpty {
+            let before = self.scan.rows[item]?.result ?? result
+            let counted = before.countedKilobytes(of: parts)
+            let all = parts.reduce(0) { $0 + before.kilobytes(of: $1) }
             self.scan.startCleaning(item, kilobytes: counted, uncounted: all - counted)
             let outcome = await self.scan.countingDown(item) {
-                await cleaner.clean(parts, of: result, mode: mode, progress: $0)
+                await cleaner.clean(parts, of: before, mode: mode, progress: $0)
             }
-            self.finish(PartsClean(outcome: outcome, before: result), of: item)
+            let clean = PartsClean(outcome: outcome, before: before)
+            self.finish(clean, of: item)
             warnings += outcome.outcome.warnings
-            if outcome.outcome.foundNothing, !outcome.gone.isEmpty {
-                let summary = CleanPrompt.partsSummary(Set(outcome.gone.map(result.listed)), in: item)
-                gone.append("\(item.name): \(summary) already gone, so there was nothing to clean.")
-            }
+            gone += clean.goneLines
         }
         // The question told of those already gone.
         let there = folders.filter { !$0.isGone }

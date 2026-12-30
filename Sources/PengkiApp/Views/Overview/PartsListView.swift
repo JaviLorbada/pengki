@@ -57,8 +57,7 @@ enum DerivedDataParts {
 /// rest; or a build item's folders, by the project each belongs to, but
 /// the kept ones, which `KeptListView` shows. Past the five largest projects or
 /// folders, the rest open to show each. The one opened from the biggest things
-/// always shows, and so do the folders that just changed, which don't count and
-/// say when they did.
+/// always shows, and so do the folders that don't count, which say why.
 struct PartsListView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
@@ -98,10 +97,8 @@ struct PartsListView: View {
         /// What ticking it cleans; nil for the ones summed in one line.
         var part: ItemPart?
 
-        /// Whether it just changed, so its size counts nowhere.
-        var isUncounted: Bool {
-            self.recency == .justChanged
-        }
+        /// Whether it just changed or holds an archive, so its size counts nowhere.
+        var isUncounted = false
     }
 
     private var isDerivedData: Bool {
@@ -137,6 +134,7 @@ struct PartsListView: View {
                 kilobytes: folder.kilobytes,
                 help: self.scan.tilde(folder.path),
                 part: .folder(folder.path),
+                isUncounted: self.result.isUncounted(.folder(folder.path)),
             )
         }
         let rest = first.rest
@@ -215,14 +213,11 @@ struct PartsListView: View {
                 .buttonStyle(.link)
                 .font(.caption2)
             }
-            if lines.contains(where: \.isUncounted) {
-                Text(
-                    "A folder that changed in the \(QuietTime().text) before the scan isn't counted, "
-                        + "since something may be building in it. It goes only when you tick it.",
-                )
-                .font(.caption)
-                .foregroundStyle(.muted)
-                .fixedSize(horizontal: false, vertical: true)
+            ForEach(UncountedNotes(self.result).texts, id: \.self) { note in
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if self.isDerivedData {
                 Text("Each part comes back as you build; projects you no longer build stay gone.")
