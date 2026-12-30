@@ -147,7 +147,8 @@ on its own.
 
 The git worktrees of the repositories in them are searched too, such as the
 hidden folders coding agents work in, wherever in your home folder they are but
-`~/Library/Caches`.
+`~/Library/Caches` and the default DerivedData folder: what is in those
+[goes with the folder around it](safety.md#your-code-stays).
 A build folder there waits until nothing in it has changed for a day, so a
 build that runs now keeps its folder, and a warning says so. The worktree and
 its work stay.
