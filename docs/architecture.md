@@ -245,7 +245,7 @@ so moving the folder back makes it a worktree again, with what was staged;
 `git worktree repair` can't, once git has forgotten it. Meanwhile git runs a few
 commands around it (`GitWorktreeChange`): a branch `pengki-<name>` keeps commits
 no other branch has, the branch it was on is free for another folder, and its
-lock is off. `Engine.putBack` undoes them.
+lock is off. `Engine.putBack` undoes them, or says that git didn't.
 
 Deleting for good goes through `TreeRemover`, about twice as fast as
 `FileManager` on a DerivedData folder: four threads share the walk, and each
