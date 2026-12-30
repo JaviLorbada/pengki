@@ -177,7 +177,7 @@ there, and of a build folder around either. All this is so that nothing counts
 twice. Either search goes through a linked worktree called `build`, or like any
 other build folder, instead of listing it: its `.git` file tells
 (`GitFile.isLinkedWorktrees`), and a clean asks that again. When git can't list
-a repository's worktrees, or one can't be opened,
+a repository's worktrees, or one the search would go through can't be opened,
 which git tells no differently from one that is gone, a warning says that
 folders may be missing, and the items' sizes aren't known.
 

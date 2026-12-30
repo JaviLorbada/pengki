@@ -5,23 +5,29 @@ struct WorktreeSearch: Sendable {
     /// What each worktree it goes through is called, by its resolved folder.
     private let names: [String: String]
     /// Whether git couldn't list the worktrees of a repository, or one of them
-    /// can't be opened.
+    /// it would go through can't be opened.
     private let missesWorktrees: Bool
 
     /// Nil when there is nothing more to search, and no worktree was missed.
     init?(_ linked: LinkedWorktrees, in context: ScanContext) async {
-        // The search through a project folder was in the worktrees it holds,
-        // and what is in Caches is other items' to take whole, or not Pengki's.
+        // What is in Caches is other items' to take whole, or not Pengki's.
         let caches = "\(context.policy.homeReal)/Library/Caches"
-        var outside = linked.outside(context.projects.roots + [caches])
-        var claimed = context.projects.roots
-        if !outside.worktrees.isEmpty {
-            // Everything in DerivedData goes, and counts, with it.
-            let derivedData = await DerivedDataScanner().collect(in: context)
-            outside = outside.outside(derivedData)
-            claimed += derivedData
+        let kept = linked.outside([caches])
+        let isNeeded = !kept.closed.isEmpty || !kept.outside(context.projects.roots).worktrees.isEmpty
+        // Everything in DerivedData goes, and counts, with it.
+        let derivedData = isNeeded ? await DerivedDataScanner().collect(in: context) : []
+        let searched = kept.outside(derivedData)
+        for worktree in searched.closed {
+            context.warn(
+                "Couldn't open the worktree \(context.policy.tilde(worktree)), so build folders in it may be missing.",
+            )
         }
-        guard !outside.worktrees.isEmpty || linked.missesSome else {
+        // The search through a project folder was in the worktrees it holds,
+        // though it says nothing about a closed one.
+        let outside = searched.outside(context.projects.roots)
+        let claimed = context.projects.roots + derivedData
+        let missesSome = linked.missesSome || !searched.closed.isEmpty
+        guard !outside.worktrees.isEmpty || missesSome else {
             return nil
         }
 
@@ -37,7 +43,7 @@ struct WorktreeSearch: Sendable {
             warn: context.warn,
         )
         self.names = Dictionary(outside.worktrees.map { ($0.real, $0.name) }) { first, _ in first }
-        self.missesWorktrees = linked.missesSome
+        self.missesWorktrees = missesSome
     }
 
     /// Whether there may be more folders than it found, once it has handed

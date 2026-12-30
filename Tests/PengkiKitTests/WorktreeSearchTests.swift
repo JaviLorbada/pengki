@@ -61,4 +61,24 @@ struct WorktreeSearchTests {
         #expect(outcome.warnings == ["Skipped \(inner): it is a git worktree."])
         #expect(home.exists("\(inner)/Work.swift"))
     }
+
+    @Test(arguments: [
+        (place: "Library/Caches/Example", hides: false),
+        (place: "\(FakeHome.derivedData)/App-x", hides: false),
+        (place: "Workspace/App", hides: true),
+    ])
+    func `one that can't be opened hides build folders only where a search would go`(
+        _ closed: (place: String, hides: Bool),
+    ) async throws {
+        let worktree = self.builds.fixture.add("\(self.builds.home)/\(closed.place)/Closed", branch: "closed")
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        unsafe chmod(worktree, 0)
+        defer { unsafe chmod(worktree, 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.sizeKnown == !closed.hides)
+        #expect(warnings == (closed.hides
+                ? ["Couldn't open the worktree \(worktree), so build folders in it may be missing."]
+                : []))
+    }
 }

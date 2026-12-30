@@ -18,16 +18,20 @@ struct LinkedWorktrees: Sendable {
 
     /// Each once, in the order git lists them.
     let worktrees: [Worktree]
-    /// Whether git couldn't list the worktrees of a repository that has some,
-    /// or one of them in the home folder can't be opened.
+    /// The paths of those in the home folder that can't be opened, as git
+    /// lists them.
+    let closed: [String]
+    /// Whether git couldn't list the worktrees of a repository that may have some.
     let missesSome: Bool
 
     /// Those that aren't, and aren't in, one of `folders`, resolved.
     func outside(_ folders: [String]) -> LinkedWorktrees {
-        LinkedWorktrees(
-            worktrees: self.worktrees.filter { worktree in
-                !folders.contains { "\(worktree.real)/".hasBytePrefix("\($0)/") }
-            },
+        func isOutside(_ path: String) -> Bool {
+            !folders.contains { "\(path)/".hasBytePrefix("\($0)/") }
+        }
+        return LinkedWorktrees(
+            worktrees: self.worktrees.filter { isOutside($0.real) },
+            closed: self.closed.filter(isOutside),
             missesSome: self.missesSome,
         )
     }
