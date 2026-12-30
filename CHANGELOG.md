@@ -41,6 +41,8 @@ update window leaves out.
 |---|:---:|:---:|
 | Dark, over a white window | <img width="328" alt="Before" src="https://github.com/user-attachments/assets/b502618b-642c-4fcc-a7c2-ff212c2ec8e1"> | <img width="328" alt="After" src="https://github.com/user-attachments/assets/733bad0c-f125-4385-b456-53f948de453f"> |
 | Light, over a black window | <img width="328" alt="Before" src="https://github.com/user-attachments/assets/7f97816a-96cd-4a51-8b34-75bbdd3ab569"> | <img width="328" alt="After" src="https://github.com/user-attachments/assets/4e19fe7d-b811-4519-8573-01ee950f64cd"> |
+| Overview in a narrow window | <img width="328" alt="Before" src="https://github.com/user-attachments/assets/4c5c9f06-d995-47b2-951f-2978a0715b9e"> | <img width="328" alt="After" src="https://github.com/user-attachments/assets/c326363e-3082-41fd-bd71-b47df1fa7f55"> |
+| Worktrees, light | <img width="400" alt="Before" src="https://github.com/user-attachments/assets/76380434-5b15-4f01-9924-46b2fc2b87f4"> | <img width="400" alt="After" src="https://github.com/user-attachments/assets/afe55c84-f463-496d-b08a-e104f878cef5"> |
 
 ## 0.14.1
 
