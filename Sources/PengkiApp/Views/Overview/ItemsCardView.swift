@@ -345,6 +345,10 @@ struct RowActionView: View {
                     // The list is the stop: mark the row and press Return,
                     // or use the inspector's Clean.
                     .focusable(false)
+            } else {
+                // Takes the button's place: with nothing here the row would
+                // have no such column, and the others would move into it.
+                Color.clear
             }
         }
     }
