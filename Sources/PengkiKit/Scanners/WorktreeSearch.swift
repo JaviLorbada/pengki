@@ -12,7 +12,7 @@ struct WorktreeSearch: Sendable {
     init?(_ linked: LinkedWorktrees, in context: ScanContext) async {
         // What is in Caches is other items' to take whole, or not Pengki's.
         let caches = "\(context.policy.homeReal)/Library/Caches"
-        let kept = linked.outside([caches])
+        let kept = linked.outside([FileSystem.physicalDirectory(caches) ?? caches])
         let isNeeded = !kept.closed.isEmpty || !kept.outside(context.projects.roots).worktrees.isEmpty
         // Everything in DerivedData goes, and counts, with it.
         let derivedData = isNeeded ? await DerivedDataScanner().collect(in: context) : []
