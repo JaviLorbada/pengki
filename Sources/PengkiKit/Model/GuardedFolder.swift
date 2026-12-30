@@ -4,6 +4,7 @@
 enum GuardedFolder {
     case refused(String)
     case waited(String)
+    case closed(String)
 
     /// The warning, naming the folder and where to allow access to it.
     func warning(policy: PathPolicy) -> String {
@@ -14,6 +15,8 @@ enum GuardedFolder {
         case let .waited(folder):
             "The search didn't finish: \(policy.tilde(folder)) took too long to read. If macOS asked for access "
                 + "to it, allow it in \(settings)."
+        case let .closed(folder):
+            "Couldn't open \(policy.tilde(folder)), so build folders in it may be missing."
         }
     }
 }
