@@ -86,7 +86,7 @@ Pengki deletes files on people's Macs. Report what would go wrong for them, with
 
 ### What gets deleted
 - Every path passes `PathPolicy`, and what kept it safe in the scan (git, a repository inside, Xcode closed) is asked again right before it goes.
-- An answer Pengki couldn't get, from a failed command, a time limit or an unreadable folder, keeps the folder and says so. It never counts as "nothing there".
+- An answer Pengki couldn't get, from a failed command, a time limit or an unreadable folder, keeps the folder and says so. It never counts as "nothing there". Except a worktree someone asked to remove: Pengki says what it couldn't tell, and the person decides.
 - What the app moved to the Trash can be put back, also when only part of an item went or a first Put Back failed.
 
 ### Counts that lie
