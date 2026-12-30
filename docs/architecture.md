@@ -236,8 +236,10 @@ A worktree is removed only when someone asks, and only as they were told.
 `Engine.loss(of:)` reads what only it holds: changes, files git ignores,
 commits on no branch, submodules, a lock and other disks (`WorktreeLoss`).
 `Engine.removeWorktree` reads it again right before, and hands back what is new
-instead of going on. A disk mounted in it is looked for once more right before
-the folder moves, and nobody can accept to lose that. One with nothing to lose
+instead of going on. Nobody can accept to lose a disk mounted in it. Before the
+folder moves to the Trash, after git got it ready, it reads all that once more.
+Something may still write in the moment left: that goes along, unsaid, and is in
+the Trash, or in git's record for a commit. One with nothing to lose
 goes with `git worktree remove`. Any other goes to the Trash whole, because
 git's `--force` deletes it for good.
 Git keeps its record of a worktree whose folder is gone for about three months,

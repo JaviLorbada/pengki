@@ -80,4 +80,33 @@ struct WorktreeMeanwhileTests {
         #expect(try await self.listed(engine).changes == 1)
         #expect(await engine.removeWorktree(worktree, accepting: now).isGone)
     }
+
+    /// Something works in it while git gets it ready for the Trash.
+    @Test(arguments: [false, true])
+    func `what is made in it right before it goes keeps it there, and is asked about`(isCommit: Bool) async throws {
+        let home = self.mac.home
+        let fixture = self.fixture
+        let path = self.add(branch: nil)
+        fixture.commit(in: path, "Only here")
+        self.mac.tools.onGitChange = { change in
+            guard case .renewIndex = change else {
+                return
+            }
+
+            if isCommit {
+                fixture.commit(in: path, "Made meanwhile")
+            } else {
+                home.write("\(path)/.env", "TOKEN=1\n")
+            }
+        }
+        let engine = try self.mac.engine()
+        let worktree = try await self.listed(engine)
+        let told = try #require(await engine.loss(of: worktree))
+        #expect(told == WorktreeLoss(commits: 1))
+
+        let now = WorktreeLoss(ignoredFiles: isCommit ? [] : [".env"], commits: isCommit ? 2 : 1)
+        #expect(await engine.removeWorktree(worktree, accepting: told) == .holdsMore(now))
+        #expect(home.exists("\(path)/README"))
+        #expect(!home.exists("\(fixture.repository)/.git/refs/heads/pengki-task"))
+    }
 }

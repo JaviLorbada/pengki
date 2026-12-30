@@ -43,7 +43,25 @@ extension Engine {
             return await self.tools.git.removeWorktree(entry.path, from: worktree.repository) ? .removed : .failed
         }
 
-        return await self.trash(worktree, at: real, approved: approved, entry: entry, loss: loss)
+        let keptBranch = loss.commits == 0 ? nil : await self.keepCommits(of: worktree, in: entry.path)
+        guard keptBranch != nil || (loss.commits ?? 0) == 0 else {
+            return .failed
+        }
+
+        let removal = await self.trash(
+            worktree, approved: approved, path: entry.path, keptBranch: keptBranch, accepting: accepted,
+        )
+        guard !removal.isGone, let keptBranch else {
+            return removal
+        }
+
+        _ = await self.tools.git.make(.deleteBranch(keptBranch, worktree: entry.path))
+        // Without that branch, its commits are to lose again.
+        guard case .holdsMore = removal, let now = await self.loss(of: worktree) else {
+            return removal
+        }
+
+        return .holdsMore(now)
     }
 
     /// Puts a worktree back from the Trash, as `putBack(_:)` does a folder,
@@ -151,30 +169,38 @@ extension Engine {
         )
     }
 
+    /// Moves a worktree to the Trash if it holds no more than was accepted.
+    /// `keptBranch` was just made for its commits; `path` is as git lists it.
     private func trash(
         _ worktree: GitWorktree,
-        at real: String,
         approved: FileID,
-        entry: GitWorktreeList.Entry,
-        loss: WorktreeLoss,
+        path: String,
+        keptBranch: String?,
+        accepting accepted: WorktreeLoss,
     ) async -> WorktreeRemoval {
-        let git = self.tools.git
-        let keptBranch = loss.commits == 0 ? nil : await self.keepCommits(of: worktree, in: entry.path)
-        guard keptBranch != nil || (loss.commits ?? 0) == 0 else {
+        guard let real = self.linkedFolder(of: worktree) else {
             return .failed
         }
 
+        let git = self.tools.git
         // Resolved while the folder is there: git may name it from the worktree.
         let gitFolder = GitFile("\(real)/.git").flatMap { FileSystem.physicalDirectory($0.gitFolder) }
-        let isRenewed = await git.make(.renewIndex(worktree: entry.path))
-        let isKept = isRenewed || gitFolder.map { self.touch("\($0)/index") } ?? false
-        // Again, as close as it gets to the folder going.
-        let isFree = self.mountedDisks(in: real) == []
-        guard isKept, isFree, case let .removed(folder)? = try? self.trash(real, approved: approved) else {
-            if let keptBranch {
-                _ = await git.make(.deleteBranch(keptBranch, worktree: entry.path))
-            }
-            return isFree ? .failed : await .holdsMore(self.loss(of: entry))
+        let isRenewed = await git.make(.renewIndex(worktree: path))
+        guard isRenewed || gitFolder.map({ self.touch("\($0)/index") }) ?? false,
+              let entry = await self.entry(of: worktree)
+        else {
+            return .failed
+        }
+
+        // Once more, as close as it gets to the folder going: something may
+        // work in it still. A commit made since is on no branch, not even the
+        // one just made. What comes after this look goes along unseen.
+        let loss = await self.loss(of: entry)
+        guard loss.isCovered(by: accepted), (loss.commits ?? 0) == 0 else {
+            return .holdsMore(loss)
+        }
+        guard case let .removed(folder)? = try? self.trash(real, approved: approved) else {
+            return .failed
         }
 
         if loss.lock != nil {
