@@ -1,0 +1,1 @@
+- What a card says beside its title, such as that each Xcode keeps its own compilation cache, goes under it in a narrow window instead of being cut.

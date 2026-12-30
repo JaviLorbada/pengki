@@ -190,6 +190,7 @@ lines as it needs, and the flag goes under it, as an item's last use does on the
 Overview. The row and its card grow with it. A long name without spaces breaks
 where its parts meet, after a hyphen or a dot or before a capital
 (`BreakableName`). The bar goes below 770 points and the date below 660.
+A card's note goes under its title when it doesn't fit whole beside it.
 
 The tick, the dot, the date, the bar, the size and the buttons are in the middle
 of the row, however tall, in every list. In the inspector's lists, where a path
