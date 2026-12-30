@@ -1,0 +1,35 @@
+/// An `.ini` file in `~/.android/avd`. Android Studio lists an emulator by
+/// it, and the emulator starts by its name.
+struct EmulatorStartFile {
+    let path: String
+    /// Nil for a link, or a file that can't be read: no telling what it starts.
+    private let leads: [FileID]?
+    let id: FileID?
+
+    init(_ path: String) {
+        self.path = path
+        self.id = FileID(path)
+        guard FileSystem.isRegularFile(path), !FileSystem.isSymlink(path), !FileSystem.isUnreadable(path) else {
+            self.leads = nil
+            return
+        }
+
+        // Android Studio reads `path` first and the emulator `path.rel`, which
+        // starts in `~/.android`. Each takes the other when its folder is gone.
+        let properties = Properties(path)
+        let android = FileSystem.dirname(FileSystem.dirname(path))
+        self.leads = [properties["path"], properties["path.rel"].map { "\(android)/\($0)" }]
+            .compactMap(\.self)
+            .compactMap(FileSystem.physicalDirectory)
+            .compactMap { FileID($0) }
+    }
+
+    var isClear: Bool {
+        self.leads != nil && self.id != nil
+    }
+
+    /// Whether it starts the emulator in `folder`, and no other.
+    func starts(_ folder: FileID) -> Bool {
+        self.leads.map { !$0.isEmpty && $0.allSatisfy { $0 == folder } } ?? false
+    }
+}

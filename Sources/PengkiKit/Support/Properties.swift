@@ -1,7 +1,7 @@
 import Foundation
 
-/// A `key=value` file: the SDK's `source.properties` and an emulator's
-/// `config.ini`. Empty when the file can't be read.
+/// A `key=value` file: the SDK's `source.properties`, and an emulator's
+/// `config.ini` and the `.ini` that starts it. Empty when the file can't be read.
 struct Properties {
     private let values: [String: String]
 
