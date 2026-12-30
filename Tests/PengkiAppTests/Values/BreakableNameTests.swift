@@ -29,6 +29,11 @@ struct BreakableNameTests {
     }
 
     @Test
+    func `a count is never alone on a line`() {
+        #expect(BreakableName("Shared package checkouts (1)").text == "Shared package checkouts\u{A0}(1)")
+    }
+
+    @Test
     func `only the breaks are added`() {
         let name = "a  Folder-name_with.everything/InOneLongWord and more"
         #expect(BreakableName(name).text.replacing("\u{200B}", with: "") == name)

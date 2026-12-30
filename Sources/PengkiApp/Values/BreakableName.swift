@@ -13,6 +13,8 @@ struct BreakableName {
             // A shorter word fits on any row's line, so it stays whole: "GitHub".
             .map { $0.count > 20 ? $0.breakingWhereItsPartsMeet : String($0) }
             .joined(separator: " ")
+            // A count stays with the word before it: "checkouts (1)".
+            .replacing(/\ (?=\(\d+\)$)/, with: "\u{A0}")
     }
 }
 
