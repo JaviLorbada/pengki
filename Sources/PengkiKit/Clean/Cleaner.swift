@@ -127,12 +127,12 @@ extension Engine {
     /// through `simctl delete unavailable` and Homebrew through `brew
     /// cleanup` whatever the mode, since those tools own their files.
     ///
-    /// - Parameter progress: while deleting, the bytes removed so far across
-    ///   the item's paths, several times a second, from any thread.
+    /// - Parameter progress: while deleting, what is gone so far across the
+    ///   item's paths, several times a second, from any thread.
     public func clean(
         _ result: ItemResult,
         mode: CleanMode,
-        progress: (@Sendable (Int64) -> Void)? = nil,
+        progress: (@Sendable (DeleteProgress) -> Void)? = nil,
     ) async -> CleanOutcome {
         await self.clean(result, others: OtherFolders(), mode: mode, progress: progress)
     }
@@ -146,7 +146,7 @@ extension Engine {
         others: OtherFolders,
         triesAgain: Bool = true,
         mode: CleanMode,
-        progress: (@Sendable (Int64) -> Void)?,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
     ) async -> CleanOutcome {
         let interval = signposts.clean(result.item, mode: mode)
         defer {
@@ -265,11 +265,12 @@ extension Engine {
         do {
             switch mode {
             case .delete:
+                let counted = result.recentFolder(path) == nil
                 defer {
-                    tally.finish(path)
+                    tally.finish(path, counted: counted)
                 }
                 try await Self.offPool { [files = dependencies.files] in
-                    try files.remove(path) { tally.report($0, of: path) }
+                    try files.remove(path) { tally.report($0, of: path, counted: counted) }
                 }
                 return .removed(.init(original: path, trashed: nil))
             case .trash:
@@ -396,12 +397,12 @@ extension Engine {
 /// Adds up the bytes each deleted path reports into one running total, and
 /// keeps each path's own.
 private final class Tally: Sendable {
-    private let progress: (@Sendable (Int64) -> Void)?
+    private let progress: (@Sendable (DeleteProgress) -> Void)?
     /// `current` is nil until something of the path went.
-    private let bytes = Mutex((finished: Int64(0), current: Int64?.none, byPath: [String: Int64]()))
+    private let bytes = Mutex((finished: DeleteProgress(), current: Int64?.none, byPath: [String: Int64]()))
     private let more = Mutex<Set<String>>([])
 
-    init(_ progress: (@Sendable (Int64) -> Void)?) {
+    init(_ progress: (@Sendable (DeleteProgress) -> Void)?) {
         self.progress = progress
     }
 
@@ -417,7 +418,7 @@ private final class Tally: Sendable {
     }
 
     /// `current` is nil when some of `path` went that nobody counted.
-    func report(_ current: Int64?, of path: String) {
+    func report(_ current: Int64?, of path: String, counted: Bool) {
         if current == nil {
             self.more.withLock { _ = $0.insert(path) }
         }
@@ -426,18 +427,18 @@ private final class Tally: Sendable {
         self.bytes.withLock {
             let most = max($0.current ?? 0, current ?? 0)
             $0.current = most
-            self.progress?($0.finished + most)
+            self.progress?($0.finished.adding(most, counted: counted))
         }
     }
 
-    func finish(_ path: String) {
+    func finish(_ path: String, counted: Bool) {
         self.bytes.withLock {
             guard let current = $0.current else {
                 return
             }
 
             $0.byPath[path, default: 0] += current
-            $0.finished += current
+            $0.finished = $0.finished.adding(current, counted: counted)
             $0.current = nil
         }
     }

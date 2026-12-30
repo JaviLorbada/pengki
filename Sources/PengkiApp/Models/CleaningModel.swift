@@ -315,7 +315,7 @@ extension CleaningModel {
                 continue
             }
             self.earlier.cleaning(item)
-            self.scan.startCleaning(item, kilobytes: nil)
+            self.scan.startCleaning(item, kilobytes: nil, uncounted: 0)
             let outcome = await self.scan.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
             // Or while this item went. Nothing waits from here to the next
             // item's start, so the window draws this end and that start once.
@@ -387,7 +387,9 @@ extension CleaningModel {
         var gone: [String] = []
         if !parts.isEmpty {
             let mode = self.resolved(nil)
-            self.scan.startCleaning(item, kilobytes: result.countedKilobytes(of: parts))
+            let counted = result.countedKilobytes(of: parts)
+            let all = parts.reduce(0) { $0 + result.kilobytes(of: $1) }
+            self.scan.startCleaning(item, kilobytes: counted, uncounted: all - counted)
             let outcome = await self.scan.countingDown(item) {
                 await cleaner.clean(parts, of: result, mode: mode, progress: $0)
             }

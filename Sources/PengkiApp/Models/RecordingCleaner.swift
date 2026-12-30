@@ -23,7 +23,11 @@ actor RecordingCleaner: Cleaner {
         self.clock = clock
     }
 
-    func clean(_ result: ItemResult, mode: CleanMode, progress: (@Sendable (Int64) -> Void)?) async -> CleanOutcome {
+    func clean(
+        _ result: ItemResult,
+        mode: CleanMode,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
+    ) async -> CleanOutcome {
         let outcome = await self.cleaner.clean(result, mode: mode, progress: progress)
         return self.add(outcome, of: result)
     }
@@ -32,7 +36,7 @@ actor RecordingCleaner: Cleaner {
         _ parts: Set<ItemPart>,
         of result: ItemResult,
         mode: CleanMode,
-        progress: (@Sendable (Int64) -> Void)?,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
     ) async -> PartsCleanOutcome {
         var outcome = await self.cleaner.clean(parts, of: result, mode: mode, progress: progress)
         outcome.outcome = self.add(outcome.outcome, of: result)

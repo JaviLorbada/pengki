@@ -92,6 +92,21 @@ struct WorktreeBuildCleanTests {
     }
 
     @Test
+    func `while deleting, its bytes are told from those the item's size had`() async throws {
+        let (engine, result, settled, recent) = try await self.builds.scanned()
+        #expect(recent < settled, "it goes first")
+        let reports = Mutex<[DeleteProgress]>([])
+        _ = await engine.clean([.folder(settled), .folder(recent)], of: result, mode: .delete) { progress in
+            reports.withLock { $0.append(progress) }
+        }
+
+        let all = reports.withLock { $0 }
+        #expect(all.first?.countedBytes == 0)
+        #expect(all.last?.countedBytes == result.kilobytes * 1024)
+        #expect(all.last?.removedBytes == (result.kilobytes + result.kilobytes(of: .folder(recent))) * 1024)
+    }
+
+    @Test
     func `picked by itself, it stays for what the question didn't name`() async throws {
         let home = self.builds.mac.home
         let (engine, result, _, recent) = try await self.builds.scanned()

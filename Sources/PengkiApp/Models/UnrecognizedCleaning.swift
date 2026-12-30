@@ -106,7 +106,7 @@ final class UnrecognizedCleaning {
         }
 
         // Each is looked all through again first. Nothing the scan measured goes.
-        self.scan.startCleaning(item, kilobytes: 0)
+        self.scan.startCleaning(item, kilobytes: 0, uncounted: 0)
         for checked in folders {
             let folder = checked.folder
             let outcome = await cleaner.clean(folder, of: left, told: checked.check)

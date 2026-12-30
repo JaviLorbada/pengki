@@ -205,12 +205,15 @@ struct TreeRemoverTests {
         let expected = self.allocatedBytes(under: home.path("Library/Caches"))
         let engine = try mac.engine()
         let result = try #require(await engine.scan().collected().result(.toolCaches))
-        let reports = Mutex<[Int64]>([])
+        let reports = Mutex<[DeleteProgress]>([])
 
-        let outcome = await engine.clean(result, mode: .delete) { bytes in reports.withLock { $0.append(bytes) } }
+        let outcome = await engine.clean(result, mode: .delete) { progress in
+            reports.withLock { $0.append(progress) }
+        }
         #expect(outcome.removed.count == 2)
-        let seen = reports.withLock { $0 }
+        let seen = reports.withLock { $0.map(\.removedBytes) }
         #expect(seen.last == expected)
+        #expect(seen == reports.withLock { $0.map(\.countedBytes) }, "the item's size had them all")
         #expect(seen == seen.sorted())
     }
 }

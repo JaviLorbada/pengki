@@ -361,7 +361,7 @@ extension Engine {
         _ parts: Set<ItemPart>,
         of result: ItemResult,
         mode: CleanMode,
-        progress: (@Sendable (Int64) -> Void)? = nil,
+        progress: (@Sendable (DeleteProgress) -> Void)? = nil,
     ) async -> PartsCleanOutcome {
         let paths = self.paths(of: parts, in: result)
         var partial = result

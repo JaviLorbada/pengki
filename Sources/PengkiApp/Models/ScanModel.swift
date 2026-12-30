@@ -22,7 +22,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
     /// While deleting, how much of each item is gone so far. Apart from the
     /// rows: it changes ten times a second, and only the row being cleaned,
     /// the inspector and the ring show it, so only they redraw.
-    private(set) var removedBytes: [Item: Int64] = [:]
+    private(set) var cleanProgress: [Item: DeleteProgress] = [:]
     private(set) var scanOrder: [Item] = []
     private(set) var isScanning = false
     /// A clean is running; no scan starts until it ends.
@@ -444,22 +444,22 @@ extension ScanModel {
     /// only parts of it go. In one change, and moving as the end of the item
     /// before it does: SwiftUI draws the window once for both only when
     /// their animations are the same.
-    func startCleaning(_ item: Item, kilobytes: Int64? = nil) {
+    func startCleaning(_ item: Item, kilobytes: Int64? = nil, uncounted: Int64 = 0) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
-            self.rows[item] = self.rows[item]?.startingClean(of: kilobytes)
+            self.rows[item] = self.rows[item]?.startingClean(of: kilobytes, uncounted: uncounted)
         }
     }
 
     /// While deleting, how much of `item` is gone so far.
-    func cleaningProgress(_ item: Item, removedBytes: Int64) {
-        self.removedBytes[item] = removedBytes
+    func cleaningProgress(_ item: Item, _ progress: DeleteProgress) {
+        self.cleanProgress[item] = progress
     }
 
     /// The whole of `item` went: with `outcome` when something was removed,
     /// back to measured when nothing was.
     func finishCleaning(_ item: Item, outcome: CleanOutcome?) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
-            self.removedBytes[item] = nil
+            self.cleanProgress[item] = nil
             self.rows[item] = self.rows[item]?.finishingClean(with: outcome)
         }
     }
@@ -467,7 +467,7 @@ extension ScanModel {
     /// Parts of `item` went, `took` in size, and `left` is what remains of it.
     func finishCleaningParts(_ item: Item, left: ItemResult, took: Int64) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
-            self.removedBytes[item] = nil
+            self.cleanProgress[item] = nil
             self.rows[item] = self.rows[item]?.finishingParts(left: left, took: took)
         }
     }

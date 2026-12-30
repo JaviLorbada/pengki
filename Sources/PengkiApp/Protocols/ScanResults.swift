@@ -22,8 +22,10 @@ protocol ScanResults: AnyObject, Sendable {
     var cleansBegun: Int { get }
     /// Whether a clean or a Put Back can start: nothing else has the rows.
     var canBeginCleaning: Bool { get }
-    /// While deleting `item`, how much of it is gone so far; 0 otherwise.
+    /// While deleting `item`, how much of its size is gone so far; 0 otherwise.
     func removedBytes(of item: Item) -> Int64
+    /// The same of all that the clean takes, folders that don't count too.
+    func removedInAll(of item: Item) -> Int64
     /// `path` with the home folder as `~`.
     func tilde(_ path: String) -> String
 }

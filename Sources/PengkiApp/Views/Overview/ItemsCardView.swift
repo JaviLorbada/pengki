@@ -238,7 +238,7 @@ struct ItemRowView: View {
 
             RowActionView(
                 row: self.row,
-                removedBytes: removed,
+                progress: self.overview.cleaningProgress(of: self.row),
                 canClean: self.canClean,
                 clean: self.clean,
                 canPutBack: self.overview.canPutBack,
@@ -342,8 +342,8 @@ struct ItemRowView: View {
 /// The trailing cell of a row: what can be done now, or what is happening.
 struct RowActionView: View {
     let row: ScanRow
-    /// While deleting, how much of it is gone so far.
-    let removedBytes: Int64
+    /// While deleting, how far that has got.
+    let progress: Double?
     let canClean: Bool
     let clean: () -> Void
     let canPutBack: Bool
@@ -359,7 +359,7 @@ struct RowActionView: View {
         case .notMeasured:
             Text("Not measured").font(.caption).foregroundStyle(.muted)
         case .cleaning:
-            if let progress = self.row.cleaningProgress(removedBytes: self.removedBytes) {
+            if let progress {
                 ProgressView(value: progress).progressViewStyle(.circular).controlSize(.small)
             } else {
                 ProgressView().controlSize(.small)
