@@ -29,6 +29,15 @@ struct MountedDisksTests {
         #expect(try disks.disks(in: "/home/Web") == [])
     }
 
+    @Test(arguments: ["", "/System/Volumes/Data"], ["", "/System/Volumes/Data"])
+    func `the folder is found whether its path and the disk's start at the root or at the data volume`(
+        folder: String,
+        disk: String,
+    ) throws {
+        let disks = MountedDisks(reader: FakeMounts("\(disk)/Users/me/App/build/mnt/disk", "/System/Volumes/Data"))
+        #expect(try disks.disks(in: "\(folder)/Users/me/App/build") == ["mnt/disk"])
+    }
+
     @Test
     func `macOS lists the disk this runs from`() throws {
         #expect(try SystemMountPoints().mountPoints().contains("/"))
