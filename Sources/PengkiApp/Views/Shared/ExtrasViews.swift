@@ -17,20 +17,44 @@ struct ExtrasCardView<Rows: View, Accessory: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Text(self.title).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
-                Text(self.note).font(.callout).foregroundStyle(.muted).lineLimit(1)
-                Spacer(minLength: 0)
-                self.accessory
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 34)
+            self.titleLine
+                .padding(.horizontal, 14)
+                .frame(minHeight: 34)
             self.rows
         }
         .environment(\.extrasColumns, ExtrasColumns(width: self.width))
         // Its minimum never follows the width it last had.
         .frame(minWidth: 0, maxWidth: .infinity)
         .card()
+    }
+
+    /// The note beside the title while it fits there whole, under it otherwise.
+    private var titleLine: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                self.titleText
+                self.noteText.lineLimit(1)
+                Spacer(minLength: 0)
+                self.accessory
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 10) {
+                    self.titleText
+                    Spacer(minLength: 0)
+                    self.accessory
+                }
+                self.noteText.fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 8)
+        }
+    }
+
+    private var titleText: some View {
+        Text(self.title).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
+    }
+
+    private var noteText: some View {
+        Text(self.note).font(.callout).foregroundStyle(.muted)
     }
 }
 
