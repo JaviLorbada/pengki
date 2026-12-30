@@ -15,6 +15,8 @@ protocol Cleaning: AnyObject {
     /// What was cleaned of `item` before it was last measured and is still to
     /// put back, the last cleaned first.
     func earlierCleans(of item: Item) -> [EarlierClean]
+    /// The items with such a clean, the last cleaned first.
+    var earlierCleanedItems: [Item] { get }
     /// Moves what `clean` took of `item` back where it was.
     func putBack(_ clean: EarlierClean, of item: Item) async
 }

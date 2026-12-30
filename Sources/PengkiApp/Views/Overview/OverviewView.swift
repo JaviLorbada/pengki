@@ -34,10 +34,17 @@ struct OverviewContentView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @AccessibilityFocusState private var spoken: Item?
 
     var body: some View {
+        ScrollViewReader { scroll in
+            self.content(scroll)
+        }
+    }
+
+    private func content(_ scroll: ScrollViewProxy) -> some View {
         let contrast = ChartContrast(self.colorSchemeContrast)
-        VStack(spacing: 14) {
+        return VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Group {
                     switch self.window.chartStyle {
@@ -52,14 +59,24 @@ struct OverviewContentView: View {
                 .frame(maxWidth: .infinity, minHeight: 280, maxHeight: 280)
                 .card()
 
-                Text("Small items are drawn larger so they stay visible.")
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .padding(.horizontal, 4)
+                // On one line, or on two where the panel is narrow.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        self.chartNote
+                        Spacer()
+                        self.earlierCleansButton(scroll)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        self.chartNote
+                        self.earlierCleansButton(scroll)
+                    }
+                }
+                .font(.caption)
+                .padding(.horizontal, 4)
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                ItemsCardView(contrast: contrast)
+                ItemsCardView(contrast: contrast, spoken: self.$spoken)
                 if let note = self.overview.leftOutNote {
                     Text(note)
                         .font(.caption)
@@ -75,6 +92,38 @@ struct OverviewContentView: View {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
+    }
+
+    private var chartNote: some View {
+        Text("Small items are drawn larger so they stay visible.")
+            .foregroundStyle(.muted)
+    }
+
+    /// What can be put back from before the last scan, just above the list,
+    /// where its row may be far down.
+    @ViewBuilder
+    private func earlierCleansButton(_ scroll: ScrollViewProxy) -> some View {
+        if let note = self.overview.earlierCleansNote {
+            Button(note) {
+                self.showLastCleaned(scroll)
+            }
+            .buttonStyle(.link)
+            .help("Show the last item cleaned")
+            // The link style is spoken as a link, which opens something.
+            .accessibilityRemoveTraits(.isLink)
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+
+    private func showLastCleaned(_ scroll: ScrollViewProxy) {
+        guard let item = self.overview.selectLastCleaned() else {
+            return
+        }
+
+        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
+            scroll.scrollTo(item)
+        }
+        self.spoken = item
     }
 }
 

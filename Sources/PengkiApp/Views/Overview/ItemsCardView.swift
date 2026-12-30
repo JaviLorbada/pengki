@@ -9,8 +9,9 @@ struct ItemsCardView: View {
     @Environment(ScanModel.self) private var scan
     @Environment(MarksModel.self) private var marks
     @Environment(KeptFoldersViewModel.self) private var kept
-    @AccessibilityFocusState private var spoken: Item?
     let contrast: ChartContrast
+    /// VoiceOver's place in the list.
+    @AccessibilityFocusState.Binding var spoken: Item?
 
     /// The bar is the first column to go when the center column narrows.
     static func showsBar(forWidth width: CGFloat) -> Bool { width >= 600 }

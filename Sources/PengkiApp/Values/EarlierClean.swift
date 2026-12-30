@@ -53,6 +53,20 @@ struct EarlierClean: Identifiable {
 }
 
 extension EarlierClean {
+    /// "34 MB from earlier can be put back", of all of `cleans`, or how many
+    /// folders when the size of one isn't known; nil without any.
+    static func note(_ cleans: [EarlierClean]) -> String? {
+        guard !cleans.isEmpty else {
+            return nil
+        }
+
+        let isSized = cleans.allSatisfy { clean in clean.folders.allSatisfy { clean.sizes[$0] != nil } }
+        let kilobytes = cleans.reduce(0) { $0 + $1.kilobytes(of: $1.folders) }
+        let folders = cleans.reduce(0) { $0 + $1.folders.count }
+        let what = isSized ? SizeText.of(kilobytes: kilobytes) : folders == 1 ? "1 folder" : "\(folders) folders"
+        return "\(what) from earlier can be put back"
+    }
+
     /// The whole of `row`'s item; nil when that isn't in the Trash.
     init?(_ row: ScanRow, id: Int) {
         guard row.canPutBack, let outcome = row.outcome, let result = row.result else {
