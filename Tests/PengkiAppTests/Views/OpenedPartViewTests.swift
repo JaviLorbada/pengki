@@ -1,4 +1,4 @@
-import CoreGraphics // swiftlint:disable:this unused_import - the file's only source of CGFloat
+import SwiftUI
 import Testing
 @testable import PengkiApp
 @testable import PengkiKit
@@ -160,7 +160,7 @@ struct OpenedPartViewTests {
     private let folders = (0..<12).map { "/w/clients/2026/project-\($0)/node_modules" }
 
     /// The inspector with the last of the folders opened.
-    private func openedLast(room: ScrollBarRoom = ScrollBarRoom(), height: CGFloat) -> AccessibilityTree {
+    private func openedLast(in inspector: some View = ItemInspectorView(), height: CGFloat) -> AccessibilityTree {
         self.open(.folder(self.folders[11]), of: .nodeModules)
         self.app.showResults([ItemResult(
             item: .nodeModules,
@@ -170,7 +170,7 @@ struct OpenedPartViewTests {
             folderKilobytes: Dictionary(uniqueKeysWithValues: self.folders.enumerated().map { ($1, Int64(120 - $0)) }),
         )])
         return AccessibilityTree(
-            ScrollBarRoomView(room: room).environment(models: self.app),
+            inspector.environment(models: self.app),
             width: WindowLayout.inspectorWidth,
             height: height,
         )
@@ -217,7 +217,7 @@ struct OpenedPartViewTests {
         height: CGFloat,
     ) async throws {
         let room = ScrollBarRoom()
-        let tree = self.openedLast(room: room, height: height)
+        let tree = self.openedLast(in: ScrollBarRoomView(room: room), height: height)
         #expect(try await self.comesTrue { self.showsOpenedLine(in: tree) })
         let before = try #require(self.openedLine(in: tree)).height
 
