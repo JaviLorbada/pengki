@@ -101,4 +101,11 @@ struct SidebarNamesTests {
         app.window.show(.androidSDK)
         #expect(try self.rowHeights(app, width: width) == before)
     }
+
+    @Test
+    func `the disk's free space goes under its name when both don't fit on a line`() {
+        let meter = NSHostingController(rootView: DiskMeterView().environment(models: FakeApp().app()))
+        let wide = meter.sizeThatFits(in: CGSize(width: 300, height: 200)).height
+        #expect(meter.sizeThatFits(in: CGSize(width: 140, height: 200)).height > wide + 10)
+    }
 }

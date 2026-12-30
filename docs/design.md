@@ -51,7 +51,8 @@ would move it, and a test measures it at each size.
 No name is cut, whatever its size says. From a window 720 points wide each has
 one line beside a size up to 99.9 GB; with less room a long name takes two.
 The size stays on the first, where macOS keeps the dot. The chosen row is
-bolder, and each row has room for that, so none grows as it is chosen.
+bolder, and each row has room for that, so none grows as it is chosen. The
+disk's free space goes under its name when both don't fit on a line.
 
 The disk meter is the list's bar (`safeAreaBar`), as each panel's foot is. While
 rows are under it, it has the hard scroll edge effect: it is bare text, and
