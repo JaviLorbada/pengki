@@ -273,11 +273,11 @@ public struct PartsCleanOutcome: Sendable {
     }
 
     /// A clean of the whole of `result` that took some of its folders and
-    /// left others, skipped or failed, part by part; nil when it left none,
-    /// or took none.
+    /// left others, skipped, failed or recent, part by part; nil when it left
+    /// none, or took none.
     public init?(_ outcome: CleanOutcome, of result: ItemResult) {
-        guard !outcome.removed.isEmpty, !outcome.skipped.isEmpty || !outcome.failed.isEmpty,
-              result.folderKilobytes != nil
+        let left = outcome.skipped + outcome.failed + (result.recent ?? []).map(\.path)
+        guard !outcome.removed.isEmpty, !left.isEmpty, result.folderKilobytes != nil
         else {
             return nil
         }

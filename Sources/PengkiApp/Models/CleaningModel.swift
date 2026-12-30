@@ -332,7 +332,8 @@ extension CleaningModel {
                 result = result.removing(gone: outcome.gone)
                 self.scan.finishCleaningParts(item, left: result, took: 0)
             }
-            // Some folders went and others didn't: those stay on the row.
+            // Some folders went and others didn't, or didn't count: those stay
+            // on the row, to clean later.
             if let some = PartsCleanOutcome(outcome, of: result) {
                 self.finish(PartsClean(outcome: some, before: result), of: item)
                 self.marks.cleaned(item)
