@@ -99,8 +99,26 @@ struct CleanNoticeTests {
         #expect(!alone.isEmpty)
 
         let both = CleanNotice(PutBackOutcome(failed: ["/h/a", "/h/b"], strays: ["/h/a"]), tilde: tilde)
-        #expect(both.message.hasPrefix("\(line)\n\nSomething now stands where they were"))
+        #expect(both.message.hasPrefix("\(line)\n\nThe folder that held them changed"))
         #expect(both.message.hasSuffix("Look for them there:\n\n~/b"))
+    }
+
+    @Test
+    func `folders not put back are told apart by why: something new there, or gone from the Trash`() {
+        let putBack = PutBackOutcome(failed: ["/h/a", "/h/b"], replaced: ["/h/a"], missing: ["/h/b"])
+        let notice = CleanNotice(putBack) { $0.replacing("/h", with: "~") }
+        #expect(notice.message == """
+        Something new is in the same place, and Pengki never replaces it. Still in the Trash:
+
+        ~/a
+
+        No longer in the Trash, so Pengki can't put back:
+
+        ~/b
+        """)
+        #expect(!notice.isEmpty)
+        #expect(!CleanNotice.notPutBack([], missing: ["~/b"]).isEmpty)
+        #expect(CleanNotice.notPutBack([], replaced: ["~/a", "~/b", "~/c", "~/d", "~/e"]).list.count == 5)
     }
 
     @Test(arguments: [(3, 2, false), (5, 1, true), (1, 5, true)])

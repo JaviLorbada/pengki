@@ -304,9 +304,15 @@ extension Engine {
             }
 
             let parent = FileSystem.dirname(removed.original)
-            guard !FileSystem.existsOrIsSymlink(removed.original),
-                  let known = removed.trashedID, FileID(trashed) == known
-            else {
+            if self.leftTheTrash(trashed) {
+                result = result.adding(PutBackOutcome(failed: [removed.original], missing: [removed.original]))
+                continue
+            }
+            if FileSystem.existsOrIsSymlink(removed.original) {
+                result = result.adding(PutBackOutcome(failed: [removed.original], replaced: [removed.original]))
+                continue
+            }
+            guard let known = removed.trashedID, FileID(trashed) == known else {
                 result = result.adding(PutBackOutcome(failed: [removed.original]))
                 continue
             }
@@ -326,6 +332,13 @@ extension Engine {
             result = result.adding(moved)
         }
         return result
+    }
+
+    /// Whether `trashed` is surely gone from the Trash, as once it is emptied.
+    /// One that can't be looked at, or whose disk isn't there, may come back.
+    private func leftTheTrash(_ trashed: String) -> Bool {
+        !FileSystem.existsOrIsSymlink(trashed) && FileSystem.lookupFailure(trashed) == nil
+            && FileSystem.existsOrIsSymlink(FileSystem.dirname(trashed))
     }
 
     /// Moves `trashed` back, which counts only when it is the `known` folder

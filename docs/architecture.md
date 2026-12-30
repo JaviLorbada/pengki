@@ -97,6 +97,8 @@ and is in `PutBackOutcome.strays`, for the warning to say it is there. It stays:
 moving it back would go by name once more, and could take what nobody checked.
 To another volume, or on one without such a rename, such as exFAT, `FileManager`
 does the move, and a link that appears right then is followed.
+What couldn't go back is in the outcome with why, when that is sure: `replaced`,
+with something new in its place, or `missing`, gone from the Trash.
 
 `PathPolicy` is the safety rule in code: a path is acted on only when it is a
 directory, not itself a symlink, and resolves strictly inside the resolved

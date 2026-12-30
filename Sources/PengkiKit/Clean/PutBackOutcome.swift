@@ -5,11 +5,23 @@ public struct PutBackOutcome: Sendable, Equatable {
     /// Those of `failed` where something else stands right after the move:
     /// what came out of the Trash instead, or took the place just then.
     public private(set) var strays: [String]
+    /// Those of `failed` with something new in their place, which stays.
+    public private(set) var replaced: [String]
+    /// Those of `failed` no longer in the Trash: nothing can bring them back.
+    public private(set) var missing: [String]
 
-    public init(restored: [String] = [], failed: [String] = [], strays: [String] = []) {
+    public init(
+        restored: [String] = [],
+        failed: [String] = [],
+        strays: [String] = [],
+        replaced: [String] = [],
+        missing: [String] = [],
+    ) {
         self.restored = restored
         self.failed = failed
         self.strays = strays
+        self.replaced = replaced
+        self.missing = missing
     }
 
     public func adding(_ other: PutBackOutcome) -> PutBackOutcome {
@@ -17,6 +29,8 @@ public struct PutBackOutcome: Sendable, Equatable {
             restored: self.restored + other.restored,
             failed: self.failed + other.failed,
             strays: self.strays + other.strays,
+            replaced: self.replaced + other.replaced,
+            missing: self.missing + other.missing,
         )
     }
 }

@@ -18,15 +18,20 @@ enum CleanNotice: Hashable, Identifiable {
     /// line an item, and the list has them all. `gone` has a line for each
     /// item whose folders were all gone before the clean.
     case leftAlone([LeftAlone], gone: [String] = [])
-    /// The folders a put back couldn't move back; `strays` are those where
-    /// something else stands now.
-    case notPutBack([String], strays: [String] = [])
+    /// The folders a put back couldn't move back, each in the list that says
+    /// why: `strays` came out of the Trash as something else, `replaced` have
+    /// something new in their place, and `missing` left the Trash. The first
+    /// are the others.
+    case notPutBack([String], strays: [String] = [], replaced: [String] = [], missing: [String] = [])
 
     /// What `putBack` couldn't move back, with each path as `tilde` shows it.
     init(_ putBack: PutBackOutcome, tilde: (String) -> String) {
+        let explained = Set(putBack.strays + putBack.replaced + putBack.missing)
         self = .notPutBack(
-            putBack.failed.filter { !putBack.strays.contains($0) }.map(tilde),
+            putBack.failed.filter { !explained.contains($0) }.map(tilde),
             strays: putBack.strays.map(tilde),
+            replaced: putBack.replaced.map(tilde),
+            missing: putBack.missing.map(tilde),
         )
     }
 
@@ -39,8 +44,8 @@ enum CleanNotice: Hashable, Identifiable {
         switch self {
         case let .leftAlone(items, gone):
             items.allSatisfy(\.lines.isEmpty) && gone.isEmpty
-        case let .notPutBack(folders, strays):
-            folders.isEmpty && strays.isEmpty
+        case let .notPutBack(folders, strays, replaced, missing):
+            [folders, strays, replaced, missing].allSatisfy(\.isEmpty)
         case .notQuit,
              .appsOpen,
              .rowsTaken,
@@ -88,10 +93,17 @@ enum CleanNotice: Hashable, Identifiable {
             }
 
             return AlertLines(items.filter { !$0.lines.isEmpty }.map(\.summary) + gone).text
-        case let .notPutBack(folders, strays):
-            let reasons = "Something now stands where they were, the folder that held them changed, or Pengki can't "
-                + "tell if the ones in the Trash are the same. Look for them there:"
-            let left = folders.isEmpty ? [] : [reasons, AlertLines(folders).text]
+        case let .notPutBack(folders, strays, replaced, missing):
+            let reasons = [
+                ("Something new is in the same place, and Pengki never replaces it. Still in the Trash:", replaced),
+                ("No longer in the Trash, so Pengki can't put back:", missing),
+                (
+                    "The folder that held them changed, or Pengki can't tell if the ones in the Trash are the same. "
+                        + "Look for them there:",
+                    folders,
+                ),
+            ]
+            let left = reasons.filter { !$0.1.isEmpty }.flatMap { [$0.0, AlertLines($0.1).text] }
             return AlertLines((strays.isEmpty ? [] : [self.lines(strays: strays).text]) + left).whole
         }
     }
@@ -103,8 +115,8 @@ enum CleanNotice: Hashable, Identifiable {
         let lines = switch self {
         case let .leftAlone(items, gone):
             [AlertLines(items.flatMap(\.lines) + gone)]
-        case let .notPutBack(folders, strays):
-            [self.lines(strays: strays), AlertLines(folders)]
+        case let .notPutBack(folders, strays, replaced, missing):
+            [self.lines(strays: strays), AlertLines(replaced), AlertLines(missing), AlertLines(folders)]
         case .notQuit,
              .appsOpen,
              .rowsTaken,

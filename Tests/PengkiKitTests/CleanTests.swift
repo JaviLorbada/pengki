@@ -74,8 +74,24 @@ struct CleanTests {
         let putBack = await engine.putBack(outcome)
         #expect(putBack.restored.isEmpty)
         #expect(putBack.failed == outcome.removed.map(\.original))
+        #expect(putBack.replaced == putBack.failed)
         #expect(home.isFile(home.path(".npm/_cacache/new")))
         #expect(!home.exists(home.path(".npm/_cacache/file")))
+    }
+
+    /// With the whole Trash away, as on a disk that isn't there, it can't tell.
+    @Test(arguments: [true, false])
+    func `put back says what left the Trash only when it can look there`(isThere: Bool) async throws {
+        let mac = FakeMac()
+        mac.home.fill(mac.home.path(".npm/_cacache"))
+        let engine = try mac.engine()
+        let outcome = try await engine.clean(self.scanned(.npmCache, engine), mode: .trash)
+        let trashed = try #require(outcome.removed.first?.trashed)
+        try FileManager.default.removeItem(atPath: isThere ? trashed : mac.tools.trashFolder)
+
+        let putBack = await engine.putBack(outcome)
+        #expect(putBack.failed == outcome.removed.map(\.original))
+        #expect(putBack.missing == (isThere ? putBack.failed : []))
     }
 
     /// Whether or not Pengki could tell, right after the move, which one it was.
