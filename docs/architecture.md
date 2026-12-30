@@ -124,10 +124,11 @@ commits. In a `.build` or an Xcode `build` folder, the clones SwiftPM makes
 as it resolves packages, and Xcode through it, don't count: each sits in a
 `checkouts` folder next to the `repositories` it was cloned from, at any
 depth, and resolving the packages clones it again. `PackageClones` tells
-them from what someone made in one, such as a worktree, which counts. The
-same search keeps one that holds an Xcode archive, a folder named
-`*.xcarchive`: it may be the only copy of a build that shipped. The
-search runs inside the measurer's walk, so a scan walks no folder twice.
+them from what someone made in one, such as a worktree, which counts. So does
+a clone with a worktree elsewhere, since it has that one's history. The same
+search keeps one that holds an Xcode archive, a folder named `*.xcarchive`: it
+may be the only copy of a build that shipped. The search runs inside the
+measurer's walk, so a scan walks no folder twice.
 `pengki` leaves a kept folder out with a warning; the app's scan lists it
 with the others, flagged in the result's `kept`
 (`ScanConfig.listsKeptFolders`), and warns at its row. One with an archive is

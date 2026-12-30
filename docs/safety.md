@@ -54,8 +54,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   `pengki` keeps it. Both look again right before a folder goes, and one that
   got a repository since the scan stays, with a warning. The clones SwiftPM and
   Xcode make of your packages don't count, since resolving the packages makes
-  them again, but a worktree you made in one does. If you've edited one in a
-  `checkouts` folder, save your edits before cleaning.
+  them again, but a worktree you made in one does, and so does a clone you made
+  a worktree from somewhere else, since it has that one's history. If you've
+  edited one in a `checkouts` folder, save your edits before cleaning.
 - **No Xcode archive in a build folder.** A script can leave an `.xcarchive` in
   a project's `build` folder, and it may be the only copy of a version you
   shipped. A folder in your projects that holds one, at any depth, stays whole,

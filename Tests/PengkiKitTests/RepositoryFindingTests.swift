@@ -132,11 +132,11 @@ struct RepositoryFindingTests {
     func `a worktree in a package's checkout counts, its submodules don't`() async throws {
         let checkouts = self.home.path("Developer/Tool/.build/checkouts")
         let modules = "\(checkouts)/parser/.git/modules"
-        self.home.mkdir("\(modules)/zlib/worktrees/mine")
+        self.home.write("\(modules)/zlib/worktrees/mine/gitdir", "\(checkouts)/parser/mine/.git\n")
         self.home.write("\(modules)/zlib/worktrees/mine/commondir", "../..\n")
         self.home.write("\(checkouts)/parser/zlib/.git", "gitdir: ../.git/modules/zlib\n")
         self.home.write("\(checkouts)/parser/mine/.git", "gitdir: \(modules)/zlib/worktrees/mine\n")
-        self.home.mkdir("\(checkouts)/parser/.git/worktrees/fork")
+        self.home.write("\(checkouts)/parser/.git/worktrees/fork/gitdir", "\(checkouts)/parser/fork/.git\n")
         self.home.write("\(checkouts)/parser/fork/.git", "gitdir: \(checkouts)/parser/.git/worktrees/fork\n")
         self.home.write("\(checkouts)/parser/other/.git", "gitdir: /elsewhere\n")
         self.home.write("\(checkouts)/lexer/.git", "gitdir: /elsewhere\n")

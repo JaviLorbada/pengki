@@ -13,11 +13,13 @@ struct PackageClones: Sendable {
 
     /// Whether the `.git` at `path` is a package's: the folder of its own
     /// checkout, or the file of one of its submodules. Any other in there,
-    /// such as a linked worktree's, is a repository someone made.
+    /// such as a linked worktree's, is a repository someone made. So is one
+    /// someone made a worktree from: it has the history of that worktree,
+    /// wherever that is.
     func isCheckout(_ path: String) -> Bool {
         var checkout = FileSystem.dirname(path)
         if self.isPackage(checkout) {
-            return self.isRealDirectory(path)
+            return self.isRealDirectory(path) && !self.hasWorktreesElsewhere(path)
         }
 
         while checkout.hasBytePrefix("\(self.folder)/") {
@@ -41,6 +43,27 @@ struct PackageClones: Sendable {
         }
 
         return gitFolder.hasBytePrefix("\(modules)/") && !FileSystem.existsOrIsSymlink("\(gitFolder)/commondir")
+            && !self.hasWorktreesElsewhere(gitFolder)
+    }
+
+    /// Whether `gitFolder` has the history of a worktree outside the folder,
+    /// or that can't be told. Git keeps a `gitdir` for each, which names the
+    /// worktree's `.git`: one that is in the folder counts by itself.
+    private func hasWorktreesElsewhere(_ gitFolder: String) -> Bool {
+        guard let kept = RepositoryFolder(path: gitFolder).linkedWorktrees else {
+            return true
+        }
+
+        let folder = FileSystem.resolved(self.folder)
+        return kept.contains { name in
+            guard let git = GitFile("\(gitFolder)/worktrees/\(name)/gitdir", key: "")?.gitFolder,
+                  FileSystem.exists(git)
+            else {
+                return true
+            }
+
+            return !FileSystem.resolved(git).hasBytePrefix("\(folder)/")
+        }
     }
 
     /// Whether `checkout` is in `checkouts`, with its bare clone next to that.

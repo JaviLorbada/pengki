@@ -1,0 +1,69 @@
+import Testing
+@testable import PengkiKit
+
+/// SwiftPM clones a package again, but not the commits of a worktree someone
+/// made from its checkout: git keeps those in the checkout.
+@Suite("A package checkout with a worktree elsewhere")
+struct PackageCheckoutTests {
+    private let mac = FakeMac()
+    private let build: String
+    private let checkout: WorktreeFixture
+    /// Where the worktree is, outside the project.
+    private let fix: String
+
+    init() {
+        let home = self.mac.home
+        self.build = "\(FileSystem.resolved(home.projects))/App/.build"
+        self.fix = home.path("Fix")
+        home.touch("\(home.projects)/App/Package.swift")
+        home.makeBareRepository("\(self.build)/repositories/parser-09d89c53")
+        let library = WorktreeFixture(home, at: home.path("Library"))
+        self.checkout = WorktreeFixture(home, at: "\(self.build)/checkouts/parser")
+        self.checkout.git([
+            "-C", self.checkout.repository, "-c", "protocol.file.allow=always",
+            "submodule", "--quiet", "add", library.repository, "Library",
+        ])
+    }
+
+    private func scan(with engine: Engine) async throws -> ItemResult {
+        try #require(await engine.scan().collected().result(.swiftpmBuilds))
+    }
+
+    @Test(arguments: ["checkouts/parser", "checkouts/parser/Library"])
+    func `it counts as a repository while the worktree is there`(clone: String) async throws {
+        let engine = try self.mac.engine(listsKeptFolders: true)
+        #expect(try await self.scan(with: engine).kept == [])
+
+        self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "add", "-q", "-b", "fix", self.fix])
+        #expect(try await self.scan(with: engine).kept?.map(\.repository) == ["\(self.build)/\(clone)"])
+
+        self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "remove", self.fix])
+        #expect(try await self.scan(with: engine).kept == [])
+    }
+
+    @Test
+    func `the app cleans the folder once someone said so, and pengki keeps it`() async throws {
+        self.checkout.add(self.fix, branch: "fix")
+        let pengki = try self.mac.engine()
+        let events = await pengki.scan().collected()
+        #expect(events.result(.swiftpmBuilds)?.paths == [])
+        #expect(events.warnings == ["Skipped \(self.build): it holds a git repository, checkouts/parser."])
+
+        let app = try self.mac.engine(listsKeptFolders: true)
+        let outcome = try await app.clean(self.scan(with: app), mode: .trash)
+        #expect(outcome.removed.count == 1)
+        #expect(outcome.warnings == [])
+        #expect(!self.mac.home.exists(self.build))
+    }
+
+    @Test
+    func `a worktree made between the scan and the clean keeps the folder`() async throws {
+        let app = try self.mac.engine(listsKeptFolders: true)
+        let result = try await self.scan(with: app)
+        self.checkout.add(self.fix, branch: "fix")
+
+        let outcome = await app.clean(result, mode: .delete)
+        #expect(outcome.warnings == ["Skipped \(self.build): it holds a git repository, checkouts/parser."])
+        #expect(self.mac.home.exists("\(self.checkout.repository)/.git/worktrees/Fix"))
+    }
+}
