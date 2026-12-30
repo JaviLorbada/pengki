@@ -52,9 +52,9 @@ struct LastUse {
         switch part {
         case let .folder(path):
             let project = result.derivedData?.projects.first { $0.folder == path }
-            let recent = result.uncountedFolder(path)
-            self.date = recent?.lastChange ?? project?.lastModified ?? result.folderLastModified?[path]
-            self.justChanged = recent != nil
+            let recentChange = result.uncountedFolder(path)?.lastChange
+            self.date = recentChange ?? project?.lastModified ?? result.folderLastModified?[path]
+            self.justChanged = recentChange != nil
             self.undated = project?.statusText
             // A shared cache outside DerivedData is every project's; a
             // folder in DerivedData can be of one Xcode doesn't have open.

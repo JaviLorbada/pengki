@@ -20,7 +20,7 @@ extension ScanRow {
 
     /// When the newest of them changed, for a row with nothing else to clean.
     var onlyRecentChange: Date? {
-        self.isLive || self.uncountedKilobytes == 0 ? nil : self.result?.uncounted?.map(\.lastChange).max()
+        self.isLive || self.uncountedKilobytes == 0 ? nil : self.result?.uncounted?.compactMap(\.lastChange).max()
     }
 
     /// "1.2 GB not counted yet", or "1.2 GB more not counted yet" beside what

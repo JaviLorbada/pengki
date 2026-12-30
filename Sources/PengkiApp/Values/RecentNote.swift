@@ -12,11 +12,11 @@ struct RecentNote {
     /// are the ones known to be at work in one, by folder.
     init(_ parts: [ItemPart], of result: ItemResult, now: Date, programs: [String: String] = [:]) {
         let recent = parts.compactMap { part -> (name: String, lastChange: Date, program: String?)? in
-            guard case let .folder(path) = part, let folder = result.uncountedFolder(path) else {
+            guard case let .folder(path) = part, let lastChange = result.uncountedFolder(path)?.lastChange else {
                 return nil
             }
 
-            return (part.sentenceName(in: result), folder.lastChange, programs[path])
+            return (part.sentenceName(in: result), lastChange, programs[path])
         }
         guard let newest = recent.max(by: { $0.lastChange < $1.lastChange }) else {
             self.text = ""
