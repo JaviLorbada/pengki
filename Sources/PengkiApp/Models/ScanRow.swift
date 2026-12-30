@@ -203,3 +203,18 @@ struct ScanRow: Identifiable {
         self.state == .cleaned && (self.outcome?.canPutBack ?? false)
     }
 }
+
+#if DEBUG
+extension ScanRow {
+    /// The row as it was while its scan ran: a third measured when
+    /// `isMeasuring`, still to come otherwise. For tests and screenshots.
+    func rewound(isMeasuring: Bool) -> ScanRow {
+        var row = self
+        row.previous = self.result
+        row.progressBytes = isMeasuring ? self.kilobytes * 1024 / 3 : 0
+        row.state = isMeasuring ? .measuring : .waiting
+        row.result = nil
+        return row
+    }
+}
+#endif
