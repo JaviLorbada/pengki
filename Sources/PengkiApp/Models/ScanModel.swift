@@ -361,22 +361,6 @@ extension ScanModel {
 // MARK: Removing a listing
 
 extension ScanModel {
-    /// Removes a runtime through simctl, then lists the extras again.
-    /// Whether simctl removed it.
-    func removeRuntime(_ runtime: SimulatorRuntime) async -> Bool {
-        await self.removeListing { engine in
-            await engine.removeRuntime(runtime)
-        }
-    }
-
-    /// Deletes or erases each simulator through simctl, then lists the extras
-    /// again if simctl did them all.
-    func perform(_ action: Simulator.Action, on simulators: [Simulator]) async -> Bool {
-        await self.removeListing { engine in
-            await engine.perform(action, on: simulators) == simulators.count
-        }
-    }
-
     /// Removes a worktree with git, then lists the extras again. One that got
     /// another disk stays, and its row says so.
     func removeWorktree(_ worktree: GitWorktree) async -> WorktreeRemoval {
@@ -393,7 +377,9 @@ extension ScanModel {
         return removal
     }
 
-    private func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
+    /// Removes something listed, when nothing else runs, then lists the extras
+    /// again if `remove` did it.
+    func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
         guard let engine, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
             return false
         }
