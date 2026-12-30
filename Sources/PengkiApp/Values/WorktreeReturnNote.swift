@@ -10,6 +10,7 @@ struct WorktreeReturnNote {
         let left = pairs.filter { $0.1 == .failed }.map(\.0.worktree.name)
         let replaced = pairs.filter { $0.1 == .replaced }.map(\.0.worktree.name)
         let missing = pairs.filter { $0.1 == .missing }.map(\.0.worktree.name)
+        let incomplete = pairs.filter { $0.1 == .incomplete }.map(\.0.worktree.name)
         let forgotten = pairs.filter { $0.1 == .forgotten }.map(\.0.worktree.name)
         var sentences: [String] = []
         // In the words `CleanNotice` has for folders.
@@ -24,6 +25,12 @@ struct WorktreeReturnNote {
         }
         if !left.isEmpty {
             sentences.append("Couldn't put back \(CleanPrompt.names(left)). Look in the Trash, unless it was emptied.")
+        }
+        if !incomplete.isEmpty {
+            sentences.append(
+                "\(CleanPrompt.names(incomplete)): the files are back, but the branch or lock may not be: the branch "
+                    + "moved on or is in use, or git didn't answer.",
+            )
         }
         if !forgotten.isEmpty {
             sentences.append(

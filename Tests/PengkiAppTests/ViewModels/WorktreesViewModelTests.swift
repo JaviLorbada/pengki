@@ -318,4 +318,19 @@ extension WorktreesViewModelTests {
             == "No longer in the Trash, so Pengki can't put back: \(self.worktree.name).")
         #expect(worktrees.trashed.isEmpty && worktrees.trashedText == nil)
     }
+
+    @Test
+    func `one that came back without git's part says what may be missing`() async {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = self.model(listings)
+        listings.losses[self.worktree.path] = self.two
+        await worktrees.confirm(WorktreeQuestion(worktree: self.worktree, loss: self.two))
+        listings.putsBack = .incomplete
+        await worktrees.putBack()
+        #expect(
+            worktrees.problem == "\(self.worktree.name): the files are back, but the branch or lock may not be: the "
+                + "branch moved on or is in use, or git didn't answer.",
+        )
+        #expect(worktrees.trashed.isEmpty && worktrees.worktrees.contains(self.worktree))
+    }
 }
