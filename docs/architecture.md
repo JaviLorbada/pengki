@@ -131,18 +131,20 @@ may be the only copy of a build that shipped. The search runs inside the
 measurer's walk, so a scan walks no folder twice.
 `pengki` leaves a kept folder out with a warning; the app's scan lists it
 with the others, flagged in the result's `kept`
-(`ScanConfig.listsKeptFolders`), and warns at its row. One with an archive is
-left out in both, since nobody can tick what never goes. So is one the walk
-couldn't read whole, for lack of permission or a path too long for macOS: it
-may hold either (`KeepReasons.sawAll`). Something gone by the time the walk
-gets to it doesn't count.
+(`ScanConfig.listsKeptFolders`), and warns at its row. One with an archive the
+app gets in `ItemResult.uncounted`, as below. One is left out in both when the
+walk couldn't read it whole, for lack of permission or a path too long for
+macOS: it may hold either (`KeepReasons.sawAll`). Something gone by the time the
+walk gets to it doesn't count.
 A clean asks all three again right before each build folder goes
-(`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and
-skips one with a new answer, with a warning. In a folder the scan already
-flagged, a repository isn't a new answer; the others are, such as files git
-tracks by then. The search is a walk of its own, about a second for 250,000
-files and folders. Under the script's name there is no search and no second
-question, as [parity.md](parity.md) says.
+(`ProjectBuildScanner.reasonToKeep`), since a scan can be hours old, and skips
+one with a new answer, with a warning. In a folder the scan already flagged, a
+repository isn't a new answer, nor are the archives it named (`XcodeArchive`, by
+path, by the day in its `Info.plist` and by which folder it is on the disk,
+since not every archive says its day); the others are, such as files git tracks
+by then. The search is a walk of its own, about a second for 250,000 files and
+folders. Under the script's name there is no search and no second question, as
+[parity.md](parity.md) says.
 
 A build folder in a worktree outside the project folders, where a coding agent
 may be building, has two checks more (`ItemResult.worktrees` tells which those
@@ -153,14 +155,17 @@ status change time, which macOS sets and no tool can set back. The folder itself
 goes by its modification date, since Put Back changes the other.
 
 `pengki` leaves such a folder out with a warning. The app gets it in
-`ItemResult.uncounted`, with its size and its last change: it isn't among `paths`
-and counts in no size, so whatever cleans the item, or everything, can't take
-it. Only a clean of that one `ItemPart` does, which someone picked, and
-`CleaningModel` always asks first (`RecentNote`). Right before, it looks for a
-program with a file open in the folder (`OpenFilesReading`), to name it. Finding
-none proves nothing, so the question then only says what may be. A clean asks
-the rest again, once the manifest is seen to be there, and keeps a folder that
-was settled at the scan and changed since. It never tries one in a worktree
+`ItemResult.uncounted`, with its size and its last change: it isn't among
+`paths` and counts in no size, so whatever cleans the item, or everything, can't
+take it. Only a clean of that one `ItemPart` does, which someone picked, and
+`CleaningModel` always asks first (`RecentNote`). A folder with an archive goes
+the same way (`ArchiveNote`), and `Engine` moves it to the Trash whatever the
+mode; when the others are deleted, `CleaningModel` cleans it apart from them, so
+Put Back can return it. Before the question about one that changed, it looks for
+a program with a file open in the folder (`OpenFilesReading`), to name it.
+Finding none proves nothing, so the question then only says what may be. A clean
+asks the rest again, once the manifest is seen to be there, and keeps a folder
+that was settled at the scan and changed since. It never tries one in a worktree
 twice: what held it up may be a build.
 
 Deleting for good reports all the bytes that went and, apart, those the item's

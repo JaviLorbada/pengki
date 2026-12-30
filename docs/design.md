@@ -197,15 +197,16 @@ biggest things as on its own screen.
 | Nothing to flag | Gray, or muted words | The dot of anything listed with nothing flagged; an item used recently, in plain words |
 | Flagged | Orange | Unused past Settings' "Flag as unused after", or a worktree without a commit that long, a simulator never used and made that long ago, a simulator whose runtime is gone, a runtime with no simulators, a gone project, an action that was blocked or failed, the waiting update's dot |
 | Done | Green | "In Trash" and "Deleted" after a clean, "Cleaned" in the menu bar item's panel |
-| Caution | Yellow | A folder that holds a git repository, one in a worktree that just changed, so a build may be running in it, the scan's notes |
+| Caution | Yellow | A folder that holds a git repository or an Xcode archive, one in a worktree that just changed, so a build may be running in it, the scan's notes |
 
 A flag has one wording too. What went unused counts its days, "144 days
 unused", in rows, inspectors and VoiceOver on every screen (`DaysUnused`),
 and "144 days unchanged" where a change is all the date says. A simulator
 never used says "never used", and its date says when it was made. A folder that
-changed too recently to count says when, "changed 20 minutes ago". Its size and
-its bar are gray beside the ones that count, and its item's row says how much
-that is, "1.2 GB more not counted yet".
+changed too recently to count says when, "changed 20 minutes ago", and one with
+an Xcode archive says so, "has an archive". Its size and its bar are gray beside
+the ones that count, and its item's row says how much that is, "1.2 GB more not
+counted yet", without the "yet" once an archive is in it.
 
 Nothing to flag never sits on a badge, so a badge always says something: in
 use, or worth a look. A flagged badge leads with a small flag, whether or not

@@ -32,9 +32,10 @@ public struct ItemResult: Sendable, Identifiable, Codable, Equatable {
     /// a `QuietTime` after its last change, and a clean asks again. Nil when
     /// the scan went through no such worktree, and in scans saved before.
     public internal(set) var worktrees: [String: String]?
-    /// Those folders that changed since, in path order, never among `paths`.
-    /// Nil when the scan doesn't list them (`ScanConfig.listsKeptFolders`), or
-    /// went through no such worktree, and in scans saved before.
+    /// Build folders only someone's pick cleans: such a one that changed since,
+    /// and any that holds an Xcode archive. In path order, never among `paths`.
+    /// Nil when the scan doesn't list them (`ScanConfig.listsKeptFolders`), for
+    /// other items, and in scans saved before.
     public internal(set) var uncounted: [UncountedFolder]?
     /// When anything in its folders last changed. Nil for Homebrew, which
     /// has no folders, and in scans saved before.

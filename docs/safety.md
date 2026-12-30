@@ -60,12 +60,17 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   Xcode made in DerivedData, and the package caches Xcode and SwiftPM share, go
   without that look: a worktree you made from a clone there keeps its files but
   loses its commits, so push them first.
-- **No Xcode archive in a build folder.** A script can leave an `.xcarchive` in
-  a project's `build` folder, and it may be the only copy of a version you
-  shipped. A folder in your projects that holds one, at any depth, stays whole,
-  and a note names the archive. Pengki looks again right before a folder goes.
-  Move the archive somewhere else to clean the folder. A folder Pengki can't
-  look all through stays too, since it can't tell what else is in it.
+- **No Xcode archive in a build folder, unless you pick it.** A script can leave
+  an `.xcarchive` in a project's `build` folder, and it may be the only copy of
+  a version you shipped. A folder that holds one, at any depth, counts in no
+  size, and nothing takes it: not cleaning its item, not marking everything, not
+  `pengki --run`, which names the archive in a warning and says to move it out.
+  In the app it is among the item's folders, where you can tick it. Pengki then
+  asks first, whatever Settings says, naming the archive and the day it was
+  made, and moves the folder to the Trash, also with Move to Trash off. It looks
+  again right before the folder goes, and keeps one that got another archive
+  since the scan. A folder Pengki can't look all through always stays, since it
+  can't tell what else is in it.
 - **No folder with another disk in it.** A disk image, an external disk or a
   network share can be mounted inside a folder Pengki cleans, and deleting the
   folder would empty that disk too. Such a folder stays whole, and a note says
@@ -152,10 +157,11 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 - Xcode Archives: they hold the symbols that make your crash reports readable.
   Pengki looks for one only in the build and dependency folders of your
   projects, in the worktrees you remove, and in the folders Xcode didn't make in
-  a DerivedData folder you chose. A worktree with one in it is the exception:
-  Pengki names the archive, asks, and moves the whole worktree to the Trash. One
-  that you, or a script, put in any other folder Pengki cleans or removes can go
-  with that folder.
+  a DerivedData folder you chose. There are two exceptions, a worktree with one
+  in it that you remove and a build folder with one in it that you tick: Pengki
+  names the archive, asks, and moves the whole worktree or folder to the Trash.
+  One that you, or a script, put in any other folder Pengki cleans or removes can
+  go with that folder.
 - Installed Xcodes, and Android Studio with its SDK and emulators. The app
   lists them, for you to remove.
 - Build folders tracked in git.
