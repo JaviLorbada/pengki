@@ -109,4 +109,40 @@ struct WorktreeMeanwhileTests {
         #expect(home.exists("\(path)/README"))
         #expect(!home.exists("\(fixture.repository)/.git/refs/heads/pengki-task"))
     }
+
+    @Test(arguments: [false, true])
+    func `another folder that took its place is told of, with where it is when it can't go back`(
+        comesBack: Bool,
+    ) async throws {
+        let home = self.mac.home
+        let path = self.add()
+        home.write("\(path)/notes.txt", "draft\n")
+        let engine = try self.mac.engine()
+        let worktree = try await self.listed(engine)
+        let loss = try #require(await engine.loss(of: worktree))
+        var tools = engine.tools
+        tools.trash = HookedTrash(
+            trash: FolderTrash(folder: self.mac.tools.trashFolder),
+            onTrash: {
+                try FileManager.default.moveItem(atPath: $0, toPath: home.path("Moved away"))
+                home.write("\($0)/theirs", "theirs\n")
+            },
+            onPutBack: { _ in
+                if !comesBack {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            },
+        )
+
+        let removal = try await Engine(config: engine.config, tools: tools)
+            .removeWorktree(worktree, accepting: loss)
+        guard case let .kept(warning) = removal else {
+            Issue.record("\(removal)")
+            return
+        }
+
+        #expect(warning.contains("another folder took its place"))
+        #expect(warning.contains("~/.Trash/task") == !comesBack)
+        #expect(home.exists(comesBack ? "\(path)/theirs" : "\(self.mac.tools.trashFolder)/task/theirs"))
+    }
 }

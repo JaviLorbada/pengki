@@ -93,7 +93,7 @@ final class WorktreesViewModel {
             if case let .holdsMore(loss) = removal {
                 return loss.mountedDisks != []
             }
-            return removal != .failed
+            return removal.isGone
         }
         switch removal {
         case .removed,
@@ -102,6 +102,7 @@ final class WorktreesViewModel {
         case let .holdsMore(loss) where loss.mountedDisks != []:
             self.removal.ask(worktree.replacing(mountedDisks: loss.mountedDisks))
         case .holdsMore,
+             .kept,
              .failed:
             break
         }
