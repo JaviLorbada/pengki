@@ -214,6 +214,14 @@ custom_rules:
     match_kinds: [identifier]
     message: "Color a status by what it means, with StatusColor, not a hue (docs/design.md, Status colors)."
     severity: warning
+  status_words:
+    name: "Status words"
+    included: ".*/Sources/PengkiApp/Views/.*\\.swift"
+    # The color itself is about 2:1 on the light panels. After `.black,` it is
+    # the caution sign's fill.
+    regex: '\bforegroundStyle\((?!\.black,)[^\n]*\bStatusColor\.\w+\.color\b'
+    message: "Draw a status's words in StatusColor's `words`; `color` is for marks (docs/design.md, Status colors)."
+    severity: warning
   one_rolling_number:
     name: "One rolling number"
     included: ".*/Sources/PengkiApp/.*\\.swift"

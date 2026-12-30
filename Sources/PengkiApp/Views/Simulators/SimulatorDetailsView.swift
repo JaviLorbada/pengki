@@ -20,7 +20,7 @@ struct SimulatorDetailsView: View {
                     .monospacedDigit()
                 Text(self.simulator.status(staleDays: self.staleDays))
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(flagged ? AnyShapeStyle(StatusColor.flagged.color) : AnyShapeStyle(.muted))
+                    .foregroundStyle(flagged ? AnyShapeStyle(StatusColor.flagged.words) : AnyShapeStyle(.muted))
             }
             InspectorSectionView("Runtime") { Text(self.simulator.runtime) }
             if !self.simulator.isAvailable {

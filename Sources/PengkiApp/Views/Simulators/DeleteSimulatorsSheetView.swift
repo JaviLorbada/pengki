@@ -21,9 +21,9 @@ struct DeleteSimulatorsSheetView: View {
             }
             DevelopmentNoteView()
             if let blocked = self.simulatorsViewModel.pendingDeletionBlock {
-                Text(blocked).foregroundStyle(StatusColor.flagged.color)
+                Text(blocked).foregroundStyle(StatusColor.flagged.words)
             } else if let error = self.simulatorsViewModel.deletion.error {
-                Text(error).foregroundStyle(StatusColor.flagged.color)
+                Text(error).foregroundStyle(StatusColor.flagged.words)
             }
             HStack {
                 if self.simulatorsViewModel.isConfirmingRemoval {

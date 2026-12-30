@@ -95,7 +95,7 @@ struct ItemDetailsView: View {
                 let done = row.state == .cleaned
                 Text(self.stateWord(row))
                     .font(.callout.weight(.medium))
-                    .foregroundStyle(done ? AnyShapeStyle(StatusColor.done.color) : AnyShapeStyle(.muted))
+                    .foregroundStyle(done ? AnyShapeStyle(StatusColor.done.words) : AnyShapeStyle(.muted))
             }
             // Read together: "204.8 GB, reclaimable".
             .accessibilityElement(children: .combine)
