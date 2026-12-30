@@ -182,7 +182,8 @@ where its parts meet, after a hyphen or a dot or before a capital
 
 The tick, the dot, the date, the bar, the size and the buttons are in the middle
 of the row, however tall, in every list. In the inspector's lists, where a path
-and a reason come under a name, they are in the middle of the name.
+and a reason come under a name, they are level with the name's first line, and
+stay there when it takes more.
 
 `BadgeColors` draws a badge's words halfway from its color to black, or to
 white in the dark, on a light tint: 4.5:1 or more on the panels and cards

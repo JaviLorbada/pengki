@@ -217,7 +217,7 @@ struct PartsListView: View {
     private func line(_ line: Line, largest: Double) -> some View {
         let indent = self.selectable ? Self.checkboxWidth : 0
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
+            HStack(alignment: .firstLine, spacing: 8) {
                 if self.selectable {
                     self.checkbox(line)
                 }
