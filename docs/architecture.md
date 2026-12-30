@@ -177,11 +177,15 @@ there, and of a build folder around either. All this is so that nothing counts
 twice. Either search goes through a linked worktree called `build`, or like any
 other build folder, instead of listing it: its `.git` file tells
 (`RepositoryFolder.isLinkedWorktree`), and a clean asks that again. One whose
-`.git` can't be read stays, with a warning. When git can't list a repository's
-worktrees, a worktree can't lead to its repository, or one the search would go
-through, or a folder in it, can't be opened, a warning says that folders may be
-missing, and the items' sizes aren't known. Git tells a closed worktree no
-differently from one that is gone.
+`.git` can't be read stays. A warning says so, or that folders may be missing,
+and the items' sizes aren't known, when:
+
+- git can't list a repository's worktrees. Git also answers for the repository
+  above when it can't use a `.git`, and leaves out a worktree whose `gitdir` it
+  can't read, without a word (`RepositoryFolder.mayHideLinkedWorktrees`).
+- a worktree can't lead to its repository.
+- a worktree the search would go through, or a folder in it, can't be opened.
+  Git tells a closed worktree no differently from one that is gone.
 
 A read in a folder macOS guards, like ~/Documents, can wait on macOS's
 access prompt, and can't be interrupted. So each root's walk runs on a

@@ -23,6 +23,18 @@ struct RepositoryFolder {
         self.asGitReads.contains { $0.mayShareAnother(environment: environment) || $0.keepsLinkedWorktrees }
     }
 
+    /// Whether git's list may be short, though it didn't fail: it leaves out,
+    /// without a word, each worktree whose `gitdir` it can't read.
+    var mayHideLinkedWorktrees: Bool {
+        self.asGitReads.contains { folder in
+            guard let kept = folder.linkedWorktrees else {
+                return true
+            }
+
+            return kept.contains { FileSystem.isUnreadable("\(folder.worktreesFolder)/\($0)/gitdir") }
+        }
+    }
+
     /// This one and, past each `.git` git doesn't take for a repository, the
     /// closest above it, where git goes on to.
     private var asGitReads: [RepositoryFolder] {
@@ -66,12 +78,28 @@ struct RepositoryFolder {
             return true
         }
 
+        return self.linkedWorktrees?.isEmpty != true
+    }
+
+    /// Where git keeps something for each linked worktree. A folder without a
+    /// `.git` is a bare repository.
+    private var worktreesFolder: String {
+        "\(FileSystem.isDirectory(self.gitFolder) ? self.gitFolder : self.path)/worktrees"
+    }
+
+    /// What is in there, or nil when that can't be told.
+    private var linkedWorktrees: [String]? {
+        // Foundation says that what is in a closed folder doesn't exist.
+        guard !FileSystem.isUnreadable(self.worktreesFolder) else {
+            return nil
+        }
+
         do {
-            return try !FileManager.default.contentsOfDirectory(atPath: "\(self.gitFolder)/worktrees").isEmpty
+            return try FileManager.default.contentsOfDirectory(atPath: self.worktreesFolder)
         } catch CocoaError.fileReadNoSuchFile {
-            return false
+            return []
         } catch {
-            return true
+            return nil
         }
     }
 

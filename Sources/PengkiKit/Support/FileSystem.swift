@@ -48,6 +48,12 @@ enum FileSystem {
         return [.noSuchFileOrDirectory, .notDirectory].contains(reason) ? nil : reason
     }
 
+    /// Whether something keeps `path` from being read; no when nothing is there.
+    static func isUnreadable(_ path: String) -> Bool {
+        unsafe access(path, R_OK) != 0
+            && ![.noSuchFileOrDirectory, .notDirectory].contains(Errno(rawValue: errno))
+    }
+
     /// Whether the folder at `path`, or one around it, is closed, so that its
     /// entries can't be read: no when nothing is there. Nor for one macOS
     /// guards, its errno `EPERM`, where a walk says so.

@@ -20,8 +20,8 @@ struct LinkedWorktrees: Sendable {
     let worktrees: [Worktree]
     /// Those in the home folder that can't be opened, resolved.
     let closed: [String]
-    /// Whether git couldn't list the worktrees of a repository that may have
-    /// some, or a worktree doesn't say which repository that is.
+    /// Whether git couldn't list all the worktrees of a repository that may
+    /// have some, or a worktree doesn't say which repository that is.
     let missesSome: Bool
 
     /// Those that aren't, and aren't in, one of `folders`, resolved.

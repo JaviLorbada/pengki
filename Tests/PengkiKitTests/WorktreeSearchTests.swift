@@ -161,7 +161,7 @@ struct WorktreeSearchTests {
     }
 
     @Test
-    func `one whose folder in the repository is closed still leads there`() async throws {
+    func `one whose folder in the repository is closed still leads there, though git leaves it out`() async throws {
         let repository = WorktreeFixture(self.builds.mac.home, at: "\(self.builds.home)/Elsewhere/Tool")
         repository.add("\(self.builds.home)/Workspace/Here", branch: "here")
         let folder = self.builds.build(in: repository.add("\(self.builds.home)/.agent/worktrees/tool", branch: "tool"))
@@ -172,7 +172,9 @@ struct WorktreeSearchTests {
 
         let (result, warnings) = try await self.builds.scan(with: engine)
         #expect(result.paths == [folder])
-        #expect(warnings.isEmpty)
+        #expect(warnings == [
+            "Couldn't list the worktrees of \(repository.repository), so build folders in them may be missing.",
+        ])
     }
 
     @Test

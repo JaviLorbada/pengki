@@ -57,21 +57,19 @@ struct WorktreeScanner: ListingScanner {
             guard await self.mayHaveWorktrees(repository, in: context) else {
                 continue
             }
-            guard let listing = await context.tools.git.worktreeList(in: repository) else {
-                let folder = RepositoryFolder(path: repository)
-                if !Task.isCancelled, folder.mayMissLinkedWorktrees(environment: context.config.environment) {
-                    missesSome = true
-                    if context.config.searchesWorktrees {
-                        context.warn(
-                            "Couldn't list the worktrees of \(context.policy.tilde(repository)), "
-                                + "so build folders in them may be missing.",
-                        )
-                    }
+
+            let listing = await context.tools.git.worktreeList(in: repository)
+            if await self.mayMissWorktrees(repository, isListed: listing != nil, in: context) {
+                missesSome = true
+                if context.config.searchesWorktrees {
+                    context.warn(
+                        "Couldn't list the worktrees of \(context.policy.tilde(repository)), "
+                            + "so build folders in them may be missing.",
+                    )
                 }
-                continue
             }
 
-            for entry in GitWorktreeList(listing).linkedWorktrees {
+            for entry in GitWorktreeList(listing ?? "").linkedWorktrees {
                 // Git calls one it can't look into prunable, as one that is gone.
                 if FileSystem.isClosedFolder(entry.path) {
                     closed.append(FileSystem.resolved(entry.path))
@@ -98,6 +96,18 @@ struct WorktreeScanner: ListingScanner {
         let environment = context.config.environment
         return await DetachedRead {
             RepositoryFolder(path: repository).mayHaveLinkedWorktrees(environment: environment)
+        }.value() ?? false
+    }
+
+    /// Whether git's list, or its having none, may leave out worktrees of a
+    /// repository, read the same way.
+    private func mayMissWorktrees(_ repository: String, isListed: Bool, in context: ScanContext) async -> Bool {
+        let environment = context.config.environment
+        return await DetachedRead {
+            let folder = RepositoryFolder(path: repository)
+            return isListed
+                ? folder.mayHideLinkedWorktrees
+                : folder.mayMissLinkedWorktrees(environment: environment)
         }.value() ?? false
     }
 
