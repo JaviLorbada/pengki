@@ -98,6 +98,16 @@ struct EmulatorTrashTests {
         #expect(self.trashed == ["Pixel.avd", "Pixel.ini", "Renamed.ini"])
     }
 
+    @Test
+    func `when their folder can't be listed, its ini still goes with it`() async throws {
+        let entry = try await self.pixel()
+        let files = FileManager.default
+        try files.setAttributes([.posixPermissions: 0o300], ofItemAtPath: self.avd)
+        let removal = try await self.engine().moveToTrash(entry)
+        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.avd)
+        #expect(self.trashed == ["Pixel.avd", "Pixel.ini"], "\(removal)")
+    }
+
     @Test(arguments: [true, false])
     func `an ini that can't be read, or is a link, goes and comes back as it is`(isLink: Bool) async throws {
         let entry = try await self.pixel()

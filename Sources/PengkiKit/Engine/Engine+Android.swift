@@ -73,12 +73,15 @@ extension Engine {
     private func startFiles(of emulator: String, id: FileID) -> [EmulatorStartFile] {
         let folder = FileSystem.dirname(emulator)
         let own = "\(emulator.removingSuffix(".avd")).ini"
-        return self.dependencies
+        let listed = self.dependencies
             .files
             .globNames(folder)
             .filter { $0.hasSuffix(".ini") }
-            .map { EmulatorStartFile("\(folder)/\($0)") }
-            .filter { $0.starts(id) || (!$0.isClear && $0.path == own) }
+            .map { "\(folder)/\($0)" }
+        // A folder that can't be listed still opens the file with its name.
+        return (listed.contains(own) ? listed : listed + [own])
+            .map { EmulatorStartFile($0) }
+            .filter { $0.id != nil && ($0.starts(id) || (!$0.isClear && $0.path == own)) }
     }
 
     /// Moves every part to the Trash, or none: when one stays, those before it
