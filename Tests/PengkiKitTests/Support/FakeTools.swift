@@ -217,6 +217,11 @@ struct LoggingGit: GitClient {
         return await self.live.status(in: directory)
     }
 
+    func newFiles(in directory: String) async -> String? {
+        self.log.record("git -C \(directory) ls-files --others")
+        return await self.live.newFiles(in: directory)
+    }
+
     func refsContainingHead(in directory: String) async -> String? {
         self.log.record("git -C \(directory) for-each-ref --contains HEAD")
         return await self.live.refsContainingHead(in: directory)
@@ -265,6 +270,7 @@ struct FakeGit: GitClient {
     // Answers only `ls-files` and `worktree list`; everything else fails, as
     // a broken git would.
     func status(in directory: String) async -> String? { nil }
+    func newFiles(in directory: String) async -> String? { nil }
     func refsContainingHead(in directory: String) async -> String? { nil }
     func commitsOnNoBranch(in directory: String) async -> Int? { nil }
     func commit(_ name: String, in directory: String) async -> String? { nil }

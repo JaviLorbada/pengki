@@ -1,8 +1,12 @@
 /// What only a git worktree holds, read right before it is removed. What is
 /// made again, such as build output, isn't in it.
 public struct WorktreeLoss: Sendable, Equatable {
-    /// The files changed or not tracked; nil when git couldn't tell.
+    /// The files changed or not tracked, a new folder as one with a trailing
+    /// slash; nil when git couldn't tell.
     public let changedFiles: [String]?
+    /// Each file not tracked, when `changedFiles` has a new folder; empty when
+    /// it has none, and nil when git couldn't tell.
+    public let newFiles: [String]?
     /// The files git ignores, a folder with a trailing slash; nil when git
     /// couldn't tell.
     public let ignoredFiles: [String]?
@@ -18,6 +22,7 @@ public struct WorktreeLoss: Sendable, Equatable {
 
     public init(
         changedFiles: [String]? = [],
+        newFiles: [String]? = [],
         ignoredFiles: [String]? = [],
         commits: Int? = 0,
         hasSubmodules: Bool = false,
@@ -25,6 +30,7 @@ public struct WorktreeLoss: Sendable, Equatable {
         mountedDisks: [String]? = [],
     ) {
         self.changedFiles = changedFiles
+        self.newFiles = newFiles
         self.ignoredFiles = ignoredFiles
         self.commits = commits
         self.hasSubmodules = hasSubmodules
@@ -41,6 +47,7 @@ public struct WorktreeLoss: Sendable, Equatable {
     /// never covered: emptying the Trash would delete that disk's files.
     func isCovered(by known: WorktreeLoss) -> Bool {
         self.isCovered(self.changedFiles, by: known.changedFiles)
+            && self.isCovered(self.newFiles, by: known.newFiles)
             && self.isCovered(self.ignoredFiles, by: known.ignoredFiles)
             && self.commits.map { $0 <= known.commits ?? 0 } ?? (known.commits == nil)
             && (!self.hasSubmodules || known.hasSubmodules)

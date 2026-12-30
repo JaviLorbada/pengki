@@ -47,6 +47,11 @@ struct GitStatus {
         }
     }
 
+    /// Whether it lists a new folder as one, whatever is in it.
+    var hasNewFolder: Bool {
+        self.changedFiles.contains { $0.hasSuffix("/") }
+    }
+
     var changes: Int {
         self.changedFiles.count
     }

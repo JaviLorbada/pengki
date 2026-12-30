@@ -135,9 +135,13 @@ extension Engine {
     private func loss(of entry: GitWorktreeList.Entry) async -> WorktreeLoss {
         let git = self.tools.git
         let status = await git.status(in: entry.path).map { GitStatus($0) }
+        let newFiles = status?.hasNewFolder == true
+            ? await git.newFiles(in: entry.path)?.split(separator: "\0").map(String.init)
+            : []
         let gitFolder = GitFile("\(entry.path)/.git")?.gitFolder ?? ""
         return await WorktreeLoss(
             changedFiles: status?.changedFiles,
+            newFiles: newFiles,
             ignoredFiles: status?.ignoredFiles,
             commits: entry.branch == nil ? git.commitsOnNoBranch(in: entry.path) : 0,
             hasSubmodules: FileSystem.isDirectory("\(gitFolder)/modules"),
