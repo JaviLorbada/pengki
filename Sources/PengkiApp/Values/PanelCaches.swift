@@ -46,6 +46,15 @@ struct PanelCaches {
         self.taken.reduce(0) { $0 + $1.kilobytes }
     }
 
+    /// Why Clean has to ask first with `running` open; nil when what is
+    /// ticked can go to the Trash at once.
+    func question(running: Set<DeveloperApp>) -> PanelQuestion? {
+        if !running.isEmpty, self.items.contains(where: \.needsXcodeClosed) {
+            return .appsOpen(running)
+        }
+        return self.taken.contains { $0.cleanTakesKeptFolder([]) } ? .keptFolder : nil
+    }
+
     private var taken: [ScanRow] {
         self.tally.live.filter { self.ticked.contains($0.item.family) && !$0.item.cleanedByItsTool }
     }

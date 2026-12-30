@@ -2,15 +2,46 @@ import PengkiKit
 import Testing
 @testable import PengkiApp
 
-/// A clean the menu bar panel asked for, once it ran.
+/// A clean from the menu bar panel, which asks nothing.
 @MainActor
 @Suite("Cleaning from the menu bar panel")
 struct CleaningModelPanelTests {
     private func clean(_ items: [Item], of rows: FakeScanRows) async -> CleaningModel {
         let cleaning = CleaningModel(scan: rows, marks: FakeMarking(), apps: FakeRunningApps(), moveToTrash: true)
-        await cleaning.requestClean(items)
-        await Condition { rows.cleansBegun == 1 && !rows.isCleaning }.met()
+        await cleaning.trash(items)
         return cleaning
+    }
+
+    @Test
+    func `it goes to the Trash whatever the window's toggle says, less what would need a question`() async {
+        let kept = KeptFolder(path: "/code/Ledger/.build", repository: "/code/Ledger/.build/Tool", kilobytes: 8)
+        let rows = FakeScanRows([
+            ItemResult(.npmCache, kilobytes: 64),
+            ItemResult(.homebrew, kilobytes: 32),
+            ItemResult(.simulators, kilobytes: 16),
+            ItemResult(item: .swiftpmBuilds, paths: [kept.path], kilobytes: 8, location: "", kept: [kept]),
+        ])
+        let cleaning = CleaningModel(scan: rows, marks: FakeMarking(), apps: FakeRunningApps(), moveToTrash: false)
+
+        await cleaning.trash([.npmCache, .homebrew, .simulators, .swiftpmBuilds])
+        #expect(rows.cleaner.cleaned == [.npmCache])
+        #expect(rows.rows[.npmCache]?.canPutBack == true)
+        #expect(cleaning.trashedThisSession == 64)
+        #expect(!cleaning.moveToTrash, "the window's own choice stays")
+        #expect(cleaning.canAsk, "nothing to ask or say")
+    }
+
+    @Test
+    func `Xcode opened since: its items stay, and the window has it to say`() async {
+        let rows = FakeScanRows([ItemResult(.derivedData, kilobytes: 64), ItemResult(.npmCache, kilobytes: 32)])
+        let apps = FakeRunningApps()
+        apps.onRefresh = { apps.running = [.xcode] }
+        let cleaning = CleaningModel(scan: rows, marks: FakeMarking(), apps: apps, moveToTrash: true)
+
+        await cleaning.trash([.derivedData, .npmCache])
+        #expect(rows.cleaner.cleaned == [.npmCache])
+        #expect(cleaning.cleanNotice?.message.hasSuffix("Xcode is open.") == true)
+        #expect(!cleaning.canAsk)
     }
 
     @Test

@@ -179,4 +179,27 @@ struct PanelCachesTests {
         #expect(npm()?.state != .cleaned)
         #expect(npm()?.kilobytes == nil)
     }
+
+    @Test
+    func `Clean asks first about a folder that holds a git repository, and what Xcode may be using`() {
+        let folder = "/code/Ledger/.build"
+        let tally = Tally(measured: [
+            ItemResult(.derivedData, kilobytes: 8000),
+            ItemResult(
+                item: .swiftpmBuilds,
+                paths: [folder],
+                kilobytes: 3000,
+                location: "",
+                kept: [KeptFolder(path: folder, repository: "\(folder)/Tool", kilobytes: 3000)],
+            ),
+            ItemResult(.npmCache, kilobytes: 1000),
+        ])
+        #expect(PanelCaches(tally, chosen: [.xcode, .npm]).question(running: []) == nil)
+        #expect(PanelCaches(tally, chosen: [.npm]).question(running: [.xcode]) == nil)
+        #expect(PanelCaches(tally, chosen: [.xcode]).question(running: [.simulator]) == .appsOpen([.simulator]))
+        #expect(PanelCaches(tally, chosen: [.swiftPackages]).question(running: []) == .keptFolder)
+        #expect(PanelQuestion.appsOpen([.xcode, .simulator]).line
+            == "Xcode and Simulator are open, so Clean asks first.")
+        #expect(PanelQuestion.keptFolder.line == "A folder holds a git repository, so Clean asks first.")
+    }
 }

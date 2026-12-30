@@ -14,10 +14,17 @@ struct MenuBarViewModelCleanTests {
     ])
     private let scan = FakeScanning()
     private let cleaning = FakePanelCleaning()
+    private let apps = FakeRunningApps()
     private let window = FakeNavigation(.worktrees)
 
     private var menuBar: MenuBarViewModel {
-        MenuBarViewModel(scan: self.scan, results: self.results, cleaning: self.cleaning, window: self.window)
+        MenuBarViewModel(
+            scan: self.scan,
+            results: self.results,
+            cleaning: self.cleaning,
+            apps: self.apps,
+            window: self.window,
+        )
     }
 
     @Test
@@ -37,20 +44,48 @@ struct MenuBarViewModelCleanTests {
         #expect(menuBar.cleanTitle == "Clean")
         #expect(!menuBar.canClean)
         await menuBar.clean()
-        #expect(self.cleaning.requests.isEmpty)
+        #expect(self.cleaning.trashed.isEmpty)
         #expect(self.window.screen == .worktrees)
     }
 
     @Test
-    func `Clean hands what is ticked to the window, and the ticks stay though others are now the biggest`() async {
+    func `Clean moves what is ticked to the Trash with no window, and the ticks stay for the next time`() async {
         let menuBar = self.menuBar
+        #expect(menuBar.note == "What you clean goes to the Trash.")
         await menuBar.clean()
-        #expect(self.cleaning.requests == [[.derivedData, .swiftpmCache, .toolCaches]])
-        #expect(self.window.screen == .overview)
+        #expect(self.cleaning.trashed == [[.derivedData, .swiftpmCache, .toolCaches]])
+        #expect(self.cleaning.requests.isEmpty)
+        #expect(self.window.screen == .worktrees)
 
         self.results.tally = Tally(measured: [ItemResult(.npmCache, kilobytes: 1_000_000)])
         #expect(menuBar.caches.ticked == [.xcode, .swiftPackages, .otherTools])
         #expect(!menuBar.canClean)
+    }
+
+    @Test
+    func `with Xcode open, what needs it closed is asked about in the window, and Clean says so before`() async {
+        let menuBar = self.menuBar
+        self.apps.running = [.xcode]
+        #expect(menuBar.cleanTitle == "Clean \(SizeText.of(kilobytes: 13_000_000))…")
+        #expect(menuBar.note == "Xcode is open, so Clean asks first.")
+        await menuBar.clean()
+        #expect(self.cleaning.requests == [[.derivedData, .swiftpmCache, .toolCaches]])
+        #expect(self.cleaning.trashed.isEmpty)
+        #expect(self.window.screen == .overview)
+
+        menuBar.toggle(.xcode)
+        #expect(menuBar.cleanTitle == "Clean \(SizeText.of(kilobytes: 5_000_000))")
+        await menuBar.clean()
+        #expect(self.cleaning.trashed == [[.swiftpmCache, .toolCaches]], "the rest doesn't need it closed")
+    }
+
+    @Test
+    func `what the clean left alone, the window says`() async {
+        self.cleaning.onTrash = { [cleaning] in
+            cleaning.canAsk = false
+        }
+        await self.menuBar.clean()
+        #expect(self.window.screen == .overview)
     }
 
     @Test
@@ -59,6 +94,7 @@ struct MenuBarViewModelCleanTests {
         await self.menuBar.clean()
         #expect(self.window.screen == .overview)
         #expect(self.cleaning.requests.isEmpty)
+        #expect(self.cleaning.trashed.isEmpty)
     }
 
     @Test

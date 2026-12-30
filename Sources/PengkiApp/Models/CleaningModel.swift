@@ -286,7 +286,7 @@ extension CleaningModel {
 // MARK: Cleaning
 
 extension CleaningModel {
-    private func performClean(_ items: [Item]) async {
+    func performClean(_ items: [Item], mode: CleanMode? = nil) async {
         guard let cleaner = self.scan.beginCleaning() else {
             self.show(.rowsTaken)
             return
@@ -294,7 +294,7 @@ extension CleaningModel {
 
         defer { self.run.ended() }
         self.unrecognized.cleanStarts()
-        let mode: CleanMode = self.moveToTrash ? .trash : .delete
+        let mode = mode ?? (self.moveToTrash ? .trash : .delete)
         var leftAlone: [LeftAlone] = []
         var gone: [String] = []
 

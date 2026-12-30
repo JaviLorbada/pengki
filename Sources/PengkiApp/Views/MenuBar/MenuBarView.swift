@@ -178,6 +178,7 @@ struct MenuBarPanelView: View {
                         // The line's muted color would reach the link too.
                         .foregroundStyle(.link)
                         .disabled(!self.menuBar.canScanNow)
+                        .help("Scans once a day while \(ProductInfo.name) runs.")
                     }
                 }
                 Text(self.menuBar.note)

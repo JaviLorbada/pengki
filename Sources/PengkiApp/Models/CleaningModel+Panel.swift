@@ -1,6 +1,15 @@
 import PengkiKit
 
 extension CleaningModel: PanelCleaning {
+    func trash(_ items: [Item]) async {
+        await self.performClean(
+            items.filter { item in
+                !item.cleanedByItsTool && self.scan.rows[item]?.cleanTakesKeptFolder([]) == false
+            },
+            mode: .trash,
+        )
+    }
+
     func kilobytesInTrash(of items: [Item]) -> Int64? {
         let sizes = items.compactMap { item in
             if let row = self.scan.rows[item], row.canPutBack {

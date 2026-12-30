@@ -23,6 +23,7 @@ final class MenuBarViewModel {
     private let scan: any Scanning
     private let results: any ScanResults
     private let cleaning: any PanelCleaning
+    private let apps: any RunningApps
     private let window: any Navigation
     private let preferences: Preferences
     private let updates: any UpdateChecking
@@ -32,6 +33,7 @@ final class MenuBarViewModel {
         scan: any Scanning,
         results: any ScanResults,
         cleaning: any PanelCleaning,
+        apps: any RunningApps,
         window: any Navigation,
         preferences: Preferences,
         updates: any UpdateChecking,
@@ -40,6 +42,7 @@ final class MenuBarViewModel {
         self.scan = scan
         self.results = results
         self.cleaning = cleaning
+        self.apps = apps
         self.window = window
         self.preferences = preferences
         self.updates = updates
@@ -92,20 +95,31 @@ final class MenuBarViewModel {
             ?? StatusText.menuBar(self.results.statusFacts)
     }
 
-    /// When it scans by itself; after a clean, why there is no more free
-    /// space yet.
+    /// Where what is ticked goes, or why Clean asks first; after a clean, why
+    /// there is no more free space yet.
     var note: String {
-        self.offersPutBack ? "Empty it to get the space back." : "Scans once a day while \(ProductInfo.name) runs."
+        self.offersPutBack
+            ? "Empty it to get the space back."
+            : self.question?.line ?? "What you clean goes to the Trash."
     }
 
-    /// "Clean 22.3 GB", with no size while a scan is still counting it, or
-    /// with none to say.
+    /// Why Clean has to ask first, which the window does; nil when it doesn't.
+    private var question: PanelQuestion? {
+        self.caches.question(running: self.apps.running)
+    }
+
+    /// "Clean 22.3 GB", or "Clean 22.3 GB…" when it asks first. With no size
+    /// while a scan is still counting it, or with none to say.
     var cleanTitle: String {
         if self.isCleaning {
             return "Cleaning…"
         }
+        if self.scan.isScanning {
+            return "Clean"
+        }
         let kilobytes = self.caches.kilobytes
-        return self.scan.isScanning || kilobytes == 0 ? "Clean" : "Clean \(SizeText.of(kilobytes: kilobytes))"
+        let title = kilobytes == 0 ? "Clean" : "Clean \(SizeText.of(kilobytes: kilobytes))"
+        return self.question == nil ? title : "\(title)…"
     }
 
     /// Not while something is put back, which takes the rows too.
@@ -117,10 +131,10 @@ final class MenuBarViewModel {
         self.results.canBeginCleaning && !self.caches.items.isEmpty
     }
 
-    /// Opens the window and cleans what is ticked there, where it asks what
-    /// it has to, says what went and can be put back. A question or a notice
-    /// the window already shows comes first. The ticks stay as they are: after
-    /// this, others would be the biggest.
+    /// Moves what is ticked to the Trash, without a window. When it has to
+    /// ask first, or left something alone, the window opens to say so, and a
+    /// question or a notice already there comes first. The ticks stay as they
+    /// are: after this, others would be the biggest.
     func clean() async {
         guard self.canClean else {
             return
@@ -128,10 +142,18 @@ final class MenuBarViewModel {
 
         let caches = self.caches
         self.preferences.panelCaches = caches.ticked
-        self.lastCleaned = []
-        self.window.open(.overview)
-        if self.cleaning.canAsk {
-            self.lastCleaned = caches.items
+        guard self.cleaning.canAsk else {
+            self.lastCleaned = []
+            self.window.open(.overview)
+            return
+        }
+
+        self.lastCleaned = caches.items
+        if self.question == nil {
+            await self.cleaning.trash(caches.items)
+            self.openWindowIfItHasToSay()
+        } else {
+            self.window.open(.overview)
             await self.cleaning.requestClean(caches.items)
         }
     }
@@ -159,6 +181,10 @@ final class MenuBarViewModel {
         }
 
         await self.cleaning.putBack(self.lastCleaned)
+        self.openWindowIfItHasToSay()
+    }
+
+    private func openWindowIfItHasToSay() {
         if !self.cleaning.canAsk {
             self.window.open(.overview)
         }

@@ -4,7 +4,8 @@ import PengkiKit
 /// that needs them closed.
 ///
 /// `RunningAppsModel` conforms. `CleaningModel`, `OverviewViewModel`,
-/// `SimulatorsViewModel` and `BiggestThingsViewModel` take it.
+/// `SimulatorsViewModel`, `BiggestThingsViewModel` and `MenuBarViewModel` take
+/// it.
 @MainActor
 protocol RunningApps: AnyObject {
     /// The ones open when last looked.
