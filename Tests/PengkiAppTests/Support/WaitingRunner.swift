@@ -26,6 +26,11 @@ final class WaitingRunner: ProcessRunning {
         passthrough: Bool,
         stopsWhenCancelled: Bool,
     ) async -> ProcessOutput? {
+        // Once a scan is stopped, a real tool it goes on to ask for never starts.
+        guard !stopsWhenCancelled || !Task.isCancelled else {
+            return nil
+        }
+
         let command = ([name] + arguments).joined(separator: " ")
         self.started.append(command)
         self.priorities.append(Task.currentPriority)
