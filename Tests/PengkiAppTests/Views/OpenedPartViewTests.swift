@@ -154,4 +154,38 @@ struct OpenedPartViewTests {
             #expect(tree.all.contains { $0.value == path || $0.label == path }, "Where lists both as before")
         }
     }
+
+    /// Folders of a build item, the first the biggest, so the last is the
+    /// line right after the five shown: under the button, before a scroll.
+    private let folders = (0..<12).map { "/w/clients/2026/project-\($0)/node_modules" }
+
+    @Test(arguments: [500, 640, 800])
+    func `the opened folder comes whole into view, over the button`(height: CGFloat) async throws {
+        self.open(.folder(self.folders[11]), of: .nodeModules)
+        self.app.showResults([ItemResult(
+            item: .nodeModules,
+            paths: self.folders,
+            kilobytes: 780,
+            location: "node_modules next to a package.json, in project folders",
+            folderKilobytes: Dictionary(uniqueKeysWithValues: self.folders.enumerated().map { ($1, Int64(120 - $0)) }),
+        )])
+        let tree = AccessibilityTree(
+            ItemInspectorView().environment(models: self.app),
+            width: WindowLayout.inspectorWidth,
+            height: height,
+        )
+        func line() -> AccessibilityElement? {
+            tree.all.first { $0.value.contains("Opened from Biggest things") }
+        }
+        // A scroll asked for as the inspector shows lands on a later pass.
+        for _ in 0..<5 {
+            _ = tree.root
+            await Task.yield()
+        }
+        let opened = try #require(line()).frame
+        let button = try #require(tree.all.first { $0.label.hasPrefix("Clean") }).frame
+        #expect(opened.height > 40)
+        #expect(opened.minY >= button.maxY, "\(opened) is under \(button)")
+        #expect(opened.maxY <= tree.root.frame.maxY, "\(opened) is over the top")
+    }
 }

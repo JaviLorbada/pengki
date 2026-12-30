@@ -9,16 +9,24 @@ struct ItemInspectorView: View {
 
     var body: some View {
         if let item = overview.selection, let row = scan.rows[item] {
-            ScrollView {
-                // A fresh one per item, so a list expanded for one item
-                // starts short for the next.
-                ItemDetailsView(row: row)
-                    .id(item)
-            }
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
-            .safeAreaBar(edge: .bottom) {
-                InspectorActionView(row: row)
-                    .padding(18)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    // A fresh one per item, so a list expanded for one item
+                    // starts short for the next.
+                    ItemDetailsView(row: row)
+                        .id(item)
+                }
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .safeAreaBar(edge: .bottom) {
+                    InspectorActionView(row: row)
+                        .padding(18)
+                }
+                // A part opened from the biggest things comes whole into view,
+                // over the button. Only as the inspector shows, which it does
+                // anew for it: a scan that ends later leaves the scroll alone.
+                .onAppear {
+                    proxy.scrollTo(OpenedLineID())
+                }
             }
         } else {
             ContentUnavailableView(
