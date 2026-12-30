@@ -21,6 +21,9 @@ final class WorktreesViewModel {
     /// What went wrong with looking at a worktree, with the last removal the
     /// alert asked about, or with Put Back.
     private(set) var problem: String?
+    /// Counts the times a question was asked for, so an answer that comes
+    /// after a newer one was is dropped.
+    private var requests = 0
     private let scan: any Listings
     private let preferences: Preferences
     private let finder: any FileRevealing
@@ -81,7 +84,12 @@ final class WorktreesViewModel {
 
         self.select(worktree)
         self.problem = nil
+        self.requests += 1
+        let request = self.requests
         let loss = await self.scan.loss(of: worktree)
+        guard request == self.requests else {
+            return
+        }
         guard let loss else {
             self.problem = "Couldn't check what \(worktree.name) holds, so it stays. Scan again, in case it changed "
                 + "since it was listed."
