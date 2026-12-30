@@ -8,6 +8,11 @@ extension AndroidEntry {
         URL(fileURLWithPath: self.path).lastPathComponent
     }
 
+    /// Whether it can go to the Trash from its screen. The rest only shows.
+    var goesToTrash: Bool {
+        self.kind == .emulator || self.kind == .gradleCache
+    }
+
     /// "Gradle's caches folder" or "the Pixel 8 emulator", inside a sentence.
     var trashName: String {
         self.kind == .emulator ? "the \(self.title) emulator" : "Gradle's \(self.folder) folder"

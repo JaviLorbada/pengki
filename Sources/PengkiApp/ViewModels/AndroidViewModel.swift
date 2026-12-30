@@ -4,17 +4,19 @@ import PengkiKit
 
 /// The three Android screens' own state: Android Studio, the SDK and its
 /// emulators, and Gradle's caches. Each keeps its own selection, and
-/// reveals an entry in Finder. Gradle's folders go to the Trash and back.
+/// reveals an entry in Finder. Emulators and Gradle's folders go to the Trash
+/// and back.
 @MainActor
 @Observable
 final class AndroidViewModel {
     /// The entry selected on each screen, by path.
     private(set) var selectedPaths: [Screen: String] = [:]
     let removal = Removal<TrashQuestion>()
-    /// The folders moved to the Trash since the app opened, the last first.
-    private(set) var trashed: [TrashedEntry] = []
-    /// Why the last one stayed, or didn't come back.
-    private(set) var problem: String?
+    /// What moved to the Trash since the app opened, on every screen, the last
+    /// first.
+    private var moved: [TrashedEntry] = []
+    /// Why the last one of a kind stayed, or didn't come back.
+    private var problems: [AndroidEntry.Kind: String] = [:]
     private let window: any Navigation
     private let scan: any Listings
     private let preferences: Preferences
@@ -80,16 +82,16 @@ final class AndroidViewModel {
         self.scan.removalBlock
     }
 
-    /// Selects a folder of Gradle's and asks before it goes. An answer about
+    /// Selects an emulator, or a folder of Gradle's, and asks before it goes. An answer about
     /// what runs that comes once another entry is selected asks nothing.
     func askToRemove(_ entry: AndroidEntry) async {
-        guard self.removalBlock == nil, entry.kind == .gradleCache else {
+        guard self.removalBlock == nil, entry.goesToTrash else {
             return
         }
 
         self.select(entry)
-        self.problem = nil
-        let use = await AndroidUse.gradle(self.scan.gradleUse())
+        self.problems[entry.kind] = nil
+        let use = await self.scan.use(of: entry)
         guard self.current?.path == entry.path, !self.removal.isRemoving else {
             return
         }
@@ -97,12 +99,12 @@ final class AndroidViewModel {
         self.removal.ask(TrashQuestion(entry: entry, use: use))
     }
 
-    /// Moves the folder asked about to the Trash, and closes the sheet. When
+    /// Moves what was asked about to the Trash, and closes the sheet. When
     /// something started that the question didn't say, it asks again instead.
     func remove(_ asked: TrashQuestion) async {
         var again: TrashQuestion?
         await self.removal.run(asked, failure: "") { asked in
-            let now = await AndroidUse.gradle(self.scan.gradleUse())
+            let now = await self.scan.use(of: asked.entry)
             guard asked.use.covers(now) else {
                 again = TrashQuestion(entry: asked.entry, use: now, isAgain: true)
                 return true
@@ -110,11 +112,11 @@ final class AndroidViewModel {
 
             switch await self.scan.moveToTrash(asked.entry) {
             case let .moved(removed):
-                self.trashed.insert(TrashedEntry(entry: asked.entry, removed: removed), at: 0)
+                self.moved.insert(TrashedEntry(entry: asked.entry, removed: removed), at: 0)
             case .gone:
-                self.problem = "\(asked.entry.title) was already gone."
+                self.problems[asked.entry.kind] = "\(asked.entry.title) was already gone."
             case let .stayed(warning, _):
-                self.problem = warning
+                self.problems[asked.entry.kind] = warning
             }
             return true
         }
@@ -129,25 +131,43 @@ final class AndroidViewModel {
             return nil
         }
 
-        let what = self.trashed.count == 1 ? last.entry.trashName : "\(self.trashed.count) of Gradle's folders"
+        let several = last.entry.kind == .emulator ? "emulators" : "of Gradle's folders"
+        let what = self.trashed.count == 1 ? last.entry.trashName : "\(self.trashed.count) \(several)"
         let size = SizeText.of(kilobytes: self.trashed.reduce(0) { $0 + $1.entry.kilobytes })
         return "Moved \(what) to the Trash, \(size)."
     }
 
-    /// Puts back every folder moved to the Trash since the app opened. One
-    /// that stays there can be tried again.
+    /// What the screen showing moved to the Trash since the app opened, the
+    /// last first.
+    var trashed: [TrashedEntry] {
+        self.moved.filter { $0.entry.kind == self.trashedKind }
+    }
+
+    /// Why the last one on the screen showing stayed, or didn't come back.
+    var problem: String? {
+        self.problems[self.trashedKind]
+    }
+
+    /// What goes to the Trash from the screen showing.
+    private var trashedKind: AndroidEntry.Kind {
+        self.window.screen == .androidSDK ? .emulator : .gradleCache
+    }
+
+    /// Puts back all that the screen showing moved to the Trash since the app
+    /// opened. One that stays there can be tried again.
     func putBack() async {
-        let asked = self.trashed
-        guard let outcomes = await self.scan.putBack(asked) else {
-            self.problem = "Nothing was put back: \(ProductInfo.name) was busy. Try again."
+        let kind = self.trashedKind
+        var left = self.trashed
+        guard let outcome = await self.scan.putBack(&left) else {
+            self.problems[kind] = "Nothing was put back: \(ProductInfo.name) was busy. Try again."
             return
         }
 
-        self.trashed = zip(asked, outcomes).filter { $1.restored.isEmpty && $1.missing.isEmpty }.map(\.0)
-        let notice = CleanNotice(outcomes.reduce(PutBackOutcome()) { $0.adding($1) }) { path in
+        self.moved = self.moved.filter { $0.entry.kind != kind } + left
+        let notice = CleanNotice(outcome) { path in
             self.scan.policy?.tilde(path) ?? path
         }
-        self.problem = notice.isEmpty ? nil : notice.message
+        self.problems[kind] = notice.isEmpty ? nil : notice.message
     }
 
     /// Selects the entry above or below the one shown, as an arrow key does,

@@ -75,7 +75,7 @@ struct GradleFolderFlowTests {
         let entry = app.android.entries[0]
         await app.android.askToRemove(entry)
         let question = try #require(app.android.removal.pending)
-        _ = await app.scan.changeGradleFolders { _, _ in
+        _ = await app.scan.changeAndroid { _, _ in
             await app.android.remove(question)
         }
         #expect(app.android.problem?.contains("was busy") == true)
@@ -98,7 +98,8 @@ struct GradleFolderFlowTests {
         }
 
         #expect(self.fake.scanModel(store: store).android?.gradleCaches == [])
-        _ = await scan.putBack([TrashedEntry(entry: entry, removed: removed)])
+        var trashed = [TrashedEntry(entry: entry, removed: removed)]
+        _ = await scan.putBack(&trashed)
         #expect(self.fake.scanModel(store: store).android?.gradleCaches == [entry])
     }
 }

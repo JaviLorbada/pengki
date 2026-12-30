@@ -4,13 +4,18 @@ import Testing
 @testable import PengkiApp
 
 @MainActor
-@Suite("Moving Gradle's folders to the Trash")
+@Suite("Moving Gradle's folders and emulators to the Trash")
 struct AndroidViewModelTrashTests {
     private let window = FakeNavigation(.gradleCaches)
-    private let listings = FakeListings(android: AndroidReport(gradleCaches: [
-        AndroidEntry(kind: .gradleCache, path: "/Users/someone/.gradle/caches", title: "Caches", kilobytes: 2_000_000),
-        AndroidEntry(kind: .gradleCache, path: "/Users/someone/.gradle/init.d", title: "Scripts", kilobytes: 1_000_000),
-    ]))
+    private let listings = FakeListings(android: AndroidReport(
+        emulators: [
+            AndroidEntry(kind: .emulator, path: "/home/.android/avd/P.avd", title: "Pixel", kilobytes: 9_000_000),
+        ],
+        gradleCaches: [
+            AndroidEntry(kind: .gradleCache, path: "/home/.gradle/caches", title: "Caches", kilobytes: 2_000_000),
+            AndroidEntry(kind: .gradleCache, path: "/home/.gradle/init.d", title: "Scripts", kilobytes: 1_000_000),
+        ],
+    ))
     private let android: AndroidViewModel
 
     init() {
@@ -116,8 +121,29 @@ struct AndroidViewModelTrashTests {
         self.listings.isScanTaskRunning = false
         await self.android.askToRemove(sampleAndroid.platforms[0])
         let scripts = self.scripts
-        self.listings.onGradleUse = { [android] in android.select(scripts) }
+        self.listings.onUse = { [android] in android.select(scripts) }
         await self.android.askToRemove(self.caches)
         #expect(self.android.removal.pending == nil)
+    }
+
+    @Test
+    func `an emulator goes and comes back on its own screen, apart from Gradle's folders`() async throws {
+        try await self.remove(self.caches)
+        self.window.screen = .androidSDK
+        #expect(self.android.trashedText == nil)
+
+        self.listings.emulatorUse = EmulatorUse(isRunning: true)
+        let pixel = try #require(self.listings.android?.emulators.first)
+        await self.android.askToRemove(pixel)
+        #expect(self.android.removal.pending?.use == .emulator(EmulatorUse(isRunning: true)))
+        try await self.android.remove(#require(self.android.removal.pending))
+        #expect(self.listings.askedToRemove == [self.caches.path, pixel.path])
+        let size = SizeText.of(kilobytes: 9_000_000)
+        #expect(self.android.trashedText == "Moved the Pixel emulator to the Trash, \(size).")
+
+        await self.android.putBack()
+        #expect(self.android.trashed.isEmpty)
+        self.window.screen = .gradleCaches
+        #expect(self.android.trashed.map(\.entry) == [self.caches])
     }
 }
