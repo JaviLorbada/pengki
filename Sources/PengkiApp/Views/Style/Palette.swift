@@ -174,7 +174,7 @@ extension PrimitiveButtonStyle where Self == ProminentActionStyle {
 /// more on every surface in the window, in both appearances, and 7:1 with
 /// Increase Contrast; the system's secondary label is 3.9:1 on the light
 /// panels. On a selected row it turns light, as `.secondary` does, and on an
-/// opened line's gray it is a step stronger.
+/// opened line's gray or the menu bar panel it is a step stronger.
 struct MutedStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> Color {
         let increased = environment.colorSchemeContrast == .increased
@@ -183,7 +183,7 @@ struct MutedStyle: ShapeStyle {
         }
         return Color(nsColor: NSColor(rgb: Self.rgb(
             dark: environment.colorScheme == .dark,
-            increasedContrast: increased,
+            increasedContrast: increased || environment.isOnPanelGround,
             onOpenedLine: environment.isOnOpenedLine,
         )))
     }

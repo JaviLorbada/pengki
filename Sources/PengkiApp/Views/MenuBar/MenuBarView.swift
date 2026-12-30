@@ -113,7 +113,8 @@ struct MenuBarGlyph {
 /// the light appearance vibrancy drew `.secondary` darker than `.primary`:
 /// the volume name gray, its free space black. So the text is in plain
 /// colors, the label color's values over the window's muted color, which keep
-/// that order in both appearances.
+/// that order in both appearances, and on a ground of its own, `PanelGround`,
+/// which lets both be read whatever is behind the panel.
 struct MenuBarPanelView: View {
     @Environment(ScanModel.self) private var scan
     @Environment(MenuBarViewModel.self) private var menuBar
@@ -238,6 +239,7 @@ struct MenuBarPanelView: View {
         }
         .padding(16)
         .frame(width: 280)
+        .panelGround()
         .onChange(of: self.menuBar.closeRequests) {
             self.dismiss()
         }
