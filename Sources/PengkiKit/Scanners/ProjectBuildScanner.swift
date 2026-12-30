@@ -139,6 +139,11 @@ public struct ProjectBuildScanner: Scanner {
         dependencies: Dependencies,
         policy: PathPolicy,
     ) async -> String? {
+        // One may have taken the folder's place, or be in a scan saved by a Pengki that listed them.
+        guard GitFile("\(folder)/.git")?.isLinkedWorktrees != true else {
+            return "Skipped \(policy.tilde(folder)): it is a git worktree."
+        }
+
         let isInWorktree = result.worktrees?[folder] != nil
         guard !isInWorktree || self.qualifies(folder) else {
             return "Skipped \(policy.tilde(folder)): what makes it a build folder is gone."
