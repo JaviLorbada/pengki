@@ -227,6 +227,11 @@ struct LoggingGit: GitClient {
         return await self.live.commitsOnNoBranch(in: directory)
     }
 
+    func commit(_ name: String, in directory: String) async -> String? {
+        self.log.record("git -C \(directory) rev-parse \(name)")
+        return await self.live.commit(name, in: directory)
+    }
+
     func headCommitTime(in directory: String) async -> String? {
         self.log.record("git -C \(directory) log -1 --format=%ct")
         return await self.live.headCommitTime(in: directory)
@@ -262,6 +267,7 @@ struct FakeGit: GitClient {
     func status(in directory: String) async -> String? { nil }
     func refsContainingHead(in directory: String) async -> String? { nil }
     func commitsOnNoBranch(in directory: String) async -> Int? { nil }
+    func commit(_ name: String, in directory: String) async -> String? { nil }
     func headCommitTime(in directory: String) async -> String? { nil }
     func removeWorktree(_ path: String, from repository: String) async -> Bool { false }
     func make(_ change: GitWorktreeChange) async -> Bool { false }
