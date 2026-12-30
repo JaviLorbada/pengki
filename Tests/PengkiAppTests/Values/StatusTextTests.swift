@@ -73,7 +73,7 @@ struct StatusTextTests {
             == "\(SizeText.of(kilobytes: 3_500_000)) in 1 install. Pengki never removes these.")
         #expect(StatusText.androidSDK(nil, isLoading: true) == "Listing the SDK and emulators")
         #expect(StatusText.gradleCaches(sampleAndroid, isLoading: false)
-            == "\(SizeText.of(kilobytes: 4_000_000)) in ~/.gradle. Pengki never removes these.")
+            == "\(SizeText.of(kilobytes: 4_000_000)) in ~/.gradle. Pengki never removes these on its own.")
         #expect(StatusText.worktrees([], isLoading: false) == "Nothing to remove.")
     }
 }
