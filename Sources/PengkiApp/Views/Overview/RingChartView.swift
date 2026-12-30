@@ -148,9 +148,9 @@ struct RingChartView: View {
                     weight: weight - (eaten ?? 0),
                     color: self.color(for: row),
                 )
-                // Its own place for what the bites are drawn on, which closes up once the clean ends.
-                return (eaten.map { [RingView.Segment(id: "\(item.rawValue) eaten", weight: $0, color: .clear)] } ?? [])
-                    + [segment]
+                // Its own place for what the bites are drawn on, which closes up once
+                // the clean ends. Always there, for the reason `RingView.drawn` gives.
+                return [RingView.Segment(id: "\(item.rawValue) eaten", weight: eaten ?? 0, color: .clear), segment]
             }
         }
     }
@@ -219,11 +219,16 @@ struct RingView: View {
     let onSelect: (String) -> Void
     @State private var selectedValue: Double?
 
+    /// The segments, and a whole one in their place while none has a size,
+    /// which stays at 0 the rest of the time: Charts crashes when a sector
+    /// leaves the chart, without animation, while the others still move.
+    private var drawn: [Segment] {
+        let isEmpty = !self.segments.contains { $0.weight > 0 }
+        return self.segments + [Segment(id: "empty", weight: isEmpty ? 1 : 0, color: self.contrast.placeholder)]
+    }
+
     var body: some View {
-        let drawn = self.segments.contains { $0.weight > 0 }
-            ? self.segments
-            : [Segment(id: "empty", weight: 1, color: self.contrast.placeholder)]
-        Chart(drawn) { segment in
+        Chart(self.drawn) { segment in
             SectorMark(
                 angle: .value("Size", segment.weight),
                 innerRadius: .ratio(self.innerRatio),
@@ -240,7 +245,7 @@ struct RingView: View {
             }
 
             var running = 0.0
-            for segment in drawn {
+            for segment in self.drawn where segment.weight > 0 {
                 running += segment.weight
                 if value <= running {
                     if segment.id != "empty" {
