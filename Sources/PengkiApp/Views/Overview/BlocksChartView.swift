@@ -33,8 +33,10 @@ struct BlocksChartView: View {
                         } label: {
                             HStack(spacing: 8) {
                                 RoundedRectangle(cornerRadius: 2).fill(Palette.color(family)).frame(width: 8, height: 8)
-                                Text(family.name).lineLimit(1).truncationMode(.tail)
-                                Spacer(minLength: 4)
+                                // Never cut, as in the ring's legend.
+                                Text(family.name)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 Text(
                                     self.scan
                                         .tally
@@ -43,6 +45,7 @@ struct BlocksChartView: View {
                                 )
                                 .foregroundStyle(.muted)
                                 .monospacedDigit()
+                                .fixedSize()
                             }
                             .font(.callout)
                             .contentShape(Rectangle())
@@ -52,7 +55,7 @@ struct BlocksChartView: View {
                     }
                 }
             }
-            .frame(width: 150)
+            .frame(width: Self.legendWidth)
 
             GeometryReader { proxy in
                 TreemapCellsView(size: proxy.size, contrast: self.contrast)
@@ -60,6 +63,8 @@ struct BlocksChartView: View {
         }
     }
 
+    /// Every cache's name on one line, beside a size up to 999.9 GB.
+    static let legendWidth: CGFloat = 168
     /// The gap around each cell.
     static let cellInset: CGFloat = 1.5
     /// The space between a cell's edge and its label.

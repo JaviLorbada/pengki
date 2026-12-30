@@ -71,7 +71,9 @@ One with nothing to clean is listed too, and what Settings leaves out is named
 under the list. The legend and the ring's inner circle open a cache as well,
 and picking it there again goes back to them all. A block, or a segment of the
 ring's outer circle, selects its item instead, and opens a cache only when
-another one is on show. The charts still draw every cache, the one on show in
+another one is on show. A legend never cuts a name: its rows start and end with
+the bar above them, each name has one line in the narrowest window, and would
+take two before it lost a letter. The charts still draw every cache, the one on show in
 full and the others dimmed. On the selection's color a cache's dot turns
 white, or Xcode's blue one would vanish on it.
 
