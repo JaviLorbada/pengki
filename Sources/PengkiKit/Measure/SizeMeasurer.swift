@@ -12,8 +12,8 @@ public struct Measurement: Sendable, Equatable {
     /// The first git repository a `RepositorySearch` found: the folder is
     /// kept, so its size is its own and not the item's.
     public var repository: String?
-    /// The first Xcode archive it found, which keeps the folder too.
-    public let archive: String?
+    /// Every Xcode archive it found, which keep the folder too.
+    public let archives: [String]
     /// False when it searched but couldn't look all through the folder, which
     /// keeps the folder too.
     public let searchedAll: Bool
@@ -29,7 +29,7 @@ public struct Measurement: Sendable, Equatable {
         kilobytes: Int64,
         readable: Bool = true,
         repository: String? = nil,
-        archive: String? = nil,
+        archives: [String] = [],
         searchedAll: Bool = true,
         recentChange: Date? = nil,
         lastModified: Date? = nil,
@@ -37,7 +37,7 @@ public struct Measurement: Sendable, Equatable {
         self.kilobytes = kilobytes
         self.readable = readable
         self.repository = repository
-        self.archive = archive
+        self.archives = archives
         self.searchedAll = searchedAll
         self.recentChange = recentChange
         self.lastModified = lastModified
@@ -45,7 +45,7 @@ public struct Measurement: Sendable, Equatable {
 
     /// Whether what the search found keeps the folder out of the item's size.
     var isKept: Bool {
-        self.repository != nil || self.archive != nil || !self.searchedAll || self.recentChange != nil
+        self.repository != nil || !self.archives.isEmpty || !self.searchedAll || self.recentChange != nil
     }
 }
 
@@ -69,7 +69,7 @@ public struct SizeMeasurer: Sendable {
         self.measure(path, search: nil, progress: progress)
     }
 
-    /// Measures one path, naming the first git repository and the first Xcode
+    /// Measures one path, naming the first git repository and every Xcode
     /// archive `search` finds in it. Progress counts nothing of a folder from then on.
     func measure(_ path: String, search: RepositorySearch?, progress: ((Int64) -> Void)?) -> Measurement {
         self.measure(path, search: search, shouldStop: { Task.isCancelled }, progress: progress)
@@ -165,7 +165,7 @@ public struct SizeMeasurer: Sendable {
             kilobytes: kilobytes,
             readable: readable,
             repository: reasons.repository,
-            archive: reasons.archive,
+            archives: reasons.archives,
             // A cancelled walk says nothing of the folder.
             searchedAll: search == nil || stopped || reasons.sawAll,
             recentChange: reasons.newestChange.map {

@@ -150,10 +150,11 @@ public struct ProjectBuildScanner: Scanner {
     /// Asks again what the scan asked about a folder it listed, right before
     /// it goes: the warning that says why it stays, or nil. A repository in a
     /// folder the scan said holds one doesn't keep it, since whoever cleans
-    /// it was told; an archive does, or not having looked all through it. One
-    /// in a worktree also has to look like a build folder still, and to have
-    /// been left alone for a `QuietTime`, unless the scan said it hadn't been:
-    /// whoever cleans that one was told.
+    /// it was told, and nor does an archive it named. One made since does, at
+    /// the same path too, or not having looked all through it. One in a worktree
+    /// also has to look like a build folder still, and to have been left alone
+    /// for a `QuietTime`, unless the scan said it hadn't been: whoever cleans
+    /// that one was told.
     func reasonToKeep(
         _ folder: String,
         of result: ItemResult,
@@ -189,14 +190,16 @@ public struct ProjectBuildScanner: Scanner {
         }
 
         // After git's answer, so a build that starts while it is asked is seen.
-        let search = isInWorktree && result.uncountedFolder(folder) == nil
+        let uncounted = result.uncountedFolder(folder)
+        let search = isInWorktree && uncounted?.lastChange == nil
             ? self.repositories.forWorktree(now: dependencies.clock.now())
             : self.repositories
         let reasons = await search.reasonsToKeep(folder)
         if reasons.hasChanged {
             return self.changedWarning(folder, policy: policy)
         }
-        if let archive = reasons.archive {
+        let told = uncounted?.archives ?? []
+        if let archive = reasons.archives.first(where: { !told.contains(XcodeArchive(at: $0)) }) {
             return self.warning(folder, holding: archive, policy: policy)
         }
         guard result.keptFolder(folder) == nil, let repository = reasons.repository else {
@@ -220,7 +223,7 @@ public struct ProjectBuildScanner: Scanner {
         if measurement.recentChange != nil, !context.config.listsKeptFolders {
             return self.changedWarning(folder, policy: context.policy)
         }
-        if let archive = measurement.archive {
+        if let archive = measurement.archives.first {
             return self.warning(folder, holding: archive, policy: context.policy)
         }
         // A repository keeps it from pengki. The app would list it.

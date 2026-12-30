@@ -42,9 +42,9 @@ struct RepositorySearch: Sendable {
         )
     }
 
-    /// What keeps `folder`: its first archive or recent change, where the
-    /// search ends, and the first repository that counts before it, from a walk
-    /// of its own, on a GCD thread as the measurer's is. Cancelling the task
+    /// What keeps `folder`: its first recent change, where the search ends,
+    /// and before it every archive and the first repository that counts, from a
+    /// walk of its own, on a GCD thread as the measurer's is. Cancelling the task
     /// doesn't stop it: half a search can't say a folder is safe to delete.
     func reasonsToKeep(_ folder: String) async -> KeepReasons {
         await withCheckedContinuation { continuation in
@@ -52,7 +52,7 @@ struct RepositorySearch: Sendable {
                 var reasons = KeepReasons()
                 FileTree().walk(folder) { entry in
                     _ = reasons.note(entry, in: folder, search: self)
-                    return reasons.archive == nil && !reasons.hasChanged ? .proceed : .stop
+                    return reasons.hasChanged ? .stop : .proceed
                 }
                 continuation.resume(returning: reasons)
             }

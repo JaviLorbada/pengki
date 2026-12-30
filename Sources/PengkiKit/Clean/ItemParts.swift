@@ -150,13 +150,12 @@ extension ItemResult {
         return result
     }
 
-    /// `paths` and the folders that changed too recently to be among them:
-    /// each can be picked by itself.
+    /// `paths` and the folders that don't count: each can be picked by itself.
     public var listedPaths: [String] {
         self.paths + (self.uncounted ?? []).map(\.path)
     }
 
-    /// The folder at `path` that changed too recently to be among `paths`.
+    /// The folder at `path`, when it is one that doesn't count.
     public func uncountedFolder(_ path: String) -> UncountedFolder? {
         self.uncounted?.first { $0.path.bytesEqual(path) }
     }
@@ -168,6 +167,16 @@ extension ItemResult {
         }
 
         return self.uncountedFolder(path) != nil
+    }
+
+    /// Whether `part` is a folder with an Xcode archive, which only goes to the
+    /// Trash.
+    public func holdsArchive(_ part: ItemPart) -> Bool {
+        guard case let .folder(path) = part else {
+            return false
+        }
+
+        return self.uncountedFolder(path)?.archives.isEmpty == false
     }
 
     /// The kept folder at `path`, an uncounted one with a git repository too.
@@ -356,13 +365,15 @@ extension Engine {
     /// DerivedData. Each part's folders go as a whole item's do, checked
     /// with the policy right before. A folder that isn't one of the item's,
     /// or for DerivedData as one folder directly inside it, is left alone. An
-    /// uncounted one goes: whoever picked it was told why it isn't counted.
+    /// uncounted one goes: whoever picked it was told why it isn't counted. With
+    /// one that holds an Xcode archive among them, all go to the Trash.
     public func clean(
         _ parts: Set<ItemPart>,
         of result: ItemResult,
         mode: CleanMode,
         progress: (@Sendable (DeleteProgress) -> Void)? = nil,
     ) async -> PartsCleanOutcome {
+        let mode: CleanMode = parts.contains(where: result.holdsArchive) ? .trash : mode
         let paths = self.paths(of: parts, in: result)
         var partial = result
         partial.paths = paths.values.flatMap(\.self).sortedBytewise()

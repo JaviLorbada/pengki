@@ -5,8 +5,8 @@ import System
 struct KeepReasons: Sendable {
     /// The first git repository that counts.
     private(set) var repository: String?
-    /// The first Xcode archive.
-    private(set) var archive: String?
+    /// Every Xcode archive, as far as the walk got.
+    private(set) var archives: [String] = []
     /// The newest change the search looks for, as far as the walk got.
     private(set) var newestChange: Date?
     /// Whether something in the folder couldn't be read.
@@ -20,7 +20,7 @@ struct KeepReasons: Sendable {
     }
 
     var isEmpty: Bool {
-        self.repository == nil && self.archive == nil && !self.hasChanged && !self.hasUnread
+        self.repository == nil && self.archives.isEmpty && !self.hasChanged && !self.hasUnread
     }
 
     /// Whether the walk looked all through the folder: only then does finding
@@ -30,7 +30,7 @@ struct KeepReasons: Sendable {
     }
 
     /// Notes what `search` makes of an entry in `folder`, and says whether it
-    /// is the first change, repository or archive.
+    /// is the first change or repository, or an archive.
     mutating func note(_ entry: FileTree.Entry, in folder: String, search: RepositorySearch) -> Bool {
         if entry.level == 0, entry.kind != .directory {
             self.isFinished = true
@@ -47,8 +47,8 @@ struct KeepReasons: Sendable {
             self.repository = found
             return true
         }
-        if self.archive == nil, let found = search.archive(at: entry, in: folder) {
-            self.archive = found
+        if let found = search.archive(at: entry, in: folder) {
+            self.archives.append(found)
             return true
         }
         return self.hasChanged != hadChanged

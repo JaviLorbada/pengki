@@ -245,7 +245,7 @@ struct WorktreeScanner: ListingScanner {
             commitsKept: entry.branch != nil || !(refs ?? "").isEmpty,
             isLocked: entry.isLocked,
             mountedDisks: try? MountedDisks(reader: context.dependencies.mounts).disks(in: real),
-            archive: measured.archive?.removingPrefix("\(real)/"),
+            archive: measured.archives.first?.removingPrefix("\(real)/"),
             innerRepository: measured.repository?.removingPrefix("\(real)/"),
             sawAll: measured.searchedAll,
         )
