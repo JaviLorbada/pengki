@@ -20,7 +20,24 @@ struct RepositoryFolder {
     /// The same once git couldn't list them. A `.git` it doesn't take for a
     /// repository, with nothing kept for a worktree, has none to miss.
     func mayMissLinkedWorktrees(environment: [String: String]) -> Bool {
-        self.mayShareAnother(environment: environment) || self.keepsLinkedWorktrees
+        self.asGitReads.contains { $0.mayShareAnother(environment: environment) || $0.keepsLinkedWorktrees }
+    }
+
+    /// This one and, past each `.git` git doesn't take for a repository, the
+    /// closest above it, where git goes on to.
+    private var asGitReads: [RepositoryFolder] {
+        guard FileSystem.isDirectory(self.gitFolder), !self.hasOwnRepository else {
+            return [self]
+        }
+
+        var folder = self.path
+        while folder != "/" {
+            folder = FileSystem.dirname(folder)
+            if FileSystem.existsOrIsSymlink("\(folder)/.git") {
+                return [self] + RepositoryFolder(path: folder).asGitReads
+            }
+        }
+        return [self]
     }
 
     /// Whether it is a linked worktree, which its `.git` file says. Nil when

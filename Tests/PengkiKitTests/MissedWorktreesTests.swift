@@ -18,6 +18,10 @@ struct MissedWorktreesTests {
         }
     }
 
+    private func unlisted(_ repository: String) -> String {
+        "Couldn't list the worktrees of \(repository), so build folders in them may be missing."
+    }
+
     @Test(arguments: ["Closed", ".build", "build"], [0, 0o300, 0o400] as [mode_t])
     func `a closed folder in one is named once, whatever it lets be seen`(folder: String, mode: mode_t) async throws {
         let worktree = self.builds.worktree
@@ -75,5 +79,22 @@ struct MissedWorktreesTests {
         let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(clock: self.builds.later))
         #expect(!result.sizeKnown)
         #expect(warnings == ["Skipped \(inner): Pengki couldn't read its .git, so it may be a git worktree."])
+    }
+
+    @Test(arguments: [true, false])
+    func `git goes on to the repository above an invalid .git, whose worktrees a failed list may miss`(
+        hasWorktree: Bool,
+    ) async throws {
+        let above = WorktreeFixture(self.builds.mac.home, at: self.builds.home)
+        if hasWorktree {
+            above.add("\(self.builds.home)/.agent/worktrees/above", branch: "above")
+        }
+        let invalid = "\(self.builds.home)/Workspace/Subproject"
+        self.builds.mac.home.mkdir("\(invalid)/.git")
+        self.builds.mac.tools.gitAnswer = { folder, _ in folder == invalid ? nil : "" }
+
+        let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(clock: self.builds.later))
+        #expect(result.sizeKnown == !hasWorktree)
+        #expect(warnings == (hasWorktree ? [self.unlisted(invalid)] : []))
     }
 }
