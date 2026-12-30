@@ -19,6 +19,8 @@ final class FakeListings: Listings {
     var removes = true
     /// What each worktree would lose, by its path; nothing if not here.
     var losses: [String: WorktreeLoss] = [:]
+    /// Whether git can say what a worktree holds.
+    var canLook = true
     /// What becomes of each worktree put back.
     var putsBack = WorktreeReturn.back
     private(set) var askedToRemove: [String] = []
@@ -50,7 +52,7 @@ final class FakeListings: Listings {
     }
 
     func loss(of worktree: GitWorktree) async -> WorktreeLoss? {
-        self.losses[worktree.path] ?? WorktreeLoss()
+        self.canLook ? self.losses[worktree.path] ?? WorktreeLoss() : nil
     }
 
     /// As the kit does: again first, then git's way or the Trash.
