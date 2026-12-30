@@ -9,8 +9,7 @@ import PengkiKit
 ///   unattended runs skip it.
 /// - `PENGKI_WINDOW_WIDTH=900` resizes the window once it is up.
 /// - `PENGKI_SIDEBAR_WIDTH=298` then sets the sidebar that wide, as
-///   dragging its edge would; `PENGKI_SIDEBAR=hidden` or `shown` hides or
-///   shows it, as its toolbar button does, when it isn't already.
+///   dragging its edge would.
 /// - `PENGKI_SCREEN=xcodes|runtimes|simulators|android-studios|android-sdk|gradle|worktrees|overview`
 ///   switches screens once the scan and the extras are done, the way a
 ///   click in the sidebar does; `scanning`
@@ -173,20 +172,6 @@ enum DebugLaunch {
             // Moved there and then: nothing to wait for.
             splits.first?.setPosition(width, ofDividerAt: 0)
             self.trace("sidebar \(Int(splits.first?.arrangedSubviews.first?.frame.width ?? 0)) wide")
-        }
-        if let wanted = environment["PENGKI_SIDEBAR"], ["hidden", "shown"].contains(wanted),
-           let content = mainWindow?.contentView
-        {
-            var splits: [NSSplitView] = []
-            self.collect(content, into: &splits)
-            let hidden = splits.first.map { split in
-                split.arrangedSubviews.first.map { split.isSubviewCollapsed($0) || $0.isHidden } ?? false
-            } ?? false
-            if hidden != (wanted == "hidden"), let split = splits.first {
-                NSApplication.shared.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil)
-                await self.waitForSidebar(in: split, hidden: wanted == "hidden")
-            }
-            self.trace("sidebar \(wanted), window \(Int(self.mainWindow?.frame.width ?? 0)) wide")
         }
     }
 
