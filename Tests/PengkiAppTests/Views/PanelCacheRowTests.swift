@@ -1,5 +1,6 @@
-import CoreGraphics // swiftlint:disable:this unused_import - the file's only source of CGFloat
+import AppKit
 import PengkiKit
+import SwiftUI
 import Testing
 @testable import PengkiApp
 
@@ -29,5 +30,15 @@ struct PanelCacheRowTests {
         #expect(app.window.screen == .cache(.xcode))
         #expect(app.overview.selection == .simulators)
         #expect(app.window.openRequests == 1)
+    }
+
+    @Test
+    func `a cache that was cleaned says so`() {
+        let tree = AccessibilityTree(
+            PanelCacheRowView(cache: PanelCache(entry: .cache(.npm), kilobytes: 0, state: .cleaned), open: {}),
+            width: 264,
+            height: 24,
+        )
+        #expect(tree.all.first { $0.role == "AXButton" }?.label == "npm, Cleaned")
     }
 }

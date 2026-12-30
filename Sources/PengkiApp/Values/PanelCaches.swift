@@ -24,7 +24,7 @@ struct PanelCaches {
 
     var rows: [PanelCache] {
         PanelEntry.allCases.filter(self.isListed).map { entry in
-            PanelCache(entry: entry, kilobytes: self.kilobytes(of: entry))
+            PanelCache(entry: entry, kilobytes: self.kilobytes(of: entry), state: self.state(of: entry))
         }
     }
 
@@ -48,5 +48,13 @@ struct PanelCaches {
 
     private func found(_ entry: PanelEntry) -> [ScanRow] {
         self.tally.rows.filter { entry.items.contains($0.item) }
+    }
+
+    private func state(of entry: PanelEntry) -> PanelCache.State {
+        let rows = self.found(entry)
+        let isLeft = rows.contains { row in
+            row.isLive || row.state == .cleaning || !row.wasMeasured || (row.state == .measured && !row.sizeKnown)
+        }
+        return !isLeft && rows.contains { $0.state == .cleaned } ? .cleaned : .opens
     }
 }

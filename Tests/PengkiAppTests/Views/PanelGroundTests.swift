@@ -55,4 +55,32 @@ struct PanelGroundTests {
             }
         }
     }
+
+    /// Where the caches' names are, past their dots, in points.
+    private let cacheNames = CGRect(x: 48, y: 42, width: 60, height: 104)
+
+    /// On a material, as macOS draws the panel, where the system's own styles
+    /// turn vibrant.
+    @Test(arguments: [false, true], [false, true])
+    func `the caches' names are in the volume name's color`(dark: Bool, increasedContrast: Bool) async throws {
+        let app = FakeApp().app()
+        await app.scan.scanAndWait()
+        let renderer = ImageRenderer(
+            content: MenuBarPanelView()
+                .background(.regularMaterial)
+                .environment(models: app)
+                .environment(\.colorScheme, dark ? .dark : .light)
+                .environment(\._colorSchemeContrast, increasedContrast ? .increased : .standard),
+        )
+        renderer.scale = 2
+        let image = try NSBitmapImageRep(cgImage: #require(renderer.cgImage))
+        let ground = image.luminance(atPoint: CGPoint(x: 4, y: 4), scale: 2)
+        let volume = image.strongestContrast(
+            in: CGRect(x: 16, y: 14, width: 110, height: 24),
+            scale: 2,
+            on: ground,
+        )
+        let caches = image.strongestContrast(in: self.cacheNames, scale: 2, on: ground)
+        #expect(abs(caches / volume - 1) < 0.05, "the caches \(caches):1, the volume \(volume):1")
+    }
 }
