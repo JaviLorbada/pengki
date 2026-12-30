@@ -20,6 +20,12 @@ update window leaves out.
 - ♿ **The panel reads well over anything.** Its gray text, such as the sizes and
   "Last scanned…", is easy to read whatever is behind it, also a white window in
   the dark appearance.
+- 🛟 **Homebrew cleans only its leftovers.** Cleaning it no longer uninstalls the
+  dependencies nothing uses any more. Only old versions and downloads go, as
+  Pengki says.
+- 🛟 **Other disks are left alone.** Deleting a folder for good leaves the files of
+  a disk image or a network share mounted in it. Before, they could be deleted
+  with the folder.
 
 ### 🧹 Also in this release
 
