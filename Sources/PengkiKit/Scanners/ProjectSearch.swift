@@ -35,7 +35,7 @@ actor ProjectSearch {
     private let walker: any FolderWalking
     /// Hears of each folder macOS kept the walk from; nil, nothing is said.
     private let guarded: (@Sendable (GuardedFolder) -> Void)?
-    private let missedFolders = Mutex(false)
+    private let missedFolders = Mutex<Set<GuardedFolder>>([])
     /// What makes a folder a repository, a linked worktree or a submodule.
     private let gitName = ".git"
     /// The walk each name's callers listen to, while it can still be joined.
@@ -160,9 +160,7 @@ actor ProjectSearch {
             found(entry.name, entry.path)
             return .skipChildren
         }
-        if entry.kind == .unreadable {
-            self.missUnreadable(entry)
-        }
+        self.missUnreadable(entry)
         return self.pruned.contains(entry.name) ? .skipChildren : .proceed
     }
 
@@ -170,24 +168,33 @@ actor ProjectSearch {
     /// script's `find`, only one macOS guards. A closed worktree itself is
     /// said by `WorktreeSearch`.
     private nonisolated func missUnreadable(_ entry: FileTree.Entry) {
-        if entry.error == .notPermitted {
+        if entry.kind == .unreadable, entry.error == .notPermitted {
             self.miss(.refused(entry.path))
-        } else if self.claimed != nil, entry.level > 0, entry.error != .noSuchFileOrDirectory,
-                  !self.pruned.contains(entry.name)
-        {
+            return
+        }
+        guard self.claimed != nil, entry.level > 0, entry.error != .noSuchFileOrDirectory else {
+            return
+        }
+
+        if entry.kind == .unreadable {
             self.miss(.closed(entry.path))
+        } else if entry.kind == .error, entry.error != nil {
+            // What can't be looked at is in a closed folder.
+            self.miss(.closed(FileSystem.dirname(entry.path)))
         }
     }
 
+    /// Says so once, whatever the walk comes to in the folder.
     private nonisolated func miss(_ folder: GuardedFolder) {
-        self.missedFolders.withLock { $0 = true }
-        self.guarded?(folder)
+        if self.missedFolders.withLock({ $0.insert(folder).inserted }) {
+            self.guarded?(folder)
+        }
     }
 
-    /// Whether macOS kept the walk from a folder, so there may be more than
+    /// Whether something kept the walk from a folder, so there may be more than
     /// it found. Settled once `folders(named:)` has handed over the last one.
     nonisolated var hasMissedFolders: Bool {
-        self.missedFolders.withLock { $0 }
+        self.missedFolders.withLock { !$0.isEmpty }
     }
 }
 

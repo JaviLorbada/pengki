@@ -1,0 +1,68 @@
+import Foundation
+import System
+import Testing
+@testable import PengkiKit
+
+/// What keeps a scan from build folders in worktrees: it says so, and no size
+/// claims to be all there is.
+@Suite("Build folders a scan couldn't get to in worktrees")
+struct MissedWorktreesTests {
+    private let builds = WorktreeBuilds()
+
+    /// Comes to an entry two folders down that it can't look at.
+    private struct FailingWalk: FolderWalking {
+        let error: Errno?
+
+        func walk(_ root: String, _ visit: (FileTree.Entry) -> FileTree.Decision) {
+            _ = visit(FileTree.Entry(path: "\(root)/a/b", name: "b", level: 2, kind: .error, error: self.error))
+        }
+    }
+
+    @Test(arguments: ["Closed"], [0, 0o300, 0o400] as [mode_t])
+    func `a closed folder in one is named once, whatever it lets be seen`(folder: String, mode: mode_t) async throws {
+        let worktree = self.builds.worktree
+        self.builds.build(in: worktree)
+        self.builds.build(in: "\(worktree)/Closed/One")
+        self.builds.build(in: "\(worktree)/Closed/Two")
+        self.builds.mac.home.fillXcodeBuild("\(worktree)/build")
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        unsafe chmod("\(worktree)/\(folder)", mode)
+        defer { unsafe chmod("\(worktree)/\(folder)", 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(!result.sizeKnown)
+        #expect(warnings == ["Couldn't open \(worktree)/\(folder), so build folders may be missing."])
+    }
+
+    @Test
+    func `a closed worktree inside another is named once`() async throws {
+        let inner = self.builds.fixture.add("\(self.builds.worktree)/Inner", branch: "inner")
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        unsafe chmod(inner, 0)
+        defer { unsafe chmod(inner, 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(!result.sizeKnown)
+        #expect(warnings == ["Couldn't open the worktree \(inner), so build folders in it may be missing."])
+    }
+
+    @Test(arguments: [
+        (error: Errno.permissionDenied, isMissed: true),
+        (error: .noSuchFileOrDirectory, isMissed: false),
+        (error: nil, isMissed: false),
+    ])
+    func `what is gone by the time the walk looks, or goes round in a circle, hides nothing`(
+        _ entry: (error: Errno?, isMissed: Bool),
+    ) async {
+        func search(claimed: Set<String>?) -> ProjectSearch {
+            ProjectSearch(roots: ["/w"], homeReal: "/home", claimed: claimed, walker: FailingWalk(error: entry.error))
+        }
+        let worktrees = search(claimed: [])
+        let projects = search(claimed: nil)
+        for search in [worktrees, projects] {
+            await search.walk(names: [".build"]) { _, _ in }
+        }
+        #expect(worktrees.hasMissedFolders == entry.isMissed)
+        #expect(!projects.hasMissedFolders)
+    }
+}

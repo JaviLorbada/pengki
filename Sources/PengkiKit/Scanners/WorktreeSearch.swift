@@ -25,8 +25,9 @@ struct WorktreeSearch: Sendable {
         // The search through a project folder was in the worktrees it holds,
         // though it says nothing about a closed one.
         let outside = searched.outside(context.projects.roots)
-        // The walk keeps out of Caches too, which can be a link into a worktree.
-        let claimed = context.projects.roots + derivedData + [caches]
+        // The walk keeps out of Caches too, which can be a link into a
+        // worktree, and of the closed ones just named.
+        let claimed = context.projects.roots + derivedData + [caches] + searched.closed
         let missesSome = linked.missesSome || !searched.closed.isEmpty
         guard !outside.worktrees.isEmpty || missesSome else {
             return nil

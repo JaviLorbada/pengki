@@ -1,7 +1,7 @@
-/// A folder macOS kept the project search from: one it didn't allow the
-/// search to read, or one the search stopped waiting on once its time limit
-/// passed, as when macOS waits for someone to allow access to it.
-enum GuardedFolder {
+/// A folder the project search was kept from: one macOS didn't allow it to
+/// read, one it stopped waiting on once its time limit passed, as when macOS
+/// waits for someone to allow access to it, or one that is closed.
+enum GuardedFolder: Hashable {
     case refused(String)
     case waited(String)
     case closed(String)
@@ -16,7 +16,7 @@ enum GuardedFolder {
             "The search didn't finish: \(policy.tilde(folder)) took too long to read. If macOS asked for access "
                 + "to it, allow it in \(settings)."
         case let .closed(folder):
-            "Couldn't open \(policy.tilde(folder)), so build folders in it may be missing."
+            "Couldn't open \(policy.tilde(folder)), so build folders may be missing."
         }
     }
 }
