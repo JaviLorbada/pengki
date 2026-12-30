@@ -127,6 +127,22 @@ struct WorktreeSearchTests {
     }
 
     @Test
+    func `one that can't be opened is told by where it is, not by the link git knows it by`() async throws {
+        let caches = "\(self.builds.home)/Library/Caches"
+        let elsewhere = "\(self.builds.home)/Disk"
+        self.builds.fixture.add("\(caches)/Example/Closed", branch: "closed")
+        try FileManager.default.moveItem(atPath: caches, toPath: elsewhere)
+        self.builds.mac.home.symlink(elsewhere, at: caches)
+        let engine = try self.builds.mac.engine(clock: self.builds.later)
+        unsafe chmod("\(elsewhere)/Example/Closed", 0)
+        defer { unsafe chmod("\(elsewhere)/Example/Closed", 0o755) }
+
+        let (result, warnings) = try await self.builds.scan(with: engine)
+        #expect(result.sizeKnown)
+        #expect(warnings.isEmpty)
+    }
+
+    @Test
     func `when git can't list them, one that shares another repository may miss some, and a broken one none`()
         async throws
     {

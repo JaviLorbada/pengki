@@ -61,8 +61,8 @@ struct WorktreeScanner: ListingScanner {
 
             for entry in GitWorktreeList(listing).linkedWorktrees {
                 // Git calls one it can't look into prunable, as one that is gone.
-                if context.policy.isStrictlyInsideHome(entry.path), FileSystem.isClosedFolder(entry.path) {
-                    closed.append(entry.path)
+                if FileSystem.isClosedFolder(entry.path) {
+                    closed.append(FileSystem.resolved(entry.path))
                 }
                 guard !entry.isPrunable, let real = context.policy.safePath(entry.path), seen.insert(real).inserted
                 else {
@@ -72,7 +72,11 @@ struct WorktreeScanner: ListingScanner {
                 worktrees.append(.init(entry: entry, real: real, repository: repository))
             }
         }
-        return LinkedWorktrees(worktrees: worktrees, closed: closed, missesSome: missesSome)
+        return LinkedWorktrees(
+            worktrees: worktrees,
+            closed: closed.filter(context.policy.isStrictlyInsideHome),
+            missesSome: missesSome,
+        )
     }
 
     /// Whether to ask git about a repository. Its files are read on a thread
