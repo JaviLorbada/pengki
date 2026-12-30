@@ -11,7 +11,7 @@ struct ScanModelWorktreeTests {
 
     @Test
     func `it leaves the list with the folder, and Put Back returns both`() async throws {
-        let scan = try await self.fake.appWithAWorktree().scan
+        let scan = try await self.fake.scanModelWithAWorktree()
         let worktree = try #require(scan.extras?.worktrees.first)
         let loss = try #require(await scan.loss(of: worktree))
         #expect(loss == WorktreeLoss(changedFiles: ["notes.txt"]))
@@ -37,7 +37,7 @@ struct ScanModelWorktreeTests {
 
     @Test
     func `one whose branch git refuses is listed again too`() async throws {
-        let scan = try await self.fake.appWithAWorktree().scan
+        let scan = try await self.fake.scanModelWithAWorktree()
         let worktree = try #require(scan.extras?.worktrees.first)
         let loss = WorktreeLoss(changedFiles: ["notes.txt"])
         guard case let .trashed(trashed) = await scan.removeWorktree(worktree, accepting: loss) else {
@@ -55,7 +55,7 @@ struct ScanModelWorktreeTests {
 
     @Test
     func `a removal waits for a scan, and one waits for another`() async throws {
-        let scan = try await self.fake.appWithAWorktree().scan
+        let scan = try await self.fake.scanModelWithAWorktree()
         let worktree = try #require(scan.extras?.worktrees.first)
         let loss = WorktreeLoss(changedFiles: ["notes.txt"])
         async let first = scan.removeWorktree(worktree, accepting: loss)
