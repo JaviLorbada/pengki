@@ -29,6 +29,9 @@ update window leaves out.
 
 ### 🧹 Also in this release
 
+- 🧭 The title and status at the top of every screen have room to breathe: they sit
+  beside the buttons, never under them, and no longer touch the line below. In a
+  narrow window the buttons turn into symbols.
 - 🐞 A click on the outer ring opens the right cache everywhere around it, and one
   outside the circle does nothing.
 
