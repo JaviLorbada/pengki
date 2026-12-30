@@ -139,16 +139,10 @@ final class AppCoordinator {
             dependencies: dependencies,
         )
         let marks = MarksModel(scan: scan)
-        let runningApps = RunningAppsModel(
-            checker: dependencies.tools.runningApps,
-            quitter: quitter ?? WorkspaceAppQuitter(),
-        )
-        let cleaning = CleaningModel(
-            scan: scan,
-            marks: marks,
-            apps: runningApps,
-            moveToTrash: preferences.startWithTrash(in: environment, protecting: dependencies.protectedHome),
-        )
+        let quitter = quitter ?? WorkspaceAppQuitter()
+        let runningApps = RunningAppsModel(checker: dependencies.tools.runningApps, quitter: quitter)
+        let moveToTrash = preferences.startWithTrash(in: environment, protecting: dependencies.protectedHome)
+        let cleaning = CleaningModel(scan: scan, marks: marks, apps: runningApps, moveToTrash: moveToTrash)
         self.scan = scan
         self.marks = marks
         self.runningApps = runningApps
