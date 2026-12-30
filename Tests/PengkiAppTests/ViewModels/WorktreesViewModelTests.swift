@@ -291,6 +291,12 @@ extension WorktreesViewModelTests {
             == "Couldn't put back \(self.worktree.name). Look in the Trash, unless it was emptied.")
         #expect(worktrees.trashed.count == 1)
 
+        listings.putsBack = .replaced
+        await worktrees.putBack()
+        #expect(worktrees.problem == "Something new is in the same place, and Pengki never replaces it. "
+            + "Still in the Trash: \(self.worktree.name).")
+        #expect(worktrees.trashed.count == 1)
+
         listings.putsBack = .forgotten
         await worktrees.putBack()
         #expect(
@@ -298,5 +304,18 @@ extension WorktreesViewModelTests {
                 + "a worktree.",
         )
         #expect(worktrees.trashed.isEmpty)
+    }
+
+    @Test
+    func `one that left the Trash is no longer offered to put back, and that is said`() async {
+        let listings = FakeListings(extras: sampleExtras)
+        let worktrees = self.model(listings)
+        listings.losses[self.worktree.path] = self.two
+        await worktrees.confirm(WorktreeQuestion(worktree: self.worktree, loss: self.two))
+        listings.putsBack = .missing
+        await worktrees.putBack()
+        #expect(worktrees.problem
+            == "No longer in the Trash, so Pengki can't put back: \(self.worktree.name).")
+        #expect(worktrees.trashed.isEmpty && worktrees.trashedText == nil)
     }
 }

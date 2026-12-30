@@ -171,11 +171,11 @@ final class WorktreesViewModel {
     }
 
     /// Puts back every worktree moved to the Trash since the app opened. One
-    /// still there can be tried again.
+    /// that didn't come can be tried again, unless it surely left the Trash.
     func putBack() async {
         let worktrees = self.trashed
         let returns = await self.scan.putBack(worktrees)
-        self.trashed = zip(worktrees, returns).filter { $0.1 == .failed }.map(\.0)
+        self.trashed = zip(worktrees, returns).filter { [.failed, .replaced].contains($0.1) }.map(\.0)
         self.problem = WorktreeReturnNote(worktrees, returns).text
     }
 

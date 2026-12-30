@@ -8,8 +8,20 @@ struct WorktreeReturnNote {
     init(_ worktrees: [TrashedWorktree], _ returns: [WorktreeReturn]) {
         let pairs = zip(worktrees, returns)
         let left = pairs.filter { $0.1 == .failed }.map(\.0.worktree.name)
+        let replaced = pairs.filter { $0.1 == .replaced }.map(\.0.worktree.name)
+        let missing = pairs.filter { $0.1 == .missing }.map(\.0.worktree.name)
         let forgotten = pairs.filter { $0.1 == .forgotten }.map(\.0.worktree.name)
         var sentences: [String] = []
+        // In the words `CleanNotice` has for folders.
+        if !replaced.isEmpty {
+            sentences.append(
+                "Something new is in the same place, and Pengki never replaces it. Still in the Trash: "
+                    + "\(CleanPrompt.names(replaced)).",
+            )
+        }
+        if !missing.isEmpty {
+            sentences.append("No longer in the Trash, so Pengki can't put back: \(CleanPrompt.names(missing)).")
+        }
         if !left.isEmpty {
             sentences.append("Couldn't put back \(CleanPrompt.names(left)). Look in the Trash, unless it was emptied.")
         }
