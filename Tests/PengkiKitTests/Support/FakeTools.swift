@@ -34,6 +34,8 @@ final class FakeTools: @unchecked Sendable {
     /// Replaces git with an answer, nil meaning git failed: given the folder,
     /// and the name `ls-files` asks about or `worktree list`.
     var gitAnswer: (@Sendable (String, String) async -> String?)?
+    /// Runs after git made a change, as something working in a folder would.
+    var onGitChange: @Sendable (GitWorktreeChange) -> Void = { _ in }
     let trashFolder: String
 
     init(home: FakeHome) {
@@ -48,6 +50,7 @@ final class FakeTools: @unchecked Sendable {
             ?? LoggingGit(
                 log: self.log,
                 live: LiveGitClient(runner: LiveProcessRunner(environment: self.gitEnvironment)),
+                onChange: self.onGitChange,
             )
         return Tools(
             simctl: self.simctl,
@@ -201,6 +204,7 @@ struct FakeLastUsed: LastUsedDateReading {
 struct LoggingGit: GitClient {
     let log: CallLog
     let live: LiveGitClient
+    let onChange: @Sendable (GitWorktreeChange) -> Void
 
     func trackedFiles(in directory: String, named name: String, ignoring variables: [String]) async -> String? {
         self.log.record("git -C \(directory) ls-files -- \(name)")
@@ -249,6 +253,7 @@ struct LoggingGit: GitClient {
 
     func make(_ change: GitWorktreeChange) async -> Bool {
         self.log.record((["git"] + change.arguments).joined(separator: " "))
+        defer { self.onChange(change) }
         return await self.live.make(change)
     }
 }
