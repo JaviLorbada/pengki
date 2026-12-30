@@ -145,4 +145,27 @@ struct RepositoryFolderTests {
     private func mayHaveWorktrees(environment: [String: String] = [:]) -> Bool {
         RepositoryFolder(path: self.repository).mayHaveLinkedWorktrees(environment: environment)
     }
+
+    @Test
+    func `a .git that can't be read may be a linked worktree's, and one that is gone isn't`() {
+        let home = FakeHome()
+        let file = home.path("Tree/.git")
+        home.write(file, "gitdir: /r/.git/worktrees/tree\n")
+        home.write(home.path("Submodule/.git"), "gitdir: ../.git/modules/lib\n")
+        home.mkdir(home.path("Repository/.git"))
+        home.symlink(home.path("missing"), at: home.path("Dangling/.git"))
+        home.symlink(file, at: home.path("Link/.git"))
+        home.symlink(home.path("Closed/file"), at: home.path("Hidden/.git"))
+        home.touch(home.path("Closed/file"))
+        func isLinkedWorktree(_ folder: String) -> Bool? {
+            RepositoryFolder(path: home.path(folder)).isLinkedWorktree
+        }
+        #expect(["Tree", "Link"].map(isLinkedWorktree) == [true, true])
+        #expect(["Submodule", "Repository", "Dangling", "None"].map(isLinkedWorktree) == [false, false, false, false])
+
+        unsafe chmod(file, 0)
+        unsafe chmod(home.path("Closed"), 0)
+        defer { unsafe chmod(home.path("Closed"), 0o755) }
+        #expect(["Tree", "Link", "Hidden", "Closed"].map(isLinkedWorktree) == [nil, nil, nil, nil])
+    }
 }

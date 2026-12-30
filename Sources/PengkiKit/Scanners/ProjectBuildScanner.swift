@@ -140,8 +140,13 @@ public struct ProjectBuildScanner: Scanner {
         policy: PathPolicy,
     ) async -> String? {
         // One may have taken the folder's place, or be in a scan saved by a Pengki that listed them.
-        guard GitFile("\(folder)/.git")?.isLinkedWorktrees != true else {
+        switch RepositoryFolder(path: folder).isLinkedWorktree {
+        case true?:
             return "Skipped \(policy.tilde(folder)): it is a git worktree."
+        case nil:
+            return self.unreadGitWarning(folder, policy: policy)
+        case false?:
+            break
         }
 
         let isInWorktree = result.worktrees?[folder] != nil
@@ -195,6 +200,10 @@ public struct ProjectBuildScanner: Scanner {
         if let archive = measurement.archive {
             return self.warning(folder, holding: archive, policy: context.policy)
         }
+        // Its `.git` is a repository to the walk, whatever it says.
+        if measurement.repository != nil, RepositoryFolder(path: folder).isLinkedWorktree == nil {
+            return self.unreadGitWarning(folder, policy: context.policy)
+        }
         // A repository keeps it from pengki. The app would list it.
         let isKept = measurement.repository != nil && !context.config.listsKeptFolders
         return measurement.searchedAll || isKept ? nil : self.unsearchedWarning(folder, policy: context.policy)
@@ -203,6 +212,11 @@ public struct ProjectBuildScanner: Scanner {
     /// Why a folder that couldn't be read whole is kept.
     private func unsearchedWarning(_ folder: String, policy: PathPolicy) -> String {
         "Skipped \(policy.tilde(folder)): Pengki couldn't look all through it for a git repository or an Xcode archive."
+    }
+
+    /// Why a folder that may be a worktree is kept.
+    private func unreadGitWarning(_ folder: String, policy: PathPolicy) -> String {
+        "Skipped \(policy.tilde(folder)): Pengki couldn't read its .git, so it may be a git worktree."
     }
 
     /// Why a worktree's folder that changed in the last day is kept.

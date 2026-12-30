@@ -23,6 +23,18 @@ struct RepositoryFolder {
         self.mayShareAnother(environment: environment) || self.keepsLinkedWorktrees
     }
 
+    /// Whether it is a linked worktree, which its `.git` file says. Nil when
+    /// something is there that can't be read, so it may be one.
+    var isLinkedWorktree: Bool? {
+        // Git follows a link here too.
+        let git = FileSystem.resolved(self.gitFolder)
+        guard FileSystem.isRegularFile(git) else {
+            return FileSystem.lookupFailure(git, followingLinks: true) == nil ? false : nil
+        }
+
+        return FileSystem.firstLine(of: git).map { GitFile(line: $0, of: git)?.isLinkedWorktrees ?? false }
+    }
+
     /// Whether git may read another repository's folder for this one: the
     /// environment names it, or a `commondir` does.
     private func mayShareAnother(environment: [String: String]) -> Bool {

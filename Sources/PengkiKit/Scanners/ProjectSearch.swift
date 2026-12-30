@@ -142,8 +142,9 @@ actor ProjectSearch {
                 return .skipChildren
             }
         }
+        // The scanners keep one that may be a worktree, and say so.
         if self.tellsWorktrees, entry.kind == .directory, self.pruned.contains(entry.name),
-           GitFile("\(entry.path)/\(self.gitName)")?.isLinkedWorktrees == true
+           RepositoryFolder(path: entry.path).isLinkedWorktree == true
         {
             return .proceed
         }

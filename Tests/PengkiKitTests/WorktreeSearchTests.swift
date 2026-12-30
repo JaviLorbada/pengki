@@ -62,6 +62,36 @@ struct WorktreeSearchTests {
         #expect(home.exists("\(inner)/Work.swift"))
     }
 
+    @Test(arguments: Place.allCases)
+    func `one whose .git can't be read may be a worktree, so it stays, in a scan and in a clean`(
+        in place: Place,
+    ) async throws {
+        let home = self.builds.mac.home
+        let inner = self.builds.fixture.add("\(self.outer(place))/build", branch: "inner")
+        home.touch("\(self.outer(place))/build.gradle")
+        home.write("\(inner)/Work.swift", "not committed\n")
+        unsafe chmod("\(inner)/.git", 0)
+        let engine = try self.builds.mac.engine(listsKeptFolders: true, clock: self.builds.later)
+        let warning = "Skipped \(inner): Pengki couldn't read its .git, so it may be a git worktree."
+
+        let (result, warnings) = try await self.builds.scan(.gradleBuilds, with: engine)
+        #expect(result.paths == [])
+        #expect(result.kept == [])
+        #expect(warnings == [warning])
+
+        let saved = ItemResult(
+            item: .gradleBuilds,
+            paths: [inner],
+            kilobytes: 9,
+            location: "",
+            kept: [KeptFolder(path: inner, repository: inner, kilobytes: 9)],
+        )
+        let outcome = await engine.clean(saved, mode: .delete)
+        #expect(outcome.removed.isEmpty)
+        #expect(outcome.warnings == [warning])
+        #expect(home.exists("\(inner)/Work.swift"))
+    }
+
     @Test
     func `one in Caches counts with the cache around it, also when Caches is a link`() async throws {
         let caches = "\(self.builds.home)/Library/Caches"
