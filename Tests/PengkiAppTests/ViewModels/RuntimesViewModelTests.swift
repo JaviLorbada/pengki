@@ -85,6 +85,9 @@ struct RuntimesViewModelTests {
         #expect(model.removal.pending == nil)
 
         listings.isScanTaskRunning = false
+        listings.isCleaning = true
+        #expect(model.removalBlock == "Wait for the clean or Put Back to finish.")
+        listings.isCleaning = false
         #expect(model.removalBlock == nil)
         model.askToRemove(runtime)
         listings.isScanTaskRunning = true

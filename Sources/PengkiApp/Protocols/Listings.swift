@@ -24,6 +24,8 @@ protocol Listings: AnyObject {
     /// Whether a scan is still running, its listings included. Nothing
     /// listed can be removed until it ends.
     var isScanTaskRunning: Bool { get }
+    /// Whether a clean, or putting one back, has the rows.
+    var isCleaning: Bool { get }
     /// The path rule, which writes paths the way the window shows them.
     var policy: PathPolicy? { get }
     /// Removes a runtime through simctl. Whether simctl removed it.
@@ -40,10 +42,13 @@ protocol Listings: AnyObject {
 }
 
 extension Listings {
-    /// Why nothing listed can be removed right now, or nil when it can.
+    /// Why nothing listed can be removed or put back right now, or nil when it can.
     var removalBlock: LocalizedStringResource? {
         if self.isScanTaskRunning {
             return "Wait for the scan to finish."
+        }
+        if self.isCleaning {
+            return "Wait for the clean or Put Back to finish."
         }
         return self.isRemovingListing ? "Wait for the last removal to finish." : nil
     }

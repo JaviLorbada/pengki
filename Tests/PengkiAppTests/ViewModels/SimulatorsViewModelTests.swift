@@ -78,6 +78,10 @@ struct SimulatorsViewModelTests {
         #expect(model.removal.pending == nil)
 
         listings.isScanTaskRunning = false
+        listings.isCleaning = true
+        #expect(model.removalBlock(for: simulator) == "Wait for the clean or Put Back to finish.")
+        #expect(model.deleteAllBlock == "Wait for the clean or Put Back to finish.")
+        listings.isCleaning = false
         model.ask(.delete, about: simulator)
         #expect(model.canConfirmRemoval)
     }

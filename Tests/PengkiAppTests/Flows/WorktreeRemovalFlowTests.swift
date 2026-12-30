@@ -31,6 +31,26 @@ struct WorktreeRemovalFlowTests {
     }
 
     @Test
+    func `Put Back waits for a clean, and says that rather than that it failed`() async throws {
+        let app = try await self.fake.appWithAWorktree()
+        let worktree = try #require(app.worktrees.worktrees.first)
+        await app.worktrees.askToRemove(worktree)
+        try await app.worktrees.confirm(#require(app.worktrees.alert))
+
+        _ = try #require(app.scan.beginCleaning())
+        #expect(app.worktrees.removalBlock == "Wait for the clean or Put Back to finish.")
+        await app.worktrees.putBack()
+        #expect(app.worktrees.problem == "Wait for the clean or Put Back to finish.")
+        #expect(app.worktrees.trashed.map(\.worktree) == [worktree])
+
+        app.scan.endCleaning(warnings: [])
+        #expect(app.worktrees.removalBlock == nil)
+        await app.worktrees.putBack()
+        #expect(app.worktrees.problem == nil)
+        #expect(FileManager.default.fileExists(atPath: self.fake.worktreeNotes))
+    }
+
+    @Test
     func `marking everything never takes a worktree`() async throws {
         let app = try await self.fake.appWithAWorktree()
         app.marks.markAll(in: nil)

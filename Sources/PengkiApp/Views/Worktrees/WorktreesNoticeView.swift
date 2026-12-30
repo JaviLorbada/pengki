@@ -17,6 +17,7 @@ struct WorktreesNoticeView: View {
                 }
                 .buttonStyle(.link)
                 .disabled(self.worktrees.removalBlock != nil)
+                .help(Text(self.worktrees.removalBlock ?? "Put Back"))
             }
             .font(.callout)
         }
