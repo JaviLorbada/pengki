@@ -510,7 +510,7 @@ bringing the app forward, and opening at login.
 | `UnrecognizedCleaning` | `CleaningModel`'s part for the folders Xcode didn't make: the search before the question, moving them to the Trash, Put Back. | `CleaningModel` only |
 | `EarlierCleans` | `CleaningModel`'s part for what was cleaned before the last scan: each clean, until it is put back or the app quits, and which item was cleaned last. Its sizes are of an older scan, so they never go into a row; the item is measured again instead. | `CleaningModel` only |
 | `CleanRun` | `CleaningModel`'s part for how far a clean is, and whether it stops after the item it is on because the app is quitting. | `CleaningModel` only |
-| `QuitModel` | Whether the app can quit. At once with nothing running. A scan is stopped first, two seconds at most. A clean is asked about: finish the item it is on, quit now, or cancel; no other item starts, unless it's cancelled. Logging out, restarting and shutting down ask nothing: no other item starts, and the app goes within two seconds. | The app delegate |
+| `QuitModel` | Whether the app can quit. At once with nothing running. A scan is stopped first, two seconds at most. Within the same two seconds, the app waits until the record has what a clean took. A clean is asked about: finish the item it is on, quit now, or cancel; no other item starts, unless it's cancelled. Logging out, restarting and shutting down ask nothing: no other item starts, and the app goes within two seconds. | The app delegate |
 | `MarksModel` | What is ticked: items, parts, and folders Xcode didn't make; a scan ticks nothing. The ticked rows, Mark all and Mark none are of one cache or of all; each caller says which. | Items list, inspector, `CleaningModel` |
 | `RunningAppsModel` | Whether Xcode and Simulator are open, and quitting them. | `CleaningModel`, `SimulatorsViewModel`, the status line |
 | `UpdatesModel` | Whether the build updates itself, Check for Updates…, the automatic checks, as Sparkle keeps them, and an update the automatic check found waiting. | The app menu, Settings, the menu bar |
@@ -550,6 +550,7 @@ view model's test needs no scan.
 | `CleaningTotals` | What this session moved to the Trash and deleted. | `CleaningModel` | `OverviewViewModel` |
 | `CleanStopping` | How far a clean is, stopping it after the item it is on, and letting it go on. | `CleaningModel` | `QuitModel` |
 | `ScanStopping` | Whether a scan runs, and stopping it with its tools. | `ScanModel` | `QuitModel` |
+| `RecordWriting` | Whether the app still writes down what a clean or a Put Back changed. | `ScanModel` | `QuitModel` |
 | `CleanedReading` | The record of what was cleaned, whether it can't be read, what couldn't be written, and reading it again. | `CleanedModel` | `CleanedViewModel` |
 | `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `AgentsViewModel`, `BiggestThingsViewModel`, `MenuBarViewModel`, `ScanIntent` |
 | `Scanning` | Whether a scan runs, whether the window's scan control is available, and starting a scan. | `ScanModel` | `MenuBarViewModel`, `ScanIntent` |
@@ -662,10 +663,11 @@ sequenceDiagram
 ```
 
 `RecordingCleaner` is the `Engine` as a clean gets it. After a clean or a Put
-Back it adds what changed to the record, in a task nothing waits for: a record
-that is slow, or can't be written, holds up no clean and fails none. The unified
-log says so, and `CleanedModel`, which it writes through, counts what is missing.
-The kit works out the line (`CleanOutcome.line(of:by:at:)`),
+Back, `RecordWriter` adds what changed to the record. Only a quit waits for that,
+two seconds at most. So a slow record holds up no clean, and one that can't be
+written fails none: the unified log says so. `RecordWriter` writes through
+`CleanedModel`, which counts what is missing. The kit works out the line
+(`CleanOutcome.line(of:by:at:)`),
 so the command line tool can write the same one. It counts what went: a skipped
 folder doesn't count, and one that only went in part has no amount, as nobody can
 tell how much went. Nor has it in later cleans until it is measured again, since

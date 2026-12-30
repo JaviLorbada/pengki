@@ -3,7 +3,8 @@ import PengkiKit
 import Testing
 
 /// The record of what was cleaned, in memory: it keeps the lines, or, as a
-/// test says, refuses them or never answers. A test can add the tool's lines.
+/// test says, refuses them or doesn't answer until told otherwise. A test can
+/// add the tool's lines.
 @MainActor
 @Observable
 final class FakeCleanedRecord: CleanedStore {
@@ -45,7 +46,7 @@ final class FakeCleanedRecord: CleanedStore {
         case .refuses:
             throw Refused()
         case .never:
-            try await Task.sleep(for: .seconds(3600))
+            for await _ in Observations.untilFinished({ self.answer == .never ? .next(()) : .finish }) {}
         }
     }
 }

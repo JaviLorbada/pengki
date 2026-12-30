@@ -11,7 +11,7 @@ import SwiftUI
 /// cleaning and removing a listing each require the others to be idle.
 @MainActor
 @Observable
-final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
+final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, RecordWriting {
     let volumeName: String
     let preferences: Preferences
     /// Rebuilt from the preferences when a scan starts. The shared models
@@ -63,7 +63,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
     private let environment: [String: String]
     private let dependencies: Dependencies
     private let store: (any ScanMemoryStore)?
-    private let record: (any CleanedRecording)?
+    /// Writes down what each clean and Put Back took.
+    private let writer: RecordWriter?
     /// What cleans the rows of this scan, made for the first clean.
     @ObservationIgnored private var cleaner: RecordingCleaner?
     @ObservationIgnored private var stopwatch: ScanStopwatch?
@@ -95,7 +96,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
         self.engine = engine
         self.startupError = setup.startupError
         self.store = store ?? engine.map { ScanStore.standard(home: $0.config.home) }
-        self.record = record ?? engine.map { CleanedFile(home: $0.config.home, clock: dependencies.clock) }
+        let record = record ?? engine.map { CleanedFile(home: $0.config.home, clock: dependencies.clock) }
+        self.writer = record.map { RecordWriter(record: $0) }
         self.volumeName = (try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeLocalizedNameKey]))?
             .volumeLocalizedName ?? "Macintosh HD"
         self.rows = Dictionary(uniqueKeysWithValues: (engine?.items ?? []).map { ($0, ScanRow(item: $0)) })
@@ -174,6 +176,10 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
 
     func stopScan() {
         self.scanTask?.cancel()
+    }
+
+    var isWritingRecord: Bool {
+        self.writer?.isWriting ?? false
     }
 
     /// Whether a scan's task is still winding down, even after `isScanning` turned false.
@@ -419,7 +425,7 @@ extension ScanModel {
         self.cleansBegun += 1
         self.rows = self.rows.mapValues(\.forNextClean)
         self.cleaner = self.cleaner
-            ?? self.record.map { RecordingCleaner(cleaner: engine, record: $0, clock: self.dependencies.clock) }
+            ?? self.writer.map { RecordingCleaner(cleaner: engine, writer: $0, clock: self.dependencies.clock) }
         // Without a record, it still cleans.
         return self.cleaner ?? engine
     }
