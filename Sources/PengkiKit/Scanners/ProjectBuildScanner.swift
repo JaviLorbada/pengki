@@ -1,15 +1,16 @@
 extension UncountedFolder {
-    /// The folder at `path`, as measured; nil when it hasn't changed lately.
+    /// The folder at `path`, as measured; nil when it counts.
     fileprivate init?(path: String, _ measurement: Measurement) {
-        guard let lastChange = measurement.recentChange else {
+        guard measurement.recentChange != nil || !measurement.archives.isEmpty else {
             return nil
         }
 
         self.init(
             path: path,
             kilobytes: measurement.kilobytes,
-            lastChange: lastChange,
+            lastChange: measurement.recentChange,
             repository: measurement.repository,
+            archives: measurement.archives.map { XcodeArchive(at: $0) },
         )
     }
 }
@@ -42,10 +43,10 @@ public struct ProjectBuildScanner: Scanner {
     /// Lists and measures, the project folders first and then the worktrees
     /// outside them. A folder holding a git repository is kept, with its size:
     /// left out with a warning, or for the app listed with the others. One
-    /// holding an Xcode archive is always left out with a warning, since
-    /// archives never go. So is one that couldn't be looked all through, which
-    /// may hold one. One in a worktree that changed in the last `QuietTime` is
-    /// left out with a warning, or for the app listed apart from the others.
+    /// holding an Xcode archive, or in a worktree and changed in the last
+    /// `QuietTime`, is left out with a warning, or for the app listed apart from
+    /// the others. One that couldn't be looked all through, which may hold
+    /// anything, is always left out with a warning.
     public func scan(in context: ScanContext, progress: @escaping @Sendable (Int64) -> Void) async -> ItemResult {
         let search = context.config.keepsFoldersWithRepositories ? self.repositories : nil
         var measured = await self.measure(context.projects, search: search, in: context, progress: progress)
@@ -60,7 +61,7 @@ public struct ProjectBuildScanner: Scanner {
         }
         measured.sort { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
         let uncounted = measured.compactMap { UncountedFolder(path: $0.path, $0.measurement) }
-        measured.removeAll { $0.measurement.recentChange != nil }
+        measured.removeAll { $0.measurement.recentChange != nil || !$0.measurement.archives.isEmpty }
         let folders = measured.map(\.path)
         let sizes = measured.map(\.measurement)
         let kept = measured.compactMap { folder, measurement in
@@ -78,7 +79,7 @@ public struct ProjectBuildScanner: Scanner {
                 worktrees: names,
                 in: context,
             )
-            result.uncounted = worktrees.map { _ in uncounted }
+            result.uncounted = uncounted
             return result
         }
         for folder in kept {
@@ -223,7 +224,8 @@ public struct ProjectBuildScanner: Scanner {
         if measurement.recentChange != nil, !context.config.listsKeptFolders {
             return self.changedWarning(folder, policy: context.policy)
         }
-        if let archive = measurement.archives.first {
+        // The app would list this one too.
+        if let archive = measurement.archives.first, !context.config.listsKeptFolders {
             return self.warning(folder, holding: archive, policy: context.policy)
         }
         // A repository keeps it from pengki. The app would list it.

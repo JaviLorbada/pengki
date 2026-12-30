@@ -1,9 +1,11 @@
+import Foundation
 import Testing
 @testable import PengkiKit
 
 /// A build folder that holds an Xcode archive is kept: it can be the only
-/// copy of a build that shipped, and of the symbols that read its crashes.
-/// Run as devclean, the folders are the script's.
+/// copy of a build that shipped, and of the symbols that read its crashes. The
+/// app lists it, apart from what counts. Run as devclean, the folders are the
+/// script's.
 @Suite("Build folders holding an Xcode archive")
 struct BuildArchiveTests {
     static let kinds = RepositorySearchTests.kinds + [(item: Item.xcodeBuilds, folder: "build", file: "Package.swift")]
@@ -11,7 +13,7 @@ struct BuildArchiveTests {
     private let advice = "Move the archive out to clean this folder."
 
     @Test(arguments: kinds, [false, true])
-    func `an archive at any depth leaves the folder out with a warning, in the app too`(
+    func `an archive at any depth leaves the folder out, with a warning or in the app's list`(
         _ kind: (item: Item, folder: String, file: String),
         isApp: Bool,
     ) async throws {
@@ -31,11 +33,18 @@ struct BuildArchiveTests {
         #expect(result.paths == [clean])
         #expect(result.kilobytes == SizeMeasurer().measure(clean).kilobytes)
         #expect(result.kept == [])
-        #expect(events.warnings == [
-            "Skipped \(projects)/Nested/\(kind.folder): it holds an Xcode archive, ios/archive/Runner.XCArchive. "
-                + self.advice,
-            "Skipped \(projects)/Shipped/\(kind.folder): it holds an Xcode archive, App.xcarchive. \(self.advice)",
-        ])
+        let nested = "\(projects)/Nested/\(kind.folder)"
+        let shipped = "\(projects)/Shipped/\(kind.folder)"
+        let skipped = [
+            "Skipped \(nested): it holds an Xcode archive, ios/archive/Runner.XCArchive. \(self.advice)",
+            "Skipped \(shipped): it holds an Xcode archive, App.xcarchive. \(self.advice)",
+        ]
+        let listed = [
+            self.uncounted(nested, "ios/archive/Runner.XCArchive"),
+            self.uncounted(shipped, "App.xcarchive"),
+        ]
+        #expect(events.warnings == (isApp ? [] : skipped))
+        #expect(result.uncounted == (isApp ? listed : nil))
     }
 
     @Test(arguments: [CleanMode.trash, .delete])
@@ -73,10 +82,26 @@ struct BuildArchiveTests {
 
         #expect(outcome.removed.isEmpty)
         #expect(mac.home.isDirectory("\(project)/build/B.xcarchive"))
-        // Nor does a new scan list it, whichever of the two it meets first.
+        // A new scan names both, whichever of the two it meets first.
         let again = try #require(await engine.scan().collected().result(.xcodeBuilds))
         #expect(again.paths == [])
         #expect(again.kept == [])
+        #expect(again.uncounted?.map(\.archives.count) == [1])
+        #expect(again.uncounted?.first?.repository?.hasSuffix("/build/A") == true)
+    }
+
+    @Test
+    func `one Pengki can't look all through isn't listed in the app either, since it may hold more`() async throws {
+        let mac = FakeMac()
+        let build = "\(mac.home.projects)/App/build"
+        self.makeBuild(mac.home, "\(mac.home.projects)/App", (.xcodeBuilds, "build", "Package.swift"))
+        mac.home.fill("\(build)/App.xcarchive")
+        unsafe chmod(mac.home.fill("\(build)/locked"), 0)
+        defer { unsafe chmod("\(build)/locked", 0o755) }
+
+        let events = try await mac.engine(includeExtras: false, listsKeptFolders: true).scan().collected()
+        #expect(events.result(.xcodeBuilds)?.uncounted == [])
+        #expect(events.warnings.map { $0.contains("couldn't look all through it") } == [true])
     }
 
     @Test
@@ -108,6 +133,15 @@ struct BuildArchiveTests {
         #expect(run.status == 0)
         #expect(mac.home.exists("\(project)/build/App.xcarchive") == (command == .product))
         #expect(run.standardError.contains("it holds an Xcode archive, App.xcarchive.") == (command == .product))
+    }
+
+    /// The folder at `path` as the app gets it, with `archive` in it.
+    private func uncounted(_ path: String, _ archive: String) -> UncountedFolder {
+        UncountedFolder(
+            path: path,
+            kilobytes: SizeMeasurer().measure(path).kilobytes,
+            archives: [XcodeArchive(at: "\(path)/\(archive)")],
+        )
     }
 
     /// A project folder with the file that makes `kind`'s folder one Pengki

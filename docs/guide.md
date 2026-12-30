@@ -40,6 +40,11 @@ window, or click Clean on a row to clean that whole item.
   all, so Pengki asks first. You can also clean it on its own from there. A
   repository that appeared after the scan keeps its folder: scan again to
   see it.
+- **Pick what doesn't count.** Pengki leaves a build folder that holds an Xcode
+  archive out of every size, and so one in a worktree that changed in the last
+  two hours. The item's row says how much that is, and the inspector lists the
+  folder with a yellow badge that says why. It goes only when you tick it there,
+  after a question, and one with an archive always goes to the Trash.
 - **See what isn't Xcode's.** If you moved DerivedData to a folder that holds
   other things, the inspector lists the folders Xcode didn't clearly make
   under Not made by Xcode, with a button to reveal each in Finder. Cleaning

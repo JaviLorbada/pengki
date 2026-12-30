@@ -64,7 +64,7 @@ struct WorktreeBuildTests {
     }
 
     @Test
-    func `of those, the app gets no archive, and hears of a repository`() async throws {
+    func `of those, the app hears of an archive and of a repository`() async throws {
         let home = self.builds.mac.home
         let cloned = self.builds.build(in: "\(self.builds.worktree)/Cloned")
         home.fill("\(cloned)/dependency/.git")
@@ -72,13 +72,13 @@ struct WorktreeBuildTests {
         home.fill("\(shipped)/App.xcarchive")
 
         let (result, warnings) = try await self.builds.scan(with: self.builds.mac.engine(listsKeptFolders: true))
-        #expect(result.uncounted?.map(\.path) == [cloned])
+        #expect(result.uncounted?.map(\.path) == [cloned, shipped])
+        #expect(result.uncounted?.last?.archives.map(\.name) == ["App.xcarchive"])
+        #expect(result.uncounted?.last?.lastChange != nil, "it changed just now too")
         #expect(result.uncounted?.first?.repository == "\(cloned)/dependency")
         #expect(result.keeps(.folder(cloned)))
         #expect(result.kept == [])
-        #expect(warnings == [
-            "Skipped \(shipped): it holds an Xcode archive, App.xcarchive. Move the archive out to clean this folder.",
-        ])
+        #expect(warnings.isEmpty)
     }
 
     @Test
