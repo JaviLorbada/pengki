@@ -13,12 +13,16 @@ enum WindowLayout {
         let max: CGFloat
     }
 
-    /// At its ideal every name fits beside its size, "Simulator runtimes" too.
-    static let sidebar = Range(min: 200, ideal: 248, max: 300)
+    /// At its ideal every name fits on a line beside a size up to 99.9 GB, also
+    /// while its row is chosen, which makes it bolder. With less room a long
+    /// name takes two lines.
+    static let sidebar = Range(min: 210, ideal: 248, max: 300)
     /// The inspector is a fixed column at the right of the detail area.
     static let inspectorWidth: CGFloat = 300
     /// The center column never gets narrower than this; screens must fit it.
-    static let centerMinimumWidth: CGFloat = 460
+    /// The header needs the most: the status's first sentence beside every
+    /// control.
+    static let centerMinimumWidth: CGFloat = 450
     /// How wide a screen's cards are in a center column of `width`: all of it
     /// but the 22 points each screen leaves on either side.
     static func cardWidth(forCenterWidth width: CGFloat) -> CGFloat { width - 44 }

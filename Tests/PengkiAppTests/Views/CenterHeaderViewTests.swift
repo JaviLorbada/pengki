@@ -10,7 +10,7 @@ import Testing
 struct CenterHeaderViewTests {
     /// The header's width in a window 720 points wide, where the words come
     /// and where the bar does, and in windows 960 and 1280 wide.
-    nonisolated static let widths: [CGFloat] = [460, 569, 570, 639, 640, 688, 704, 1016]
+    nonisolated static let widths: [CGFloat] = [WindowLayout.centerMinimumWidth, 569, 570, 639, 640, 688, 704, 1016]
     private static let longest = "Scanned 59 minutes ago, 16 items. Xcode and Simulator are closed. "
         + "1.2 GB moved to Trash this session. 3.4 GB deleted this session. Built from 506cc8c."
 
