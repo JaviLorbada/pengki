@@ -146,14 +146,14 @@ struct MenuBarPanelView: View {
             VStack(spacing: 6) {
                 VStack(spacing: 0) {
                     ForEach(self.menuBar.caches.rows) { cache in
-                        PanelCacheRowView(cache: cache, open: { self.menuBar.open(cache.family) })
+                        PanelCacheRowView(cache: cache, open: { self.menuBar.open(cache.entry) })
                     }
                 }
                 Divider()
                 HStack {
                     Text("Reclaimable").fontWeight(.semibold)
                     Spacer()
-                    Text(SizeText.of(kilobytes: self.scan.tally.reclaimableKilobytes))
+                    Text(SizeText.of(kilobytes: self.menuBar.caches.reclaimableKilobytes))
                         .fontWeight(.semibold)
                         .monospacedDigit()
                 }

@@ -77,6 +77,11 @@ struct ScanRow: Identifiable {
         self.state == .waiting && self.previous != nil
     }
 
+    /// Whether the last scan found something of it.
+    var wasThere: Bool {
+        (self.previous?.kilobytes ?? 0) > 0
+    }
+
     /// Being measured and already counting.
     var isCounting: Bool {
         self.state == .measuring && self.progressBytes > 0

@@ -32,8 +32,15 @@ struct MenuBarViewModelTests {
     func `a cache opens in the window`() {
         let window = FakeNavigation(.worktrees)
         let menuBar = MenuBarViewModel(window: window)
-        menuBar.open(.homebrew)
+        var opened: [Item] = []
+        menuBar.onOpenItem = { opened.append($0) }
+        menuBar.open(.cache(.homebrew))
         #expect(window.screen == .cache(.homebrew))
+        #expect(opened.isEmpty)
+
+        menuBar.open(.apart(.simulators))
+        #expect(window.screen == .cache(.xcode))
+        #expect(opened == [.simulators])
     }
 
     @Test
