@@ -9,7 +9,7 @@ extension Engine {
             return nil
         }
 
-        return await self.loss(of: entry)
+        return await self.loss(of: entry, status: self.status(of: entry))
     }
 
     /// Removes a worktree someone was asked about, with `accepted` all they
@@ -34,7 +34,7 @@ extension Engine {
             return .failed
         }
 
-        let loss = await self.loss(of: entry)
+        let loss = await self.loss(of: entry, status: self.status(of: entry))
         guard loss.isCovered(by: accepted) else {
             return .holdsMore(loss)
         }
@@ -150,9 +150,12 @@ extension Engine {
         try? self.disks.disks(in: FileSystem.physicalDirectory(path) ?? path)
     }
 
-    private func loss(of entry: GitWorktreeList.Entry) async -> WorktreeLoss {
+    private func status(of entry: GitWorktreeList.Entry) async -> GitStatus? {
+        await self.tools.git.status(in: entry.path).map { GitStatus($0) }
+    }
+
+    private func loss(of entry: GitWorktreeList.Entry, status: GitStatus?) async -> WorktreeLoss {
         let git = self.tools.git
-        let status = await git.status(in: entry.path).map { GitStatus($0) }
         let newFiles = status?.hasNewFolder == true
             ? await git.newFiles(in: entry.path)?.split(separator: "\0").map(String.init)
             : []
@@ -195,7 +198,8 @@ extension Engine {
         // Once more, as close as it gets to the folder going: something may
         // work in it still. A commit made since is on no branch, not even the
         // one just made. What comes after this look goes along unseen.
-        let loss = await self.loss(of: entry)
+        let status = await self.status(of: entry)
+        let loss = await self.loss(of: entry, status: status)
         guard loss.isCovered(by: accepted), (loss.commits ?? 0) == 0 else {
             return .holdsMore(loss)
         }
@@ -215,7 +219,8 @@ extension Engine {
         }
         var left: String?
         // With an index git can't write, it couldn't take the branch back.
-        if isRenewed, let branch = entry.branch, let gitFolder, !self.isHalfway(gitFolder),
+        if isRenewed, let branch = entry.branch, let gitFolder, status?.hasConflicts == false,
+           !self.isHalfway(gitFolder),
            await git.make(.leaveBranch(gitFolder: gitFolder))
         {
             left = branch
@@ -241,10 +246,10 @@ extension Engine {
         }
     }
 
-    /// Whether a merge, a cherry-pick or a revert waits in it for its
-    /// commit. Git wouldn't take the branch back until then, so it stays.
+    /// Whether a merge, cherry-picks, reverts or patches wait in it to be
+    /// done. Git wouldn't take the branch back until then, so it stays.
     private func isHalfway(_ gitFolder: String) -> Bool {
-        ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"].contains {
+        ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "sequencer", "rebase-apply"].contains {
             FileSystem.existsOrIsSymlink("\(gitFolder)/\($0)")
         }
     }

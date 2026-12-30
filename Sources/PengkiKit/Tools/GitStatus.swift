@@ -20,17 +20,21 @@ struct GitStatus {
         var changed: [String] = []
         var ignored: [String] = []
         var cameFrom = false
+        var hasConflicts = false
         for entry in porcelain.split(separator: "\0").map(String.init) {
             if cameFrom {
                 cameFrom = false
             } else if entry.hasBytePrefix("!! ") {
                 ignored.append(entry.removingPrefix("!! "))
             } else {
+                hasConflicts = hasConflicts || ["DD", "AA"].contains(entry.prefix(2))
+                    || entry.utf8.prefix(2).contains(UInt8(ascii: "U"))
                 changed.append(String(decoding: entry.utf8.dropFirst(3), as: UTF8.self))
                 cameFrom = entry.utf8.prefix(2).contains { $0 == UInt8(ascii: "R") || $0 == UInt8(ascii: "C") }
             }
         }
         self.changedFiles = changed
+        self.hasConflicts = hasConflicts
         // Builds write these too. Among the project search's build folders,
         // which it never looks inside, they would change what a scan finds.
         let buildFolders = ProjectSearch.buildFolderNames.union(["dist", ".astro"])
@@ -46,6 +50,9 @@ struct GitStatus {
                 && !parts.dropLast().contains { buildFolders.contains(String($0)) || $0 == packageWorkspace }
         }
     }
+
+    /// Whether a conflict is left in the index, as `git merge --squash` leaves.
+    let hasConflicts: Bool
 
     /// Whether it lists a new folder as one, whatever is in it.
     var hasNewFolder: Bool {
