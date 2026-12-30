@@ -35,7 +35,7 @@ struct KeptListView: View {
     }
 
     private func line(_ line: KeptFoldersViewModel.Line) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstLine, spacing: 8) {
             if self.kept.showsTicks(for: self.item) {
                 Toggle("Mark \(line.name) for cleaning", isOn: Binding(
                     get: { self.kept.isMarked(line, of: self.item) },
@@ -46,13 +46,12 @@ struct KeptListView: View {
                 .disabled(!self.kept.canTick)
                 // The line is the stop, so the box isn't a second one.
                 .focusable(false)
-                // The middle of the name, on one line or more, as on the
-                // Overview's rows.
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
             }
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
+                HStack(alignment: .firstLine, spacing: 8) {
                     WholeNameView(name: line.name)
+                        // The check mark's too, past the lines under the name.
+                        .alignmentGuide(.firstLine) { $0[.firstLine] }
                     Spacer(minLength: 4)
                     Text(line.size)
                         .fontWeight(.semibold)
@@ -60,7 +59,6 @@ struct KeptListView: View {
                         .lineLimit(1)
                 }
                 .font(.callout)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
                 // Whole, on as many lines as it takes; Copy Path copies it.
                 Text(line.path)
                     .font(.caption2.monospaced())
