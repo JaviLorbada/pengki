@@ -8,6 +8,25 @@ version's notes from its section. A section can end with a Before and after
 table of its pull requests' screenshots, which the release page shows and the
 update window leaves out.
 
+## 0.14.1
+
+### ✨ Highlights
+
+- 🛟 **A git worktree is never taken for a build folder.** 0.14.0 and the
+  versions before it could list a worktree called `build`, `target` or
+  `node_modules` in a project as a build folder, with a warning. Cleaning it
+  took the whole worktree, with work you hadn't committed. Now it stays, and
+  Pengki checks again right before every clean.
+- 🐞 **Clean again right away.** In 0.14.0 the app could crash when a clean or a
+  scan started while the ring was still closing up after the last clean.
+
+### 🧹 Also in this release
+
+- 🛟 A build folder whose `.git` Pengki can't read stays, with a warning, since
+  it may be a worktree.
+- 🗂️ The build folders inside a worktree called `build` are listed one by one, as
+  in any other worktree.
+
 ## 0.14.0
 
 ### ✨ Highlights
