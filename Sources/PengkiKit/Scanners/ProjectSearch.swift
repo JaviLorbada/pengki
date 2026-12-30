@@ -142,11 +142,8 @@ actor ProjectSearch {
                 return .skipChildren
             }
         }
-        // The scanners keep one that may be a worktree, and say so.
-        if self.tellsWorktrees, entry.kind == .directory, self.pruned.contains(entry.name),
-           RepositoryFolder(path: entry.path).isLinkedWorktree == true
-        {
-            return .proceed
+        if let decision = self.decision(onWorktree: entry) {
+            return decision
         }
         if let claimed, entry.kind != .other {
             // A build folder around one would count it again.
@@ -162,6 +159,34 @@ actor ProjectSearch {
         }
         self.missUnreadable(entry)
         return self.pruned.contains(entry.name) ? .skipChildren : .proceed
+    }
+
+    /// What to do with a folder called like a build folder that is a linked
+    /// worktree, or can't be told from one; nil for any other.
+    private nonisolated func decision(onWorktree entry: FileTree.Entry) -> FileTree.Decision? {
+        guard self.tellsWorktrees, entry.kind == .directory, self.pruned.contains(entry.name),
+              entry.name != self.gitName
+        else {
+            return nil
+        }
+
+        if FileSystem.isClosedFolder(entry.path) {
+            guard self.claimed != nil else {
+                return nil
+            }
+
+            self.miss(.closed(entry.path))
+            return .skipChildren
+        }
+        switch RepositoryFolder(path: entry.path).isLinkedWorktree {
+        case true?:
+            return .proceed
+        case false?:
+            return nil
+        case nil:
+            self.miss(.unreadGit(entry.path))
+            return .skipChildren
+        }
     }
 
     /// Notes a folder the walk couldn't read. In the project folders, as the
