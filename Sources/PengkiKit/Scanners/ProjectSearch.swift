@@ -160,10 +160,23 @@ actor ProjectSearch {
             found(entry.name, entry.path)
             return .skipChildren
         }
-        if entry.kind == .unreadable, entry.error == .notPermitted {
-            self.miss(.refused(entry.path))
+        if entry.kind == .unreadable {
+            self.missUnreadable(entry)
         }
         return self.pruned.contains(entry.name) ? .skipChildren : .proceed
+    }
+
+    /// Notes a folder the walk couldn't read. In the project folders, as the
+    /// script's `find`, only one macOS guards. A closed worktree itself is
+    /// said by `WorktreeSearch`.
+    private nonisolated func missUnreadable(_ entry: FileTree.Entry) {
+        if entry.error == .notPermitted {
+            self.miss(.refused(entry.path))
+        } else if self.claimed != nil, entry.level > 0, entry.error != .noSuchFileOrDirectory,
+                  !self.pruned.contains(entry.name)
+        {
+            self.miss(.closed(entry.path))
+        }
     }
 
     private nonisolated func miss(_ folder: GuardedFolder) {
