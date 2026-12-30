@@ -10,7 +10,9 @@ struct WorktreeDetailsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             EyebrowView(text: "Worktree of \(self.worktree.repositoryName)")
-            Text(self.worktree.title).font(.title3.weight(.semibold))
+                // A long name goes on under it, not under the inspector's toggle.
+                .padding(.trailing, 58)
+            WholeNameView(name: self.worktree.title).font(.title3.weight(.semibold))
             Text(SizeText.of(kilobytes: self.worktree.kilobytes))
                 .font(.largeTitle.weight(.bold))
                 .monospacedDigit()

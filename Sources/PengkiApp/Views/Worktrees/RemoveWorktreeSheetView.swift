@@ -10,7 +10,7 @@ struct RemoveWorktreeSheetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(self.question.title)
+                WholeNameView(name: self.question.title)
                     .font(.title3.weight(.semibold))
                 Text(self.question.consequence)
                     .foregroundStyle(.muted)

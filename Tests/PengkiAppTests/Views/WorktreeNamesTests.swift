@@ -7,6 +7,7 @@ import Testing
 @MainActor
 @Suite("Long names of worktrees")
 struct WorktreeNamesTests {
+    private let branch = "someone/customer-portal-next-generation-redesign-with-a-second-look"
     /// Too long for one line in any of these windows.
     private let project = "customer-portal-next-generation-redesign-for-everyone-and-for-every-team-that-ever-wanted-"
         + "a-portal-of-its-own-in-the-first-place"
@@ -16,7 +17,12 @@ struct WorktreeNamesTests {
     nonisolated static let windows: [CGFloat] = [WindowLayout.minimumWidth, 720, 1280]
 
     init() {
-        self.worktree = GitWorktree(named: "fix", repository: "/Users/someone/Code/\(self.project)")
+        self.worktree = GitWorktree(
+            named: self.branch,
+            changes: 15,
+            commitsKept: false,
+            repository: "/Users/someone/Code/\(self.project)",
+        )
         self.app = FakeApp().app(extras: sampleExtras.replacing(worktrees: sampleWorktrees + [self.worktree]))
         self.app.window.show(.worktrees)
     }
@@ -79,5 +85,42 @@ struct WorktreeNamesTests {
             let isWhole = menu.frame.width > 48 && menu.frame.width >= ProjectMenuName(name).width - 1
             #expect((heading == nil) == isWhole, "\(name) at \(width)")
         }
+    }
+
+    private func text(_ element: AccessibilityElement) -> String {
+        element.label.isEmpty ? element.value : element.label
+    }
+
+    /// Whether `words` are drawn on as many lines as they take in their width.
+    private func isWhole(_ words: String, in tree: AccessibilityTree, font: Font) throws -> Bool {
+        let drawn = try #require(tree.all.first { $0.children.isEmpty && self.text($0) == words }).frame
+        let whole = NSHostingController(rootView: Text(BreakableName(words).text).font(font))
+            .sizeThatFits(in: CGSize(width: drawn.width + 1, height: 10000))
+        return abs(drawn.height - whole.height) <= 1
+    }
+
+    private func list(width: CGFloat) -> AccessibilityTree {
+        let screen = WorktreesContentView()
+            .environment(models: self.app)
+            .environment(\.cardWidth, WindowLayout.cardWidth(forCenterWidth: width))
+        return AccessibilityTree(screen, width: width, height: 900)
+    }
+
+    @Test(arguments: [WindowLayout.centerMinimumWidth, 700, 900])
+    func `a row has its whole branch, and all that would be lost`(width: CGFloat) throws {
+        let list = self.list(width: width)
+        #expect(try self.isWhole(self.branch, in: list, font: .body.weight(.medium)))
+        #expect(try self.isWhole(#require(self.worktree.loss), in: list, font: .caption))
+    }
+
+    @Test
+    func `the question has the whole name, however long`() throws {
+        for loss in [WorktreeLoss(), WorktreeLoss(changedFiles: ["README"]), WorktreeLoss(mountedDisks: ["mnt"])] {
+            #expect(WorktreeQuestion(worktree: self.worktree, loss: loss).title.contains(self.branch))
+        }
+        let question = WorktreeQuestion(worktree: self.worktree, loss: WorktreeLoss(changedFiles: ["README"]))
+        let sheet = RemoveWorktreeSheetView(question: question).environment(models: self.app)
+        let tree = AccessibilityTree(sheet, width: 460, height: 500)
+        #expect(try self.isWhole(question.title, in: tree, font: .title3.weight(.semibold)))
     }
 }

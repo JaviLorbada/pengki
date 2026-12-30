@@ -8,7 +8,7 @@ struct WorktreesNoticeView: View {
     var body: some View {
         if let text = self.worktrees.trashedText {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(text)
+                WholeNameView(name: text)
                     .foregroundStyle(.muted)
                 Button("Put Back") {
                     Task {
@@ -24,7 +24,7 @@ struct WorktreesNoticeView: View {
         if let name = self.worktrees.removing {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
-                Text("Removing \(name)…").foregroundStyle(.muted)
+                WholeNameView(name: "Removing \(name)…").foregroundStyle(.muted)
             }
             .font(.callout)
         }
