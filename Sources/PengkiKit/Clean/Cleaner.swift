@@ -392,13 +392,15 @@ extension Engine {
 /// keeps each path's own.
 private final class Tally: Sendable {
     private let progress: (@Sendable (Int64) -> Void)?
-    private let bytes = Mutex((finished: Int64(0), current: Int64(0), byPath: [String: Int64]()))
+    /// `current` is nil until something of the path went.
+    private let bytes = Mutex((finished: Int64(0), current: Int64?.none, byPath: [String: Int64]()))
 
     init(_ progress: (@Sendable (Int64) -> Void)?) {
         self.progress = progress
     }
 
-    /// The bytes that went of each path, over all its tries.
+    /// The bytes that went of each path, over all its tries: 0 when what went
+    /// has another name elsewhere, and none for a path nothing went of.
     var deleted: [String: Int64] {
         self.bytes.withLock { $0.byPath }
     }
@@ -407,16 +409,21 @@ private final class Tally: Sendable {
         // Threads report out of order now and then; the total only grows,
         // and goes out under the lock so it arrives in order too.
         self.bytes.withLock {
-            $0.current = max($0.current, current)
-            self.progress?($0.finished + $0.current)
+            let most = max($0.current ?? 0, current)
+            $0.current = most
+            self.progress?($0.finished + most)
         }
     }
 
     func finish(_ path: String) {
         self.bytes.withLock {
-            $0.byPath[path, default: 0] += $0.current
-            $0.finished += $0.current
-            $0.current = 0
+            guard let current = $0.current else {
+                return
+            }
+
+            $0.byPath[path, default: 0] += current
+            $0.finished += current
+            $0.current = nil
         }
     }
 }

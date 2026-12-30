@@ -66,14 +66,20 @@ struct RecordingCleanerTests {
         #expect(lines.map(\.counted) == [lines.first?.date, lines.first?.date])
     }
 
-    @Test(arguments: [false, true])
+    @Test(arguments: [false, true], [false, true])
     func `after a delete that stopped halfway, a folder has no amount until it is measured again`(
         alone: Bool,
+        linkedElsewhere: Bool,
     ) async throws {
-        self.fake.write(48, to: ".npm/_cacache/a")
+        let taken = self.fake.write(48, to: ".npm/_cacache/a")
         let locked = self.fake.write(16, to: ".npm/_cacache/b")
+        if linkedElsewhere {
+            // With another name outside, taking it frees nothing.
+            try FileManager.default.linkItem(atPath: "\(taken)/blob", toPath: "\(self.fake.home.path)/blob")
+        }
         let app = await self.fake.scannedApp()
         let result = try #require(app.scan.rows[.npmCache]?.result)
+        try #require(result.kilobytes == 64)
 
         try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: locked)
         _ = await app.scan.beginCleaning()?.clean(result, mode: .delete, progress: nil)

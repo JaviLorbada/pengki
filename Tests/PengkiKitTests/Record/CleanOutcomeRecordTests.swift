@@ -25,13 +25,24 @@ struct CleanOutcomeRecordTests {
         return (engine, result)
     }
 
-    @Test
-    func `a folder that only went in part has no amount, and those that went whole keep theirs`() async throws {
+    @Test(arguments: [false, true])
+    func `a folder that only went in part has no amount, and those that went whole keep theirs`(
+        linkedElsewhere: Bool,
+    ) async throws {
         let (engine, result) = try await self.scanned()
+        // With another name outside, the file that goes frees nothing.
+        let link = { (name: String) in
+            if linkedElsewhere {
+                let outside = self.mac.home.outside(name)
+                try FileManager.default.linkItem(atPath: self.cache("CocoaPods/a"), toPath: outside)
+            }
+        }
         let locked = self.cache("CocoaPods/b")
         try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: locked)
+        try link("first")
         let both = await engine.clean(result, mode: .delete)
         self.mac.home.writeZeros(self.cache("CocoaPods/a"), kilobytes: 48)
+        try link("second")
         let alone = await engine.clean([.folder(result.paths[0])], of: result, mode: .delete).outcome
         let nothing = await engine.clean(result, mode: .delete)
         try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked)
