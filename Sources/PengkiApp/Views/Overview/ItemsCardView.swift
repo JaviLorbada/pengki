@@ -8,7 +8,7 @@ struct ItemsCardView: View {
     @Environment(OverviewViewModel.self) private var overview
     @Environment(ScanModel.self) private var scan
     @Environment(MarksModel.self) private var marks
-    @Environment(KeptFoldersViewModel.self) private var kept
+    @Environment(\.cardWidth) private var width
     let contrast: ChartContrast
     /// VoiceOver's place in the list.
     @AccessibilityFocusState.Binding var spoken: Item?
@@ -18,24 +18,18 @@ struct ItemsCardView: View {
 
     static let headerHeight: CGFloat = 34
     /// Two lines: the name, and under it when it was last used and its family.
+    /// A name too long for one line makes its row taller.
     static let rowHeight: CGFloat = 45
     /// The line under a row that holds a kept folder.
     static let warningHeight: CGFloat = 20
 
-    /// Sized from the width it is given (its height is fixed by its rows), so
-    /// its minimum never follows the width it last had.
     var body: some View {
-        let rows = self.overview.rows
-        GeometryReader { proxy in
-            self.table(rows: rows, showsBar: Self.showsBar(forWidth: proxy.size.width))
-        }
-        .frame(
-            height: Self.headerHeight + CGFloat(rows.count) * Self.rowHeight
-                + CGFloat(rows.count { self.kept.warning(for: $0.item) != nil }) * Self.warningHeight,
-        )
-        .card()
-        // The last row's selection follows the card's corners.
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        self.table(rows: self.overview.rows, showsBar: Self.showsBar(forWidth: self.width))
+            // Its minimum never follows the width it last had.
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .card()
+            // The last row's selection follows the card's corners.
+            .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private func table(rows: [ScanRow], showsBar: Bool) -> some View {
@@ -142,7 +136,10 @@ struct ItemRowView: View {
         )
         VStack(alignment: .leading, spacing: 0) {
             self.columns(emphasized: emphasized, lastUse: lastUse, removed: removed)
-                .frame(height: ItemsCardView.rowHeight - 1)
+                // Around a name of several lines; one line has as much.
+                .padding(.vertical, 4)
+                .frame(minHeight: ItemsCardView.rowHeight - 1)
+                .fixedSize(horizontal: false, vertical: true)
             if let warning {
                 self.warningLine(warning, emphasized: emphasized)
             }
@@ -207,7 +204,7 @@ struct ItemRowView: View {
                         self.caption(lastUse, family: false)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -266,9 +263,8 @@ struct ItemRowView: View {
     }
 
     private var name: some View {
-        Text(self.row.result?.label ?? self.row.item.name)
+        WholeNameView(name: self.row.result?.label ?? self.row.item.name)
             .fontWeight(.medium)
-            .lineLimit(1)
     }
 
     /// Under the name: when it was last used, on a badge when that is worth
