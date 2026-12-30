@@ -8,6 +8,7 @@ public struct Tools: Sendable {
     public var runningApps: any RunningAppsChecking
     public var openFiles: any OpenFilesReading
     public var gradleUsers: any GradleUsersReading
+    public var emulators: any EmulatorsReading
     public var lastUsedDates: any LastUsedDateReading
     public var trash: any TrashService
     public var freeSpace: any FreeSpaceReading
@@ -23,6 +24,7 @@ public struct Tools: Sendable {
         runningApps: any RunningAppsChecking,
         openFiles: any OpenFilesReading,
         gradleUsers: any GradleUsersReading,
+        emulators: any EmulatorsReading,
         lastUsedDates: any LastUsedDateReading,
         trash: any TrashService,
         freeSpace: any FreeSpaceReading,
@@ -36,6 +38,7 @@ public struct Tools: Sendable {
         self.runningApps = runningApps
         self.openFiles = openFiles
         self.gradleUsers = gradleUsers
+        self.emulators = emulators
         self.lastUsedDates = lastUsedDates
         self.trash = trash
         self.freeSpace = freeSpace
@@ -65,6 +68,7 @@ public struct Tools: Sendable {
             runningApps: PgrepRunningApps(runner: runner),
             openFiles: LiveOpenFiles(),
             gradleUsers: PgrepGradleUsers(runner: runner),
+            emulators: PgrepEmulators(runner: runner),
             lastUsedDates: SpotlightLastUsedDates(),
             trash: SystemTrash(),
             freeSpace: command == .original ? OsascriptFreeSpace(runner: runner) : SystemFreeSpace(),

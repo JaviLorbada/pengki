@@ -28,6 +28,8 @@ final class FakeTools: @unchecked Sendable {
     var selectedDeveloperDirectory = ""
     var running: Set<DeveloperApp> = []
     var gradleUse = GradleUse()
+    /// The emulators running, by name; nil when that can't be told.
+    var runningEmulators: Set<String>? = []
     var lastUsed: [String: Date] = [:]
     /// Finder's free space in bytes, nil to fall back to `df`'s figure.
     var freeBytes: Int64?
@@ -62,6 +64,7 @@ final class FakeTools: @unchecked Sendable {
             runningApps: FakeRunningApps(log: self.log, running: self.running),
             openFiles: Tools.unavailable.openFiles,
             gradleUsers: FakeGradleUsers(use: self.gradleUse),
+            emulators: FakeEmulators(running: self.runningEmulators),
             lastUsedDates: FakeLastUsed(dates: self.lastUsed),
             trash: LoggingTrash(trash: FolderTrash(folder: self.trashFolder), log: self.log),
             freeSpace: FakeFreeSpace(bytes: self.freeBytes),
@@ -198,6 +201,14 @@ struct FakeGradleUsers: GradleUsersReading {
 
     func isRunning(_ user: GradleUser) async -> Bool? {
         self.use.unknown.contains(user) ? nil : self.use.running.contains(user)
+    }
+}
+
+struct FakeEmulators: EmulatorsReading {
+    let running: Set<String>?
+
+    func isRunning(_ name: String) async -> Bool? {
+        self.running?.contains(name)
     }
 }
 

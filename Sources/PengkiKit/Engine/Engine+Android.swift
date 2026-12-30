@@ -21,6 +21,42 @@ extension Engine {
         return GradleUse(running: running, unknown: unknown)
     }
 
+    /// Whether an emulator is running, and what the file with its name does
+    /// when that isn't just starting it. None of it holds the emulator back.
+    public func emulatorUse(_ emulator: AndroidEntry) async -> EmulatorUse {
+        guard let id = FileID(emulator.path) else {
+            return EmulatorUse(isRunning: nil)
+        }
+
+        // One that can't be listed may hold a file by another name.
+        let folder = FileSystem.dirname(emulator.path)
+        let isClosed = FileSystem.isUnreadable(folder)
+        let files = self.startFiles(of: emulator.path, id: id)
+        var answers: [Bool?] = isClosed ? [nil] : []
+        for file in files {
+            await answers.append(self.tools.emulators.isRunning(file.name))
+        }
+        let isRunning: Bool? = if answers.contains(true) {
+            true
+        } else {
+            answers.contains(nil) ? nil : false
+        }
+
+        let own = self.startFile(self.ownStartFile(of: emulator.path))
+        return EmulatorUse(
+            isRunning: isRunning,
+            otherStart: own.isClear && !own.starts(id)
+                ? OtherEmulatorStart(
+                    file: FileSystem.basename(own.path),
+                    folder: own.place(otherThan: id).map(self.policy.tilde),
+                    isThere: own.leadsSomewhere,
+                )
+                : nil,
+            unclearFile: files.first(where: { !$0.isClear }).map { FileSystem.basename($0.path) },
+            closedFolder: isClosed ? self.policy.tilde(folder) : nil,
+        )
+    }
+
     /// Moves one folder directly in `~/.gradle` to the Trash, or an emulator
     /// with the files that start it, and no other kind of entry. There is no
     /// way to delete one for good. Right before it goes it is checked again:
@@ -98,7 +134,7 @@ extension Engine {
     /// emulator, so it isn't among them.
     private func startFiles(of emulator: String, id: FileID) -> [EmulatorStartFile] {
         let folder = FileSystem.dirname(emulator)
-        let own = "\(emulator.removingSuffix(".avd")).ini"
+        let own = self.ownStartFile(of: emulator)
         let listed = self.dependencies
             .files
             .globNames(folder)
@@ -106,8 +142,17 @@ extension Engine {
             .map { "\(folder)/\($0)" }
         // A folder that can't be listed still opens the file with its name.
         return (listed.contains(own) ? listed : listed + [own])
-            .map { EmulatorStartFile($0, android: "\(self.policy.homeReal)/.android") }
+            .map(self.startFile)
             .filter { $0.id != nil && ($0.starts(id) || (!$0.isClear && $0.path == own)) }
+    }
+
+    private func startFile(_ path: String) -> EmulatorStartFile {
+        EmulatorStartFile(path, android: "\(self.policy.homeReal)/.android")
+    }
+
+    /// `Pixel_8.ini` for `Pixel_8.avd`, whether it is there or not.
+    private func ownStartFile(of emulator: String) -> String {
+        "\(emulator.removingSuffix(".avd")).ini"
     }
 
     /// Moves every part to the Trash, or none: when one stays, those before it
