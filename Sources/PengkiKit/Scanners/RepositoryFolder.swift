@@ -14,18 +14,25 @@ struct RepositoryFolder {
     /// ask. Only then false: true whenever git may be reading another
     /// repository, or the folder can't be read.
     func mayHaveLinkedWorktrees(environment: [String: String]) -> Bool {
-        guard !GitTracking.repositoryVariables.contains(where: { environment[$0] != nil }),
-              self.hasOwnRepository
-        else {
-            return true
-        }
+        self.mayShareAnother(environment: environment) || !self.hasOwnRepository || self.keepsLinkedWorktrees
+    }
 
-        return self.keepsLinkedWorktrees
+    /// The same once git couldn't list them. A `.git` it doesn't take for a
+    /// repository, with nothing kept for a worktree, has none to miss.
+    func mayMissLinkedWorktrees(environment: [String: String]) -> Bool {
+        self.mayShareAnother(environment: environment) || self.keepsLinkedWorktrees
+    }
+
+    /// Whether git may read another repository's folder for this one: the
+    /// environment names it, or a `commondir` does.
+    private func mayShareAnother(environment: [String: String]) -> Bool {
+        GitTracking.repositoryVariables.contains { environment[$0] != nil }
+            || FileSystem.existsOrIsSymlink("\(self.gitFolder)/commondir")
     }
 
     /// Whether git keeps something here for a linked worktree, or that can't
     /// be told. A folder without a `.git` is a repository a worktree led to.
-    var keepsLinkedWorktrees: Bool {
+    private var keepsLinkedWorktrees: Bool {
         guard FileSystem.isDirectory(self.gitFolder) else {
             return true
         }
@@ -41,10 +48,9 @@ struct RepositoryFolder {
 
     /// Whether git takes the `.git` for a repository, by the checks of its
     /// own `is_git_directory`: past one that isn't, it goes on to the folders
-    /// above. A `commondir` sends it to another repository's folder.
+    /// above.
     private var hasOwnRepository: Bool {
         !FileSystem.isSymlink(self.gitFolder)
-            && !FileSystem.existsOrIsSymlink("\(self.gitFolder)/commondir")
             && FileManager.default.isExecutableFile(atPath: "\(self.gitFolder)/objects")
             && FileManager.default.isExecutableFile(atPath: "\(self.gitFolder)/refs")
             && self.hasHead
