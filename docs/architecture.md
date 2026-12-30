@@ -175,10 +175,10 @@ items take whole folders, and goes through one inside another only once. It
 keeps out of a project folder inside a worktree, of what DerivedData's item has
 there, and of a build folder around either. All this is so that nothing counts
 twice. Either search goes through a linked worktree called `build`, or like any
-other build folder, instead of listing it: its `.git` file tells
-(`RepositoryFolder.isLinkedWorktree`), and a clean asks that again. One whose
-`.git` can't be read stays. A warning says so, or that folders may be missing,
-and the items' sizes aren't known, when:
+other build folder, instead of listing it: its `.git` file tells, by the path
+it names or the `commondir` there (`RepositoryFolder.isLinkedWorktree`), and a
+clean asks that again. One whose `.git` can't be read stays. A warning says so,
+or that folders may be missing, and the items' sizes aren't known, when:
 
 - git can't list a repository's worktrees. Git also answers for the repository
   above when it can't use a `.git`, and leaves out a worktree whose `gitdir` it

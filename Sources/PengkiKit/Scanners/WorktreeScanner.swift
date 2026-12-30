@@ -153,7 +153,7 @@ struct WorktreeScanner: ListingScanner {
         guard RepositoryFolder(path: folder).isLinkedWorktree != nil else {
             return true
         }
-        guard let file = GitFile("\(folder)/.git"), file.isLinkedWorktrees,
+        guard let file = GitFile("\(folder)/.git"), file.isLinkedWorktrees == true,
               self.repository(ofWorktree: folder) == nil
         else {
             return false
@@ -200,14 +200,12 @@ struct WorktreeScanner: ListingScanner {
     /// folder. That is `<repository>/.git`, or the repository itself when it
     /// is bare. Nil for any other `.git` file, a submodule's for one.
     func repository(ofWorktree folder: String) -> String? {
-        guard let file = GitFile("\(folder)/.git"), file.isLinkedWorktrees else {
+        guard let file = GitFile("\(folder)/.git"), file.isLinkedWorktrees == true else {
             return nil
         }
 
-        let gitFolder = file.gitFolder
-        let common = FileSystem.firstLine(of: "\(gitFolder)/commondir")
-            .map { $0.hasPrefix("/") ? $0 : "\(gitFolder)/\($0)" }
-            ?? FileSystem.dirname(FileSystem.dirname(gitFolder))
+        let common = GitFile("\(file.gitFolder)/commondir", key: "")?.gitFolder
+            ?? FileSystem.dirname(FileSystem.dirname(file.normalized))
         guard let real = FileSystem.physicalDirectory(common) else {
             return nil
         }

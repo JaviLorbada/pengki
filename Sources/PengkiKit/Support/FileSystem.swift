@@ -145,8 +145,9 @@ enum FileSystem {
         return names
     }
 
-    /// A file's first line, without its line ending.
-    static func firstLine(of path: String) -> String? {
+    /// What a file of git's own holds, without the line endings after it, as
+    /// git reads one: a folder's name may hold a line ending too.
+    static func gitText(of path: String) -> String? {
         guard self.isRegularFile(path), !self.isSymlink(path),
               let data = FileManager.default.contents(atPath: path),
               let text = String(data: data, encoding: .utf8)
@@ -154,9 +155,8 @@ enum FileSystem {
             return nil
         }
 
-        return text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
-            .first
-            .map { String($0.hasSuffix("\r") ? $0.dropLast() : $0) }
+        let end = text.unicodeScalars.lastIndex { $0 != "\n" && $0 != "\r" }
+        return end.map { String(text.unicodeScalars[...$0]) } ?? ""
     }
 
     /// The `basename` utility.
