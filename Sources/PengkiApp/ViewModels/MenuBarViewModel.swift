@@ -1,9 +1,10 @@
 import Observation
 import PengkiKit
 
-/// The menu bar item's own state and actions, and its panel's: opening a cache
-/// in the window, an update that waits, Scan Now, Check for Updates…, bringing
-/// the app to the front once the window, Settings or About opens, and before
+/// The menu bar item's own state and actions, and its panel's: the caches'
+/// ticks, opening a cache in the window, an update that waits, Scan Now,
+/// Check for Updates…, bringing the app to the front once the window,
+/// Settings or About opens, and before
 /// Sparkle's windows do, Quit, and closing the panel when the active Space
 /// changes, an update takes over or it opened a window. What the last scan
 /// found the panel reads from the scan as it is, through `Tally` and
@@ -17,6 +18,8 @@ final class MenuBarViewModel {
     /// Selects an item that has a row of its own in the panel, once the
     /// window shows its cache.
     var onOpenItem: ((Item) -> Void)?
+    /// The caches ticked, nil until someone ticks one: it starts with the biggest.
+    private var chosen: Set<Family>?
     private let scan: any Scanning
     private let results: any ScanResults
     private let window: any Navigation
@@ -44,13 +47,17 @@ final class MenuBarViewModel {
         self.closeRequests += 1
     }
 
-    /// What the panel lists of the caches.
+    /// The caches with their ticks.
     var caches: PanelCaches {
-        PanelCaches(self.results.tally)
+        PanelCaches(self.results.tally, chosen: self.chosen)
     }
 
-    /// Opens a cache's items in the window, whose scene then closes the panel
-    /// with `bringToFront()`.
+    func toggle(_ family: Family) {
+        self.chosen = self.caches.toggling(family)
+    }
+
+    /// Opens a cache the panel can't clean in the window, whose scene then
+    /// closes the panel with `bringToFront()`.
     func open(_ entry: PanelEntry) {
         self.window.open(.cache(entry.family))
         if case let .apart(item) = entry {

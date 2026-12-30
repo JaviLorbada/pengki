@@ -1,7 +1,9 @@
 /// A row of the menu bar panel.
 struct PanelCache: Identifiable, Equatable {
     enum State: Equatable {
-        /// The window is where to clean it, if there is anything.
+        /// Clean takes it while it's on.
+        case box(isOn: Bool)
+        /// The window is where to clean it: it can't be put back.
         case opens
         /// All there was went in a clean, and nothing was measured since.
         case cleaned

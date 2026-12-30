@@ -35,6 +35,11 @@ enum PanelEntry: Hashable, CaseIterable {
         }
     }
 
+    /// Whether the Trash can give it back, so the panel can tick it.
+    var comesBack: Bool {
+        !self.items.contains(where: \.cleanedByItsTool)
+    }
+
     var name: String {
         switch self {
         case let .cache(family):

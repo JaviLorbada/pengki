@@ -1,1 +1,2 @@
-- Click a cache in the menu bar item's panel to open it in the window.
+- Click Homebrew in the menu bar item's panel, or a cache you cleaned, to open it in
+  the window.

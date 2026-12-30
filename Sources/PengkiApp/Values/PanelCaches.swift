@@ -1,25 +1,40 @@
 import PengkiKit
 
-/// The rows of the menu bar panel. Their sizes add up to what is reclaimable.
-/// While a scan runs none comes, goes or moves, so a click lands on the row it
-/// was meant for: each keeps its last size until the new one is in, and what
-/// was found where there was no row waits for the end.
+/// The rows of the menu bar panel, and which of them are ticked. Their sizes
+/// add up to what is reclaimable. While a scan runs none comes, goes or moves,
+/// so a click lands on the row it was meant for: each keeps its last size until
+/// the new one is in, and what was found where there was no row waits for the
+/// end.
 struct PanelCaches {
+    /// The caches ticked: as chosen, or the three biggest while no one has.
+    let ticked: Set<Family>
     private let tally: Tally
     private let isScanning: Bool
 
-    init(_ tally: Tally) {
+    init(_ tally: Tally, chosen: Set<Family>?) {
         let isScanning = tally.rows.contains { $0.state == .waiting || $0.state == .measuring }
         let rows = tally.rows.map { row in
             let isNew = isScanning && row.state == .measured && !row.wasThere
                 && PanelEntry.allCases.contains(.apart(row.item))
             return row.state == .measuring || isNew ? ScanRow(item: row.item, previous: row.previous) : row
         }
-        self.isScanning = isScanning
-        self.tally = Tally(
+        let steady = Tally(
             order: rows.map(\.item),
             rows: Dictionary(uniqueKeysWithValues: rows.map { ($0.item, $0) }),
         )
+        self.isScanning = isScanning
+        self.tally = steady
+        let sizes = PanelEntry.allCases
+            .filter(\.comesBack)
+            .map { (family: $0.family, kilobytes: steady.kilobytes(of: $0.items)) }
+        self.ticked = chosen ?? Set(
+            sizes.filter { $0.kilobytes > 0 }.sorted { $0.kilobytes > $1.kilobytes }.prefix(3).map(\.family),
+        )
+    }
+
+    /// The ticks once `family`'s is changed.
+    func toggling(_ family: Family) -> Set<Family> {
+        self.ticked.symmetricDifference([family])
     }
 
     var rows: [PanelCache] {
@@ -55,6 +70,9 @@ struct PanelCaches {
         let isLeft = rows.contains { row in
             row.isLive || row.state == .cleaning || !row.wasMeasured || (row.state == .measured && !row.sizeKnown)
         }
-        return !isLeft && rows.contains { $0.state == .cleaned } ? .cleaned : .opens
+        if !isLeft, rows.contains(where: { $0.state == .cleaned }) {
+            return .cleaned
+        }
+        return entry.comesBack ? .box(isOn: self.ticked.contains(entry.family)) : .opens
     }
 }
