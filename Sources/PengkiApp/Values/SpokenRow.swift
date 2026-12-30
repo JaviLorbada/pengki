@@ -2,7 +2,8 @@ import PengkiKit
 
 /// What VoiceOver says for an overview row: the item as the row names it,
 /// then its size or what is happening to it, when it was last used,
-/// whether it is marked, and a kept folder's warning.
+/// whether an earlier clean is still to put back, whether it is marked, and
+/// a kept folder's warning.
 struct SpokenRow {
     let row: ScanRow
     /// While deleting, how much of it is gone so far.
@@ -10,13 +11,23 @@ struct SpokenRow {
     let marked: Bool
     let warning: String?
     let lastUse: String?
+    /// Whether something of it cleaned before the last scan can be put back.
+    let hasEarlierClean: Bool
 
-    init(_ row: ScanRow, removedBytes: Int64 = 0, marked: Bool, warning: String?, lastUse: String? = nil) {
+    init(
+        _ row: ScanRow,
+        removedBytes: Int64 = 0,
+        marked: Bool,
+        warning: String?,
+        lastUse: String? = nil,
+        hasEarlierClean: Bool = false,
+    ) {
         self.row = row
         self.removedBytes = removedBytes
         self.marked = marked
         self.warning = warning
         self.lastUse = lastUse
+        self.hasEarlierClean = hasEarlierClean
     }
 
     /// "Tool caches (3), Other tools".
@@ -28,7 +39,8 @@ struct SpokenRow {
     /// far" for a row that can't be marked yet.
     var value: String {
         let marks = self.row.isLive ? (self.marked ? "marked" : "not marked") : nil
-        let sentence = [self.state, self.lastUse, marks].compactMap(\.self).joined(separator: ", ")
+        let earlier = self.hasEarlierClean ? "some to put back" : nil
+        let sentence = [self.state, self.lastUse, earlier, marks].compactMap(\.self).joined(separator: ", ")
         return self.warning.map { "\(sentence). \($0)" } ?? sentence
     }
 

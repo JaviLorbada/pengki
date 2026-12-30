@@ -46,6 +46,20 @@ struct SpokenRowTests {
     }
 
     @Test
+    func `it says when an earlier clean is still to put back`() {
+        let spoken = { (kilobytes: Int64) in
+            SpokenRow(
+                ScanRow(.npmCache, .measured, kilobytes: kilobytes),
+                marked: false,
+                warning: nil,
+                hasEarlierClean: true,
+            )
+        }
+        #expect(spoken(0).value == "nothing to clean, some to put back")
+        #expect(spoken(2048).value == "\(self.size), some to put back, not marked")
+    }
+
+    @Test
     func `it ends with a kept folder's warning`() {
         let row = ScanRow(.cargoBuilds, .measured, kilobytes: 2048)
         let warning = "ferris/target has a git repository. Check it before you clean."

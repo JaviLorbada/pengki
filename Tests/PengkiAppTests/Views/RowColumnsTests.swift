@@ -20,16 +20,19 @@ struct RowColumnsTests {
         ScanRow(.npmCache, .cleaned, kilobytes: 9_000_000),
     ]
 
-    private func drawn(_ row: ScanRow, width: CGFloat) throws -> DrawnRow {
+    private func drawn(_ row: ScanRow, hasEarlierClean: Bool = false, width: CGFloat) throws -> DrawnRow {
         try DrawnRow(
             ItemRowView(
                 row: row,
                 largest: 9_000_000,
                 marked: false,
                 canClean: true,
+                hasEarlierClean: hasEarlierClean,
                 contrast: ChartContrast(.standard),
                 showsBar: ItemsCardView.showsBar(forWidth: width),
-            ) {},
+                clean: {},
+                putBack: {},
+            ),
             in: self.app,
             width: width,
             height: ItemsCardView.rowHeight - 1,
@@ -76,6 +79,15 @@ struct RowColumnsTests {
         for row in self.rows where row.state != .measured || row.isLive {
             let end = try self.drawn(row, width: width).end()
             #expect(abs(end - (width - 14)) <= 1.5, "\(row.state) ends at \(end)")
+        }
+    }
+
+    @Test(arguments: [620, 900])
+    func `Put Back takes the button's place, and moves no column`(width: CGFloat) throws {
+        for row in self.rows.prefix(2) {
+            let drawn = try self.drawn(row, hasEarlierClean: true, width: width)
+            #expect(try drawn.bar() == self.drawn(self.rows[0], width: width).bar(), "\(row.item)")
+            #expect(try abs(drawn.end() - (width - 14)) <= 1.5, "\(row.item)")
         }
     }
 }
