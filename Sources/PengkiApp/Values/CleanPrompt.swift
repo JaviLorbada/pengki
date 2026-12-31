@@ -71,6 +71,7 @@ enum CleanPrompt {
     ///   - xcodeOpen: whether Xcode is open, which may have the project open.
     ///   - now: how long ago a folder changed is told as of then.
     ///   - programs: the ones at work in such folders, by folder.
+    ///   - tilde: writes a path with a `~` for the home.
     static func partsQuestion(
         _ parts: Set<ItemPart>,
         folders: [CheckedFolder] = [],
@@ -80,6 +81,7 @@ enum CleanPrompt {
         now: Date = Date(),
         programs: [String: String] = [:],
         stage: PendingClean.Stage,
+        tilde: (String) -> String = \.self,
     ) -> PendingClean {
         guard let result else {
             return PendingClean(items: [item], stage: stage, parts: parts, folders: folders)
@@ -103,7 +105,7 @@ enum CleanPrompt {
             blockedPartNames: sorted.filter { $0.needsXcodeClosed(in: item) }.map { $0.sentenceName(in: result) },
             xcodeOpen: item.xcodeBuildsInto && xcodeOpen,
             xcodeName: parts.count == 1 ? sorted[0].listName(in: result) : "",
-            keptNote: KeptNote(sorted, of: result).text,
+            keptNote: KeptNote(sorted, of: result, tilde: tilde).text,
             recentNote: RecentNote(sorted, of: result, now: now, programs: programs).text,
             archiveNote: ArchiveNote(sorted, of: result),
         )

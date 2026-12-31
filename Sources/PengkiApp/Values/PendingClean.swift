@@ -131,14 +131,21 @@ struct PendingClean: Identifiable {
 
 extension PendingClean {
     /// The question about cleaning `items` whole, as big as their `rows`.
-    init(items: [Item], stage: Stage, rows: [Item: ScanRow], mode: CleanMode? = nil) {
+    /// - Parameter tilde: writes a path with a `~` for the home.
+    init(
+        items: [Item],
+        stage: Stage,
+        rows: [Item: ScanRow],
+        mode: CleanMode? = nil,
+        tilde: (String) -> String = \.self,
+    ) {
         let results = items.compactMap { rows[$0]?.result }
         self.init(
             items: items,
             stage: stage,
             asked: Dictionary(results.map { ($0.item, $0) }) { first, _ in first },
             kilobytes: items.compactMap { rows[$0]?.kilobytes }.reduce(0, +),
-            keptNote: KeptNote(wholes: results).text,
+            keptNote: KeptNote(wholes: results, tilde: tilde).text,
             mode: mode,
         )
     }

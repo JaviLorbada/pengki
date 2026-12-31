@@ -39,7 +39,9 @@ window, or click Clean on a row to clean that whole item.
   repository sits. Cleaning the whole item takes that folder too, edits and
   all, so Pengki asks first. You can also clean it on its own from there. A
   repository that appeared after the scan keeps its folder: scan again to
-  see it.
+  see it. A shared package cache, or a project in DerivedData, gets one when
+  it has the commits of a git worktree you made from a package's clone. The
+  warning says where the worktree is: push its commits before you clean.
 - **Pick what doesn't count.** Pengki leaves a build folder that holds an Xcode
   archive out of every size, and so one in a worktree that changed in the last
   two hours. The item's row says how much that is, and the inspector lists the

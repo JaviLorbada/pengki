@@ -121,6 +121,60 @@ struct CleanPromptTests {
     }
 
     @Test
+    func `a question names every worktree whose commits it takes, wherever each one is`() {
+        let kept = { (path: String, worktrees: [String]) in
+            KeptFolder(path: path, repository: "\(path)/checkouts/parser", kilobytes: 1, worktrees: worktrees)
+        }
+        var projects = self.derivedData
+        projects.kept = [kept("/dd/Atlas-abc", ["/w/Fix"]), kept("/dd/Kite-abc", ["/w/Again", "/w/Trial"])]
+        let whole = { (results: [ItemResult]) in
+            let rows = [Item: ScanRow](measured: results)
+            return PendingClean(items: results.map(\.item), stage: .confirm, rows: rows) {
+                $0.replacing("/w/", with: "~/")
+            }.keptNote
+        }
+        #expect(self.question([.folder("/dd/Atlas-abc")], in: projects).keptNote
+            == "DerivedData for Atlas has the commits of a git worktree, /w/Fix: they go too.")
+        #expect(whole([projects])
+            == "2 folders have the commits of git worktrees, ~/Fix, ~/Again and ~/Trial: they go too.")
+
+        projects.kept = [kept("/dd/SourcePackages", ["/w/Fix"])]
+        #expect(self.question([.other], in: projects).keptNote
+            == "The rest of DerivedData has the commits of a git worktree, /w/Fix: they go too.")
+        #expect(self.question([.moduleCache], in: projects).keptNote.isEmpty)
+
+        let build = KeptFolder(path: "/code/F/.build", repository: "/code/F/.build", kilobytes: 5)
+        let builds = ItemResult(item: .swiftpmBuilds, paths: [build.path], kilobytes: 5, location: "", kept: [build])
+        projects.kept = [kept("/dd/Atlas-abc", [])]
+        #expect(whole([projects, builds]) == "F/.build is a git repository: its edits and commits go too. "
+            + "DerivedData for Atlas couldn't be read whole, and may have a git worktree's commits: they go too.")
+    }
+
+    @Test
+    func `a question calls the only package cache by its item's name, taken whole or ticked`() {
+        let cache = { (item: Item, paths: [String]) in
+            ItemResult(item: item, paths: paths, kilobytes: 8, location: "", kept: [
+                KeptFolder(path: paths[0], repository: paths[0], kilobytes: 8, worktrees: ["/w/Fix"]),
+            ])
+        }
+        let whole = { (result: ItemResult) in
+            PendingClean(items: [result.item], stage: .confirm, rows: [Item: ScanRow](measured: [result]))
+        }
+        let swiftpm = cache(.swiftpmCache, ["/caches/org.swift.swiftpm"])
+        let note = "The SwiftPM cache has the commits of a git worktree, /w/Fix: they go too."
+        #expect(whole(swiftpm).keptNote == note)
+        let ticked = self.question([.folder("/caches/org.swift.swiftpm")], in: swiftpm)
+        #expect(ticked.keptNote == note)
+        #expect(ticked.partsSubject == "the SwiftPM cache")
+
+        #expect(whole(cache(.sourcePackages, ["/caches/Acme/SourcePackages"])).keptNote
+            == "The package checkouts have the commits of a git worktree, /w/Fix: they go too.")
+        let several = cache(.sourcePackages, ["/caches/Acme/SourcePackages", "/caches/Orbit/SourcePackages"])
+        #expect(whole(several).keptNote
+            == "Acme/SourcePackages has the commits of a git worktree, /w/Fix: they go too.")
+    }
+
+    @Test
     func `one project is the one to close, when Xcode is open and builds into it`() {
         let project = self.question([.folder("/dd/Atlas-abc")], in: self.derivedData, xcodeOpen: true)
         #expect(project.partsSubject == "DerivedData for Atlas")

@@ -14,7 +14,7 @@ protocol PanelCleaning: AnyObject {
     func requestTrash(_ items: [Item]) async
     /// Moves `items` to the Trash without a question, whatever the window's
     /// toggle says. One that can't come back from there stays, and so does one
-    /// with a folder kept for its git repository.
+    /// with a folder kept for its git repository or a worktree's commits.
     func trash(_ items: [Item]) async
     /// How much of `items` the panel's last clean moved to the Trash and can
     /// be put back; nil when none can.

@@ -1,10 +1,10 @@
 import PengkiKit
 import SwiftUI
 
-/// The build folders the scan kept because each holds a git repository,
-/// each by the project it belongs to, with its size and where the
-/// repository sits in it, to tick and clean on its own. Nothing shows when
-/// the item kept none.
+/// The folders the scan kept because each holds a git repository, or the
+/// commits of a git worktree, each by the project it belongs to, with its size
+/// and where the repository or the worktree is, to tick and clean on its own.
+/// Nothing shows when the item kept none.
 struct KeptListView: View {
     @Environment(KeptFoldersViewModel.self) private var kept
     let item: Item
@@ -23,13 +23,10 @@ struct KeptListView: View {
                 ForEach(lines) { line in
                     self.line(line)
                 }
-                Text(
-                    "Your project's repository ignores a build folder, so it can't see a clone's edits or commits. "
-                        + "Check one before you clean it.",
-                )
-                .font(.caption)
-                .foregroundStyle(.muted)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(self.kept.advice(for: self.item))
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

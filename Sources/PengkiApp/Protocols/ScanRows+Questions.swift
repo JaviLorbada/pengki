@@ -1,6 +1,11 @@
 import PengkiKit
 
 extension ScanRows {
+    /// The question about cleaning `items` whole.
+    func question(_ items: [Item], stage: PendingClean.Stage, mode: CleanMode?) -> PendingClean {
+        PendingClean(items: items, stage: stage, rows: self.rows, mode: mode, tilde: self.tilde)
+    }
+
     /// The question about cleaning `parts` of `item`, and `folders` with them,
     /// with the programs at work right now in those that had just changed.
     func partsQuestion(
@@ -22,6 +27,7 @@ extension ScanRows {
             now: self.now,
             programs: programs,
             stage: stage,
+            tilde: self.tilde,
         )
     }
 }
