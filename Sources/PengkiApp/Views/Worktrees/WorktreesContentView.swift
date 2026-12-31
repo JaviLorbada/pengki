@@ -6,6 +6,7 @@ struct WorktreesContentView: View {
     @Environment(ScanModel.self) private var scan
     @Environment(WorktreesViewModel.self) private var model
     @Environment(\.cardWidth) private var width
+    @Environment(\.headerInset) private var headerInset
     @AccessibilityFocusState private var spoken: String?
 
     var body: some View {
@@ -15,7 +16,7 @@ struct WorktreesContentView: View {
                 self.empty
             } else {
                 let selected = self.model.current?.id
-                let isNamed = self.model.project != nil && self.headerNamesProject
+                let isNamed = self.model.projects.chosen.map { self.headerNames($0) } ?? false
                 VStack(alignment: .leading, spacing: 28) {
                     ForEach(self.model.projects.shown) { project in
                         WorktreeProjectView(
@@ -42,10 +43,11 @@ struct WorktreesContentView: View {
         .padding(.vertical, 18)
     }
 
-    /// Whether the header, as wide as this and its margins, has the room to
-    /// name the project chosen in it.
-    private var headerNamesProject: Bool {
-        CenterHeaderView.Fit(width: self.width + 2 * CenterHeaderView.horizontalPadding).namesProject
+    /// Whether the header, as wide as this and its margins, has the room for
+    /// the whole name of the project chosen in it.
+    private func headerNames(_ project: WorktreeProject) -> Bool {
+        CenterHeaderView.Fit(width: self.width + 2 * CenterHeaderView.horizontalPadding - self.headerInset)
+            .names(project.name)
     }
 
     @ViewBuilder

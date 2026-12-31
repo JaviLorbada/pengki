@@ -82,6 +82,7 @@ struct ContentView: View {
                 }
                 .frame(minWidth: WindowLayout.centerMinimumWidth, maxWidth: .infinity, maxHeight: .infinity)
                 .panel()
+                .environment(\.headerInset, self.sidebarHidden ? CenterHeaderView.insetWithoutSidebar : 0)
                 if self.window.inspectorPlacement == .docked {
                     self.inspector
                         .frame(width: WindowLayout.inspectorWidth)
