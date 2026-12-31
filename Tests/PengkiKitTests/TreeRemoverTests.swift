@@ -111,12 +111,12 @@ struct TreeRemoverTests {
     }
 
     @Test
-    func `a file goes too`() throws {
+    func `a file goes too, and counts`() throws {
         let home = FakeHome()
         let file = home.outside("file")
-        home.write(file, "data")
+        home.writeZeros(file, kilobytes: 32)
 
-        try TreeRemover().remove(file)
+        #expect(try self.reportedBytes(removing: file) == 32 * 1024)
         #expect(!home.exists(file))
     }
 

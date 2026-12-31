@@ -64,7 +64,7 @@ public protocol FileSystemAccess: Sendable {
     func birthTime(_ path: String) -> Int
     func contents(of path: String) -> Data?
     /// Removes a file, or a folder and everything in it. `progress` receives
-    /// the bytes removed so far, from any thread, once files in it went, even
+    /// the bytes removed so far, from any thread, once anything in it went, even
     /// when that freed nothing, and nil when some went that nobody counted.
     func remove(_ path: String, progress: @escaping @Sendable (Int64?) -> Void) throws
 }

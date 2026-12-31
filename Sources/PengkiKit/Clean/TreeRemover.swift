@@ -33,8 +33,8 @@ struct TreeRemover {
 
     /// Removes everything it can, then throws the first error it met, if
     /// any. `progress` receives the bytes removed so far, from any of the
-    /// threads, whenever files went. A file with several hard links counts once
-    /// the last one goes, so never when it has one outside the folder.
+    /// threads, whenever files or a folder went. A file with several hard links
+    /// counts once the last one goes, so never when it has one outside the folder.
     func remove(_ path: String, progress: (@Sendable (Int64) -> Void)? = nil) throws(Errno) {
         let base = unsafe open(FileSystem.dirname(path), O_RDONLY | O_DIRECTORY | O_CLOEXEC)
         guard base >= 0 else {
@@ -215,7 +215,11 @@ private final class Removal: Sendable {
             // symlink further up makes this fail too, and is left alone.
             case ENOTDIR,
                  ELOOP:
-                if unsafe unlinkat(self.base, directory.path, AT_SYMLINK_NOFOLLOW_ANY) != 0, errno != ENOENT {
+                var status = stat()
+                let known = unsafe fstatat(self.base, directory.path, &status, AT_SYMLINK_NOFOLLOW_ANY) == 0
+                if unsafe unlinkat(self.base, directory.path, AT_SYMLINK_NOFOLLOW_ANY) == 0 {
+                    self.went(known && status.st_nlink == 1 ? Int64(status.st_blocks) * 512 : 0)
+                } else if errno != ENOENT {
                     self.fail(errno)
                 }
             default:
@@ -332,7 +336,15 @@ private final class Removal: Sendable {
                 }
             }
         }
-        let total = self.removedBytes.wrappingAdd(removed, ordering: .relaxed).newValue
+        self.went(removed)
+    }
+}
+
+/// What went, and what couldn't.
+extension Removal {
+    /// Tells that something went, also when that freed nothing.
+    private func went(_ bytes: Int64) {
+        let total = self.removedBytes.wrappingAdd(bytes, ordering: .relaxed).newValue
         self.progress?(total)
     }
 
@@ -344,7 +356,9 @@ private final class Removal: Sendable {
 
     /// Everything in it is done: the directory goes, and its parent counts one less.
     private func finish(_ directory: Directory) {
-        if unsafe unlinkat(self.base, directory.path, AT_REMOVEDIR | AT_SYMLINK_NOFOLLOW_ANY) != 0, errno != ENOENT {
+        if unsafe unlinkat(self.base, directory.path, AT_REMOVEDIR | AT_SYMLINK_NOFOLLOW_ANY) == 0 {
+            self.went(0)
+        } else if errno != ENOENT {
             self.fail(errno)
         }
         directory.parent.map(self.childFinished)
