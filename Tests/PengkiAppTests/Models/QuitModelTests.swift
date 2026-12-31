@@ -36,15 +36,14 @@ struct QuitModelTests {
         #expect(self.app.resumedQuits == 1)
     }
 
-    @Test(.timeLimit(.minutes(2)))
+    @Test
     func `quitting goes ahead after two seconds, though a scan's tool hasn't ended`() async {
         self.scan.isScanTaskRunning = true
         self.scan.neverEnds = true
         let quit = self.quit(during: FakeCleanStopping(isCleaning: false))
         let asked = ContinuousClock.now
         #expect(quit.requested(bySystem: false) == .later)
-        await quit.held?.value
-        #expect(self.app.resumedQuits == 1)
+        await Condition { self.app.resumedQuits == 1 }.met()
         #expect(ContinuousClock.now - asked >= .seconds(2))
     }
 
@@ -173,16 +172,15 @@ struct QuitModelTests {
         #expect(self.app.resumedQuits == 1)
     }
 
-    @Test(.timeLimit(.minutes(2)))
+    @Test
     func `logging out with the question open takes it back, and waits two seconds at most`() async {
         let cleaning = FakeCleanStopping(Self.second())
         let quit = self.quit(during: cleaning)
         _ = quit.requested(bySystem: false)
         await Condition { self.asker.prompt != nil }.met()
         #expect(quit.requested(bySystem: true) == .later)
-        await quit.held?.value
+        await Condition { self.app.resumedQuits == 1 }.met()
         #expect(self.asker.prompt == nil)
-        #expect(self.app.resumedQuits == 1)
         #expect(!self.app.terminated, "the quit held back is the one that goes ahead")
     }
 

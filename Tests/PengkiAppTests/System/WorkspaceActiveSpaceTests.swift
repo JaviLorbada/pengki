@@ -7,16 +7,24 @@ import Testing
 @MainActor
 @Suite("The active Space")
 struct WorkspaceActiveSpaceTests {
-    @Test(.timeLimit(.minutes(2)))
+    @Test
     func `the workspace's Space change message calls the handler`() async {
         let spaces = WorkspaceActiveSpace()
-        let changes = AsyncStream<Void>.makeStream()
-        spaces.onChange = {
-            changes.continuation.yield()
-        }
+        let handler = SpaceHandler()
+        spaces.onChange = handler.call
         let workspace = NSWorkspace.shared
         workspace.notificationCenter.post(NSWorkspace.ActiveSpaceDidChangeMessage(), subject: workspace)
-        var received = changes.stream.makeAsyncIterator()
-        #expect(await received.next() != nil)
+        await Condition { handler.wasCalled }.met()
+    }
+}
+
+/// What the observer calls.
+@MainActor
+@Observable
+private final class SpaceHandler {
+    private(set) var wasCalled = false
+
+    func call() {
+        self.wasCalled = true
     }
 }

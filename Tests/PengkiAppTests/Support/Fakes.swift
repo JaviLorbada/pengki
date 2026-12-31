@@ -360,6 +360,7 @@ final class FakeDockIcon: DockIconShowing {
 /// whether it was asked to quit, and how often a held quit went ahead. The
 /// test runner does none of it.
 @MainActor
+@Observable
 final class FakeActivator: AppActivating {
     private(set) var activations = 0
     private(set) var terminated = false
