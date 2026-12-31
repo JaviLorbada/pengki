@@ -21,23 +21,19 @@ struct SimulatorActionSheetView: View {
             } else if let error = self.simulatorsViewModel.removal.error {
                 Text(error).foregroundStyle(StatusColor.flagged.words)
             }
-            HStack {
-                if self.simulatorsViewModel.isConfirmingRemoval {
-                    ProgressView(action.progress).controlSize(.small)
-                }
-                Spacer()
-                Button("Cancel", role: .cancel) {
-                    self.dismiss()
-                }
-                .keyboardShortcut(.cancelAction)
-                .disabled(self.simulatorsViewModel.isConfirmingRemoval)
-                Button(action.confirmation, role: .destructive) {
+            QuestionButtonsView(
+                action: action.confirmation,
+                progress: self.simulatorsViewModel.isConfirmingRemoval ? action.progress : nil,
+                canCancel: !self.simulatorsViewModel.isConfirmingRemoval,
+                canConfirm: self.simulatorsViewModel.canConfirmRemoval,
+                close: { self.dismiss() },
+                confirm: {
                     Task {
                         await self.simulatorsViewModel.confirm(self.request)
                     }
-                }
-                .disabled(!self.simulatorsViewModel.canConfirmRemoval)
-            }
+                },
+            )
+            .padding(.top, 10)
         }
         .padding(20)
         .frame(width: 460)

@@ -6,6 +6,8 @@ struct SimulatorsDeletion: Identifiable, Equatable {
     /// What the sheet says when simctl deletes only some, or none.
     static let failure = "Couldn’t delete all of them. Scan again to check what’s left."
 
+    /// Xcode makes new ones, but not what was in these.
+    let action = QuestionAction(title: "Delete All", outcome: .goneForGood)
     let simulators: [Simulator]
     /// Booted, so simctl can't delete them.
     let skipped: [Simulator]
