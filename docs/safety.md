@@ -111,8 +111,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   branch alone when that moved on meanwhile or is in use, and says so, as it
   does when git doesn't answer. After you quit, Put Back in the Finder still
   returns the folder, and for about three months git takes it for a worktree
-  again, on no branch. Running `git worktree prune` yourself ends that at once:
-  the files still come back, but not what was staged or commits made in a
+  again, on no branch. A `git worktree prune`, or a `git gc` with a shorter
+  `gc.worktreePruneExpire`, can end that at once, even while Pengki is open: the
+  files still come back, but not what was staged or commits made in a
   submodule. One with nothing to lose goes for good, with `git worktree remove`.
   A `.DS_Store`, and what sits in a folder that is made again, don't count:
   `.build`, `build`, `target`, `dist`, `node_modules`, `Pods`, `.venv`, `.astro`
