@@ -16,7 +16,7 @@ various.flac" by kyles (https://freesound.org/people/kyles/sounds/453801/),
 which its author gave to the public domain with Creative Commons CC0 1.0
 (https://creativecommons.org/publicdomain/zero/1.0/).
 
-The licenses of the first two follow in full. Pengki itself is under the MIT license in
+The licenses of the first two follow in full. Pengki's code is under the MIT license in
 LICENSE.
 
 -------------------------------------------------------------------------------
