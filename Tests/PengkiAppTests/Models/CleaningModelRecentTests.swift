@@ -112,7 +112,9 @@ struct CleaningModelRecentTests {
     @Test
     func `with only that there is nothing to clean`() async {
         let rows = self.rows(settled: 0)
-        await self.cleaning(rows).requestClean([.swiftpmBuilds])
+        let cleaning = self.cleaning(rows)
+        await cleaning.requestClean([.swiftpmBuilds])
+        await Condition { cleaning.canAsk }.met()
         #expect(rows.cleansBegun == 0)
     }
 }
