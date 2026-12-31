@@ -303,4 +303,22 @@ extension CleanOutcomeRecordTests {
         #expect(line.kilobytes == 64)
         #expect(line.atLeast)
     }
+
+    @Test
+    func `a delete only FileManager took some of has no amount, and one it took nothing of has no line`() async throws {
+        let (engine, result) = try await self.scanned()
+        // The walk can't open the parent, and FileManager only empties the folder.
+        let parent = FileSystem.dirname(result.paths[0])
+        try FileManager.default.setAttributes([.posixPermissions: 0o100], ofItemAtPath: parent)
+        let some = await engine.clean([.folder(result.paths[0])], of: result, mode: .delete).outcome
+        let nothing = await engine.clean([.folder(result.paths[0])], of: result, mode: .delete).outcome
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: parent)
+
+        #expect(FileSystem.childNames(result.paths[0]).isEmpty)
+        #expect(some.failed == [result.paths[0]] && nothing.failed == some.failed)
+        let line = try #require(some.line(of: result, by: .app, at: self.now))
+        #expect(line.kilobytes == nil)
+        #expect(line.atLeast)
+        #expect(nothing.line(of: result, by: .app, at: self.now) == nil)
+    }
 }
