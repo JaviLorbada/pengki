@@ -7,9 +7,15 @@
 struct PackageClones: Sendable {
     /// The folder being searched. What is around it says nothing.
     let folder: String
+    private let files: any FileSystemAccess
 
     private let checkouts = "checkouts"
     private let clones = "repositories"
+
+    init(folder: String, files: any FileSystemAccess = LiveFileSystem()) {
+        self.folder = folder
+        self.files = files
+    }
 
     /// Whether the `.git` at `path` is a package's: the folder of its own
     /// checkout, or the file of one of its submodules. Any other in there,
@@ -71,12 +77,13 @@ struct PackageClones: Sendable {
     /// git let one go. "Vendor/Library" is one in a folder of its own.
     private func haveWorktreesElsewhere(_ modules: String) -> Bool {
         // One that lists its names may still not say what they are.
-        guard !FileSystem.isUnreadable(modules), !FileSystem.isClosedFolder(modules) else {
+        let listing = self.files.listing(modules)
+        guard listing.isWhole, !FileSystem.isClosedFolder(modules) else {
             return true
         }
 
-        let folders = FileSystem.childNames(modules).map { "\(modules)/\($0)" }
-        return folders.filter(self.isRealDirectory).contains { folder in
+        let folders = listing.names.map { "\(modules)/\($0)" }
+        return folders.filter { FileSystem.mayBeDirectory($0) && !FileSystem.isSymlink($0) }.contains { folder in
             // "Vendor/HEAD" may be one too. In an old repository it is a link,
             // to a branch git may have packed.
             let head = "\(folder)/HEAD"

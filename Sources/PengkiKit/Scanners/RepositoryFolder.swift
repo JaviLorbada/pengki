@@ -98,18 +98,10 @@ struct RepositoryFolder {
     /// The names of what git keeps for each linked worktree, or nil when that
     /// can't be told.
     var linkedWorktrees: [String]? {
-        // Foundation says that what is in a closed folder doesn't exist.
-        guard !FileSystem.isUnreadable(self.worktreesFolder) else {
-            return nil
-        }
-
-        do {
-            return try FileManager.default.contentsOfDirectory(atPath: self.worktreesFolder)
-        } catch CocoaError.fileReadNoSuchFile {
-            return []
-        } catch {
-            return nil
-        }
+        let folder = self.worktreesFolder
+        let listing = FileSystem.listing(folder)
+        // Git passes over a file, such as Finder's `.DS_Store`.
+        return listing.isWhole ? listing.names.filter { FileSystem.mayBeDirectory("\(folder)/\($0)") } : nil
     }
 
     /// Whether git takes the `.git` for a repository, by the checks of its
