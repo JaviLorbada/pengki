@@ -78,6 +78,8 @@ struct RepositoryFolderTests {
         #expect(!self.mayHaveWorktrees())
         self.home.mkdir("\(self.repository)/.git/worktrees")
         #expect(!self.mayHaveWorktrees())
+        self.home.write("\(self.repository)/.git/worktrees/.DS_Store", "")
+        #expect(!self.mayHaveWorktrees())
     }
 
     @Test

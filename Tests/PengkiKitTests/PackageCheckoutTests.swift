@@ -54,6 +54,35 @@ struct PackageCheckoutTests {
         #expect(try await self.scan(with: engine).kept == [])
     }
 
+    /// Finder leaves one in a folder someone opens, and git passes over it.
+    @Test(arguments: [
+        "checkouts", "checkouts/parser/.git/worktrees", "checkouts/parser/.git/modules",
+        "checkouts/parser/.git/modules/Library/worktrees", "repositories", "repositories/parser-09d89c53/worktrees",
+    ])
+    func `a file where git keeps something for each worktree is none`(folder: String) async throws {
+        self.mac.home.write("\(self.build)/\(folder)/.DS_Store", "")
+        let engine = try self.mac.engine(listsKeptFolders: true)
+        #expect(try await self.scan(with: engine).kept == [])
+    }
+
+    @Test
+    func `it counts when it can't be told whether what git keeps is a folder`() throws {
+        self.checkout.add(self.fix, branch: "fix")
+        let git = "\(self.checkout.repository)/.git"
+        try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: "\(git)/worktrees")
+        #expect(!PackageClones(folder: self.build).isCheckout(git))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(git)/worktrees")
+    }
+
+    /// Its permissions say it can be, as when the app has too many files open.
+    @Test
+    func `it counts when the submodules git keeps can't be listed`() {
+        let git = "\(self.checkout.repository)/.git"
+        #expect(PackageClones(folder: self.build).isCheckout(git))
+        let files = FlakyFileSystem(unlisted: ["\(git)/modules"])
+        #expect(!PackageClones(folder: self.build, files: files).isCheckout(git))
+    }
+
     /// Git keeps a submodule's repository in the checkout's own, by its name.
     @Test(arguments: ["Library", "Library/modules/Vendor/HEAD/Core"], [0, 0o444])
     func `it counts after git let the submodule go, or when that can't be read`(submodule: String, mode: Int) throws {
