@@ -71,6 +71,33 @@ struct WorktreeArchiveTests {
     }
 
     @Test
+    func `a bare repository in a build folder is named, and stays until that is accepted`() async throws {
+        let engine = try self.mac.engine()
+        let before = try #require(await engine.extras().worktrees.first)
+        self.fixture.git(["init", "-q", "--bare", "\(self.path)/build/api.git"])
+
+        #expect(await engine.removeWorktree(before) == .holdsMore(WorktreeLoss(repositories: ["build/api.git"])))
+        #expect(self.mac.home.isFile("\(self.path)/build/api.git/HEAD"))
+        let after = try #require(await engine.extras().worktrees.first)
+        #expect(after.wouldLose == "Holds a git repository, build/api.git")
+    }
+
+    @Test
+    func `the clones resolving packages makes are nothing to lose`() async throws {
+        let package = WorktreeFixture(self.mac.home, at: self.mac.home.path("Elsewhere/parser"))
+        let build = "\(self.path)/.build"
+        for folder in [build, "\(build)/index-build"] {
+            let clone = "\(folder)/repositories/parser-09d89c53"
+            package.git(["clone", "-q", "--mirror", self.mac.home.path("Elsewhere/parser"), clone])
+            package.git(["clone", "-q", clone, "\(folder)/checkouts/parser"])
+        }
+        let engine = try self.mac.engine()
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.wouldLose == nil)
+        #expect(await engine.removeWorktree(worktree) == .removed)
+    }
+
+    @Test
     func `an archive whose files git ignores one by one is named too`() async throws {
         self.mac.home.write("\(self.path)/.gitignore", "*.bin\nfile\n")
         self.fixture.git(["-C", self.path, "commit", "-qam", "Ignore less"])
