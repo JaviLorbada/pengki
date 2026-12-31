@@ -49,6 +49,16 @@ struct GitTrackingTests {
     }
 
     @Test
+    func `a repository above a folder whose name starts with an accent is asked`() async throws {
+        let home = FakeHome()
+        let log = CallLog()
+        home.mkdir(home.path("Workspace/.git"))
+        let folder = home.fill(home.path("Workspace/\u{301}App/node_modules"))
+        #expect(try await !self.check(folder, home: home, git: FakeGit(log: log) { _, _ in "node_modules/file" }).0)
+        #expect(log.calls == ["git -C \(home.path("Workspace/\u{301}App")) ls-files -- node_modules"])
+    }
+
+    @Test
     func `GIT_DIR or GIT_WORK_TREE alone is enough to ask git`() async throws {
         let home = FakeHome()
         let log = CallLog()
