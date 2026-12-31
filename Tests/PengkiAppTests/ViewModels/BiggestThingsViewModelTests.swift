@@ -16,6 +16,7 @@ struct BiggestThingsViewModelTests {
             window: self.window,
             scan: FakeScanResults(results),
             listings: self.listings,
+            large: FakeLargeThings(),
             apps: FakeRunningApps(),
             preferences: self.preferences,
             finder: self.finder,
@@ -23,19 +24,19 @@ struct BiggestThingsViewModelTests {
     }
 
     @Test
-    func `it starts with what is gathering dust, by the days Settings flags, and the picker shows everything`() {
+    func `it starts with everything, and the picker shows what is gathering dust, by the days Settings flags`() {
         let model = self.model()
+        #expect(model.things.count == sampleSimulators.count)
+        #expect(model.note.isEmpty)
+        let everything = model.subtitle
+
+        model.filter = .gatheringDust
+        #expect(model.subtitle != everything)
         #expect(model.things.map(\.name) == ["iPhone 16 Pro", "iPhone Air", "iPhone 17 Pro", "iPhone 17"])
         #expect(model.note == "flagged after 30 days unused")
         self.preferences.staleDays = 90
         #expect(model.things.map(\.name) == ["iPhone Air", "iPhone 17"])
         #expect(model.note == "flagged after 90 days unused")
-
-        let dust = model.subtitle
-        model.filter = .everything
-        #expect(model.things.count == sampleSimulators.count)
-        #expect(model.note.isEmpty)
-        #expect(model.subtitle != dust)
     }
 
     @Test
@@ -92,6 +93,7 @@ struct BiggestThingsViewModelTests {
             window: self.window,
             scan: scan,
             listings: self.listings,
+            large: FakeLargeThings(),
             apps: FakeRunningApps(),
             preferences: self.preferences,
             finder: self.finder,
@@ -143,6 +145,7 @@ struct BiggestThingsViewModelTests {
     func `an empty list says whether it is still looking, has nothing, or has nothing flagged`() {
         let model = self.model()
         self.preferences.staleDays = 365
+        model.filter = .gatheringDust
         #expect(model.emptyText == "Nothing is flagged as unused.")
         self.listings.extras = nil
         #expect(model.emptyText == "Nothing found yet.")

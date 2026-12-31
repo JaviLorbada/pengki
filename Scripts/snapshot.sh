@@ -543,7 +543,7 @@ for screen in "${screens[@]}"; do
     # Never an earlier run's pictures.
     rm -f "$out/$name.png" "$out/$name"-[0-9]*.png
     HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" PENGKI_TRASH_FOLDER="$work/trash-$name" \
-      PENGKI_APPLICATIONS_DIRS="$home/Applications" \
+      PENGKI_APPLICATIONS_DIRS="$home/Applications" PENGKI_LIBRARY_DIR="$work/Library" \
       PENGKI_CAPTURE="$out/$name.png" PENGKI_SCREEN="$screen" PENGKI_APPEARANCE="$appearance" \
       PENGKI_SELECT="${SELECT:-$select}" PENGKI_ACTIVE="${ACTIVE:-}" PENGKI_CHART="${CHART:-}" PENGKI_SCROLL="${SCROLL:-}" \
       PENGKI_STEPS="${STEPS:-}" PENGKI_PERFORM="${PERFORM:-}" PENGKI_SETTINGS="${SETTINGS:-}" PENGKI_HEIGHT="${HEIGHT:-}" PENGKI_MENU="${MENU:-}" \
@@ -554,7 +554,7 @@ for screen in "${screens[@]}"; do
       -"NSSplitView Subview Frames main, SidebarNavigationSplitView" "$sidebar" >/dev/null 2>"$log" &
   else
     HOME="$home" PATH="$stubs:/usr/bin:/bin:/usr/sbin:/sbin" PENGKI_TRASH_FOLDER="$work/trash-$name" \
-      PENGKI_APPLICATIONS_DIRS="$home/Applications" \
+      PENGKI_APPLICATIONS_DIRS="$home/Applications" PENGKI_LIBRARY_DIR="$work/Library" \
       PENGKI_SNAPSHOT="$out/$name.png" PENGKI_SNAPSHOT_SCREEN="$screen" \
       PENGKI_SNAPSHOT_APPEARANCE="$appearance" PENGKI_SNAPSHOT_SELECT="${SELECT:-$select}" \
       PENGKI_SNAPSHOT_WIDTH="${SNAPSHOT_WIDTH:-}" PENGKI_UPDATE="${UPDATE:-}" \

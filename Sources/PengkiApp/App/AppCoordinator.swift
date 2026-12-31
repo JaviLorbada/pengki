@@ -184,6 +184,7 @@ final class AppCoordinator {
             window: self.window,
             scan: scan,
             listings: scan,
+            large: self.largeThings,
             apps: self.runningApps,
             preferences: preferences,
             finder: finder,

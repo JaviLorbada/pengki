@@ -7,22 +7,31 @@ struct BiggestThingsContentView: View {
     var body: some View {
         @Bindable var model = self.model
         let things = self.model.things
-        ExtrasCardView(title: "Biggest things", note: self.model.note) {
-            if things.isEmpty {
-                EmptyExtrasRowView(text: self.model.emptyText)
-            } else {
-                self.rows(things)
-            }
-        } accessory: {
-            Picker("Show", selection: $model.filter) {
-                ForEach(ThingsFilter.allCases) { filter in
-                    Text(filter.title).tag(filter)
+        VStack(alignment: .leading, spacing: 14) {
+            LargeThingsNoticeView()
+            ExtrasCardView(title: "Biggest things", note: self.model.note) {
+                if things.isEmpty {
+                    EmptyExtrasRowView(text: self.model.emptyText)
+                } else {
+                    self.rows(things)
                 }
+            } accessory: {
+                Picker("Show", selection: $model.filter) {
+                    ForEach(ThingsFilter.allCases) { filter in
+                        Text(filter.title).tag(filter)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+                .labelsHidden()
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
-            .controlSize(.small)
-            .labelsHidden()
-            .fixedSize()
+            if let refused = self.model.lookSummary?.refused {
+                Text(refused)
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
