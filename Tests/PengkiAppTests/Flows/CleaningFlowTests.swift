@@ -23,7 +23,7 @@ final class HeldDelete: FileSystemAccess {
     func birthTime(_ path: String) -> Int { self.disk.birthTime(path) }
     func contents(of path: String) -> Data? { self.disk.contents(of: path) }
 
-    func remove(_ path: String, progress: @escaping @Sendable (Int64) -> Void) throws {
+    func remove(_ path: String, progress: @escaping @Sendable (Int64?) -> Void) throws {
         progress(32 * 1024)
         self.release.wait()
     }

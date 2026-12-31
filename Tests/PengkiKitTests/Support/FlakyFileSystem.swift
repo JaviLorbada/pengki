@@ -45,7 +45,7 @@ final class FlakyFileSystem: FileSystemAccess {
         self.disk.contents(of: path)
     }
 
-    func remove(_ path: String, progress: @escaping @Sendable (Int64) -> Void) throws {
+    func remove(_ path: String, progress: @escaping @Sendable (Int64?) -> Void) throws {
         let tried = self.tries.withLock {
             $0.append(path)
             return $0.count { $0 == path }
