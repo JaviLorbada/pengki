@@ -107,5 +107,5 @@ Scripts/install-cli.sh --uninstall           # put back what was there
 
 The product's names live in `version.env` and
 `Sources/PengkiKit/Support/ProductInfo.swift`. The targets and their folders,
-the scripts and the Homebrew files in `packaging/` carry the name too. The
+the scripts and the cask in the Homebrew tap carry the name too. The
 bundle id keeps DevSweep's, so updates and settings carry over.
