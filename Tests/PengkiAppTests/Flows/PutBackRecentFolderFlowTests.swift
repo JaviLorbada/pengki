@@ -66,6 +66,10 @@ struct PutBackRecentFolderFlowTests {
         #expect(app.scan.rows[.swiftpmBuilds]?.result == row.result, "it still doesn't count")
         #expect(app.cleaning.trashedThisSession == 0)
         #expect(app.overview.earlierCleansNote == nil)
+        await Condition { self.fake.record.lines.count == 2 }.met()
+        let lines = self.fake.record.lines
+        #expect(lines.map(\.change) == [row.recentKilobytes, -row.recentKilobytes])
+        #expect(lines.map(\.counted) == [lines.first?.date, lines.first?.date])
 
         #expect(try await !self.question(recent, in: app).recentNote.isEmpty)
         #expect(self.exist(recent) == [true], "nothing goes before the answer")
