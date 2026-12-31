@@ -2,29 +2,58 @@ import PengkiKit
 import SwiftUI
 
 /// The menu bar panel's ring: how much there is to reclaim, with what is
-/// ticked in full color. The rows beside it are its legend.
+/// ticked in full color. The rows beside it are its legend. A clean takes
+/// the window's bites out of it, drawn smaller, as the ring is.
 struct PanelRingView: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     let caches: PanelCaches
+    let meal: () -> RingMeal
+    private let innerRatio = 0.8
 
     var body: some View {
         let contrast = ChartContrast(self.colorSchemeContrast)
         let slices = self.caches.slices
+        let isEaten = slices.contains { $0.eaten > 0 }
         ZStack {
             RingView(
-                segments: slices.map { slice in
-                    RingView.Segment(
-                        id: slice.entry.spokenName,
-                        weight: slice.share,
-                        color: Palette.color(slice.entry.family).opacity(self.opacity(of: slice.tone, in: contrast)),
-                    )
+                segments: slices.flatMap { slice in
+                    [
+                        // Room for the bites, which closes up once the clean ends.
+                        RingView.Segment(id: "\(slice.entry.spokenName) eaten", weight: slice.eaten, color: .clear),
+                        RingView.Segment(
+                            id: slice.entry.spokenName,
+                            weight: slice.share - slice.eaten,
+                            color: Palette.color(slice.entry.family).opacity(self.opacity(
+                                of: slice.tone,
+                                in: contrast,
+                            )),
+                        ),
+                    ]
                 },
-                innerRatio: 0.8,
+                innerRatio: self.innerRatio,
                 contrast: contrast,
                 onSelect: { _ in },
             )
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            // Handed over to the bites at once, as in the window's ring.
+            .transaction { transaction in
+                if isEaten {
+                    transaction.animation = nil
+                }
+            }
+            .overlay {
+                RingBitesView(
+                    contrast: contrast,
+                    innerRatio: self.innerRatio,
+                    // Under half the window's ring across, and up to the panel's edge.
+                    scale: 0.42,
+                    margin: 16,
+                    look: { self.look(of: $0, in: slices, contrast) },
+                    meal: self.meal,
+                )
+            }
+            .animation(isEaten ? nil : Motion.closing, value: isEaten)
             .animation(Motion.animation(), value: slices.map(\.share))
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: slices.map(\.tone))
             if self.caches.hasNothingToClean {
@@ -63,6 +92,15 @@ struct PanelRingView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Nothing to clean")
+    }
+
+    private func look(
+        of item: Item,
+        in slices: [PanelSlice],
+        _ contrast: ChartContrast,
+    ) -> (color: Color, alpha: Double) {
+        let slice = slices.first { $0.entry.items.contains(item) }
+        return (color: Palette.color(item.family), alpha: slice.map { self.opacity(of: $0.tone, in: contrast) } ?? 1)
     }
 
     private func opacity(of tone: PanelSlice.Tone, in contrast: ChartContrast) -> Double {

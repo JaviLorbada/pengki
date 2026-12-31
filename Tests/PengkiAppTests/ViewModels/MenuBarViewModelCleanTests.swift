@@ -163,4 +163,25 @@ struct MenuBarViewModelCleanTests {
         await menuBar.putBack()
         #expect(self.window.screen == (cameBack ? .worktrees : .overview))
     }
+
+    @Test
+    func `the ring counts on the rest of a row going only while the panel's own clean runs`() async {
+        let rows = [
+            ScanRow(.derivedData, .measured, kilobytes: 60),
+            ScanRow(.compilationCache, .measured, kilobytes: 40),
+        ]
+        let results = FakeScanResults()
+        results.tally = Tally(ordered: rows)
+        let cleaning = FakePanelCleaning()
+        let menuBar = MenuBarViewModel(results: results, cleaning: cleaning)
+        var takesAll: [Bool] = []
+        cleaning.onTrash = {
+            results.tally = Tally(ordered: [rows[0].startingClean(of: nil), rows[1]], isCleaning: true)
+            takesAll = menuBar.meal.bites.map { !$0.isPart }
+        }
+        await menuBar.clean()
+        #expect(takesAll == [true])
+        // The same moment of a clean of one item from the window.
+        #expect(menuBar.meal.bites.map(\.isPart) == [true])
+    }
 }

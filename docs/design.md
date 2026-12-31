@@ -283,6 +283,14 @@ stays keeps its color, with the last bite's tooth marks on it until the ring
 closes up. A folder that couldn't go, was already gone, or that the scan didn't
 measure, as those Xcode didn't make, takes no bite.
 
+The menu bar item's panel has the same bites, drawn 0.42 times as large, as its
+ring is next to the window's: chunks, crumbs and how far they fly, so none falls
+past the panel's edge. A piece there is a row, a whole cache, so its items go in
+one run of bites. The panel moves to the Trash, which takes a moment, and the
+bites go on after the clean for about a second; they never hold it up. Opened in
+the middle of a clean, or after one, the panel shows what is left, and only the
+bites still to come move.
+
 In the blocks, the bites are mouthfuls from the top left corner in, about
 eleven for a big block and one for a small one. The block's label goes as
 they start, since that is where it is, and every block keeps its place until

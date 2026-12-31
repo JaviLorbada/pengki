@@ -219,7 +219,7 @@ struct PanelCachesTests {
             chosen: [.xcode, .swiftPackages, .npm],
         ).slices
         #expect(slices.map(\.entry) == PanelEntry.allCases)
-        #expect(slices.map(\.tone) == [.ticked, .unticked, .unticked, .unticked, .lastScan, .unticked])
+        #expect(slices.map(\.tone) == [.ticked, .unticked, .ticked, .unticked, .lastScan, .unticked])
         #expect(slices.map { $0.share > 0 } == [true, true, false, true, true, false])
         #expect(abs(slices.reduce(0) { $0 + $1.share } - 1) < 0.001)
     }

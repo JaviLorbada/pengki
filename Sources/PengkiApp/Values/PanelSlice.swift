@@ -11,6 +11,8 @@ struct PanelSlice: Identifiable, Equatable {
     let entry: PanelEntry
     /// Of the whole ring, with small ones drawn larger (`ChartScale`).
     let share: Double
+    /// How much of that the bites of a clean are drawn on, and the ring not.
+    let eaten: Double
     let tone: Tone
 
     var id: PanelEntry {
