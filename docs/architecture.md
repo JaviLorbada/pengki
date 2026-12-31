@@ -273,8 +273,8 @@ that still couldn't says why in plain words, `Errno.explanation`
 (`ScanConfig.explainsFailedRemovals`).
 
 `CleanedFile` is the record of what was cleaned in the last 90 days:
-`cleaned.jsonl`, beside the last scan. It has a `CleanedLine` for each clean and
-each Put Back:
+`cleaned.jsonl`, beside the last scan. It has a `CleanedLine` for each clean that
+took something and each one put back, so a Put Back can add several:
 
 ```json
 {"atLeast":false,"by":"app","date":"2026-12-29T21:14:03Z","item":"npm-cache","kilobytes":2048,"to":"trash","version":1}
@@ -617,8 +617,8 @@ sequenceDiagram
   end
 ```
 
-`RecordingCleaner` is the `Engine` as a clean gets it. After each clean and each
-Put Back it adds a line to the record, in a task nothing waits for: a record
+`RecordingCleaner` is the `Engine` as a clean gets it. After a clean or a Put
+Back it adds what changed to the record, in a task nothing waits for: a record
 that is slow, or can't be written, holds up no clean and fails none, and only
 the unified log says so. The kit works out the line (`CleanOutcome.line(of:by:at:)`),
 so the command line tool can write the same one. It counts what went: a skipped

@@ -1,2 +1,3 @@
-- Pengki now keeps a record of what the app cleans, on your Mac and for 90 days:
-  when, which cache and how much, never a folder's name. No screen shows it yet.
+- Pengki now keeps a record of what the app cleans, only on your Mac: when, which
+  cache and how much, never a folder's name. Lines older than about 90 days go
+  when a new one is added. No screen shows it yet.

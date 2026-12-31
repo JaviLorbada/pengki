@@ -3,7 +3,7 @@ public import Foundation
 import System
 
 /// The record of what was cleaned in the last 90 days: a file with a line of
-/// JSON for each clean and each Put Back.
+/// JSON for each clean that took something and each one put back.
 ///
 /// The app and the command line tool may write at the same moment, so each
 /// only adds at the end. Trimming puts another file in this one's place, where
