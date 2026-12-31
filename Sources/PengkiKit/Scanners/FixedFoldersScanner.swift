@@ -13,7 +13,8 @@ public struct FixedFoldersScanner: Scanner {
     public func collect(in context: ScanContext) async -> [String] {
         context.existing(self.relativePaths.flatMap { relative -> [String] in
             let path = "\(context.home)/\(relative)"
-            guard let kept = self.keptInside[relative] else {
+            // The policy refuses a linked folder, but not what is inside it.
+            guard let kept = self.keptInside[relative], !context.files.isSymlink(path) else {
                 return [path]
             }
 

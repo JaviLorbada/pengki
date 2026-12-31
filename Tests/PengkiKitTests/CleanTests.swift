@@ -53,6 +53,17 @@ struct CleanTests {
     }
 
     @Test
+    func `browsers in a folder the Playwright one links to stay, as with any other linked cache`() async throws {
+        let mac = FakeMac()
+        let home = mac.home
+        home.fill(home.path("Dev/playwright/chromium-1243"))
+        home.fill(home.path("Dev/playwright/mcp-chrome-profile"))
+        home.symlink(home.path("Dev/playwright"), at: home.path("Library/Caches/ms-playwright"))
+        let result = try await scanned(.toolCaches, mac.engine())
+        #expect(result.paths.isEmpty)
+    }
+
+    @Test
     func `without a Playwright MCP profile the whole Playwright folder goes, as the script's does`() async throws {
         let mac = FakeMac()
         let home = mac.home
