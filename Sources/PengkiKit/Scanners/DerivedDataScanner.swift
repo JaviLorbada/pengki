@@ -72,7 +72,13 @@ public struct DerivedDataScanner: KeepingScanner {
 
         // Measured entry by entry, once, for both the total and the breakdown.
         // The glob `* .[!.]*`: every entry except names starting with "..".
-        let names = context.files.childNames(folder).filter { !$0.hasPrefix("..") }
+        let listing = context.files.listing(folder)
+        guard listing.isWhole || !context.config.keepsFoldersWithRepositories else {
+            context.warn(context.policy.unsearched(folder))
+            return ItemResult(item: self.item, paths: [], kilobytes: 0, location: location)
+        }
+
+        let names = listing.names.filter { !$0.hasPrefix("..") }
         let entries = names.sortedBytewise().map { "\(folder)/\($0)" }
         let folders = KeptForWorktrees(entries, in: context)
         guard folders.listed.count == entries.count else {
@@ -113,14 +119,15 @@ public struct DerivedDataScanner: KeepingScanner {
         _ folder: String,
         of result: ItemResult,
         config _: ScanConfig,
-        dependencies _: Dependencies,
+        dependencies: Dependencies,
         policy: PathPolicy,
     ) async -> String? {
         guard !result.isOneFolder || result.paths.first?.bytesEqual(folder) != true else {
             return nil
         }
 
-        return CloneWorktrees(in: folder).reasonToKeep(folder, told: result.keptFolder(folder), policy: policy)
+        return CloneWorktrees(in: folder, files: dependencies.files)
+            .reasonToKeep(folder, told: result.keptFolder(folder), policy: policy)
     }
 
     /// `folders`, each with why it is never cleaned, if it isn't.

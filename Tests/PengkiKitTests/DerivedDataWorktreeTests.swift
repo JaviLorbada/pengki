@@ -147,6 +147,45 @@ struct DerivedDataWorktreeTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: kite)
     }
 
+    /// Each folder in it is asked about, so all of them have to be known.
+    @Test
+    func `DerivedData that can't be listed stays whole, in the scan and in the clean`() async throws {
+        let (folder, checkout) = self.makeProjects()
+        checkout.add(self.fix, branch: "fix")
+        let warning = "Skipped \(folder): Pengki couldn't look all through it for git worktrees."
+        let files = FlakyFileSystem(unlisted: [folder])
+        for listsKeptFolders in [false, true] {
+            let engine = try self.mac.engine(includeExtras: false, listsKeptFolders: listsKeptFolders, files: files)
+            let (result, warnings) = try await self.scan(with: engine)
+            #expect(result.paths == [])
+            #expect(warnings == [warning])
+        }
+
+        let app = try self.mac.engine(includeExtras: false, listsKeptFolders: true)
+        let result = try await self.scan(with: app).result
+        let unlisting = try self.mac.engine(includeExtras: false, listsKeptFolders: true, files: files)
+        let outcome = await unlisting.clean(result, mode: .delete)
+        #expect(outcome.skipped == [folder])
+        #expect(outcome.warnings == [warning])
+        #expect(FileSystem.childNames(folder).count == 3)
+    }
+
+    @Test
+    func `a project whose worktrees can't be listed stays, in the clean too`() async throws {
+        let (folder, checkout) = self.makeProjects()
+        let app = try self.mac.engine(includeExtras: false, listsKeptFolders: true)
+        let result = try await self.scan(with: app).result
+        checkout.add(self.fix, branch: "fix")
+
+        let files = FlakyFileSystem(unlisted: ["\(checkout.repository)/.git/worktrees"])
+        let unlisting = try self.mac.engine(includeExtras: false, listsKeptFolders: true, files: files)
+        let kite = self.project(checkout)
+        let outcome = await unlisting.clean(result, mode: .delete)
+        #expect(outcome.skipped == [kite])
+        #expect(outcome.warnings == ["Skipped \(kite): Pengki couldn't look all through it for git worktrees."])
+        #expect(FileSystem.childNames(folder) == [FileSystem.basename(kite)])
+    }
+
     @Test
     func `packages for every project, in a folder of their own there, are kept with the rest it is in`() async throws {
         let folder = "\(self.home)/\(FakeHome.derivedData)"
@@ -183,6 +222,8 @@ struct DerivedDataWorktreeTests {
     func `devclean takes DerivedData whole, as the script does`() async {
         let (folder, checkout) = self.makeProjects()
         checkout.add(self.fix, branch: "fix")
+        let unlisted = await self.mac.devclean(files: FlakyFileSystem(unlisted: [folder]))
+        #expect(!unlisted.output.contains("Skipped"))
         #expect(await self.mac.devclean("--run", "--yes").status == 0)
         #expect(!self.mac.home.exists(folder))
     }
