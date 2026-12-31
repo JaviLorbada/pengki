@@ -206,6 +206,18 @@ struct CustomDerivedDataTests {
         #expect(self.left() == (others + ["Caches-\(hash)", "Empty-\(hash)", "Mine-\(hash)", "MyApp"]).sortedBytewise())
     }
 
+    /// What is left unread may be someone's own.
+    @Test
+    func `a build folder whose names can't all be read stays`() async throws {
+        let folder = FileSystem.resolved(self.home.path("Developer")) + "/Mine-abcdefghijklmnopqrstuvwxyzab"
+        self.home.fill("\(folder)/Logs")
+        for (files, isMade) in [(FlakyFileSystem(), true), (FlakyFileSystem(cutShort: [folder: ["Logs"]]), false)] {
+            let engine = try self.mac.engine(includeExtras: false, files: files)
+            let result = try #require(await engine.scan().collected().result(.derivedData))
+            #expect(result.folders(of: .other).contains(folder) == isMade)
+        }
+    }
+
     @Test(arguments: ["", "/"])
     func `a setting that names the default folder cleans it whole`(suffix: String) async throws {
         let folder = self.home.path(FakeHome.derivedData)
