@@ -217,7 +217,8 @@ struct AppCoordinatorTests {
         let fake = FakeApp()
         let runner = WaitingRunner()
         var tools = Tools.unavailable
-        tools.brew = LiveBrewClient(runner: runner)
+        // The simulators hold the scan, however long it takes: Homebrew would for a minute.
+        tools.simctl = LiveSimctlClient(runner: runner)
         let now = Date()
         let app = try fake.relaunchedApp(
             lastScan: now.addingTimeInterval(-25 * 3600),
@@ -228,13 +229,14 @@ struct AppCoordinatorTests {
         // What opening the window or Scan does meanwhile: the same scan carries on.
         app.scan.scan()
         #expect(app.scan.isScanning)
-        #expect(runner.priorities == [.utility])
+        #expect(runner.priorities.allSatisfy { $0 == .utility })
 
         app.scan.stopScan()
         await Condition { !app.scan.isScanTaskRunning }.met()
+        let daily = runner.priorities.count
         app.scan.scan()
-        await Condition { runner.started.count == 2 }.met()
-        #expect(runner.priorities == [.utility, .userInitiated])
+        await Condition { runner.priorities.count > daily }.met()
+        #expect(runner.priorities.dropFirst(daily).allSatisfy { $0 == .userInitiated })
         app.scan.stopScan()
     }
 }
