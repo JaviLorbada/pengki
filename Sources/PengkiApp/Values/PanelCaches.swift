@@ -6,13 +6,15 @@ import PengkiKit
 /// the new one is in, and what was found where there was no row waits for the
 /// end.
 struct PanelCaches {
-    /// The caches ticked: as chosen, or the three biggest while no one has.
+    /// The caches ticked: as chosen, or the three biggest while no one has,
+    /// and none until a first scan has ended and can tell which those are.
     let ticked: Set<Family>
     private let tally: Tally
     private let isScanning: Bool
 
     init(_ tally: Tally, chosen: Set<Family>?) {
-        let isScanning = tally.rows.contains { $0.state == .waiting || $0.state == .measuring }
+        let unmeasured = tally.rows.filter { $0.state == .waiting || $0.state == .measuring }
+        let isScanning = !unmeasured.isEmpty
         let rows = tally.rows.map { row in
             let isNew = isScanning && row.state == .measured && !row.wasThere
                 && PanelEntry.allCases.contains(.apart(row.item))
@@ -27,8 +29,9 @@ struct PanelCaches {
         let sizes = PanelEntry.allCases
             .filter(\.comesBack)
             .map { (family: $0.family, kilobytes: steady.kilobytes(of: $0.items)) }
+        let count = unmeasured.contains { $0.previous == nil } ? 0 : 3
         self.ticked = chosen ?? Set(
-            sizes.filter { $0.kilobytes > 0 }.sorted { $0.kilobytes > $1.kilobytes }.prefix(3).map(\.family),
+            sizes.filter { $0.kilobytes > 0 }.sorted { $0.kilobytes > $1.kilobytes }.prefix(count).map(\.family),
         )
     }
 

@@ -46,6 +46,8 @@ struct PanelCachesTests {
         ])
         #expect(PanelCaches(tally, chosen: nil).ticked == [.xcode])
         #expect(PanelCaches(Tally(ordered: []), chosen: nil).ticked.isEmpty, "before the first scan")
+        let first = [ScanRow(.npmCache, .measured, kilobytes: 1000), ScanRow(.toolCaches, .measuring, kilobytes: 0)]
+        #expect(PanelCaches(Tally(ordered: first), chosen: nil).ticked.isEmpty, "until the first scan ends")
     }
 
     @Test
