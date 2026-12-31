@@ -134,11 +134,12 @@ extension Engine {
             } catch {
                 warning += Errno(error).map { ": \($0.explanation)." } ?? "."
             }
-            let left = removed.filter { self.putBack($0).restored.isEmpty }.map { one in
+            let left = removed.filter { self.putBack($0).restored.isEmpty }
+            let places = left.map { one in
                 " \(self.policy.tilde(one.original)) couldn't be put back. It is in the Trash, "
                     + "\(self.policy.tilde(one.trashed ?? "")), and the emulator needs it to start."
             }
-            return .stayed(warning: warning + left.joined())
+            return .stayed(warning: warning + places.joined(), left: left)
         }
         return .moved(removed)
     }

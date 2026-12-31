@@ -31,7 +31,7 @@ struct GradleFolderTrashTests {
 
     /// Where it says it stayed, which has to be true.
     private func expectStays(_ removal: AndroidRemoval, _ reason: String) {
-        guard case let .stayed(warning) = removal else {
+        guard case let .stayed(warning, _) = removal else {
             Issue.record("It went: \(removal)")
             return
         }

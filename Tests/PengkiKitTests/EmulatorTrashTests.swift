@@ -49,7 +49,7 @@ struct EmulatorTrashTests {
     private let all = ["Pixel.avd", "Pixel.ini", "Tablet.avd", "Tablet.ini"]
 
     private func expectStays(_ removal: AndroidRemoval, _ reasons: String...) {
-        guard case let .stayed(warning) = removal else {
+        guard case let .stayed(warning, _) = removal else {
             Issue.record("It went: \(removal)")
             return
         }
@@ -83,11 +83,17 @@ struct EmulatorTrashTests {
     }
 
     @Test
-    func `an ini that can't come back either is said, with where it is`() async throws {
+    func `an ini that can't come back either is said, with where it is, and can be put back later`() async throws {
         let entry = try await self.pixel()
         let removal = try await self.engine(refuses: "Pixel.avd", keeps: "Pixel.ini").moveToTrash(entry)
         self.expectStays(removal, "Pixel.ini couldn't be put back", "~/.Trash/Pixel.ini")
         #expect(self.names() == ["Pixel.avd", "Tablet.avd", "Tablet.ini"])
+        guard case var .stayed(_, left) = removal else {
+            return
+        }
+
+        #expect(try await self.engine().putBack(&left).failed.isEmpty)
+        #expect(self.names() == self.all && left.isEmpty && self.trashed.isEmpty)
     }
 
     @Test
