@@ -17,13 +17,18 @@ struct PackageCheckoutTests {
         self.build = "\(FileSystem.resolved(home.projects))/App/.build"
         self.fix = home.path("Fix")
         home.touch("\(home.projects)/App/Package.swift")
-        home.makeBareRepository("\(self.build)/repositories/parser-09d89c53")
         let library = WorktreeFixture(home, at: home.path("Library"))
         self.checkout = WorktreeFixture(home, at: "\(self.build)/checkouts/parser")
+        self.checkout.git(["clone", "-q", "--bare", self.checkout.repository, self.clone])
         self.checkout.git([
             "-C", self.checkout.repository, "-c", "protocol.file.allow=always",
             "submodule", "--quiet", "add", library.repository, "Library",
         ])
+    }
+
+    /// The bare clone the checkout is from.
+    private var clone: String {
+        "\(self.build)/repositories/parser-09d89c53"
     }
 
     private func scan(with engine: Engine) async throws -> ItemResult {
@@ -40,6 +45,15 @@ struct PackageCheckoutTests {
 
         self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "remove", self.fix])
         #expect(try await self.scan(with: engine).kept == [])
+    }
+
+    @Test
+    func `the clone the checkout is from counts while a worktree elsewhere has its commits`() {
+        let packages = PackageClones(folder: self.build)
+        #expect(packages.isClone(self.clone))
+
+        self.checkout.git(["-C", self.clone, "worktree", "add", "-q", "-b", "fix", self.fix])
+        #expect(!packages.isClone(self.clone))
     }
 
     /// Git keeps the worktree's commits in the checkout either way.

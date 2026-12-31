@@ -82,7 +82,7 @@ struct PackageClones: Sendable {
     }
 
     /// Whether the bare repository at `path` is the clone of a package that
-    /// is checked out.
+    /// is checked out, and nobody made a worktree elsewhere from it.
     func isClone(_ path: String) -> Bool {
         let parent = FileSystem.dirname(path)
         guard self.isInside(parent, named: self.clones),
@@ -92,6 +92,7 @@ struct PackageClones: Sendable {
         }
 
         return self.isRealDirectory("\(FileSystem.dirname(parent))/\(self.checkouts)/\(package)/.git")
+            && !self.hasWorktreesElsewhere(path)
     }
 
     /// Whether git finds a repository in `path` itself, without a `.git`.
