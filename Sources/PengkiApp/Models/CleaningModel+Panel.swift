@@ -2,6 +2,7 @@ import PengkiKit
 
 extension CleaningModel: PanelCleaning {
     func trash(_ items: [Item]) async {
+        self.takenForPanel = []
         await self.performClean(
             items.filter { item in
                 !item.cleanedByItsTool && self.scan.rows[item]?.cleanTakesKeptFolder([]) == false
@@ -11,7 +12,7 @@ extension CleaningModel: PanelCleaning {
     }
 
     func kilobytesInTrash(of items: [Item]) -> Int64? {
-        let sizes = items.compactMap { item in
+        let sizes = items.filter(self.takenForPanel.contains).compactMap { item in
             if let row = self.scan.rows[item], row.canPutBack {
                 return row.kilobytes
             }
@@ -25,7 +26,7 @@ extension CleaningModel: PanelCleaning {
     /// again, here or in the window. One notice tells of all of them.
     func putBack(_ items: [Item]) async {
         var all = PutBackOutcome()
-        for item in items {
+        for item in items where self.takenForPanel.contains(item) {
             let isWhole = self.scan.rows[item]?.canPutBack == true
             all = await all.adding(isWhole ? self.bringBack(item) : self.bringPartsBack(of: item))
         }

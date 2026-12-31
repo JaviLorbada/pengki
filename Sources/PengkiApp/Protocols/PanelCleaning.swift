@@ -16,8 +16,8 @@ protocol PanelCleaning: AnyObject {
     /// toggle says. One that can't come back from there stays, and so does one
     /// with a folder kept for its git repository.
     func trash(_ items: [Item]) async
-    /// How much of `items` went to the Trash since the last scan and can be
-    /// put back; nil when none can.
+    /// How much of `items` the panel's last clean moved to the Trash and can
+    /// be put back; nil when none can.
     func kilobytesInTrash(of items: [Item]) -> Int64?
     /// Moves that back where it was. The window says what couldn't come.
     func putBack(_ items: [Item]) async

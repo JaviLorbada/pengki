@@ -23,6 +23,9 @@ final class CleaningModel: Cleaning {
     /// What parts cleans took from each item since the scan, which the
     /// inspector reports and can put back from the Trash.
     private(set) var partsCleans: [Item: PartsClean] = [:]
+    /// What the menu bar panel's last clean got to, which its Put Back is for:
+    /// not what it only asked about, nor what the window cleaned since.
+    var takenForPanel: Set<Item> = []
     /// Its part for the folders Xcode didn't make.
     let unrecognized: UnrecognizedCleaning
     /// Its part for what was cleaned before the last scan.
@@ -300,6 +303,7 @@ extension CleaningModel {
 
         defer { self.run.ended() }
         self.unrecognized.cleanStarts()
+        self.takenForPanel = mode == nil ? self.takenForPanel.subtracting(items) : self.takenForPanel.union(items)
         let mode = self.resolved(mode)
         var leftAlone: [LeftAlone] = []
         var gone: [String] = []
