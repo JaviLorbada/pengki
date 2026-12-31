@@ -108,15 +108,20 @@ extension ItemResult {
     }
 
     /// `part` as the inspector lists it: a folder in DerivedData that isn't a
-    /// project's is in its rest.
+    /// project's is a shared cache or in its rest.
     public func listed(_ part: ItemPart) -> ItemPart {
-        guard case let .folder(path) = part, let derivedData,
-              !derivedData.projects.contains(where: { $0.folder.bytesEqual(path) })
-        else {
+        guard case let .folder(path) = part, let derivedData else {
             return part
         }
 
-        return .other
+        return switch FileSystem.basename(path) {
+        case CompilationCacheScanner.folderName:
+            .compilationCache
+        case "ModuleCache.noindex":
+            .moduleCache
+        default:
+            derivedData.projects.contains { $0.folder.bytesEqual(path) } ? part : .other
+        }
     }
 
     /// Every part a clean of the whole item takes. In a custom DerivedData
@@ -218,20 +223,11 @@ extension ItemResult {
         if case let .folder(path) = part {
             return self.listedPaths.filter { $0.bytesEqual(path) }
         }
-        guard let derivedData, self.folderKilobytes != nil else {
+        guard self.derivedData != nil, self.folderKilobytes != nil else {
             return []
         }
 
-        return self.paths.filter { path in
-            switch FileSystem.basename(path) {
-            case CompilationCacheScanner.folderName:
-                part == .compilationCache
-            case "ModuleCache.noindex":
-                part == .moduleCache
-            default:
-                part == .other && !derivedData.projects.contains { $0.folder.bytesEqual(path) }
-            }
-        }
+        return self.paths.filter { self.listed(.folder($0)) == part }
     }
 
     /// The result once `parts` are gone, so the numbers drop without a scan.
