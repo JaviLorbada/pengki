@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Testing
 @testable import PengkiKit
 
 /// A temp folder per test holding a fake home folder, a projects folder in it,
@@ -26,7 +27,11 @@ final class FakeHome: @unchecked Sendable {
 
     deinit {
         precondition(root.contains("/pengki-tests-"), "refusing to remove \(root)")
-        try? FileManager.default.removeItem(atPath: root)
+        do {
+            try FileManager.default.removeItem(atPath: self.root)
+        } catch {
+            Issue.record(error, "\(self.root) stays behind")
+        }
     }
 
     /// `home/<relative>`
