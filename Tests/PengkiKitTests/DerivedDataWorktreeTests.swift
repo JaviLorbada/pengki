@@ -107,6 +107,20 @@ struct DerivedDataWorktreeTests {
         #expect(FileSystem.childNames(folder).count == 3)
     }
 
+    @Test(arguments: [false, true])
+    func `once cleaned it isn't kept any more, and Put Back lists it again`(custom: Bool) async throws {
+        let (_, checkout) = self.makeProjects(custom: custom)
+        checkout.add(self.fix, branch: "fix")
+        let app = try self.mac.engine(includeExtras: false, listsKeptFolders: true)
+        let result = try await self.scan(with: app).result
+        #expect(result.emptied.kept == [])
+
+        let kite = await app.clean([.folder(self.project(checkout))], of: result, mode: .trash)
+        let left = result.removing(kite.cleaned)
+        #expect(left.kept == [])
+        #expect(await left.restoring(kite.restored(by: app.putBack(kite.outcome)), from: result) == result)
+    }
+
     @Test
     func `a project made since the scan stays too, and a warning says why`() async throws {
         let (folder, _) = self.makeProjects()
@@ -145,6 +159,10 @@ struct DerivedDataWorktreeTests {
         #expect(result.kept?.map(\.path) == ["\(folder)/SourcePackages"])
         #expect(result.keeps(.other))
         #expect(!result.keeps(.moduleCache))
+
+        let rest = result.removing([.other])
+        #expect(rest.kept == [])
+        #expect(rest.restoring([.other], from: result) == result)
     }
 
     @Test
