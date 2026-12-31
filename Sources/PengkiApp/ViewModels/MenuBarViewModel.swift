@@ -17,7 +17,8 @@ final class MenuBarViewModel {
     /// Selects an item that has a row of its own in the panel, once the
     /// window shows its cache.
     var onOpenItem: ((Item) -> Void)?
-    /// What the panel's last clean was asked to take, until a tick changes.
+    /// What the panel's last clean was asked to take, until a tick changes
+    /// or a scan starts.
     private var lastCleaned: [Item] = []
     private let scan: any Scanning
     private let results: any ScanResults
@@ -68,6 +69,11 @@ final class MenuBarViewModel {
         }
 
         self.preferences.panelCaches = self.caches.toggling(family)
+        self.lastCleaned = []
+    }
+
+    /// The rows are new, so what is cleaned from now on isn't the panel's.
+    func scanStarted() {
         self.lastCleaned = []
     }
 

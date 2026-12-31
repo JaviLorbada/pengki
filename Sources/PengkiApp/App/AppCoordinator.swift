@@ -219,6 +219,7 @@ final class AppCoordinator {
 
             self.marks.reset()
             self.cleaning.reset()
+            self.menuBar.scanStarted()
             Task {
                 await self.runningApps.refresh()
             }
