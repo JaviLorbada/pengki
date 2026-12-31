@@ -166,6 +166,20 @@ struct DerivedDataWorktreeTests {
     }
 
     @Test
+    func `a shared cache that can't be read is kept as what it is, not with the rest`() async throws {
+        let (folder, _) = self.makeProjects()
+        let cache = "\(folder)/ModuleCache.noindex"
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: cache)
+        let app = try self.mac.engine(includeExtras: false, listsKeptFolders: true)
+        let result = try await self.scan(with: app).result
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: cache)
+        #expect(result.kept?.map(\.path) == [cache])
+        #expect(result.keeps(.moduleCache))
+        #expect(!result.keeps(.other))
+        #expect(result.listed(.folder(cache)) == .moduleCache)
+    }
+
+    @Test
     func `devclean takes DerivedData whole, as the script does`() async {
         let (folder, checkout) = self.makeProjects()
         checkout.add(self.fix, branch: "fix")
