@@ -53,9 +53,10 @@ struct PointedOut: Equatable {
         part == self.line && list == self.list
     }
 
-    /// Whether it is the folder at `path` under Kept. Each has a line of its
-    /// own there, also where one tick cleans several.
-    func isKept(_ path: String) -> Bool {
-        self.list == .kept && self.opened == .folder(path)
+    /// Whether it is the folder at `path` under Kept, which a tick cleans as
+    /// `part`. Each has a line of its own there, also where one tick cleans
+    /// several. A shared cache is opened as its part, not as a folder.
+    func isKept(_ path: String, _ part: ItemPart) -> Bool {
+        self.list == .kept && [.folder(path), part].contains(self.opened)
     }
 }
