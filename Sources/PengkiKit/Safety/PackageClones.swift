@@ -70,8 +70,13 @@ struct PackageClones: Sendable {
     /// The same of the submodules git keeps in `modules`, which stay there once
     /// git let one go. "Vendor/Library" is one in a folder of its own.
     private func haveWorktreesElsewhere(_ modules: String) -> Bool {
+        // One that lists its names may still not say what they are.
+        guard !FileSystem.isUnreadable(modules), !FileSystem.isClosedFolder(modules) else {
+            return true
+        }
+
         let folders = FileSystem.childNames(modules).map { "\(modules)/\($0)" }
-        return FileSystem.isUnreadable(modules) || folders.filter(self.isRealDirectory).contains { folder in
+        return folders.filter(self.isRealDirectory).contains { folder in
             FileSystem.exists("\(folder)/HEAD")
                 ? self.hasWorktreesElsewhere(folder)
                 : self.haveWorktreesElsewhere(folder)
