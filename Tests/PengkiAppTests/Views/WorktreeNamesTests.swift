@@ -41,4 +41,43 @@ struct WorktreeNamesTests {
         #expect(self.nameHeight(width: long.width + 1) > short.height, "it needs more than a line")
         #expect(long.height >= self.nameHeight(width: long.width + 1) + 12, "\(long) at \(width)")
     }
+
+    @Test(arguments: windows)
+    func `the project shown alone is named whole, by the menu or over its list`(width: CGFloat) throws {
+        self.app.worktrees.project = self.worktree.repository
+        let window = self.window(width: width)
+        #expect(window.all.contains { $0.role == "AXMenuButton" && $0.title == self.project })
+        let heading = try #require(window.all.first { $0.label.hasPrefix("\(self.project), 1 worktree, ") }).frame
+        #expect(heading.height >= self.nameHeight(width: heading.width + 1) + 12, "\(heading) at \(width)")
+    }
+
+    /// In the header's own width, also less the window's controls.
+    @Test(arguments: [WindowLayout.centerMinimumWidth, 570, 704, 1016], [false, true])
+    func `the list names the project unless the menu has the room for its whole name`(
+        width: CGFloat,
+        sidebarHidden: Bool,
+    ) throws {
+        let inset = sidebarHidden ? CenterHeaderView.insetWithoutSidebar : 0
+        for name in ["web", "customer-portal", "customer-portal-next-generation", self.project] {
+            let worktree = GitWorktree(named: "fix", repository: "/Users/someone/Code/\(name)")
+            let app = FakeApp().app(extras: sampleExtras.replacing(worktrees: sampleWorktrees + [worktree]))
+            app.window.show(.worktrees)
+            app.worktrees.project = worktree.repository
+            let header = CenterHeaderView(title: "Worktrees", subtitle: "", sidebarHidden: sidebarHidden)
+            let menu = try #require(AccessibilityTree(header.environment(models: app), width: width, height: 64)
+                .all
+                .first { $0.role == "AXMenuButton" })
+            #expect(menu.title == name)
+            let list = WorktreesContentView()
+                .environment(models: app)
+                .environment(\.cardWidth, WindowLayout.cardWidth(forCenterWidth: width))
+                .environment(\.headerInset, inset)
+            let heading = AccessibilityTree(list, width: width, height: 300)
+                .all
+                .first { $0.label.hasPrefix("\(name), 1 worktree, ") }
+            // A symbol's menu is 48 points wide, and the narrowest name's is wider.
+            let isWhole = menu.frame.width > 48 && menu.frame.width >= ProjectMenuName(name).width - 1
+            #expect((heading == nil) == isWhole, "\(name) at \(width)")
+        }
+    }
 }

@@ -62,10 +62,10 @@ struct CenterHeaderView: View {
             self.projectMenu = self.words ? min(180, 120 + max(0, width - 640)) : nil
         }
 
-        /// Whether that menu has all its room, so the list under the header
-        /// needn't name the one project it shows.
-        var namesProject: Bool {
-            self.projectMenu == 180
+        /// Whether that menu has the room for the whole name of `project`.
+        /// Otherwise the list under the header names it.
+        func names(_ project: String) -> Bool {
+            self.projectMenu.map { ProjectMenuName(project).width <= $0 } ?? false
         }
     }
 
@@ -132,7 +132,7 @@ struct CenterHeaderView: View {
                         .id(fit.words)
                 }
                 if window.screen == .worktrees, self.worktrees.projects.canChoose {
-                    WorktreeProjectMenuView(maxWidth: fit.projectMenu)
+                    WorktreeProjectMenuView(fit: fit)
                 }
                 ScanButtonView(showsText: fit.words)
                 if window.inspectorPlacement != .docked {
@@ -141,6 +141,11 @@ struct CenterHeaderView: View {
             }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// What the window's controls take of the header's width.
+    @Entry var headerInset: CGFloat = 0
 }
 
 /// Scan Again, or Stop while a scan runs, in words or as a symbol.

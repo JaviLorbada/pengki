@@ -5,13 +5,12 @@ import SwiftUI
 /// says which, or is a symbol where the header has no room for a name.
 struct WorktreeProjectMenuView: View {
     @Environment(WorktreesViewModel.self) private var worktrees
-    /// The widest it gets with a name; nil for the symbol.
-    let maxWidth: CGFloat?
+    let fit: CenterHeaderView.Fit
 
     var body: some View {
         @Bindable var worktrees = self.worktrees
         let projects = self.worktrees.projects
-        let shown = projects.chosen?.name ?? "All Projects"
+        let shown = ProjectMenuName(projects.chosen?.name ?? "All Projects")
         Menu {
             Picker("Project", selection: $worktrees.project) {
                 Text("All Projects").tag(String?.none)
@@ -24,25 +23,28 @@ struct WorktreeProjectMenuView: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            HStack(spacing: 6) {
-                if self.maxWidth == nil {
+            HStack(spacing: shown.spacing) {
+                if self.fit.projectMenu == nil {
                     // VoiceOver reads a menu's own label, not one set on it.
                     HeaderSymbolView(name: "line.3.horizontal.decrease")
                         .accessibilityHidden(false)
-                        .accessibilityLabel(shown)
+                        .accessibilityLabel(shown.text)
                 } else {
-                    Text(shown)
+                    // Cut only without the room, and then the list has it whole.
+                    Text(shown.text)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .fixedSize(horizontal: self.fit.names(shown.text), vertical: false)
                     Image(systemName: "chevron.down")
                         .imageScale(.small)
                         .fontWeight(.semibold)
                         .foregroundStyle(.muted)
+                        .frame(width: shown.chevronWidth)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: self.maxWidth)
+            .padding(.horizontal, shown.padding)
+            .frame(maxWidth: self.fit.projectMenu)
             .frame(height: CenterHeaderView.controlHeight)
             .contentShape(.capsule)
         }
