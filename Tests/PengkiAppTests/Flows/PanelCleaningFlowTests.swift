@@ -86,4 +86,28 @@ struct PanelCleaningFlowTests {
         await Condition { app.scan.rows[.derivedData]?.canPutBack == true && !app.scan.isCleaning }.met()
         #expect(!app.menuBar.offersPutBack)
     }
+
+    @Test(arguments: [false, true])
+    func `its clean and its Put Back are written down as the window's are, also after a question`(
+        asks: Bool,
+    ) async throws {
+        self.fake.writeFourItems()
+        let app = await self.fake.scannedApp(apps: FakeDeveloperApps(running: asks ? [.xcode] : []))
+        app.cleaning.moveToTrash = false
+        await app.runningApps.refresh()
+        await app.menuBar.clean()
+        if asks {
+            try await app.cleaning.quitAppsAndClean(#require(app.cleaning.pendingClean))
+        }
+        await Condition { self.fake.record.lines.count == 3 && app.menuBar.canPutBack }.met()
+        let kilobytes = self.fake.record.lines.compactMap(\.kilobytes)
+        #expect(kilobytes.count == 3)
+
+        await app.menuBar.putBack()
+        await Condition { self.fake.record.lines.count == 6 }.met()
+        let lines = self.fake.record.lines
+        #expect(lines.allSatisfy { $0.to == .trash && $0.by == .app })
+        #expect(lines.reduce(0) { $0 + ($1.change ?? 0) } == 0)
+        #expect(Set(lines.prefix(3).map(\.item)) == Set(lines.suffix(3).map(\.item)))
+    }
 }
