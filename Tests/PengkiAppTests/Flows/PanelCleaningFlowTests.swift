@@ -126,4 +126,31 @@ struct PanelCleaningFlowTests {
         await Condition { self.fake.record.lines.count == 6 && cleaned()?.isNothing == true }.met()
         #expect(cleaned()?.caches.isEmpty == true)
     }
+
+    @Test(arguments: [false, true])
+    func `what it asked about and didn't clean isn't its to put back once the window cleans it`(
+        cleansOthers: Bool,
+    ) async throws {
+        self.fake.writeFourItems()
+        let app = await self.fake.scannedApp(apps: FakeDeveloperApps(running: [.xcode]))
+        await app.runningApps.refresh()
+        await app.menuBar.clean()
+        let pending = try #require(app.cleaning.pendingClean)
+        if cleansOthers {
+            app.cleaning.cleanSkippingXcodeItems(pending)
+            await Condition { app.menuBar.canPutBack }.met()
+        } else {
+            app.cleaning.dismissPendingClean()
+        }
+
+        let item = cleansOthers ? Item.derivedData : .swiftpmCache
+        await app.cleaning.requestClean([item])
+        if let quit = app.cleaning.pendingClean {
+            await app.cleaning.quitAppsAndClean(quit)
+        }
+        await Condition { app.scan.rows[item]?.canPutBack == true && !app.scan.isCleaning }.met()
+        #expect(app.menuBar.offersPutBack == cleansOthers)
+        await app.menuBar.putBack()
+        #expect(app.scan.rows[item]?.canPutBack == true, "the window's stays in the Trash")
+    }
 }

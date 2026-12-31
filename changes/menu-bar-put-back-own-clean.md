@@ -1,0 +1,1 @@
+- The menu bar panel offers Put Back only for what you last cleaned from it. After you cancelled its question, it could offer it for something you then cleaned in the window.

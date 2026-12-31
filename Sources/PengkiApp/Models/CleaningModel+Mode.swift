@@ -8,6 +8,7 @@ extension CleaningModel {
     }
 
     func requestTrash(_ items: [Item]) async {
+        self.takenForPanel = []
         await self.request(items.filter { !$0.cleanedByItsTool }, mode: .trash)
     }
 
