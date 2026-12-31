@@ -8,22 +8,31 @@ import Testing
 struct KeyboardWindow {
     /// A key pressed and let go, by its key code.
     enum Key: UInt16 {
+        case returnKey = 36
         case space = 49
+        case escape = 53
         case left = 123
         case right = 124
         case down = 125
         case up = 126
 
-        /// What it types: a space, or for an arrow AppKit's function key
+        /// What it types: a space, a return, an escape, or for an arrow AppKit's function key
         /// character, as `NSUpArrowFunctionKey` is.
         var characters: String {
             let arrows: [Self: String] = [.up: "\u{F700}", .down: "\u{F701}", .left: "\u{F702}", .right: "\u{F703}"]
-            return arrows[self] ?? " "
+            return switch self {
+            case .returnKey:
+                "\r"
+            case .escape:
+                "\u{1B}"
+            default:
+                arrows[self] ?? " "
+            }
         }
 
         /// The arrows come from the numeric pad's function keys.
         var flags: NSEvent.ModifierFlags {
-            self == .space ? [] : [.numericPad, .function]
+            [.returnKey, .space, .escape].contains(self) ? [] : [.numericPad, .function]
         }
     }
 

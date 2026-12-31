@@ -31,35 +31,11 @@ struct CleanQuestionSheetView: View {
                 }
             }
             .padding(.top, 20)
-            self.buttons
+            QuestionButtonsView(action: self.question.action, close: { self.dismiss() }, confirm: self.confirm)
                 .padding(.top, 24)
         }
         .padding(20)
         .frame(width: Self.width)
-    }
-
-    private var buttons: some View {
-        HStack(spacing: 8) {
-            Spacer()
-            Button("Cancel", role: .cancel) {
-                self.dismiss()
-            }
-            .keyboardShortcut(.cancelAction)
-            if self.question.deletes {
-                // Not on Return: nothing brings this back.
-                Button("Delete", role: .destructive) {
-                    self.confirm()
-                }
-            } else {
-                Button("Clean") {
-                    self.confirm()
-                }
-                .buttonStyle(.prominentAction)
-                .keyboardShortcut(.defaultAction)
-            }
-        }
-        .controlSize(.large)
-        .buttonBorderShape(.capsule)
     }
 
     private func confirm() {

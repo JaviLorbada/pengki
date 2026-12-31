@@ -25,6 +25,18 @@ struct PaletteTests {
             #expect(1.05 / (self.luminance(fill) + 0.05) >= 4.5)
         }
     }
+
+    @Test(arguments: [
+        NSAppearance.Name.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
+    ])
+    func `a white label reads at 4.5 to 1 or more on the red of what is gone for good`(name: NSAppearance.Name) {
+        var fill: NSColor?
+        NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
+            fill = NSColor(Palette.goneForGood).usingColorSpace(.sRGB)
+        }
+        let ratio = fill.map { self.contrast($0, NSColor(rgb: 0xFFFFFF)) } ?? 0
+        #expect(ratio >= 4.5, "\(ratio):1")
+    }
 }
 
 extension PaletteTests {
