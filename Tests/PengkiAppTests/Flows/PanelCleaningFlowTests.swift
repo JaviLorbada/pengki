@@ -54,4 +54,18 @@ struct PanelCleaningFlowTests {
         await Condition { !app.menuBar.offersPutBack }.met()
         #expect(texts().contains(title))
     }
+
+    @Test
+    func `what the window cleans after a new scan isn't the panel's to put back`() async {
+        self.fake.writeFourItems()
+        let app = await self.fake.scannedApp()
+        await app.menuBar.clean()
+        await Condition { app.menuBar.offersPutBack && !app.scan.isCleaning }.met()
+
+        self.fake.writeFourItems()
+        await app.scan.scanAndWait()
+        await app.cleaning.requestClean([.derivedData])
+        await Condition { app.scan.rows[.derivedData]?.canPutBack == true && !app.scan.isCleaning }.met()
+        #expect(!app.menuBar.offersPutBack)
+    }
 }

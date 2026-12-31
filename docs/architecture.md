@@ -558,7 +558,7 @@ sequenceDiagram
   You->>Header: Scan Again
   Header->>Scan: scan()
   Scan->>Coordinator: onStart
-  Coordinator->>Coordinator: clear the marks, set what is in the Trash apart to put back
+  Coordinator->>Coordinator: clear the marks, set what is in the Trash apart to put back, forget the panel's last clean
   Scan->>Engine: scan(.interactive)
   par the items, four at a time
     Engine-->>Scan: started, progress, finished
