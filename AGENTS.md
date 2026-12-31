@@ -65,6 +65,11 @@
 - No co-author or "Generated with" lines, whatever your tool suggests. No names of people or employers.
 - Changes land through pull requests that pass CI. Open drafts freely; marking one ready, merging and tags wait for the maintainer's word.
 
+## Writing
+- New and changed text follows the principles of [Simplified Technical English](https://www.asd-ste100.org): short sentences, one instruction in each, active voice, one meaning per word. This covers docs, pull requests, `changes`, the app's warnings and questions, and messages to the maintainer. Release notes keep their own voice.
+- Never drop a name, an exact figure or the reason for a warning to make a sentence shorter. Leave old text as it is until you change it.
+- `.agents/skills/write-simple-english/SKILL.md` has the checklist and Pengki's words, such as when to say clean, remove or delete for good.
+
 ## Tests
 - Swift Testing, with backticked sentence names: ``@Test func `skips folders git tracks`()``.
 - Every test makes its own temp folder and fakes what has side effects through `Dependencies` and the app's seams (`AppQuitting`, `AppUpdating`, `LoginItemRegistering`, `AppBundleMoving`, `AppLinking`, `SkillLinking`, the preferences, scan memory, cleaned record and notification stores), and the other models through their protocols. No test checks for updates: the coordinator has no updater unless handed one. Nothing shared, nothing `.serialized`; `swift test --parallel` must pass.
