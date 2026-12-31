@@ -14,7 +14,7 @@ final class FakePanelCleaning: PanelCleaning {
     /// Called as items go to the Trash, for a test to leave some alone.
     var onTrash: (() -> Void)?
 
-    func requestClean(_ items: [Item]) async {
+    func requestTrash(_ items: [Item]) async {
         self.requests.append(items)
     }
 

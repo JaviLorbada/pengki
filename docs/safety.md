@@ -16,8 +16,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   the new one stays, and so does yours, in the Trash. It can't return what you
   emptied from the Trash. Either way it says so. Simulators, runtimes,
   Homebrew's files and worktrees with nothing to lose skip the Trash, so the app
-  asks first. Deleting everything for good is a setting, and asks too. From the
-  menu bar, what the app cleans without asking always goes to the Trash.
+  asks first. Deleting everything for good is a setting, and asks too. What
+  you clean from the menu bar always goes to the Trash.
 - **The command line tool doesn't.** `pengki --run` deletes for good, after
   asking. Where there is no terminal to ask in, it deletes nothing and says
   to run it in one; `--yes` skips the question. It cleans every cache in its
