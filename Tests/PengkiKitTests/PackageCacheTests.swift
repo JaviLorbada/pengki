@@ -116,6 +116,28 @@ struct PackageCacheTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(trashed)/\(closed)")
     }
 
+    @Test(arguments: Clone.allCases)
+    func `one whose worktrees can't be listed stays, in the scan and in the clean`(_ clone: Clone) async throws {
+        self.caches.addWorktree(self.fix, to: clone)
+        let cache = self.caches.cache(of: clone)
+        let git = self.caches.gitFolder(of: clone)
+        let files = FlakyFileSystem(unlisted: ["\(git)/worktrees"])
+        let warning = "Skipped \(cache): Pengki couldn't look all through it for git worktrees."
+        let engine = { listsKeptFolders in
+            try self.mac.engine(includeExtras: false, listsKeptFolders: listsKeptFolders, files: files)
+        }
+        let pengki = try await engine(false).scan().collected()
+        #expect(pengki.result(clone.item)?.paths == [])
+        #expect(pengki.warnings == [warning])
+
+        let app = try engine(true)
+        var result = try #require(await app.scan().collected().result(clone.item))
+        #expect(result.kept?.map(\.unread) == [["\(git)/worktrees"]])
+        result.kept = []
+        #expect(await app.clean(result, mode: .delete).warnings == [warning])
+        #expect(self.mac.home.exists("\(git)/worktrees/Fix"))
+    }
+
     @Test
     func `devclean takes it as the script does`() async {
         self.caches.addWorktree(self.fix, to: .swiftpms)

@@ -29,9 +29,10 @@ struct PackageCacheScanner: KeepingScanner {
         _ folder: String,
         of result: ItemResult,
         config _: ScanConfig,
-        dependencies _: Dependencies,
+        dependencies: Dependencies,
         policy: PathPolicy,
     ) async -> String? {
-        CloneWorktrees(in: folder).reasonToKeep(folder, told: result.keptFolder(folder), policy: policy)
+        CloneWorktrees(in: folder, files: dependencies.files)
+            .reasonToKeep(folder, told: result.keptFolder(folder), policy: policy)
     }
 }

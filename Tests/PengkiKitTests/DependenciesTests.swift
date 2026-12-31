@@ -8,7 +8,7 @@ final class RecordingFileSystem: FileSystemAccess {
     let removed = Mutex<[String]>([])
     private let disk = LiveFileSystem()
 
-    func childNames(_ directory: String) -> [String] { self.disk.childNames(directory) }
+    func listing(_ directory: String) -> FolderListing { self.disk.listing(directory) }
     func isDirectory(_ path: String) -> Bool { self.disk.isDirectory(path) }
     func isSymlink(_ path: String) -> Bool { self.disk.isSymlink(path) }
     func exists(_ path: String) -> Bool { self.disk.exists(path) }

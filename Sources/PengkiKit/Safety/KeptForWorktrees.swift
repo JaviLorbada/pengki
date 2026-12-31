@@ -12,7 +12,9 @@ struct KeptForWorktrees {
             return
         }
 
-        let worktrees = Dictionary(folders.map { ($0, CloneWorktrees(in: $0)) }) { first, _ in first }
+        let worktrees = Dictionary(folders.map { ($0, CloneWorktrees(in: $0, files: context.files)) }) { first, _ in
+            first
+        }
         self.worktrees = worktrees
         guard !context.config.listsKeptFolders else {
             self.listed = folders

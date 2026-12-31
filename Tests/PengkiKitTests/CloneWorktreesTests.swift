@@ -72,6 +72,21 @@ struct CloneWorktreesTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: worktrees)
     }
 
+    /// Its permissions say it can be, as when the app has too many files open.
+    @Test(arguments: [
+        "repositories",
+        "repositories/parser-09d89c53/worktrees",
+        "checkouts",
+        "checkouts/parser/.git/worktrees",
+        "checkouts/parser/.git/modules",
+        "checkouts/parser/.git/modules/Library/worktrees",
+    ])
+    func `a folder that couldn't be listed may have some, not none`(folder: String) {
+        let cache = self.caches.cache(of: .xcodesCheckout)
+        let files = FlakyFileSystem(unlisted: ["\(cache)/\(folder)"])
+        #expect(CloneWorktrees(in: cache, files: files).unread == ["\(cache)/\(folder)"])
+    }
+
     @Test
     func `submodules that can't be looked at, only listed, may have some too`() throws {
         self.caches.addWorktree(self.caches.fix, to: .xcodesSubmodule)
