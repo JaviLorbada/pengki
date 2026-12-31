@@ -49,6 +49,35 @@ struct OpenedPartViewTests {
         #expect(line.value.hasSuffix("Opened from Biggest things, not marked"))
     }
 
+    /// One tick cleans both, as they are in the rest of DerivedData.
+    @Test
+    func `of two kept folders in the rest of DerivedData, only the opened one says so`() {
+        let folders = ["/dd/SourcePackages", "/dd/Tools"]
+        let result = ItemResult(
+            item: .derivedData,
+            paths: ["/dd"],
+            kilobytes: 8192,
+            location: "",
+            derivedData: DerivedDataBreakdown(
+                otherKilobytes: 8192,
+                otherFolders: Dictionary(uniqueKeysWithValues: folders.map { ($0, 4096) }),
+            ),
+            kept: folders.map { KeptFolder(path: $0, repository: "\($0)/parser", kilobytes: 4096) },
+        )
+        for (opened, other) in [("SourcePackages", "Tools"), ("Tools", "SourcePackages")] {
+            self.open(.folder("/dd/\(opened)"), of: .derivedData)
+            for isMarked in [false, true] {
+                self.app.marks.setMarked(.other, of: .derivedData, isMarked)
+                let tree = self.inspector([result])
+                #expect(self.pointedOut(in: tree) == 1)
+                let mark = isMarked ? "marked" : "not marked"
+                let values = [opened, other].map { name in tree.all.first { $0.label == name }?.value ?? "" }
+                #expect(values[0].hasSuffix("Opened from Biggest things: \(opened), \(mark)"))
+                #expect(values[1].hasSuffix("/dd/\(other), \(mark)"))
+            }
+        }
+    }
+
     @Test
     func `a folder of an item without lines is among its paths, past the first 8 too`() {
         let paths = (10..<20).map { "/caches/Tool\($0)" }

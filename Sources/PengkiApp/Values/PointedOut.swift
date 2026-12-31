@@ -14,8 +14,10 @@ struct PointedOut: Equatable {
     }
 
     let list: List
-    /// The part whose line it is.
+    /// The part whose line it is, or that a tick on its line cleans.
     let line: ItemPart
+    /// The part that was opened: `line`, or a folder in it.
+    private let opened: ItemPart
     /// What the line says, for VoiceOver too.
     let note: String
 
@@ -43,10 +45,17 @@ struct PointedOut: Equatable {
         } else {
             return nil
         }
+        self.opened = opened.part
         self.note = opened.note(on: self.line)
     }
 
     func isLine(_ part: ItemPart?, of list: List) -> Bool {
         part == self.line && list == self.list
+    }
+
+    /// Whether it is the folder at `path` under Kept. Each has a line of its
+    /// own there, also where one tick cleans several.
+    func isKept(_ path: String) -> Bool {
+        self.list == .kept && self.opened == .folder(path)
     }
 }
