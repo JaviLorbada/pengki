@@ -19,8 +19,7 @@ extension EmulatorUse {
 
     private var unclearCaution: String? {
         self.unclearFile.map {
-            "\($0) is a link or can't be read, so \(ProductInfo.name) can't tell which emulator it starts. "
-                + "It goes too, but nothing it links to."
+            "\(ProductInfo.name) can't tell which emulator \($0) starts. It goes too, but nothing it leads to."
         }
     }
 

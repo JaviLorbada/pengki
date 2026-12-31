@@ -126,8 +126,7 @@ struct TrashQuestionTests {
     func `a file nobody can read is named, and goes too`() {
         let cautions = self.emulator(EmulatorUse(unclearFile: "Pixel_8.ini")).cautions
         #expect(cautions == [
-            "Pixel_8.ini is a link or can't be read, so Pengki can't tell which emulator it starts. "
-                + "It goes too, but nothing it links to.",
+            "Pengki can't tell which emulator Pixel_8.ini starts. It goes too, but nothing it leads to.",
         ])
     }
 
