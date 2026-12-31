@@ -6,8 +6,9 @@ import Synchronization
 /// scan measures it and again right before a clean takes it. A project's
 /// repository ignores its build folders, so it can't see the edits or commits
 /// of a dependency cloned into one: a `.git` of any kind (a folder, the file of
-/// a worktree or submodule, a symlink) at any depth keeps the folder. So does an archive,
-/// which can be the only copy of a build that shipped and of its symbols.
+/// a worktree or submodule, a symlink) or a bare repository at any depth keeps
+/// the folder. So does an archive, which can be the only copy of a build that
+/// shipped and of its symbols.
 struct RepositorySearch: Sendable {
     /// Whether the clones SwiftPM makes while it resolves packages, and Xcode
     /// through it, don't count. Each sits in a `checkouts` folder next to the
@@ -138,9 +139,9 @@ struct RepositorySearch: Sendable {
     }
 
     /// The repository `entry` is the `.git` of, when it counts: the folder
-    /// holding it. In a worktree, where each is named, a bare one counts too.
+    /// holding it. A bare one counts too.
     func repository(at entry: FileTree.Entry, in folder: String) -> String? {
-        if self.ignored != nil, let bare = self.bareRepository(at: entry, besides: PackageClones(folder: folder)) {
+        if let bare = self.bareRepository(at: entry, besides: PackageClones(folder: folder)) {
             return self.isIgnored(bare, in: folder, orHoldsIgnored: true) ? bare : nil
         }
 
