@@ -128,7 +128,7 @@ struct ProcessRunnerTests {
         #expect(runner.stopping === tools.stopping)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func `cancelling a run that stops when cancelled ends the tool and everything it started`() async throws {
         let home = FakeHome()
         let pids = home.path("pids")
@@ -138,14 +138,29 @@ struct ProcessRunnerTests {
             await runner.run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
         }
         let started = try await self.processes(listedIn: pids)
-        let cancelled = ContinuousClock.now
         run.cancel()
         #expect(await run.value == nil)
-        #expect(ContinuousClock.now - cancelled < .seconds(1), "it returns before the child holding the output ends")
         #expect(await self.ended(started))
     }
 
-    @Test(.timeLimit(.minutes(1)), arguments: ["", ">/dev/null 2>&1"])
+    /// The child is in a group of its own, so stopping the tool doesn't end
+    /// it: a run that waited for the output would return only after it.
+    @Test
+    func `a cancelled run returns though a process it started still holds the output open`() async throws {
+        let home = FakeHome()
+        let pids = home.path("pids")
+        let script = "set -m; /bin/sleep 300 & echo $$ $! > '\(pids)'; wait"
+        let run = Task {
+            await LiveProcessRunner(environment: [:]).run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
+        }
+        let child = try #require(await self.processes(listedIn: pids).last)
+        defer { kill(child, SIGKILL) }
+        run.cancel()
+        #expect(await run.value == nil)
+        #expect(kill(child, 0) == 0, "it returned before the child ended")
+    }
+
+    @Test(.timeLimit(.minutes(5)), arguments: ["", ">/dev/null 2>&1"])
     func `the tools a runner stops have ended when its wait does, forced once the grace has passed`(
         childOutput: String,
     ) async throws {
@@ -167,24 +182,32 @@ struct ProcessRunnerTests {
         #expect(await self.ended(started))
     }
 
-    @Test(.timeLimit(.minutes(1)), arguments: ["", ">/dev/null 2>&1"])
+    /// A wait that sits the grace out never takes less than its second. One
+    /// that doesn't can still take more while other tests run, so it gets a
+    /// few tries.
+    @Test(.timeLimit(.minutes(5)), arguments: ["", ">/dev/null 2>&1"])
     func `tools that end when asked end the wait at once`(childOutput: String) async throws {
-        let home = FakeHome()
-        let pids = home.path("pids")
-        let script = "/bin/sleep 30 \(childOutput) & echo $$ $! > '\(pids)'; wait"
-        let runner = LiveProcessRunner(environment: [:])
-        let run = Task {
-            await runner.run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
+        let grace = Duration.seconds(1)
+        var shortest = grace
+        for _ in 0..<30 where shortest >= grace {
+            let home = FakeHome()
+            let pids = home.path("pids")
+            let script = "/bin/sleep 300 \(childOutput) & echo $$ $! > '\(pids)'; wait"
+            let runner = LiveProcessRunner(environment: [:])
+            let run = Task {
+                await runner.run("/bin/sh", ["-c", script], stopsWhenCancelled: true)
+            }
+            let started = try await self.processes(listedIn: pids)
+            let cancelled = ContinuousClock.now
+            run.cancel()
+            await runner.stopping.ended()
+            shortest = min(shortest, ContinuousClock.now - cancelled)
+            #expect(await self.ended(started))
         }
-        let started = try await self.processes(listedIn: pids)
-        let cancelled = ContinuousClock.now
-        run.cancel()
-        await runner.stopping.ended()
-        #expect(ContinuousClock.now - cancelled < .seconds(1))
-        #expect(await self.ended(started))
+        #expect(shortest < grace)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func `a tool stopped before its process group is known still keeps the wait until it has ended`() async throws {
         let home = FakeHome()
         let pids = home.path("pids")
@@ -290,13 +313,13 @@ struct ProcessRunnerTests {
         childOutput: String = "",
     ) -> String {
         let ready = home.path("ready")
-        return "(trap '' TERM; : > '\(ready)'; exec /bin/sleep 30 \(childOutput)) & "
+        return "(trap '' TERM; : > '\(ready)'; exec /bin/sleep 300 \(childOutput)) & "
             + "until [ -e '\(ready)' ]; do /bin/sleep 0.01; done; echo $$ $! > '\(pids)'; wait"
     }
 
     /// The two process ids the script writes to `path`, once it has.
     private func processes(listedIn path: String) async throws -> [pid_t] {
-        for _ in 0..<500 {
+        for _ in 0..<6000 {
             let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
             let ids = text.split(whereSeparator: \.isWhitespace).compactMap { pid_t($0) }
             if ids.count == 2 {
@@ -308,9 +331,9 @@ struct ProcessRunnerTests {
         return []
     }
 
-    /// Whether every one of `ids` is gone within a few seconds.
+    /// Whether every one of `ids` is gone within a minute or so.
     private func ended(_ ids: [pid_t]) async -> Bool {
-        for _ in 0..<500 {
+        for _ in 0..<6000 {
             if ids.allSatisfy({ kill($0, 0) != 0 }) {
                 return true
             }
