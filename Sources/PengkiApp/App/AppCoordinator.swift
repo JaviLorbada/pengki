@@ -198,10 +198,7 @@ final class AppCoordinator {
         )
         let loginItem = loginItem ?? MainAppLoginItem()
         self.settings = SettingsViewModel(loginItem: loginItem)
-        self.tool = CommandLineToolViewModel(
-            toolLink: toolLink ?? AppLink(.tool, home: home),
-            skillLinks: skillLinks ?? AgentSkillLinks(home: home),
-        )
+        self.tool = CommandLineToolViewModel(home: home, toolLink: toolLink, skillLinks: skillLinks)
         self.rename = AppRenameModel(bundle: bundle ?? InstalledAppBundle(), loginItem: loginItem, arguments: arguments)
         let asker = quitAsker ?? QuitAlert()
         self.quit = QuitModel(scan: scan, cleaning: cleaning, record: scan, asker: asker, app: self.activator)
