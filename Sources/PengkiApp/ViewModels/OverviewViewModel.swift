@@ -275,6 +275,11 @@ final class OverviewViewModel {
         } ?? bites
     }
 
+    /// What the ring's bites are drawn from.
+    var meal: RingMeal {
+        RingMeal(bites: self.ringBites, isCleaning: self.isCleaning, cleanNumber: self.cleanNumber)
+    }
+
     /// The blocks a clean eats, in the same way.
     var blockBites: [BlockBite] {
         let bites = self.scan.tally.blockBites

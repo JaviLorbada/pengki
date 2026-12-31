@@ -13,6 +13,11 @@ struct RingBiteView: View {
     let alpha: Double
     let innerRatio: Double
     let gap: CGFloat
+    /// How large a bite is drawn, next to the overview's: all of it is laid
+    /// out as there and drawn this many times as large, the chunks, the
+    /// crumbs and how far they fly.
+    let scale: Double
+    let margin: Double
     /// Told of each bite as it goes in.
     private let bites: RingBitesViewModel
     /// Whether the ring was on screen before the bite.
@@ -31,6 +36,8 @@ struct RingBiteView: View {
         alpha: Double,
         innerRatio: Double,
         gap: CGFloat,
+        scale: Double,
+        margin: Double,
         ringWasThere: Bool,
         bites: RingBitesViewModel,
     ) {
@@ -39,6 +46,8 @@ struct RingBiteView: View {
         self.alpha = alpha
         self.innerRatio = innerRatio
         self.gap = gap
+        self.scale = scale
+        self.margin = margin
         self.bites = bites
         self.ringWasThere = ringWasThere
     }
@@ -59,7 +68,8 @@ struct RingBiteView: View {
 
     private var fading: some View {
         Canvas { context, size in
-            let shape = self.shape(in: CGRect(origin: .zero, size: size))
+            context.scaleBy(x: self.scale, y: self.scale)
+            let shape = self.shape(in: self.unscaled(CGRect(origin: .zero, size: size)))
             self.fill(shape.food(after: 0), with: .color(self.color), in: &context)
         }
         .opacity(self.bite.opacity)
@@ -73,6 +83,7 @@ struct RingBiteView: View {
                 innerRatio: self.innerRatio,
                 ringWasThere: self.ringWasThere && !self.hasShown,
             ),
+            margin: self.margin,
             bites: self.bites,
             draw: self.draw,
         )
@@ -85,7 +96,8 @@ struct RingBiteView: View {
         ring: CGRect,
         room: CGRect,
     ) {
-        let shape = self.shape(in: ring)
+        context.scaleBy(x: self.scale, y: self.scale)
+        let shape = self.shape(in: self.unscaled(ring))
         let flesh = GraphicsContext.Shading.color(self.color)
         // A part that couldn't go leaves fewer bites than have gone in.
         let done = min(chews.done(at: now), shape.count)
@@ -132,7 +144,7 @@ struct RingBiteView: View {
                 edge: shape.crumbEdge(bite),
                 center: shape.center,
                 noise: noise,
-                room: room,
+                room: self.unscaled(room),
             )
             crumbs.draw(at: age, color: self.color, in: context)
         }
@@ -160,13 +172,17 @@ struct RingBiteView: View {
         }
     }
 
+    private func unscaled(_ rect: CGRect) -> CGRect {
+        rect.applying(CGAffineTransform(scaleX: 1 / self.scale, y: 1 / self.scale))
+    }
+
     private func shape(in rect: CGRect) -> BiteShape {
         BiteShape(
             bite: self.bite,
             in: rect,
             innerRatio: self.innerRatio,
-            inset: self.corner,
-            gap: self.gap,
+            inset: self.corner / self.scale,
+            gap: self.gap / self.scale,
             // Dimmed, the two would show through each other where they overlap.
             joinsRest: self.alpha == 1,
         )
@@ -176,6 +192,10 @@ struct RingBiteView: View {
     /// chart's rounded corners.
     private func fill(_ path: Path, with shading: GraphicsContext.Shading, in context: inout GraphicsContext) {
         context.fill(path, with: shading)
-        context.stroke(path, with: shading, style: StrokeStyle(lineWidth: 2 * self.corner, lineJoin: .round))
+        context.stroke(
+            path,
+            with: shading,
+            style: StrokeStyle(lineWidth: 2 * self.corner / self.scale, lineJoin: .round),
+        )
     }
 }
