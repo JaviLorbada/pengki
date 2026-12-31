@@ -15,7 +15,7 @@ struct WorktreeQuestionTests {
         let question = self.question(WorktreeLoss())
         #expect(question.title == "Remove try-cache?")
         #expect(question.text == "This frees \(self.size). The branch stays, with all its commits.")
-        #expect(question.action == "Remove" && question.isBrief)
+        #expect(question.action == QuestionAction(title: "Remove", outcome: .canComeBack) && question.isBrief)
         let detached = WorktreeQuestion(worktree: GitWorktree(named: "old", detached: true), loss: WorktreeLoss())
         #expect(detached.text == "This frees \(self.size). A branch already holds its commits.")
     }
@@ -78,7 +78,7 @@ struct WorktreeQuestionTests {
             question.text == "\(sentence) This frees \(self.size) once you empty the Trash. Until then, you can put it "
                 + "back.",
         )
-        #expect(question.action == "Move to Trash")
+        #expect(question.action == QuestionAction(title: "Move to Trash", outcome: .canComeBack))
         #expect(question.failure == "Couldn't move try-cache to the Trash, so it stays as it was.")
     }
 
@@ -92,7 +92,7 @@ struct WorktreeQuestionTests {
     @Test
     func `another disk in it is all it says, however much else is there, and nothing goes on from it`() {
         let held = self.question(WorktreeLoss(changedFiles: ["README"], lock: "", mountedDisks: ["build/mnt"]))
-        #expect(!held.canGo && held.isBrief && held.lines.isEmpty)
+        #expect(!held.canGo && held.action == nil && held.isBrief && held.lines.isEmpty)
         #expect(held.title == "Eject the disk in try-cache first")
         let reason = "Another disk is mounted in it, at build/mnt, and removing it would delete that disk's files "
             + "too. Eject the disk, and it can go."

@@ -39,8 +39,14 @@ struct WorktreeQuestion: Equatable, Identifiable {
         return self.isAgain ? "\(name) holds more now. Move it to the Trash?" : "Move \(name) to the Trash?"
     }
 
-    var action: String {
-        self.loss.isNothing ? "Remove" : "Move to Trash"
+    /// Nil when it can't go. From the Trash it can be put back, whatever it
+    /// holds. With nothing to lose, git makes it again from its branch.
+    var action: QuestionAction? {
+        guard self.canGo else {
+            return nil
+        }
+
+        return QuestionAction(title: self.loss.isNothing ? "Remove" : "Move to Trash", outcome: .canComeBack)
     }
 
     /// What the alert says.

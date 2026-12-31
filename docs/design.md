@@ -182,9 +182,9 @@ line up. Quitting Xcode first stays an alert: it is one short question.
 
 ## The buttons of a question
 
-A sheet takes its buttons from `QuestionButtonsView`, which doesn't choose a look:
-`QuestionAction` says whether what the action takes can come back, and the look and
-the key follow from that.
+A sheet takes its buttons from `QuestionButtonsView`, and an alert from
+`AlertButtonsView`. Neither chooses a look: `QuestionAction` says whether what the
+action takes can come back, and the look and the key follow from that.
 
 | Button | Look | Key |
 |---|---|---|
@@ -205,6 +205,10 @@ the key follow from that.
   the same. A clean of only those keeps Clean as its main button.
 - Clean stays the main button when simulators without a runtime, or Homebrew's old
   versions, go with the rest. The sheet says that those can't be put back.
+
+macOS lays out and draws an alert, in its own colors. It gets the same roles and
+keys. When its buttons don't fit side by side, macOS puts them one over the other,
+with the main one at the top.
 
 ## Status colors
 
