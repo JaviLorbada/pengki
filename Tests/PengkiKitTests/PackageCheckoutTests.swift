@@ -37,21 +37,25 @@ struct PackageCheckoutTests {
         try #require(await engine.scan().collected().result(.swiftpmBuilds))
     }
 
-    @Test(arguments: ["checkouts/parser", "checkouts/parser/Library"])
-    func `it counts as a repository while the worktree is there`(clone: String) async throws {
+    /// A submodule's worktree keeps the checkout around it.
+    @Test(arguments: [
+        ("checkouts/parser", "checkouts/parser"), ("checkouts/parser/Library", "checkouts/parser"),
+        ("repositories/parser-09d89c53", "repositories/parser-09d89c53"),
+    ])
+    func `it counts as a repository while the worktree is there`(clone: String, kept: String) async throws {
         let engine = try self.mac.engine(listsKeptFolders: true)
         #expect(try await self.scan(with: engine).kept == [])
 
         self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "add", "-q", "-b", "fix", self.fix])
-        #expect(try await self.scan(with: engine).kept?.map(\.repository) == [self.checkout.repository])
+        #expect(try await self.scan(with: engine).kept?.map(\.repository) == ["\(self.build)/\(kept)"])
 
         self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "remove", self.fix])
         #expect(try await self.scan(with: engine).kept == [])
     }
 
     /// Git keeps a submodule's repository in the checkout's own.
-    @Test(arguments: ["Library", "Library/modules/Vendor/Core"])
-    func `it counts after git let the submodule go, or when that can't be read`(submodule: String) throws {
+    @Test(arguments: ["Library", "Library/modules/Vendor/Core"], [0, 0o444])
+    func `it counts after git let the submodule go, or when that can't be read`(submodule: String, mode: Int) throws {
         let packages = PackageClones(folder: self.build)
         let git = "\(self.checkout.repository)/.git"
         self.checkout.git(["--git-dir", "\(git)/modules/\(submodule)", "worktree", "add", "-q", self.fix])
@@ -62,7 +66,7 @@ struct PackageCheckoutTests {
         try FileManager.default.removeItem(atPath: "\(git)/modules/\(submodule)/worktrees")
         #expect(packages.isCheckout(git))
 
-        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: "\(git)/modules")
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: "\(git)/modules")
         #expect(!packages.isCheckout(git))
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(git)/modules")
     }
@@ -131,14 +135,14 @@ struct PackageCheckoutTests {
         #expect(!self.mac.home.exists(self.build))
     }
 
-    @Test
-    func `a worktree made between the scan and the clean keeps the folder`() async throws {
+    @Test(arguments: ["checkouts/parser", "repositories/parser-09d89c53"])
+    func `a worktree made between the scan and the clean keeps the folder`(clone: String) async throws {
         let app = try self.mac.engine(listsKeptFolders: true)
         let result = try await self.scan(with: app)
-        self.checkout.add(self.fix, branch: "fix")
+        self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "add", "-q", "-b", "fix", self.fix])
 
         let outcome = await app.clean(result, mode: .delete)
-        #expect(outcome.warnings == ["Skipped \(self.build): it holds a git repository, checkouts/parser."])
-        #expect(self.mac.home.exists("\(self.checkout.repository)/.git/worktrees/Fix"))
+        #expect(outcome.warnings == ["Skipped \(self.build): it holds a git repository, \(clone)."])
+        #expect(self.mac.home.exists("\(self.build)/\(clone)"))
     }
 }
