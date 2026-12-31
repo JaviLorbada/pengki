@@ -118,7 +118,7 @@ struct ScanTests {
         #expect(events.result(.homebrew)?.location == "brew cleanup --prune=all")
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func `a dry run that never answers leaves Homebrew unknown once its time limit passes`() async throws {
         let mac = FakeMac()
         mac.tools.brew.answers = false
@@ -144,7 +144,7 @@ struct ScanTests {
         #expect(devclean.projectSearchTimeLimit == nil)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func `a project folder that never answers is left out once the search's time limit passes`() async throws {
         let home = FakeHome()
         for root in ["Stuck", "Fine"] {

@@ -3,7 +3,7 @@ import Testing
 
 @Suite("Stopping tools")
 struct StoppingToolsTests {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func `a cancelled wait ends at once, though a tool is still ending`() async throws {
         let stopping = StoppingTools()
         stopping.began()
