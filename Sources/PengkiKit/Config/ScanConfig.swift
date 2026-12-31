@@ -36,10 +36,11 @@ public struct ScanConfig: Sendable {
     /// `QuietTime` after its last change. Run under the original script's name
     /// the project folders are all it searches.
     public var searchesWorktrees: Bool
-    /// Whether a build folder that holds a git repository or an Xcode archive
-    /// is kept, with a warning, and a clean asks git about each build folder again. Run
-    /// under the original script's name the folders are the script's, which
-    /// lists them and asks once.
+    /// Whether a build folder that holds a git repository or an Xcode archive,
+    /// or a package cache with a git worktree's commits, is kept, with a
+    /// warning, and a clean asks about each again. Run under the original
+    /// script's name the folders are the script's, which lists them and asks
+    /// git once.
     public var keepsFoldersWithRepositories: Bool
     /// Whether one with a repository is listed with the item's, flagged in its
     /// `kept`, rather than left out with a warning: the app counts it, and

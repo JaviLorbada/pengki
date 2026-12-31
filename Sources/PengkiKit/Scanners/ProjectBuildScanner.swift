@@ -20,7 +20,7 @@ extension UncountedFolder {
 /// `build` folders next to a Gradle file, and other languages' folders next
 /// to their project's file. Each is listed only when git provably tracks
 /// nothing in it, and it provably holds no git repository and no Xcode archive.
-public struct ProjectBuildScanner: Scanner {
+public struct ProjectBuildScanner: KeepingScanner {
     public let item: Item
     let folderName: String
     let describe: String

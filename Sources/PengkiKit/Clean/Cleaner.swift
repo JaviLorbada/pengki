@@ -281,11 +281,11 @@ extension Engine {
         }
     }
 
-    /// Why git or an Xcode archive keeps a build folder the scan listed, nil
-    /// when it can go or isn't one.
+    /// Why git or an Xcode archive keeps a folder the scan listed, nil when it
+    /// can go or its item has nothing to ask.
     private func reasonToKeep(_ path: String, of result: ItemResult) async -> String? {
         guard config.keepsFoldersWithRepositories,
-              let scanner = Scanners.scanner(for: result.item) as? ProjectBuildScanner
+              let scanner = Scanners.scanner(for: result.item) as? any KeepingScanner
         else {
             return nil
         }
