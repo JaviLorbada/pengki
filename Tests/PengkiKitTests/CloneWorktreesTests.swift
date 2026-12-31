@@ -1,0 +1,60 @@
+import Foundation
+import Testing
+@testable import PengkiKit
+
+/// Git keeps something in a clone for each worktree made from it, with where
+/// that one is.
+@Suite("The worktrees made from a package cache's clones")
+struct CloneWorktreesTests {
+    private let mac = FakeMac()
+    private let caches: PackageCaches
+
+    init() {
+        self.caches = PackageCaches(in: self.mac.home)
+    }
+
+    /// Where git keeps the checkout's submodules.
+    private var modules: String {
+        "\(self.caches.path(of: .xcodesCheckout))/.git/modules"
+    }
+
+    @Test(arguments: PackageCaches.Clone.allCases)
+    func `finds where each is, once and in order`(_ clone: PackageCaches.Clone) {
+        #expect(CloneWorktrees(in: self.caches.cache(of: clone)).paths == [])
+
+        let again = "\(self.caches.home)/Again"
+        for path in [self.caches.fix, again] {
+            self.caches.addWorktree(path, to: clone)
+        }
+        let found = CloneWorktrees(in: self.caches.cache(of: clone))
+        #expect(found.paths == [again, self.caches.fix])
+        #expect(found.unread == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func `one of a submodule counts when HEAD is a link, or in the submodule's name`(isLink: Bool) throws {
+        self.caches.addWorktree(self.caches.fix, to: .xcodesSubmodule)
+        if isLink {
+            try FileManager.default.removeItem(atPath: "\(self.modules)/Library/HEAD")
+            self.mac.home.symlink("refs/heads/packed", at: "\(self.modules)/Library/HEAD")
+        } else {
+            self.mac.home.mkdir("\(self.modules)/Vendor/HEAD")
+            try FileManager.default.moveItem(
+                atPath: "\(self.modules)/Library",
+                toPath: "\(self.modules)/Vendor/HEAD/Library",
+            )
+        }
+        #expect(CloneWorktrees(in: self.caches.cache(of: .xcodesSubmodule)).paths == [self.caches.fix])
+    }
+
+    @Test
+    func `submodules that can't be looked at, only listed, may have some too`() throws {
+        self.caches.addWorktree(self.caches.fix, to: .xcodesSubmodule)
+        let cache = self.caches.cache(of: .xcodesSubmodule)
+        #expect(CloneWorktrees(in: cache).unread == nil)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: self.modules)
+        #expect(CloneWorktrees(in: cache).unread == self.modules)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.modules)
+    }
+}

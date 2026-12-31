@@ -1,0 +1,74 @@
+import System
+
+/// The git worktrees made from the clones SwiftPM and Xcode keep of packages.
+/// Resolving the packages clones them again, but a worktree's commits are in
+/// the clone it was made from, wherever the worktree is.
+struct CloneWorktrees {
+    /// Where each one is, or was, sorted: its `.git` may only have moved. When
+    /// its clone doesn't say, what git keeps for it there.
+    private(set) var paths: [String] = []
+    /// The first clone with one.
+    private(set) var clone: String?
+    /// The first folder that couldn't be read, so there may be more.
+    private(set) var unread: String?
+
+    /// Looks where the clones are in `folder`, or in a `SourcePackages` there,
+    /// and nowhere else, so it takes no walk: a bare one for each package in
+    /// `repositories`, and in `checkouts` a clone of that, whose submodules
+    /// are in its `.git`.
+    init(in folder: String) {
+        for cache in [folder, "\(folder)/SourcePackages"] {
+            for name in self.names(in: "\(cache)/repositories") {
+                self.look(in: "\(cache)/repositories/\(name)", of: "\(cache)/repositories/\(name)")
+            }
+            for name in self.names(in: "\(cache)/checkouts") {
+                let checkout = "\(cache)/checkouts/\(name)"
+                // A `.git` that is a file leads to a repository somewhere else.
+                self.look(in: "\(checkout)/.git", of: checkout)
+                self.lookForSubmodules(in: "\(checkout)/.git/modules", of: checkout)
+            }
+        }
+        self.paths = self.paths.sortedUniqueBytewise()
+    }
+
+    /// Notes each worktree the repository `gitFolder` has the commits of.
+    private mutating func look(in gitFolder: String, of clone: String) {
+        let folder = "\(gitFolder)/worktrees"
+        for name in self.names(in: folder) {
+            let git = GitFile("\(folder)/\(name)/gitdir", key: "").map(\.gitFolder)
+            self.paths.append(git.map { FileSystem.resolved(FileSystem.dirname($0)) } ?? "\(folder)/\(name)")
+            self.clone = self.clone ?? clone
+        }
+    }
+
+    /// A submodule's repository is called after it, "Library" or
+    /// "Vendor/Library", and has those of its own submodules.
+    private mutating func lookForSubmodules(in folder: String, of clone: String) {
+        for name in self.names(in: folder) {
+            let path = "\(folder)/\(name)"
+            guard FileSystem.isDirectory(path), !FileSystem.isSymlink(path) else {
+                continue
+            }
+
+            // "Vendor/HEAD" may be one too. In an old repository it is a link,
+            // to a branch git may have packed.
+            let head = "\(path)/HEAD"
+            if FileSystem.isSymlink(head) || FileSystem.exists(head) && !FileSystem.isDirectory(head) {
+                self.look(in: path, of: clone)
+                self.lookForSubmodules(in: "\(path)/modules", of: clone)
+            } else {
+                self.lookForSubmodules(in: path, of: clone)
+            }
+        }
+    }
+
+    /// What is in `folder`; nothing when it isn't there. One that lists its
+    /// names may still not say what they are.
+    private mutating func names(in folder: String) -> [String] {
+        let names = FileSystem.childNames(folder)
+        if FileSystem.isClosedFolder(folder) || names.isEmpty && FileSystem.isUnreadable(folder) {
+            self.unread = self.unread ?? folder
+        }
+        return names.sortedBytewise()
+    }
+}
