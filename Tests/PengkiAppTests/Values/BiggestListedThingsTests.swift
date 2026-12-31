@@ -73,6 +73,35 @@ struct BiggestListedThingsTests {
     }
 
     @Test
+    func `what no screen lists comes among the others by its size, and is never flagged`() {
+        let old = LargeThing(
+            path: "/h/Documents/Old",
+            kind: .folder,
+            kilobytes: 9_200_000,
+            lastModified: self.daysAgo(900),
+        )
+        let xcodes = [
+            self.xcode("27.0", kilobytes: 9_500_000, opened: 3),
+            self.xcode("26.4", kilobytes: 9_000_000, opened: 90),
+        ]
+        let list = { (filter: ThingsFilter) in
+            BiggestThings(
+                rows: [],
+                extras: Extras(xcodes: xcodes),
+                found: [FoundThing(thing: old)],
+                home: "/h",
+                running: [],
+                now: self.now,
+                staleDays: 30,
+            )
+            .list(filter)
+            .map(\.name)
+        }
+        #expect(list(.everything) == ["Xcode 27.0 (1)", "Old", "Xcode 26.4 (1)"])
+        #expect(list(.gatheringDust) == ["Xcode 26.4 (1)"])
+    }
+
+    @Test
     func `gathering dust has only what is flagged as unused, in its screen's words`() {
         let things = self.list(
             .gatheringDust,

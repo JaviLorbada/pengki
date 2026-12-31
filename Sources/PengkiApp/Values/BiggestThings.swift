@@ -2,17 +2,22 @@ import Foundation
 import PengkiKit
 
 /// The biggest single things on the Mac in one list, whatever screen they
-/// are on, what frees the most first. macOS's own purgeable space and
+/// are on, and what else Pengki found, what frees the most first. macOS's own purgeable space and
 /// snapshots aren't in it: Pengki can't free them.
 struct BiggestThings {
     private let things: [BigThing]
 
-    /// - Parameter staleDays: Settings' "Flag as unused after", in days.
+    /// - Parameters:
+    ///   - found: what no other screen lists.
+    ///   - home: the home folder, resolved.
+    ///   - staleDays: Settings' "Flag as unused after", in days.
     init(
         rows: [ScanRow],
         extras: Extras? = nil,
         android: AndroidReport? = nil,
         agents: [AgentTool]? = nil,
+        found: [FoundThing] = [],
+        home: String = "",
         running: Set<DeveloperApp>,
         now: Date,
         staleDays: Int,
@@ -40,6 +45,7 @@ struct BiggestThings {
         for tool in agents ?? [] {
             things += tool.parts.map { BigThing($0, of: tool) }
         }
+        things += found.map { BigThing($0, home: home, now: now) }
         self.things = things.filter { $0.kilobytes > 0 }.sorted { $0.comes(before: $1) }
     }
 

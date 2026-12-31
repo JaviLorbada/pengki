@@ -254,9 +254,9 @@ where its parts meet, after a hyphen or a dot or before a capital
 A card's note goes under its title when it doesn't fit whole beside it.
 
 The tick, the dot, the date, the bar, the size and the buttons are in the middle
-of the row, however tall, in every list. In the inspector's lists, where a path
-and a reason come under a name, they are level with the name's first line, and
-stay there when it takes more.
+of the row, however tall, in the lists of the screens. In Biggest things, and in
+the inspector's lists, they are level with the name's first line, and stay there
+when it takes more.
 
 `BadgeColors` draws a badge's words halfway from its color to black, or to
 white in the dark, on a light tint: 4.5:1 or more on the panels and cards

@@ -2,7 +2,7 @@ import PengkiKit
 import SwiftUI
 
 /// One of the biggest things: its name, when it was last used, its size and
-/// the screen it is on. A click selects it.
+/// the screen it is on, or what it is. A click selects it.
 struct BigThingRowView: View {
     @Environment(\.extrasColumns) private var columns
     let thing: BigThing
@@ -12,7 +12,7 @@ struct BigThingRowView: View {
     let select: @MainActor () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .firstLine, spacing: 12) {
             DotView(color: self.thing.status.color)
             RowWordsView(name: self.thing.name) {
                 if let lastUse = self.thing.lastUse {
@@ -23,7 +23,7 @@ struct BigThingRowView: View {
                 }
             }
             if self.columns.showsDate {
-                Text(self.thing.place.screen.title)
+                Text(self.thing.place.title)
                     .font(.callout)
                     .foregroundStyle(.muted)
                     .lineLimit(1)
@@ -40,5 +40,10 @@ struct BigThingRowView: View {
                 .frame(width: 64, alignment: .trailing)
         }
         .selectableRow(selected: self.isSelected, label: self.thing.accessibilityLabel, select: self.select)
+        .contextMenu {
+            if let path = self.thing.place.path {
+                FolderMenuView(path: path)
+            }
+        }
     }
 }

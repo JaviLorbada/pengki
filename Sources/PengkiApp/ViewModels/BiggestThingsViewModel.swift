@@ -21,6 +21,7 @@ final class BiggestThingsViewModel {
     private let listings: any Listings
     private let apps: any RunningApps
     private let preferences: Preferences
+    private let finder: any FileRevealing
 
     init(
         window: any Navigation,
@@ -28,12 +29,14 @@ final class BiggestThingsViewModel {
         listings: any Listings,
         apps: any RunningApps,
         preferences: Preferences,
+        finder: any FileRevealing,
     ) {
         self.window = window
         self.scan = scan
         self.listings = listings
         self.apps = apps
         self.preferences = preferences
+        self.finder = finder
     }
 
     /// The things the list shows, what frees the most first.
@@ -63,12 +66,16 @@ final class BiggestThingsViewModel {
         return thing.place
     }
 
-    /// Shows `thing` selected on its own screen. It stays selected here too,
-    /// for coming back to the list.
+    /// Shows `thing` selected on its own screen, or in Finder when it has none.
+    /// It stays selected here too, for coming back to the list.
     func open(_ thing: BigThing) {
         self.select(thing)
-        self.window.show(thing.place.screen)
-        self.onOpen?(thing.place)
+        if let screen = thing.place.screen {
+            self.window.show(screen)
+            self.onOpen?(thing.place)
+        } else if let path = thing.place.path {
+            self.finder.reveal(path)
+        }
     }
 
     /// What the screen says under its title.

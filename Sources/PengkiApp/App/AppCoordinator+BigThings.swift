@@ -19,6 +19,9 @@ extension AppCoordinator {
             self.pass(self.android.entries.first { $0.path == path }) { self.android.select($0) }
         case let .agent(_, kind):
             self.pass(self.agents.tool?.parts.first { $0.kind == kind }) { self.agents.select($0) }
+        case .found:
+            // No other screen lists it.
+            break
         }
     }
 

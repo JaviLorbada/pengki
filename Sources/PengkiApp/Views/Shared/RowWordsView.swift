@@ -15,7 +15,10 @@ struct RowWordsView<Notes: View>: View {
                 self.notes
             }
             VStack(alignment: .leading, spacing: 3) {
-                WholeNameView(name: self.name).fontWeight(.medium)
+                WholeNameView(name: self.name)
+                    .fontWeight(.medium)
+                    // The row's too, past the lines under the name.
+                    .alignmentGuide(.firstLine) { $0[.firstLine] }
                 Group(subviews: self.notes) { notes in
                     if !notes.isEmpty {
                         HStack(alignment: .firstTextBaseline, spacing: 0) { notes }

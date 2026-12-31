@@ -186,6 +186,7 @@ final class AppCoordinator {
             listings: scan,
             apps: self.runningApps,
             preferences: preferences,
+            finder: finder,
         )
         self.cleaned = CleanedViewModel(record: record, scan: scan)
         self.activator = activator ?? ApplicationActivator()

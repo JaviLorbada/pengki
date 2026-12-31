@@ -85,4 +85,37 @@ struct FirstLineTests {
                 (mark.lowerBound + mark.upperBound),
         ) <= 2)
     }
+
+    @Test(arguments: [nil, "~/Movies/Walks"])
+    func `a long name leaves a big thing's dot and size on its first line, and one line in the middle`(
+        _ detail: String?,
+    ) throws {
+        let row = { (name: String, detail: String?) in
+            BigThingRowView(
+                thing: BigThing(
+                    place: .item(.cargoBuilds, .folder("/w/\(name)/target")),
+                    name: name,
+                    detail: detail,
+                    kilobytes: 9_000_000,
+                    freedKilobytes: 9_000_000,
+                    lastUse: "used today",
+                    recency: .recent,
+                    status: .neutral,
+                ),
+                fraction: 1,
+                isSelected: false,
+                select: {},
+            )
+            .environment(\.extrasColumns, ExtrasColumns(width: self.width))
+        }
+        let first = { (name: String, detail: String?, columns: Range<CGFloat>) in
+            try #require(self.things(in: row(name, detail), columns).first)
+        }
+        let middle = { (range: ClosedRange<CGFloat>) in (range.lowerBound + range.upperBound) / 2 }
+        let dot = { (name: String) in try middle(first(name, detail, 14..<22)) }
+        #expect(try dot("atlas") == 20, "the middle of a row of 40 points")
+        #expect(try first("atlas", detail, 34..<60) == first("atlas", nil, 34..<60), "the name stays where it is")
+        #expect(try abs(dot(self.long) - middle(first(self.long, detail, 34..<150))) <= 2)
+        #expect(try abs(dot(self.long) - middle(first(self.long, detail, 200..<250))) <= 1)
+    }
 }
