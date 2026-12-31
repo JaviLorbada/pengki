@@ -26,6 +26,12 @@ struct RuntimeCopyTests {
         #expect(self.runtime(daysAgo: nil, simulators: 0).badge(staleDays: 90) == "no simulators")
     }
 
+    @Test
+    func `removing one is the main button, since Xcode downloads it again`() {
+        let action = self.runtime(daysAgo: 3, simulators: 2).removalAction
+        #expect(action == QuestionAction(title: "Remove Runtime", outcome: .canComeBack))
+    }
+
     @Test(arguments: [nil, 0, 89, 90, 235] as [Int?])
     func `it has a badge exactly when the kit flags it`(daysAgo: Int?) {
         for simulators in [0, 1, 2] {
