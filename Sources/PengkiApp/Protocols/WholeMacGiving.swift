@@ -1,0 +1,9 @@
+/// Where the big things' model gets what looks through the Mac: a scan
+/// starting can replace it, as the settings changed.
+///
+/// `ScanModel` conforms. `LargeThingsModel` takes it.
+@MainActor
+protocol WholeMacGiving: AnyObject {
+    /// Nil without a home folder to scan.
+    var wholeMac: (any WholeMac)? { get }
+}

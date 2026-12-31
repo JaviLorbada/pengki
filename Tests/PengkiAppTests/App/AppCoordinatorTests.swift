@@ -32,6 +32,16 @@ struct AppCoordinatorTests {
     }
 
     @Test
+    func `a new scan makes the look for what else is big due again`() async {
+        let fake = FakeApp()
+        let app = fake.scanningApp()
+        app.largeThings.look(besides: [])
+        await Condition { app.largeThings.look == .ended }.met()
+        await app.scan.scanAndWait()
+        #expect(app.largeThings.look == .due)
+    }
+
+    @Test
     func `quitting stops a scan first, and goes ahead once it has stopped`() async {
         let fake = FakeApp()
         fake.writeFourItems()
