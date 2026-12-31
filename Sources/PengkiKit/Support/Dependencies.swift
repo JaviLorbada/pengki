@@ -113,11 +113,17 @@ public struct LiveFileSystem: FileSystemAccess {
 
             // Whatever the fast walk couldn't remove, FileManager tries again.
             // It doesn't go into a mounted disk either: see removefile(3).
+            // It never says what it took, so what's missing after it fails does.
             let walk = error
+            let left = { Set(FileManager.default.subpaths(atPath: path) ?? []) }
+            let before = left()
             do {
                 try FileManager.default.removeItem(atPath: path)
                 progress(nil)
             } catch {
+                if !before.isSubset(of: left()) {
+                    progress(nil)
+                }
                 throw walk
             }
         }
