@@ -21,12 +21,10 @@ struct CleanNoticeModifier: ViewModifier {
                 ),
                 presenting: self.cleaning.cleanNotice,
             ) { notice in
-                Button("OK") {}
-                if !notice.list.isEmpty {
-                    Button("Show All") {
-                        self.window.showAll(notice)
-                    }
-                }
+                AlertButtonsView(
+                    action: nil,
+                    other: notice.list.isEmpty ? nil : ("Show All", { self.window.showAll(notice) }),
+                )
             } message: { notice in
                 Text(notice.message)
             }
