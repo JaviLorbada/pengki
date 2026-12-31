@@ -96,10 +96,7 @@ struct RepositorySearch: Sendable {
         let walk = DetachedWalk(folder)
         walk.start(with: walker) { entry in
             // A folder comes again after its children.
-            let repository = entry.kind == .directoryPost
-                ? nil
-                : self.repository(at: entry, besides: packages)
-                    ?? self.bareRepository(at: entry, besides: packages)
+            let repository = entry.kind == .directoryPost ? nil : self.anyRepository(at: entry, besides: packages)
             seen.withLock { seen in
                 if let repository {
                     seen.repositories.append(repository)
@@ -158,6 +155,12 @@ struct RepositorySearch: Sendable {
         // The worktree's own doesn't count, and submodules have their own line.
         let isInner = !repository.bytesEqual(folder) && GitFile(entry.path)?.isLinkedWorktrees != false
         return isInner || self.isIgnored(repository, in: folder) ? repository : nil
+    }
+
+    /// The repository `entry` is the `.git` of, or the `HEAD` of when it is a
+    /// bare one, unless it is a package's.
+    func anyRepository(at entry: FileTree.Entry, besides packages: PackageClones) -> String? {
+        self.repository(at: entry, besides: packages) ?? self.bareRepository(at: entry, besides: packages)
     }
 
     /// The repository `entry` is the `.git` of, unless it is a package's

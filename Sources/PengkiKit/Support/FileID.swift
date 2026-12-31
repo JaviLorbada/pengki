@@ -31,6 +31,10 @@ struct FileID: Hashable {
         self.init(status)
     }
 
+    func isOnSameDisk(as other: FileID) -> Bool {
+        self.device == other.device
+    }
+
     /// Whether `moved`, where something with this ID was to go, is surely
     /// something else. Nobody can tell on another volume, where it is a copy,
     /// nor on one that doesn't keep IDs: exFAT gives an empty file a new one.

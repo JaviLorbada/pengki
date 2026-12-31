@@ -365,6 +365,9 @@ mark and no total can hold it.
 - Without Full Disk Access it keeps out of the folders that macOS asks about
   (`LargeThingsPlaces.isGuarded`). It names them in `LargeThings.missed`, with those
   that macOS refused.
+- `LargeThingLook` goes all through one thing, for a question to say what goes with
+  it: its whole size, and the git repositories and Xcode archives in it. It also says
+  when there was a part that Pengki couldn't see, or another disk mounted in it.
 
 ## Seams
 
