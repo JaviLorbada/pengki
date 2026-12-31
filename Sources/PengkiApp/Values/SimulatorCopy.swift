@@ -138,13 +138,14 @@ extension Simulator.Action {
         }
     }
 
-    /// The sheet's button, short where the title is long.
-    var confirmation: String {
+    /// The sheet's button, short where the title is long. A simulator's apps
+    /// and data are nowhere else.
+    var confirmation: QuestionAction {
         switch self {
         case .delete:
-            "Delete Simulator"
+            QuestionAction(title: "Delete Simulator", outcome: .goneForGood)
         case .erase:
-            "Erase"
+            QuestionAction(title: "Erase", outcome: .goneForGood)
         }
     }
 

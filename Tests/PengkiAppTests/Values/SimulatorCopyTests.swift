@@ -48,11 +48,12 @@ struct SimulatorCopyTests {
     func `each sheet says what goes, and erasing says the device stays`() {
         let simulator = sampleSimulators[0]
         #expect(Simulator.Action.delete.question(simulator) == "Delete iPhone 18 Pro Max?")
-        #expect(Simulator.Action.delete.confirmation == Simulator.Action.delete.title)
+        #expect(Simulator.Action.delete.confirmation
+            == QuestionAction(title: Simulator.Action.delete.title, outcome: .goneForGood))
         #expect(Simulator.Action.erase.title == "Erase All Content and Settings")
         #expect(Simulator.Action.erase.question(simulator)
             == "Erase all content and settings on iPhone 18 Pro Max?")
-        #expect(Simulator.Action.erase.confirmation == "Erase")
+        #expect(Simulator.Action.erase.confirmation == QuestionAction(title: "Erase", outcome: .goneForGood))
         #expect(Simulator.Action.erase.warning == "Its apps, their data and its settings go, "
             + "as if it were new. The simulator itself stays. This can't be undone.")
         #expect(Simulator.Action.erase.failure

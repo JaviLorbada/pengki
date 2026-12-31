@@ -9,6 +9,7 @@ struct SimulatorsDeletionTests {
         let one = SimulatorsDeletion([sampleSimulators[3]])
         #expect(one.question == "Delete 1 simulator for previews and tests?")
         #expect(one.skippedNote == nil)
+        #expect(one.action == QuestionAction(title: "Delete All", outcome: .goneForGood))
 
         let booted = ["iPhone 18 Pro", "iPad Pro", "iPhone Air"].map {
             Simulator(named: $0, state: "Booted", kilobytes: 1, daysAgo: 0, set: .previews)

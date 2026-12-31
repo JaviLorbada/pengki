@@ -25,23 +25,19 @@ struct DeleteSimulatorsSheetView: View {
             } else if let error = self.simulatorsViewModel.deletion.error {
                 Text(error).foregroundStyle(StatusColor.flagged.words)
             }
-            HStack {
-                if self.simulatorsViewModel.isConfirmingRemoval {
-                    ProgressView("Deleting…").controlSize(.small)
-                }
-                Spacer()
-                Button("Cancel", role: .cancel) {
-                    self.dismiss()
-                }
-                .keyboardShortcut(.cancelAction)
-                .disabled(self.simulatorsViewModel.isConfirmingRemoval)
-                Button("Delete All", role: .destructive) {
+            QuestionButtonsView(
+                action: self.deletion.action,
+                progress: self.simulatorsViewModel.isConfirmingRemoval ? "Deleting…" : nil,
+                canCancel: !self.simulatorsViewModel.isConfirmingRemoval,
+                canConfirm: self.simulatorsViewModel.canConfirmDeletion,
+                close: { self.dismiss() },
+                confirm: {
                     Task {
                         await self.simulatorsViewModel.confirm(self.deletion)
                     }
-                }
-                .disabled(!self.simulatorsViewModel.canConfirmDeletion)
-            }
+                },
+            )
+            .padding(.top, 10)
         }
         .padding(20)
         .frame(width: 460)
