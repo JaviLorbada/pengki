@@ -151,6 +151,23 @@ struct CleanPromptTests {
     }
 
     @Test
+    func `a question says when a cache may have the commits of more worktrees than it names`() {
+        let ask = { (item: Item, kept: [KeptFolder]) in
+            let result = ItemResult(item: item, paths: kept.map(\.path), kilobytes: 8, location: "", kept: kept)
+            return PendingClean(items: [item], stage: .confirm, rows: [Item: ScanRow](measured: [result])).keptNote
+        }
+        let caches = ["Acme", "Orbit"].map { name in
+            let path = "/caches/\(name)/SourcePackages"
+            return KeptFolder(path: path, repository: path, kilobytes: 4, worktrees: ["/w/\(name)"], unread: [path])
+        }
+        #expect(ask(.sourcePackages, [caches[0]]) == "The package checkouts have the commits of a git worktree, "
+            + "/w/Acme, and may have more, since they couldn't be read whole: they go too.")
+        #expect(ask(.sourcePackages, caches)
+            == "2 folders have the commits of git worktrees, /w/Acme and /w/Orbit: they go too. "
+            + "2 folders couldn't be read whole, and may have a git worktree's commits: they go too.")
+    }
+
+    @Test
     func `a question calls the only package cache by its item's name, taken whole or ticked`() {
         let cache = { (item: Item, paths: [String]) in
             ItemResult(item: item, paths: paths, kilobytes: 8, location: "", kept: [

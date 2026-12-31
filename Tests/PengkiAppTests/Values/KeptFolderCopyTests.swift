@@ -27,5 +27,8 @@ struct KeptFolderCopyTests {
         let cache = "/Users/someone/Library/Caches/org.swift.swiftpm"
         let clone = "\(cache)/repositories/parser-1a2b3c"
         #expect(self.reason(KeptFolder(path: cache, repository: clone, kilobytes: 8, worktrees: worktrees)) == reason)
+        let unread = KeptFolder(path: cache, repository: clone, kilobytes: 8, worktrees: worktrees, unread: [cache])
+        #expect(self.reason(unread)
+            == (worktrees.isEmpty ? reason : "\(reason), and may have more, since it couldn't be read whole"))
     }
 }
