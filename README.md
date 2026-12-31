@@ -202,4 +202,7 @@ everything is built and wired.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The [MIT license](LICENSE) covers the code. The name "Pengki", the app icon and
+the screenshots aren't included. If you publish your own version, give it a
+different name and icon. To build Pengki for yourself, or to send a pull
+request, you can leave both as they are.
