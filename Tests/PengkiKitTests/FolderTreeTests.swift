@@ -45,9 +45,12 @@ struct FolderTreeTests {
     @Test
     func `stops at a path longer than macOS takes, where fts does`() {
         // One name at a time from inside, since no call takes the whole path.
+        // `FakeHome` can't remove it either. `TreeRemover` can, since it starts
+        // from home, and ten names aren't too long from there.
+        let name = String(repeating: "n", count: 100)
+        defer { #expect(throws: Never.self) { try TreeRemover().remove(self.home.path(name)) } }
         var folder = unsafe open(self.home.home, O_RDONLY | O_DIRECTORY)
-        for _ in 0..<12 {
-            let name = String(repeating: "n", count: 100)
+        for _ in 0..<10 {
             unsafe mkdirat(folder, name, 0o755)
             let inner = unsafe openat(folder, name, O_RDONLY | O_DIRECTORY)
             close(folder)

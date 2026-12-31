@@ -82,11 +82,11 @@ struct MissedWorktreesTests {
     }
 
     @Test(arguments: [
-        (closed: "worktrees/feature/gitdir", isBelowAnother: false),
-        (closed: "worktrees/feature", isBelowAnother: false),
-        (closed: "worktrees", isBelowAnother: false),
-        (closed: ".", isBelowAnother: false),
-        (closed: ".", isBelowAnother: true),
+        (closed: ".git/worktrees/feature/gitdir", isBelowAnother: false),
+        (closed: ".git/worktrees/feature", isBelowAnother: false),
+        (closed: ".git/worktrees", isBelowAnother: false),
+        (closed: ".git", isBelowAnother: false),
+        (closed: ".git", isBelowAnother: true),
     ])
     func `git's list is short, though it doesn't fail, when it can't read what it keeps for one`(
         _ repository: (closed: String, isBelowAnother: Bool),
@@ -98,7 +98,7 @@ struct MissedWorktreesTests {
         let folder = self.builds.build(in: self.builds.worktree)
         let engine = try self.builds.mac.engine(clock: self.builds.later)
         #expect(try await self.builds.scan(with: engine).result.paths == [folder])
-        let closed = "\(self.builds.fixture.repository)/.git/\(repository.closed)"
+        let closed = "\(self.builds.fixture.repository)/\(repository.closed)"
         unsafe chmod(closed, 0)
         defer { unsafe chmod(closed, 0o755) }
 
