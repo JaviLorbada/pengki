@@ -12,7 +12,7 @@ struct KeptListView: View {
 
     /// The kept folder opened from the biggest things.
     private func pointedOut(_ line: KeptFoldersViewModel.Line) -> PointedOut? {
-        self.pointedOut.flatMap { $0.isLine(line.part, of: .kept) ? $0 : nil }
+        self.pointedOut.flatMap { $0.isKept(line.id) ? $0 : nil }
     }
 
     var body: some View {
