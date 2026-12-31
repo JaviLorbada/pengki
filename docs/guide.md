@@ -84,6 +84,8 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 | Worktrees | The git worktrees of the repositories in your project folders | One at a time, after a question that [names what you would lose](safety.md#your-code-stays) |
 | Coding agents | What [coding agents and AI tools](coding-agents.md) keep | View only |
 
+Cleaned doesn't count the runtimes, simulators and worktrees that you remove here.
+
 **Simulators.** Quit Simulator first. Then delete a shut-down simulator from its
 inspector, or erase its apps, data and settings and keep the device. Either is
 for good, and asks first. One you made long ago and never used is flagged too,
