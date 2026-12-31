@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 
 /// A temp folder standing in for HOME, removed when the test lets go of it.
 final class TemporaryHome: @unchecked Sendable {
@@ -14,6 +15,10 @@ final class TemporaryHome: @unchecked Sendable {
 
     deinit {
         precondition(root.contains("/pengki-app-tests-"), "refusing to remove \(root)")
-        try? FileManager.default.removeItem(atPath: root)
+        do {
+            try FileManager.default.removeItem(atPath: self.root)
+        } catch {
+            Issue.record(error, "\(self.root) stays behind")
+        }
     }
 }
