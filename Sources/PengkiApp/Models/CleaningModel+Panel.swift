@@ -13,14 +13,13 @@ extension CleaningModel: PanelCleaning {
     }
 
     /// One that can't come back doesn't hold up the others: it can be tried
-    /// again, here or in the window.
+    /// again, here or in the window. One notice tells of all of them.
     func putBack(_ items: [Item]) async {
+        var all = PutBackOutcome()
         for item in items {
-            if self.scan.rows[item]?.canPutBack == true {
-                await self.putBack(item)
-            } else {
-                await self.putBackParts(of: item)
-            }
+            let isWhole = self.scan.rows[item]?.canPutBack == true
+            all = await all.adding(isWhole ? self.bringBack(item) : self.bringPartsBack(of: item))
         }
+        self.tell(all)
     }
 }

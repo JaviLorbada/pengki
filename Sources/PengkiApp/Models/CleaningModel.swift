@@ -420,7 +420,7 @@ extension CleaningModel {
     }
 
     /// Shows `notice`, when it has something to say and the app isn't quitting.
-    private func show(_ notice: CleanNotice) {
+    func show(_ notice: CleanNotice) {
         guard !notice.isEmpty, !self.run.isQuitting else {
             return
         }
@@ -443,13 +443,14 @@ extension CleaningModel {
         self.show(CleanNotice(putBack, tilde: self.scan.tilde))
     }
 
-    /// Moves what cleaning `item` put in the Trash back where it was. It
-    /// takes the rows as a clean does, so it waits for none and none for it.
-    func putBack(_ item: Item) async {
+    /// Moves what cleaning `item` put in the Trash back where it was, for the
+    /// caller to tell what couldn't come. It takes the rows as a clean does, so
+    /// it waits for none and none for it.
+    func bringBack(_ item: Item) async -> PutBackOutcome {
         guard let row = self.scan.rows[item], row.canPutBack, let outcome = row.outcome,
               let cleaner = self.scan.beginCleaning()
         else {
-            return
+            return PutBackOutcome()
         }
 
         let result = await cleaner.putBack(outcome)
@@ -467,15 +468,15 @@ extension CleaningModel {
             self.totals = self.totals.puttingBack(row.kilobytes)
         }
         self.scan.endCleaning(warnings: [])
-        self.show(CleanNotice(result, tilde: self.scan.tilde))
+        return result
     }
 
-    /// Moves what parts cleans of `item` put in the Trash since the scan back where it was.
-    func putBackParts(of item: Item) async {
+    /// The same for what parts cleans of `item` put in the Trash since the scan.
+    func bringPartsBack(of item: Item) async -> PutBackOutcome {
         guard let partsClean = self.toldPartsClean(of: item), partsClean.canPutBack, let row = self.scan.rows[item],
               var result = row.result, let cleaner = self.scan.beginCleaning()
         else {
-            return
+            return PutBackOutcome()
         }
 
         let putBack = await cleaner.putBack(partsClean.outcome.outcome)
@@ -495,7 +496,7 @@ extension CleaningModel {
         // What couldn't come back can be tried again.
         self.partsCleans[item] = partsClean.left(after: putBack)
         self.scan.endCleaning(warnings: [])
-        self.show(CleanNotice(putBack, tilde: self.scan.tilde))
+        return putBack
     }
 }
 

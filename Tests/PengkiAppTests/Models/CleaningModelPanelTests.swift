@@ -51,4 +51,18 @@ struct CleaningModelPanelTests {
         #expect(cleaning.kilobytesInTrash(of: [.npmCache, .toolCaches]) == 64)
         #expect(!cleaning.canAsk, "the window says what couldn't come")
     }
+
+    @Test
+    func `two that can't come back are both told, in one notice`() async throws {
+        let results = [ItemResult(.npmCache, kilobytes: 64), ItemResult(.toolCaches, kilobytes: 5)]
+        let paths = Set(results.flatMap(\.paths))
+        let rows = FakeScanRows(results, cleaner: FakeCleaner(strays: paths))
+        let cleaning = await self.clean([.npmCache, .toolCaches], of: rows)
+        await cleaning.putBack([.npmCache, .toolCaches])
+        let notice = try #require(cleaning.cleanNotice)
+        #expect(!paths.isEmpty)
+        for path in paths {
+            #expect(notice.message.contains(rows.tilde(path)))
+        }
+    }
 }
