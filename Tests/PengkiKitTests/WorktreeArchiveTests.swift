@@ -124,6 +124,31 @@ struct WorktreeArchiveTests {
     }
 
     @Test
+    func `another repository's worktree over files git tracks is named, since git may ignore what is changed in it`()
+        async throws
+    {
+        let other = WorktreeFixture(self.mac.home, at: self.mac.home.path("Elsewhere/Kit"))
+        self.mac.home.write("\(other.repository)/dist/index.js", "kit")
+        other.git(["-C", other.repository, "add", "-f", "dist"])
+        other.commit(in: other.repository, "Track the output")
+        let kit = "\(self.path)/Kit"
+        self.mac.home.write("\(kit)/README", "App\n")
+        self.fixture.git(["-C", self.path, "add", "Kit"])
+        self.fixture.commit(in: self.path, "Add a kit")
+        try TreeRemover().remove(kit)
+        other.add(kit, branch: "mine")
+        self.fixture.git(["-C", self.path, "add", "Kit/.gitignore"])
+        self.fixture.commit(in: self.path, "Ignore the same there")
+        self.mac.home.write("\(kit)/dist/index.js", "changed by hand")
+
+        let engine = try self.mac.engine()
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.changes == 0 && worktree.wouldLose == "Holds a git repository, Kit")
+        #expect(await engine.removeWorktree(worktree) == .holdsMore(WorktreeLoss(repositories: ["Kit"])))
+        #expect(self.mac.home.isFile("\(kit)/dist/index.js"))
+    }
+
+    @Test
     func `the clones resolving packages makes are nothing to lose`() async throws {
         let package = WorktreeFixture(self.mac.home, at: self.mac.home.path("Elsewhere/parser"))
         let build = "\(self.path)/.build"
