@@ -33,7 +33,9 @@ extension ScanModel {
                 let back = await engine.putBack(&parts)
                 outcome = outcome.adding(back)
                 if back.failed.isEmpty {
-                    android.add(one.entry)
+                    if one.isWhole {
+                        android.add(one.entry)
+                    }
                 } else if !parts.isEmpty {
                     left.append(TrashedEntry(entry: one.entry, removed: parts))
                 }

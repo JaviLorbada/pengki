@@ -115,7 +115,10 @@ final class AndroidViewModel {
                 self.moved.insert(TrashedEntry(entry: asked.entry, removed: removed), at: 0)
             case .gone:
                 self.problems[asked.entry.kind] = "\(asked.entry.title) was already gone."
-            case let .stayed(warning, _):
+            case let .stayed(warning, left):
+                if !left.isEmpty {
+                    self.moved.insert(TrashedEntry(entry: asked.entry, removed: left), at: 0)
+                }
                 self.problems[asked.entry.kind] = warning
             }
             return true
@@ -125,16 +128,28 @@ final class AndroidViewModel {
         }
     }
 
-    /// "Moved Gradle's caches folder to the Trash, 9 GB."; nil when none went.
+    /// "Moved Gradle's caches folder to the Trash, 9 GB.", and which emulators
+    /// stayed but for a file; nil when nothing is in the Trash.
     var trashedText: String? {
-        guard let last = self.trashed.first else {
-            return nil
+        let whole = self.trashed.filter(\.isWhole).map(\.entry)
+        let parts = self.trashed.map(\.entry).filter { !whole.contains($0) }
+        guard !whole.isEmpty else {
+            return self.names(parts).map { "Part of \($0) is in the Trash." }
         }
 
-        let several = last.entry.kind == .emulator ? "emulators" : "of Gradle's folders"
-        let what = self.trashed.count == 1 ? last.entry.trashName : "\(self.trashed.count) \(several)"
-        let size = SizeText.of(kilobytes: self.trashed.reduce(0) { $0 + $1.entry.kilobytes })
-        return "Moved \(what) to the Trash, \(size)."
+        let size = SizeText.of(kilobytes: whole.reduce(0) { $0 + $1.kilobytes })
+        let left = self.names(parts).map { " Part of \($0) is there too." } ?? ""
+        return self.names(whole).map { "Moved \($0) to the Trash, \(size).\(left)" }
+    }
+
+    /// "Gradle's caches folder", or "2 emulators"; nil for none.
+    private func names(_ entries: [AndroidEntry]) -> String? {
+        guard entries.count != 1 else {
+            return entries[0].trashName
+        }
+
+        let several = self.trashedKind == .emulator ? "emulators" : "of Gradle's folders"
+        return entries.isEmpty ? nil : "\(entries.count) \(several)"
     }
 
     /// What the screen showing moved to the Trash since the app opened, the

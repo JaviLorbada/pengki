@@ -39,6 +39,15 @@ struct EmulatorFlowTests {
     }
 
     @Test
+    func `only its file back doesn't list it again`() async throws {
+        let (app, pixel) = try await self.appWithoutPixel()
+        let parts = try #require(app.android.trashed.first).removed.filter { $0.original.hasSuffix(".ini") }
+        var trashed = [TrashedEntry(entry: pixel, removed: parts)]
+        #expect(await app.scan.putBack(&trashed)?.failed == [])
+        #expect(self.names == ["Pixel.ini"] && app.scan.android?.emulators == [])
+    }
+
+    @Test
     func `one that can't come back whole can be tried again`() async throws {
         let (app, pixel) = try await self.appWithoutPixel()
         self.fake.write(64, to: ".android/avd/Pixel.avd")

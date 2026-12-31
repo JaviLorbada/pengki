@@ -1,7 +1,7 @@
 import Foundation
-import PengkiKit
 import Testing
 @testable import PengkiApp
+@testable import PengkiKit
 
 @MainActor
 @Suite("Moving Gradle's folders and emulators to the Trash")
@@ -124,6 +124,27 @@ struct AndroidViewModelTrashTests {
         self.listings.onUse = { [android] in android.select(scripts) }
         await self.android.askToRemove(self.caches)
         #expect(self.android.removal.pending == nil)
+    }
+
+    @Test
+    func `a file of one that stayed is said apart, and can be put back`() async throws {
+        self.window.screen = .androidSDK
+        let pixel = try #require(self.listings.android?.emulators.first)
+        let ini = CleanOutcome.Removed(original: "/home/.android/avd/P.ini", trashed: "/Trash/P.ini")
+        self.listings.removal = .stayed(warning: "Some of it is in use.", left: [ini])
+        try await self.remove(pixel)
+        #expect(self.android.problem == "Some of it is in use.")
+        #expect(self.android.trashedText == "Part of the Pixel emulator is in the Trash.")
+
+        self.listings.removal = nil
+        let tablet = AndroidEntry(kind: .emulator, path: "/home/.android/avd/T.avd", title: "Tablet", kilobytes: 1000)
+        self.listings.android?.add(tablet)
+        try await self.remove(tablet)
+        let size = SizeText.of(kilobytes: 1000)
+        #expect(self.android.trashedText
+            == "Moved the Tablet emulator to the Trash, \(size). Part of the Pixel emulator is there too.")
+        await self.android.putBack()
+        #expect(self.android.trashed.isEmpty && self.android.trashedText == nil)
     }
 
     @Test
