@@ -10,15 +10,25 @@ public struct KeptFolder: Sendable, Equatable, Codable {
     public let repository: String
     /// Its size, as `du -sk` prints it.
     public let kilobytes: Int64
-    /// Where each worktree is whose commits are in a cache's clones, sorted;
-    /// none when part of the cache couldn't be read. Nil for a build folder.
+    /// Where each worktree is whose commits are in a cache's clones, sorted.
+    /// Nil for a build folder.
     public let worktrees: [String]?
+    /// The folders in a cache that couldn't be read, so it may have the commits
+    /// of more; nil when there are none.
+    public let unread: [String]?
 
-    public init(path: String, repository: String, kilobytes: Int64, worktrees: [String]? = nil) {
+    public init(
+        path: String,
+        repository: String,
+        kilobytes: Int64,
+        worktrees: [String]? = nil,
+        unread: [String]? = nil,
+    ) {
         self.path = path
         self.repository = repository
         self.kilobytes = kilobytes
         self.worktrees = worktrees
+        self.unread = unread
     }
 
     /// Where the repository sits in the folder, "lib/dependency"; nil when

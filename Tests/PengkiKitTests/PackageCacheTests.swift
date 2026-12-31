@@ -40,6 +40,7 @@ struct PackageCacheTests {
         #expect(events.warnings == [])
         #expect(result.paths == [cache])
         #expect(result.kept?.map(\.worktrees) == [[self.fix]])
+        #expect(result.kept?.map(\.unread) == [nil])
         #expect(result.kept?.map(\.kilobytes) == [result.kilobytes])
         let named = clone == .swiftpms ? "repositories/parser-09d89c53" : "checkouts/parser"
         #expect(result.kept?.map(\.repositoryInside) == [named])
@@ -92,6 +93,27 @@ struct PackageCacheTests {
             [.posixPermissions: 0o755],
             ofItemAtPath: "\(trashed)/repositories/parser-09d89c53/worktrees",
         )
+    }
+
+    @Test
+    func `one someone was told of stays if a part can't be read since, until they are told that too`() async throws {
+        self.caches.addWorktree(self.fix, to: .swiftpms)
+        let cache = self.caches.cache(of: .swiftpms)
+        let app = try self.mac.engine(includeExtras: false, listsKeptFolders: true)
+        let before = try #require(await app.scan().collected().result(.swiftpmCache))
+
+        let closed = "repositories/kit-1a2b3c/worktrees"
+        self.mac.home.mkdir("\(cache)/\(closed)")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: "\(cache)/\(closed)")
+        let kept = await app.clean(before, mode: .trash)
+        #expect(kept.removed.isEmpty)
+        #expect(kept.warnings == ["Skipped \(cache): Pengki couldn't look all through it for git worktrees."])
+
+        let result = try #require(await app.scan().collected().result(.swiftpmCache))
+        #expect(result.kept?.map(\.worktrees) == [[self.fix]])
+        #expect(result.kept?.map(\.unread) == [["\(cache)/\(closed)"]])
+        let trashed = try #require(await app.clean(result, mode: .trash).removed.first?.trashed)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(trashed)/\(closed)")
     }
 
     @Test

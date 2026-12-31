@@ -149,11 +149,11 @@ folders. Under the script's name there is no search and no second question, as
 The two shared caches of package clones, Xcode's `SourcePackages` and SwiftPM's
 own, are kept in the same way while a clone in them has the commits of a git
 worktree (`PackageCacheScanner`). Git keeps something in the clone for each
-worktree made from it, with where that one is, so `CloneWorktrees` needs no walk:
-it lists `worktrees` in each bare clone, each checkout and its submodules, and a
-clean does again. A worktree the scan already named isn't a new answer there;
-another one is. One that is gone still counts, since it may only have moved, until
-`git worktree prune`.
+worktree made from it, with where that one is, so `CloneWorktrees` needs no
+walk: it lists `worktrees` in each bare clone, each checkout and its submodules,
+and a clean does again. A worktree the scan already named isn't a new answer
+there; another one is, and so is a part it can no longer read. One that is gone
+still counts, since it may only have moved, until `git worktree prune`.
 
 A build folder in a worktree outside the project folders, where a coding agent
 may be building, has two checks more (`ItemResult.worktrees` tells which those

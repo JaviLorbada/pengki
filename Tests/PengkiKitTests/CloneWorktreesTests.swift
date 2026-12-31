@@ -28,7 +28,7 @@ struct CloneWorktreesTests {
         }
         let found = CloneWorktrees(in: self.caches.cache(of: clone))
         #expect(found.paths == [again, self.caches.fix])
-        #expect(found.unread == nil)
+        #expect(found.unread == [])
     }
 
     @Test(arguments: [false, true])
@@ -51,10 +51,10 @@ struct CloneWorktreesTests {
     func `submodules that can't be looked at, only listed, may have some too`() throws {
         self.caches.addWorktree(self.caches.fix, to: .xcodesSubmodule)
         let cache = self.caches.cache(of: .xcodesSubmodule)
-        #expect(CloneWorktrees(in: cache).unread == nil)
+        #expect(CloneWorktrees(in: cache).unread == [])
 
         try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: self.modules)
-        #expect(CloneWorktrees(in: cache).unread == self.modules)
+        #expect(CloneWorktrees(in: cache).unread == [self.modules])
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.modules)
     }
 }

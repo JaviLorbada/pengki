@@ -9,8 +9,8 @@ struct CloneWorktrees {
     private(set) var paths: [String] = []
     /// The first clone with one.
     private(set) var clone: String?
-    /// The first folder that couldn't be read, so there may be more.
-    private(set) var unread: String?
+    /// The folders that couldn't be read, so there may be more.
+    private(set) var unread: [String] = []
 
     /// Looks where the clones are in `folder`, or in a `SourcePackages` there,
     /// and nowhere else, so it takes no walk: a bare one for each package in
@@ -34,16 +34,25 @@ struct CloneWorktrees {
     /// The cache at `folder`, `kilobytes` in size, as one that is kept; nil
     /// when nothing keeps it.
     func kept(_ folder: String, kilobytes: Int64) -> KeptFolder? {
-        (self.clone ?? self.unread).map {
-            KeptFolder(path: folder, repository: $0, kilobytes: kilobytes, worktrees: self.paths)
+        (self.clone ?? self.unread.first).map {
+            KeptFolder(
+                path: folder,
+                repository: $0,
+                kilobytes: kilobytes,
+                worktrees: self.paths,
+                unread: self.unread.isEmpty ? nil : self.unread,
+            )
         }
     }
 
-    /// Why the cache at `folder` stays, as a warning; nil when it can go. A
-    /// worktree doesn't keep one whoever cleans it was `told` of it for.
+    /// Why the cache at `folder` stays, as a warning; nil when it can go.
+    /// Neither a worktree nor a part that couldn't be read keeps it once whoever
+    /// cleans it was `told` of it.
     func reasonToKeep(_ folder: String, told: KeptFolder?, policy: PathPolicy) -> String? {
-        let untold = self.paths.filter { path in told?.worktrees?.contains { $0.bytesEqual(path) } != true }
-        let names = untold.map(policy.tilde)
+        let untold = { (found: [String], told: [String]?) in
+            found.filter { path in told?.contains { $0.bytesEqual(path) } != true }
+        }
+        let names = untold(self.paths, told?.worktrees).map(policy.tilde)
         let start = "Skipped \(policy.tilde(folder)):"
         if let last = names.last {
             return names.count == 1
@@ -51,7 +60,7 @@ struct CloneWorktrees {
                 : "\(start) it has the commits of \(names.count) git worktrees, "
                     + "\(names.dropLast().joined(separator: ", ")) and \(last)."
         }
-        return self.unread == nil || told != nil
+        return untold(self.unread, told?.unread).isEmpty
             ? nil
             : "\(start) Pengki couldn't look all through it for git worktrees."
     }
@@ -92,7 +101,7 @@ struct CloneWorktrees {
     private mutating func names(in folder: String) -> [String] {
         let names = FileSystem.childNames(folder)
         if FileSystem.isClosedFolder(folder) || names.isEmpty && FileSystem.isUnreadable(folder) {
-            self.unread = self.unread ?? folder
+            self.unread.append(folder)
         }
         return names.sortedBytewise()
     }

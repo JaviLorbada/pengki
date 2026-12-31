@@ -63,8 +63,9 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   commits of a worktree in the clone you made it from. The caches Xcode's builds
   and SwiftPM share are full of clones, so one with a worktree's commits is
   treated the same: the app warns and asks first, and `pengki` keeps it and says
-  where the worktree is. Both look again right before the cache goes. A worktree
-  you deleted by hand counts until you run `git worktree prune` in the clone.
+  where the worktree is. So is one Pengki can't read whole, since it may have
+  some. Both look again right before the cache goes. A worktree you deleted by
+  hand counts until you run `git worktree prune` in the clone.
 - **No Xcode archive in a build folder, unless you pick it.** A script can leave
   an `.xcarchive` in a project's `build` folder, and it may be the only copy of
   a version you shipped. A folder that holds one, at any depth, counts in no
