@@ -18,8 +18,7 @@ app updates from. Nothing is published from a laptop.
 2. **Version.** Set `MARKETING_VERSION` in `version.env`, and `BUILD_NUMBER` to
    the date and time in UTC, `date -u +%Y%m%d%H%M`. Set the same two in
    `Sources/PengkiKit/Support/ProductInfo.swift`, `version` and `build`; a
-   test fails until they match. In `packaging/`, set the cask's `version` and
-   the tag in the formula's `url`, which no test checks.
+   test fails until they match.
 3. **Checks.** `make lint test`, `make acceptance DOTFILES=<dotfiles checkout>`
    and `Scripts/try_update.sh`, which tries an update ([Updates](#updates)).
    Commit, and merge it to main through a pull request.
@@ -43,13 +42,22 @@ app updates from. Nothing is published from a laptop.
    git push origin v<version>
    ```
 
-6. **Homebrew**, once there is a tap; there isn't one yet. Copy the formula and
-   the cask from `packaging/`, and set their `sha256`. The cask's is the app
-   zip's, which the release page shows; the formula's is the source tarball's:
+6. **Homebrew.** Wait until the release is on GitHub. Then point
+   [the tap](https://github.com/JaviLorbada/homebrew-tap)'s cask at it, from a
+   checkout of the tap. The script writes the version and the app zip's SHA-256,
+   and shows what changed:
 
    ```bash
-   curl -sL https://github.com/JaviLorbada/pengki/archive/refs/tags/v<version>.tar.gz | shasum -a 256
+   git -C <tap checkout> pull
+   Scripts/update_tap.sh <tap checkout>
+   git -C <tap checkout> commit -am "Pengki <version>"
+   git -C <tap checkout> push
    ```
+
+   Change `Casks/pengki.rb` by hand too when the release needs a newer macOS,
+   moves the tool inside the app, or keeps data in a new folder (`zap`). In a new
+   checkout, turn on its commit check first:
+   `git config core.hooksPath .githooks`.
 
 ## Release notes
 
