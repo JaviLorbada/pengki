@@ -72,8 +72,15 @@ struct ArchiveCleanTests {
         #expect(outcome.outcome.canPutBack)
         #expect(!self.mac.home.exists(self.build))
 
-        #expect(await engine.putBack(outcome.outcome).restored == [self.build])
+        let putBack = await engine.putBack(outcome.outcome)
+        #expect(putBack.restored == [self.build])
         #expect(self.mac.home.isFile("\(self.archive)/dSYMs/file"))
+
+        let line = try #require(outcome.outcome.line(of: result, by: .app, at: Date()))
+        #expect(line.to == .trash)
+        #expect(!line.atLeast)
+        let back = outcome.outcome.lines(for: putBack, by: .app, at: Date())
+        #expect([line.change] + back.map(\.change) == [9, -9], "the record has it too, at its own size")
     }
 
     @Test(arguments: [CleanMode.trash, .delete])
