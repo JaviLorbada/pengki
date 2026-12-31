@@ -56,8 +56,14 @@ extension CleanOutcome {
     /// This clean with when each folder went and what it took: the bytes
     /// `deleted` says left the disk or, in the Trash, what the scan measured. A
     /// folder nobody measured, or that couldn't be read, is unknown there, and
-    /// so is one deleted with no byte counted, unless it was empty.
-    func weighed(against result: ItemResult, deleted: [String: Int64], at now: Date) -> CleanOutcome {
+    /// so is one deleted with no byte counted, unless it was empty. More went of
+    /// those in `uncounted` than their bytes say.
+    func weighed(
+        against result: ItemResult,
+        deleted: [String: Int64],
+        uncounted: Set<String>,
+        at now: Date,
+    ) -> CleanOutcome {
         let measured = { (path: String) -> Int64? in
             // An item with one folder may have only the size of the whole.
             let size = result.folderKilobytes.map { $0[path] } ?? (result.paths == [path] ? result.kilobytes : nil)
@@ -75,6 +81,7 @@ extension CleanOutcome {
             let kilobytes = took(folder.original)
             outcome.removed[index].kilobytes = kilobytes
             outcome.removed[index].atLeast = !result.sizeKnown || kilobytes == nil
+                || uncounted.contains(folder.original)
         }
         outcome.stopped = Set((self.failed + self.skipped).filter { deleted[$0] != nil })
         return outcome

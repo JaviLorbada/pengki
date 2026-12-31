@@ -627,9 +627,10 @@ tell how much went. Nor has it in later cleans until it is measured again, since
 its row keeps the scan's size: one `RecordingCleaner` serves all the cleans of a
 scan, and remembers. A Put Back counts only what came back, off the clean it was
 in, however many scans ago. What is deleted counts as the bytes that left the
-disk, more or fewer than the scan measured, and as unknown when none did; what
-goes to the Trash counts at the scan's size. There, a folder the scan couldn't
-read, or doesn't measure, as those Xcode didn't make, is of an unknown size.
+disk, more or fewer than the scan measured, as at least those when FileManager
+took more, and as unknown when none did; what goes to the Trash counts at the
+scan's size. There, a folder the scan couldn't read, or doesn't measure, as those
+Xcode didn't make, is of an unknown size.
 simctl and brew count at the size the scan gave, for good, when they succeed.
 
 While an item goes, the ring eats its segment bite by bite, or the share of it

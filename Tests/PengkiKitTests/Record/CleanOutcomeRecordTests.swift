@@ -57,7 +57,7 @@ struct CleanOutcomeRecordTests {
         // The first try took some, and the second found a reason to keep it.
         var kept = CleanOutcome(item: result.item, mode: .delete)
         kept.skipped = result.paths
-        kept = kept.weighed(against: result, deleted: [result.paths[0]: 8 * 1024], at: self.now)
+        kept = kept.weighed(against: result, deleted: [result.paths[0]: 8 * 1024], uncounted: [], at: self.now)
         #expect(kept.stopped == [result.paths[0]])
     }
 
@@ -283,5 +283,24 @@ struct CleanOutcomeRecordTests {
         #expect(went.kilobytes == (mode == .trash ? result.kilobytes : 64))
         #expect(went.atLeast == false)
         #expect(went.to == (mode == .trash ? .trash : .forGood))
+    }
+}
+
+/// When the fast walk can't finish, and FileManager goes on without counting.
+extension CleanOutcomeRecordTests {
+    @Test
+    func `a delete that FileManager finishes took at least what was counted`() async throws {
+        let (engine, result) = try await self.scanned()
+        // A file that comes once the walk has listed the folder stops the walk.
+        let late = Mutex<String?>(self.cache("CocoaPods/late"))
+        let clean = await engine.clean([.folder(result.paths[0])], of: result, mode: .delete) { _ in
+            if let late = late.withLock({ $0.take() }) {
+                self.mac.home.writeZeros(late, kilobytes: 32)
+            }
+        }
+        #expect(!self.mac.home.exists(result.paths[0]))
+        let line = try #require(clean.outcome.line(of: result, by: .app, at: self.now))
+        #expect(line.kilobytes == 64)
+        #expect(line.atLeast)
     }
 }

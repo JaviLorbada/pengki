@@ -184,7 +184,12 @@ extension Engine {
                 outcome.record(attempt, of: path, policy: policy, saysWhy: config.explainsFailedRemovals)
             }
         }
-        return outcome.weighed(against: result, deleted: tally.deleted, at: dependencies.clock.now())
+        return outcome.weighed(
+            against: result,
+            deleted: tally.deleted,
+            uncounted: tally.uncounted,
+            at: dependencies.clock.now(),
+        )
     }
 
     /// Tries each path that failed once more, after the item's others: what
@@ -264,7 +269,7 @@ extension Engine {
                     tally.finish(path)
                 }
                 try await Self.offPool { [files = dependencies.files] in
-                    try files.remove(path, progress: tally.report)
+                    try files.remove(path) { tally.report($0, of: path) }
                 }
                 return .removed(.init(original: path, trashed: nil))
             case .trash:
@@ -394,6 +399,7 @@ private final class Tally: Sendable {
     private let progress: (@Sendable (Int64) -> Void)?
     /// `current` is nil until something of the path went.
     private let bytes = Mutex((finished: Int64(0), current: Int64?.none, byPath: [String: Int64]()))
+    private let more = Mutex<Set<String>>([])
 
     init(_ progress: (@Sendable (Int64) -> Void)?) {
         self.progress = progress
@@ -405,11 +411,20 @@ private final class Tally: Sendable {
         self.bytes.withLock { $0.byPath }
     }
 
-    @Sendable func report(_ current: Int64) {
+    /// Those of `deleted` that more went of than its bytes say.
+    var uncounted: Set<String> {
+        self.more.withLock(\.self)
+    }
+
+    /// `current` is nil when some of `path` went that nobody counted.
+    func report(_ current: Int64?, of path: String) {
+        if current == nil {
+            self.more.withLock { _ = $0.insert(path) }
+        }
         // Threads report out of order now and then; the total only grows,
         // and goes out under the lock so it arrives in order too.
         self.bytes.withLock {
-            let most = max($0.current ?? 0, current)
+            let most = max($0.current ?? 0, current ?? 0)
             $0.current = most
             self.progress?($0.finished + most)
         }

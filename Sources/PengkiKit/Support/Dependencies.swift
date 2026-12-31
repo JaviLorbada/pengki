@@ -65,8 +65,8 @@ public protocol FileSystemAccess: Sendable {
     func contents(of path: String) -> Data?
     /// Removes a file, or a folder and everything in it. `progress` receives
     /// the bytes removed so far, from any thread, once files in it went, even
-    /// when that freed nothing.
-    func remove(_ path: String, progress: @escaping @Sendable (Int64) -> Void) throws
+    /// when that freed nothing, and nil when some went that nobody counted.
+    func remove(_ path: String, progress: @escaping @Sendable (Int64?) -> Void) throws
 }
 
 extension FileSystemAccess {
@@ -103,7 +103,7 @@ public struct LiveFileSystem: FileSystemAccess {
     public func contents(of path: String) -> Data? { FileManager.default.contents(atPath: path) }
     /// Throws the fast walk's `Errno` when FileManager can't finish either:
     /// the walk's is the step that failed, where FileManager's can name another.
-    public func remove(_ path: String, progress: @escaping @Sendable (Int64) -> Void) throws {
+    public func remove(_ path: String, progress: @escaping @Sendable (Int64?) -> Void) throws {
         do throws(Errno) {
             try TreeRemover(emptiesMountedDisks: self.emptiesMountedDisks).remove(path, progress: progress)
         } catch {
@@ -116,6 +116,7 @@ public struct LiveFileSystem: FileSystemAccess {
             let walk = error
             do {
                 try FileManager.default.removeItem(atPath: path)
+                progress(nil)
             } catch {
                 throw walk
             }
