@@ -38,6 +38,8 @@ struct ProtectedFoldersTests {
         ("Library/Developer/Mine", "Notes"),
         (".android", "avd"),
         (".codex", "sessions"),
+        ("Library", "\u{301}Notes"),
+        (".codex", "\u{301}notes"),
     ])
     func `nothing in the Library, or in a hidden folder of the home folder, goes`(
         location: String,
@@ -47,7 +49,7 @@ struct ProtectedFoldersTests {
         let (listed, outcome) = try await self.cleaned(name, in: location)
         #expect(listed.protection == .system)
         #expect(outcome.removed.isEmpty)
-        #expect(outcome.warnings.contains { $0.contains(name) })
+        #expect(outcome.warnings.contains { $0.utf8.contains(name.utf8) })
         #expect(self.home.isDirectory(self.home.path("\(location)/\(name)/Inside")))
     }
 

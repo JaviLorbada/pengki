@@ -58,8 +58,8 @@ struct ProtectedFolders {
             return true
         }
 
-        let first = folder.dropFirst(self.policy.homeReal.count + 1).prefix { $0 != "/" }
-        return first.hasPrefix(".") || first.lowercased() == "library"
+        let first = folder.removingPrefix("\(self.policy.homeReal)/").pathNames.first ?? ""
+        return first.hasBytePrefix(".") || first.lowercased() == "library"
     }
 
     /// The archive, app, SDK or emulator that `folder` is inside, when the
