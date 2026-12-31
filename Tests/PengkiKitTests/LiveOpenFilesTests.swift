@@ -21,6 +21,12 @@ struct LiveOpenFilesTests {
         #expect(programs[used].map { ProcessInfo.processInfo.processName.hasPrefix($0) } == true)
 
         try file.close()
-        #expect(await LiveOpenFiles().programs(in: [used, idle]).isEmpty)
+        // A program another test starts holds a copy of the file for a moment,
+        // until macOS closes what it doesn't inherit: look again.
+        var stillAtWork = true
+        for _ in 0..<50 where stillAtWork {
+            stillAtWork = await !LiveOpenFiles().programs(in: [used, idle]).isEmpty
+        }
+        #expect(!stillAtWork)
     }
 }
