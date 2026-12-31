@@ -29,6 +29,18 @@ struct MountedDisksTests {
         #expect(try disks.disks(in: "/home/Web") == [])
     }
 
+    /// Swift takes a slash and a combining accent after it for one character.
+    @Test
+    func `the folder is found when the disk's name, or its own, starts with an accent`() throws {
+        let disks = MountedDisks(reader: FakeMounts(
+            "/home/App/build/\u{301}disk",
+            "/home/\u{301}Web/build/mnt/\u{301}disk",
+        ))
+        #expect(try disks.disks(in: "/home/App/build") == ["\u{301}disk"])
+        #expect(try disks.disks(in: "/home/\u{301}Web/build") == ["mnt/\u{301}disk"])
+        #expect(try disks.disks(in: "/home/App/build/\u{301}disk") == [])
+    }
+
     @Test(arguments: ["", "/System/Volumes/Data"], ["", "/System/Volumes/Data"])
     func `the folder is found whether its path and the disk's start at the root or at the data volume`(
         folder: String,
