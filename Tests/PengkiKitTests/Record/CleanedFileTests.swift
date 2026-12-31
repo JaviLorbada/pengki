@@ -63,7 +63,7 @@ struct CleanedFileTests {
     func `a line goes after 90 days, and a Put Back with the clean it takes from`() async throws {
         let file = self.file()
         let kept = [self.line(daysAgo: 89.9), self.line(daysAgo: 89, of: 89.8)]
-        try await file.add([self.line(daysAgo: 90.1), self.line(daysAgo: 89.9, of: 90.1)] + kept)
+        try await file.add([self.line(daysAgo: 90.1), self.line(daysAgo: 0, of: 90.1)] + kept)
         let history = try await file.load()
         #expect(history.lines == kept)
         #expect(history.lines.map(\.change) == [16, -16])
