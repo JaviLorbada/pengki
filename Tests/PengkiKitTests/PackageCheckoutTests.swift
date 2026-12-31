@@ -22,7 +22,8 @@ struct PackageCheckoutTests {
         self.checkout = WorktreeFixture(home, at: "\(self.build)/checkouts/parser")
         self.checkout.git(["clone", "-q", "--bare", self.checkout.repository, self.clone])
         let submodule = ["-c", "protocol.file.allow=always", "submodule", "--quiet"]
-        library.git(["-C", library.repository] + submodule + ["add", core.repository, "Vendor/Core"])
+        let add = ["add", "--name", "Vendor/HEAD/Core", core.repository, "Core"]
+        library.git(["-C", library.repository] + submodule + add)
         library.commit(in: library.repository, "Add Core")
         self.checkout.git(["-C", self.checkout.repository] + submodule + ["add", library.repository, "Library"])
         self.checkout.git(["-C", self.checkout.repository] + submodule + ["update", "--init", "--recursive"])
@@ -53,8 +54,8 @@ struct PackageCheckoutTests {
         #expect(try await self.scan(with: engine).kept == [])
     }
 
-    /// Git keeps a submodule's repository in the checkout's own.
-    @Test(arguments: ["Library", "Library/modules/Vendor/Core"], [0, 0o444])
+    /// Git keeps a submodule's repository in the checkout's own, by its name.
+    @Test(arguments: ["Library", "Library/modules/Vendor/HEAD/Core"], [0, 0o444])
     func `it counts after git let the submodule go, or when that can't be read`(submodule: String, mode: Int) throws {
         let packages = PackageClones(folder: self.build)
         let git = "\(self.checkout.repository)/.git"
@@ -69,6 +70,17 @@ struct PackageCheckoutTests {
         try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: "\(git)/modules")
         #expect(!packages.isCheckout(git))
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(git)/modules")
+    }
+
+    /// It leads nowhere once git packed the branch it names.
+    @Test
+    func `it counts when a submodule's HEAD is a link, as old versions of git made it`() throws {
+        let git = "\(self.checkout.repository)/.git"
+        let head = "\(git)/modules/Library/HEAD"
+        self.checkout.git(["--git-dir", FileSystem.dirname(head), "worktree", "add", "-q", self.fix])
+        try FileManager.default.removeItem(atPath: head)
+        self.mac.home.symlink("refs/heads/packed", at: head)
+        #expect(!PackageClones(folder: self.build).isCheckout(git))
     }
 
     @Test

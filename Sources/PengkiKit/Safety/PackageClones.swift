@@ -77,7 +77,10 @@ struct PackageClones: Sendable {
 
         let folders = FileSystem.childNames(modules).map { "\(modules)/\($0)" }
         return folders.filter(self.isRealDirectory).contains { folder in
-            FileSystem.exists("\(folder)/HEAD")
+            // "Vendor/HEAD" may be one too. In an old repository it is a link,
+            // to a branch git may have packed.
+            let head = "\(folder)/HEAD"
+            return FileSystem.existsOrIsSymlink(head) && !self.isRealDirectory(head)
                 ? self.hasWorktreesElsewhere(folder)
                 : self.haveWorktreesElsewhere(folder)
         }
