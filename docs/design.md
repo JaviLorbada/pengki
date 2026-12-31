@@ -173,12 +173,36 @@ Trash: "Building doesn't bring back what's archived inside".
 What needs care comes after the costs, a sentence each beside the same sign: a
 git repository that goes too, an Xcode archive, by its name and day, a folder
 that just changed, so something may be building in it, or Xcode being open.
-Clean is the prominent action and answers Return. Delete, which nothing brings
-back, answers only a click.
+Its buttons follow the rule below: Clean is the main one, and Delete, with the
+Trash off, is red.
 
 The sheet is 420 points wide with 20 around it, 20 to the first line, 16
 between lines and 24 to the buttons. Signs sit in a 20 by 16 box, so the words
 line up. Quitting Xcode first stays an alert: it is one short question.
+
+## The buttons of a question
+
+A sheet takes its buttons from `QuestionButtonsView`, which doesn't choose a look:
+`QuestionAction` says whether what the action takes can come back, and the look and
+the key follow from that.
+
+| Button | Look | Key |
+|---|---|---|
+| The action, when what it takes can come back | The accent color, on the right | Return |
+| The action, when what it takes is gone for good | Red, on the right | None: only a click, or Space while it has the focus |
+| Cancel | Gray, left of the action | Escape |
+| OK, when there is nothing to decide | The accent color, alone | Return |
+
+- "Can come back" means from the Trash, by a new build or by a new download. When
+  Pengki can't be sure, the action is gone for good.
+- A warning over the buttons doesn't change them. The person asked for the action,
+  so it is the main button, and the warning says what to check first.
+- Cancel is never the main button. Apple's guidelines
+  [say the same](https://developer.apple.com/design/human-interface-guidelines/alerts#Buttons).
+- With Move to Trash off, a clean is red, also for caches that a build makes again:
+  the person turned off the one way to put back a folder that went by mistake.
+- Clean stays the main button when simulators without a runtime, or Homebrew's old
+  versions, go with the rest. The sheet says that those can't be put back.
 
 ## Status colors
 
@@ -242,7 +266,11 @@ they are the color, and on a selected row they are white. That is 4.5:1 or more,
 and 7:1 with Increase Contrast. `make lint` stops words in the color itself.
 
 Red is no status: nothing the app shows is that urgent, and orange already
-asks for a look.
+asks for a look. Red says what a button does, not how something is: only a
+question's button for what nothing brings back is red. The color is
+`Palette.goneForGood`, the system's red a step darker, so its white label reads
+at 4.5:1 or more. A view takes it from `QuestionAction` and never names it. The
+destructive role isn't enough: in a sheet macOS leaves such a button gray.
 
 ## Motion
 
