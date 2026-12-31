@@ -109,6 +109,18 @@ struct CleanPromptTests {
     }
 
     @Test
+    func `the rest of DerivedData, ticked or whole, is asked about with the kept folder in it`() {
+        var found = self.derivedData
+        let packages = "/dd/SourcePackages"
+        found.kept = [KeptFolder(path: packages, repository: "\(packages)/checkouts/parser", kilobytes: 4)]
+        let note = "The rest of DerivedData holds a git repository, checkouts/parser: its edits and commits go too."
+        #expect(self.question([.other], in: found).keptNote == note)
+        #expect(self.question([.moduleCache], in: found).keptNote.isEmpty)
+        let rows = [Item: ScanRow](measured: [found])
+        #expect(PendingClean(items: [.derivedData], stage: .confirm, rows: rows).keptNote == note)
+    }
+
+    @Test
     func `one project is the one to close, when Xcode is open and builds into it`() {
         let project = self.question([.folder("/dd/Atlas-abc")], in: self.derivedData, xcodeOpen: true)
         #expect(project.partsSubject == "DerivedData for Atlas")

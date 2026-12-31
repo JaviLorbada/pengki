@@ -66,6 +66,12 @@ struct KeptFoldersViewModelTests {
         #expect(lines.map(\.id) == folders)
         #expect(lines.map(\.name) == ["kite-1", "SourcePackages"])
         #expect(lines.map(\.part) == [.folder(folders[0]), .other])
+
+        var rest = result
+        rest.kept?.removeFirst()
+        let (one, _) = self.kept(ScanRow(item: .derivedData, state: .measured, result: rest))
+        #expect(one.warning(for: .derivedData)
+            == "The rest of DerivedData has a git repository. Check it before you clean.")
     }
 
     @Test
