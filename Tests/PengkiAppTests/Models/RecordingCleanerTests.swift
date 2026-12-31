@@ -122,7 +122,9 @@ struct RecordingCleanerTests {
         #expect(lines.map(\.atLeast) == [true, true, true, false])
     }
 
-    @Test(.timeLimit(.minutes(2)))
+    /// The limit counts from the start of the run, the whole queue for the main
+    /// actor included.
+    @Test(.timeLimit(.minutes(5)))
     func `the record is the home's own file, and a clean that takes nothing leaves it alone`() async throws {
         self.fake.write(64, to: ".npm/_cacache")
         let scan = ScanModel(
@@ -136,13 +138,15 @@ struct RecordingCleanerTests {
         let cleaner = try #require(scan.beginCleaning())
         // This Trash refuses everything.
         #expect(await cleaner.clean(result, mode: .trash, progress: nil).failed == result.paths)
-        _ = await cleaner.clean(result, mode: .delete, progress: nil)
+        let deleted = await cleaner.clean(result, mode: .delete, progress: nil)
+        try #require(deleted.removed.map(\.original) == result.paths, "\(deleted.warnings)")
 
         let file = CleanedFile(home: self.fake.home.path)
-        // Nothing tells when it is written, as nothing waits for it.
+        // Nothing tells when it is written, as nothing waits for it. It counts
+        // looks, not time, as each waits its turn on the main actor.
         var lines: [CleanedLine] = []
-        while lines.isEmpty {
-            try await Task.sleep(for: .milliseconds(5))
+        for _ in 0..<6000 where lines.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
             lines = try await file.load().lines
         }
         #expect(lines.map(\.to) == [.forGood])
