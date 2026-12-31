@@ -143,11 +143,10 @@ final class AppCoordinator {
         )
         self.marks = MarksModel(scan: scan)
         let quitter = quitter ?? WorkspaceAppQuitter()
-        let runningApps = RunningAppsModel(checker: dependencies.tools.runningApps, quitter: quitter)
+        self.runningApps = RunningAppsModel(checker: dependencies.tools.runningApps, quitter: quitter)
         let moveToTrash = preferences.startWithTrash(in: environment, protecting: dependencies.protectedHome)
-        let cleaning = CleaningModel(scan: scan, marks: self.marks, apps: runningApps, moveToTrash: moveToTrash)
+        let cleaning = CleaningModel(scan: scan, marks: self.marks, apps: self.runningApps, moveToTrash: moveToTrash)
         self.scan = scan
-        self.runningApps = runningApps
         self.cleaning = cleaning
         self.updates = UpdatesModel(updater: updater, preferences: preferences)
         self.dock = DockModel(preferences: preferences, dockIcon: dockIcon ?? ActivationPolicyDockIcon())
@@ -160,7 +159,7 @@ final class AppCoordinator {
             scan: scan,
             cleaning: cleaning,
             totals: cleaning,
-            apps: runningApps,
+            apps: self.runningApps,
             preferences: preferences,
             finder: finder,
             pasteboard: pasteboard ?? GeneralPasteboard(),
@@ -174,7 +173,7 @@ final class AppCoordinator {
         self.unrecognizedFolders = UnrecognizedFoldersViewModel(scan: scan, marks: self.marks, finder: finder)
         self.xcodes = XcodesViewModel(scan: scan, finder: finder)
         self.runtimes = RuntimesViewModel(scan: scan, preferences: preferences)
-        self.simulators = SimulatorsViewModel(scan: scan, preferences: preferences, apps: runningApps)
+        self.simulators = SimulatorsViewModel(scan: scan, preferences: preferences, apps: self.runningApps)
         self.worktrees = WorktreesViewModel(scan: scan, preferences: preferences, finder: finder)
         self.android = AndroidViewModel(window: self.window, scan: scan, preferences: preferences, finder: finder)
         self.agents = AgentsViewModel(window: self.window, scan: scan)
@@ -182,7 +181,7 @@ final class AppCoordinator {
             window: self.window,
             scan: scan,
             listings: scan,
-            apps: runningApps,
+            apps: self.runningApps,
             preferences: preferences,
         )
         self.cleaned = CleanedViewModel(record: record, scan: scan)
@@ -191,7 +190,7 @@ final class AppCoordinator {
             scan: scan,
             results: scan,
             cleaning: cleaning,
-            apps: runningApps,
+            apps: self.runningApps,
             window: self.window,
             preferences: preferences,
             updates: self.updates,
