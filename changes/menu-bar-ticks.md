@@ -1,1 +1,0 @@
-- Tick the caches you want to clean in the menu bar item's panel.

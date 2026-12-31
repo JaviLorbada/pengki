@@ -1,1 +1,0 @@
-- In the inspector's lists, the check mark and the size are level with a long name's first line.

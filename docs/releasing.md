@@ -93,6 +93,7 @@ The words:
   | 🗂️ | worktrees |
   | 🔐 | macOS permissions |
   | 🧭 | getting around the window |
+  | 📊 | what you cleaned |
 
   A meaning none of these has gets a new emoji here first.
 
