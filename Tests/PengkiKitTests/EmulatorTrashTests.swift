@@ -93,10 +93,9 @@ struct EmulatorTrashTests {
     @Test
     func `when their folder can't be listed, its ini still goes with it`() async throws {
         let entry = try await self.pixel()
-        let files = FileManager.default
-        try files.setAttributes([.posixPermissions: 0o300], ofItemAtPath: self.avd)
+        try FileManager.default.setAttributes([.posixPermissions: 0o300], ofItemAtPath: self.avd)
         let removal = try await self.engine().moveToTrash(entry)
-        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.avd)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.avd)
         #expect(self.trashed == ["Pixel.avd", "Pixel.ini"], "\(removal)")
     }
 
@@ -126,6 +125,17 @@ struct EmulatorTrashTests {
         }
         _ = try await self.engine().moveToTrash(entry)
         #expect(self.trashed == (kind == "folder" ? ["Pixel.avd"] : ["Pixel.avd", "Pixel.ini"]))
+    }
+
+    @Test(arguments: ["Big", "Big/Other.avd"])
+    func `an ini that may start an emulator nobody can look at stays`(closed: String) async throws {
+        let entry = try await self.pixel()
+        self.home.fill(self.home.path("Big/Other.avd"))
+        self.home.write("\(self.avd)/Other.ini", "path=\(self.home.path("Big/Other.avd"))\npath.rel=avd/Pixel.avd\n")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: self.home.path(closed))
+        _ = try await self.engine().moveToTrash(entry)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: self.home.path(closed))
+        #expect(self.trashed == ["Pixel.avd", "Pixel.ini"])
     }
 
     @Test

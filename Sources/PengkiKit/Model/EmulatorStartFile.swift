@@ -2,7 +2,8 @@
 /// it, and the emulator starts by its name.
 struct EmulatorStartFile {
     let path: String
-    /// Nil for a link, or a file that can't be read: no telling what it starts.
+    /// Nil for a link, or when the file or a folder it names can't be read: no
+    /// telling what it starts.
     private let leads: [FileID]?
     /// Nil when nothing is there, or a folder by its name.
     let id: FileID?
@@ -20,10 +21,10 @@ struct EmulatorStartFile {
         // Android Studio reads `path` first and the emulator `path.rel`, which
         // starts in `~/.android`. Each takes the other when its folder is gone.
         let properties = Properties(path)
-        self.leads = [properties["path"], properties["path.rel"].map { "\(android)/\($0)" }]
-            .compactMap(\.self)
-            .compactMap(FileSystem.physicalDirectory)
-            .compactMap { FileID($0) }
+        let folders = [properties["path"], properties["path.rel"].map { "\(android)/\($0)" }].compactMap(\.self)
+        self.leads = folders.contains { FileSystem.lookupFailure($0, followingLinks: true) != nil }
+            ? nil
+            : folders.filter(FileSystem.isDirectory).compactMap { FileID(FileSystem.resolved($0)) }
     }
 
     var isClear: Bool {
