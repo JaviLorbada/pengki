@@ -103,7 +103,9 @@ extension CleaningModel {
         await self.apps.refresh()
         let open = self.apps.open
         if items.contains(where: \.needsXcodeClosed), !open.isEmpty {
-            self.pendingClean = PendingClean(items: items, stage: .quitApps(open), rows: self.scan.rows, mode: mode)
+            await self.ask(about: items) {
+                PendingClean(items: items, stage: .quitApps(open), rows: self.scan.rows, mode: mode)
+            }
         } else {
             self.confirmOrClean(items, mode: mode)
         }
@@ -141,13 +143,9 @@ extension CleaningModel {
 
         let open = self.apps.open
         if parts.contains(where: { $0.needsXcodeClosed(in: item) }), !open.isEmpty {
-            self.pendingClean = await self.scan.partsQuestion(
-                parts,
-                folders,
-                of: item,
-                apps: self.apps,
-                stage: .quitApps(open),
-            )
+            await self.ask(about: [item]) {
+                await self.scan.partsQuestion(parts, folders, of: item, apps: self.apps, stage: .quitApps(open))
+            }
         } else {
             self.confirmOrClean([item], parts: parts, folders: folders)
         }
@@ -249,19 +247,15 @@ extension CleaningModel {
             self.show(.leftAlone([LeftAlone(item: item, lines: lines)], gone: gone))
         } else if !folders.isEmpty || self.needsConfirmation(items, parts: parts, mode: mode) {
             self.goOn {
-                if afterAlert {
-                    try? await Task.sleep(for: .milliseconds(300))
-                }
-                if let item = items.first, !parts.isEmpty || !folders.isEmpty {
-                    self.pendingClean = await self.scan.partsQuestion(
-                        parts,
-                        folders,
-                        of: item,
-                        apps: self.apps,
-                        stage: .confirm,
-                    )
-                } else {
-                    self.pendingClean = PendingClean(items: items, stage: .confirm, rows: self.scan.rows, mode: mode)
+                await self.ask(about: items) {
+                    if afterAlert {
+                        try? await Task.sleep(for: .milliseconds(300))
+                    }
+                    guard let item = items.first, !parts.isEmpty || !folders.isEmpty else {
+                        return PendingClean(items: items, stage: .confirm, rows: self.scan.rows, mode: mode)
+                    }
+
+                    return await self.scan.partsQuestion(parts, folders, of: item, apps: self.apps, stage: .confirm)
                 }
             }
         } else if let item = items.first, !parts.isEmpty {
@@ -273,6 +267,20 @@ extension CleaningModel {
                 await self.performClean(items, mode: mode)
             }
         }
+    }
+
+    /// Asks what `makeQuestion` gives, which can take a moment, unless a scan
+    /// took the rows of `items` meanwhile: it would name nothing.
+    private func ask(about items: [Item], _ makeQuestion: () async -> PendingClean) async {
+        let results = { items.map { self.scan.rows[$0]?.result } }
+        let before = results()
+        let question = await makeQuestion()
+        guard !before.contains(nil), before == results() else {
+            self.show(.rowsTaken)
+            return
+        }
+
+        self.pendingClean = question
     }
 
     /// Asks or cleans in a task of its own, which counts as underway until it has.
