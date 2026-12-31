@@ -75,8 +75,9 @@ struct CustomDerivedData {
     }
 
     /// Whether it holds something, and at its top only what Xcode puts
-    /// there. When Xcode only resolves packages or lists schemes, it leaves
-    /// `Logs` and `SourcePackages`, and no `info.plist`.
+    /// there. Not when its names can't all be read. When Xcode only resolves
+    /// packages or lists schemes, it leaves `Logs` and `SourcePackages`, and no
+    /// `info.plist`.
     /// - Parameter caches: what else it may hold, for a folder given to
     ///   `xcodebuild -derivedDataPath`, which has the shared caches in it.
     private static func holdsOnlyXcodes(
@@ -87,7 +88,8 @@ struct CustomDerivedData {
         let xcodes = caches.union([
             "Build", "Index.noindex", "Logs", "SourcePackages", "TextIndex", "info.plist", "scm.plist",
         ])
-        let names = files.childNames(entry).filter { $0 != ".DS_Store" }
-        return !names.isEmpty && xcodes.isSuperset(of: names)
+        let listing = files.listing(entry)
+        let names = listing.names.filter { $0 != ".DS_Store" }
+        return listing.isWhole && !names.isEmpty && xcodes.isSuperset(of: names)
     }
 }
