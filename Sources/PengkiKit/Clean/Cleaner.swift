@@ -387,7 +387,7 @@ extension Engine {
     }
 
     /// Whether `folder` still resolves to itself, inside home or home itself.
-    private func isIntact(_ folder: String) -> Bool {
+    func isIntact(_ folder: String) -> Bool {
         FileSystem.physicalDirectory(folder).map { $0.bytesEqual(folder) && policy.isInsideOrHome($0) } ?? false
     }
 

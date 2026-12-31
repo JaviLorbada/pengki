@@ -117,7 +117,10 @@ extension Engine {
         for part in parts {
             var warning = "Couldn't move \(self.policy.tilde(part.path)) to the Trash"
             do {
-                switch try self.trash(part.path, approved: part.approved) {
+                switch try self.isStill(part.path, part.approved)
+                    ? self.trash(part.path, approved: part.approved)
+                    : .kept(warning: "Skipped \(self.policy.tilde(part.path)): it changed since Pengki checked it.")
+                {
                 case let .removed(one):
                     removed.append(one)
                     continue
@@ -140,9 +143,19 @@ extension Engine {
         return .moved(removed)
     }
 
+    /// Whether `path` still holds what was there, in a folder that leads nowhere
+    /// else. A move to the Trash goes by the path, so it is asked right before.
+    private func isStill(_ path: String, _ known: FileID) -> Bool {
+        guard self.isIntact(FileSystem.dirname(path)), let there = FileID(path) else {
+            return false
+        }
+
+        return !known.isAnother(than: there, keepsIDs: FileSystem.keepsFileIDs(path))
+    }
+
     /// Moves what was just put back to the Trash once more, or nil when it stays.
     private func trashAgain(_ part: CleanOutcome.Removed) -> CleanOutcome.Removed? {
-        guard let id = part.trashedID,
+        guard let id = part.trashedID, self.isStill(part.original, id),
               case let .removed(again)? = try? self.trash(part.original, approved: id)
         else {
             return nil

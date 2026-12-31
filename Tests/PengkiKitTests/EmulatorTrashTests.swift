@@ -18,12 +18,17 @@ struct EmulatorTrashTests {
     }
 
     /// An engine whose Trash refuses `refuses`, and won't give `keeps` back.
-    private func engine(refuses: String? = nil, keeps: String? = nil) throws -> Engine {
+    private func engine(
+        refuses: String? = nil,
+        keeps: String? = nil,
+        afterEach: @escaping @Sendable (String) -> Void = { _ in },
+    ) throws -> Engine {
         var tools = self.mac.tools.tools
         tools.trash = HalfwayTrash(
             trash: FolderTrash(folder: self.mac.tools.trashFolder),
             refuses: refuses,
             keeps: keeps,
+            afterEach: afterEach,
         )
         return try Engine(config: ScanConfig.fromEnvironment(self.home.environment), tools: tools)
     }
@@ -103,6 +108,31 @@ struct EmulatorTrashTests {
         try FileManager.default.removeItem(atPath: entry.path)
         #expect(await engine.putBack(&parts).failed.isEmpty)
         #expect(self.names() == self.all && parts.isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func `when their folder becomes a link halfway, nothing goes from where it leads`(isBack: Bool) async throws {
+        let entry = try await self.pixel()
+        let avd = self.avd
+        let moved = self.home.path("Moved")
+        let others = self.home.path("Others")
+        self.home.write("\(others)/Pixel.avd/userdata.img", "another")
+        self.home.write("\(others)/Pixel.ini", "path=\(others)/Pixel.avd\n")
+        // Back, right as the folder can't follow its file.
+        let halfway = try self.engine(keeps: "Pixel.avd") { path in
+            if path.hasSuffix(isBack ? "Pixel.avd" : "Pixel.ini") {
+                try? FileManager.default.moveItem(atPath: avd, toPath: moved)
+                try? FileManager.default.createSymbolicLink(atPath: avd, withDestinationPath: others)
+            }
+        }
+        if isBack, case var .moved(parts) = try await self.engine().moveToTrash(entry) {
+            _ = await halfway.putBack(&parts)
+        } else {
+            _ = await halfway.moveToTrash(entry)
+        }
+
+        #expect(FileSystem.childNames(others).sorted() == ["Pixel.avd", "Pixel.ini"])
+        #expect(self.trashed == [isBack ? "Pixel.avd" : "Pixel.ini"])
     }
 
     @Test(arguments: ["Pixel.avd", "Pixel.ini"])
