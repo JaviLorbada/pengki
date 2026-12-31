@@ -42,7 +42,8 @@ It knows Xcode, SwiftPM, CocoaPods, Gradle, Cargo, npm, Homebrew and more.
 
 1. Download `Pengki-<version>.zip` from the
    [latest release](https://github.com/JaviLorbada/pengki/releases/latest),
-   unzip it, and move Pengki to Applications.
+   unzip it, and move Pengki to Applications. Or install it with
+   [Homebrew](https://brew.sh): `brew install --cask javilorbada/tap/pengki`.
 2. Open it. It scans right away, and marks nothing.
 3. Mark what you don't need, and press Clean.
 
@@ -72,7 +73,7 @@ own updates, from GitHub, and it looks for them by itself only if you say yes.
 ## Prefer the terminal?
 
 `pengki`, the command line tool, comes with the app: Install in Settings >
-Command Line. It is also on the same
+Command Line. Homebrew installs it with the app. It is also on the same
 [download page](https://github.com/JaviLorbada/pengki/releases/latest).
 
 ```bash

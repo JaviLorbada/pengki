@@ -322,6 +322,16 @@ Pengki needs macOS 26 on a Mac with Apple silicon. On the
 command line tool. Both are signed with Developer ID and notarized by Apple.
 Move Pengki to Applications.
 
+**With Homebrew**, one command installs the app and the command line tool:
+
+```bash
+brew install --cask javilorbada/tap/pengki
+```
+
+If Pengki is already in Applications, add `--adopt`, and Homebrew uses that app.
+The app still updates itself. You don't need Install in Settings > Command Line,
+but it does no harm: both links start the tool in the same app.
+
 The app carries the command line tool too: Install in Settings > Command Line
 links it into `~/.local/bin`, with no password, and says what to add to your
 shell if Terminal doesn't find it there. A `pengki` already there that isn't
@@ -365,7 +375,8 @@ way `du` does.
 
 ## Uninstall
 
-1. Quit Pengki, and move it to the Trash.
+1. Quit Pengki, and move it to the Trash. If you installed it with Homebrew, run
+   `brew uninstall --cask pengki` instead, which removes its link to the tool too.
 2. Remove what it keeps: `~/Library/Application Support/Pengki`, the update
    check's cache in `~/Library/Caches/com.javilorbada.devsweep` and
    `~/Library/HTTPStorages/com.javilorbada.devsweep`, and its settings with
