@@ -102,8 +102,8 @@ id="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info
 # Resolved, /private/var rather than /var, so the fake home matches the
 # paths the scan finds under it and the window shows them with a ~.
 work="$(cd "$(mktemp -d)" && pwd -P)"
-# A SETUP may have made a folder read-only.
-trap 'chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"' EXIT
+# A SETUP may have made a folder read-only, or one that nobody can open.
+trap 'chmod -R u+rwX "$work" 2>/dev/null || true; rm -rf "$work"' EXIT
 
 # Before a command, keeps it from writing anywhere but this run's temp folder,
 # the output folder and macOS's own cache folder.
