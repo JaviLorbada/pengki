@@ -187,16 +187,19 @@ struct EmulatorTrashTests {
         #expect(self.trashed == ["Pixel.avd", "Pixel.ini"])
     }
 
-    @Test(arguments: [true, false])
-    func `an ini that can't be read, or is a link, comes back as it is`(isLink: Bool) async throws {
+    @Test(arguments: ["link", "closed", "not text"])
+    func `an ini that can't be read, or is a link, comes back as it is`(kind: String) async throws {
         let entry = try await self.pixel()
         let ini = "\(self.avd)/Pixel.ini"
+        let isLink = kind == "link"
         if isLink {
             // To another emulator's, which stays.
             try FileManager.default.removeItem(atPath: ini)
             self.home.symlink("\(self.avd)/Tablet.ini", at: ini)
-        } else {
+        } else if kind == "closed" {
             try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: ini)
+        } else {
+            try Data([0xFF, 0x0A]).write(to: URL(filePath: ini))
         }
         let engine = try self.engine()
         guard case var .moved(parts) = await engine.moveToTrash(entry) else {
@@ -207,7 +210,7 @@ struct EmulatorTrashTests {
         #expect(self.names() == ["Tablet.avd", "Tablet.ini"])
         #expect(await engine.putBack(&parts).failed.isEmpty)
         #expect(self.names() == self.all && self.trashed.isEmpty)
-        #expect(self.home.isSymlink(ini) == isLink && FileSystem.isUnreadable(ini) != isLink)
+        #expect(self.home.isSymlink(ini) == isLink && FileSystem.isUnreadable(ini) == (kind == "closed"))
     }
 
     @Test

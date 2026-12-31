@@ -13,14 +13,20 @@ struct EmulatorStartFile {
     init(_ path: String, android: String) {
         self.path = path
         self.id = FileSystem.isRegularFile(path) || FileSystem.isSymlink(path) ? FileID(path) : nil
-        guard FileSystem.isRegularFile(path), !FileSystem.isSymlink(path), !FileSystem.isUnreadable(path) else {
+        // Its kind first: reading a pipe would wait for ever.
+        guard FileSystem.isRegularFile(path), !FileSystem.isSymlink(path) else {
+            self.leads = nil
+            return
+        }
+
+        let properties = Properties(path)
+        guard properties.isRead else {
             self.leads = nil
             return
         }
 
         // Android Studio reads `path` first and the emulator `path.rel`, which
         // starts in `~/.android`. Each takes the other when its folder is gone.
-        let properties = Properties(path)
         let folders = [properties["path"], properties["path.rel"].map { "\(android)/\($0)" }].compactMap(\.self)
         self.leads = folders.contains { FileSystem.lookupFailure($0, followingLinks: true) != nil }
             ? nil
