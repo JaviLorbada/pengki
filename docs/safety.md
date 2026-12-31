@@ -57,15 +57,15 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   them again, but a worktree you made in one does, and so does a clone you made
   a worktree from somewhere else, since it has that one's history. If you've
   edited one in a `checkouts` folder, save your edits before cleaning. What
-  Xcode made in DerivedData goes without that look: a worktree you made from a
-  clone there keeps its files but loses its commits, so push them first.
-- **No worktree's commits in a shared package cache, unasked.** Git keeps the
+  Xcode made in DerivedData goes without that look.
+- **No worktree's commits in a package's clone, unasked.** Git keeps the
   commits of a worktree in the clone you made it from. The caches Xcode's builds
-  and SwiftPM share are full of clones, so one with a worktree's commits is
-  treated the same: the app warns and asks first, and `pengki` keeps it and says
-  where the worktree is. So is one Pengki can't read whole, since it may have
-  some. Both look again right before the cache goes. A worktree you deleted by
-  hand counts until you run `git worktree prune` in the clone.
+  and SwiftPM share are full of clones, and so is each project's folder in
+  DerivedData. One with a worktree's commits is treated the same: the app warns
+  and asks first, and `pengki` keeps it, says where the worktree is, and cleans
+  the rest of DerivedData. So is one Pengki can't read whole, since it may have
+  some. Both look again right before it goes. A worktree you deleted by hand
+  counts until you run `git worktree prune` in the clone.
 - **No Xcode archive in a build folder, unless you pick it.** A script can leave
   an `.xcarchive` in a project's `build` folder, and it may be the only copy of
   a version you shipped. A folder that holds one, at any depth, counts in no
@@ -116,7 +116,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   one Pengki can't look all through. The scan looks two folders down, and gives
   no tick to one it sees must stay. If the reason is deeper, Pengki finds it when
   it looks all through the ticked folder, leaves it alone and says why. The
-  default DerivedData folder goes whole.
+  default DerivedData folder goes whole, unless a project in it has a worktree's
+  commits.
 - **No worktree goes without saying what you'd lose.** You can remove any git
   worktree, one at a time, and only by asking: marking everything never takes
   one. Its branch stays. If only the worktree has something, the app names it

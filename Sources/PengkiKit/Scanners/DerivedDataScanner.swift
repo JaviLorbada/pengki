@@ -1,8 +1,10 @@
 import Foundation
 
 /// Xcode's DerivedData, deleted as one folder, measured part by part. In a
-/// custom location only what Xcode made goes, each folder on its own.
-public struct DerivedDataScanner: Scanner {
+/// custom location only what Xcode made goes, each folder on its own. So does
+/// each folder of any when a project has the commits of a git worktree, made
+/// from a clone of its packages: that one is kept.
+public struct DerivedDataScanner: KeepingScanner {
     public let item = Item.derivedData
 
     /// The DerivedData folder, unresolved: Xcode's custom location when it is
@@ -55,15 +57,12 @@ public struct DerivedDataScanner: Scanner {
                         + "only what Xcode clearly made there is cleaned.",
                 )
             }
-            let made = custom.made.filter(context.holdsNoDisk)
-            let (breakdown, measured) = await Self.breakdown(of: made, context: context, progress: progress)
-            var result = await self.result(
-                made,
-                measured: measured,
-                unrecognized: self.marked(custom.unrecognized, in: context),
+            var result = await self.scan(
+                KeptForWorktrees(custom.made.filter(context.holdsNoDisk), in: context),
                 in: context,
+                progress: progress,
             )
-            result.derivedData = breakdown
+            result.unrecognized = await self.marked(custom.unrecognized, in: context)
             return result
         }
 
@@ -73,7 +72,15 @@ public struct DerivedDataScanner: Scanner {
 
         // Measured entry by entry, once, for both the total and the breakdown.
         // The glob `* .[!.]*`: every entry except names starting with "..".
-        let entries = context.files.childNames(folder).filter { !$0.hasPrefix("..") }.map { "\(folder)/\($0)" }
+        let names = context.files.childNames(folder).filter { !$0.hasPrefix("..") }
+        let entries = names.sortedBytewise().map { "\(folder)/\($0)" }
+        let folders = KeptForWorktrees(entries, in: context)
+        guard folders.listed.count == entries.count else {
+            // One stays, so each other folder goes on its own.
+            let others = folders.filter { Self.isRealFolder($0, files: context.files) }
+            return await self.scan(others, in: context, progress: progress)
+        }
+
         let (breakdown, measured) = await Self.breakdown(of: entries, context: context, progress: progress)
         return ItemResult(
             item: self.item,
@@ -82,8 +89,38 @@ public struct DerivedDataScanner: Scanner {
             location: location,
             derivedData: breakdown,
             sizeKnown: measured.allSatisfy(\.readable),
+            kept: folders.kept(measured),
             lastModified: measured.compactMap(\.lastModified).max(),
         )
+    }
+
+    /// Lists and measures each of `folders`, which go one by one.
+    private func scan(
+        _ folders: KeptForWorktrees,
+        in context: ScanContext,
+        progress: @escaping @Sendable (Int64) -> Void,
+    ) async -> ItemResult {
+        let (breakdown, measured) = await Self.breakdown(of: folders.listed, context: context, progress: progress)
+        var result = await self.result(folders.listed, measured: measured, kept: folders.kept(measured), in: context)
+        result.derivedData = breakdown
+        return result
+    }
+
+    /// Asks again what the scan asked of `folder`, one of those in
+    /// DerivedData, right before it goes. DerivedData as one folder is asked
+    /// about by them.
+    func reasonToKeep(
+        _ folder: String,
+        of result: ItemResult,
+        config _: ScanConfig,
+        dependencies _: Dependencies,
+        policy: PathPolicy,
+    ) async -> String? {
+        guard !result.isOneFolder || result.paths.first?.bytesEqual(folder) != true else {
+            return nil
+        }
+
+        return CloneWorktrees(in: folder).reasonToKeep(folder, told: result.keptFolder(folder), policy: policy)
     }
 
     /// `folders`, each with why it is never cleaned, if it isn't.

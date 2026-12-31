@@ -79,9 +79,7 @@ struct KeptListView: View {
             self.kept.toggle(line, of: self.item)
         }
         .contextMenu {
-            if case let .folder(path) = line.part {
-                FolderMenuView(path: path)
-            }
+            FolderMenuView(path: line.id)
         }
     }
 

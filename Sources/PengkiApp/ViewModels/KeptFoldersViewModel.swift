@@ -9,19 +9,18 @@ import PengkiKit
 final class KeptFoldersViewModel {
     /// One kept folder, as the list shows it.
     struct Line: Identifiable {
-        /// What ticking it cleans.
+        /// The folder.
+        let id: String
+        /// What ticking it cleans: the folder, or the rest of DerivedData it
+        /// is in.
         let part: ItemPart
-        /// The project it belongs to: "ferris".
+        /// The project it belongs to, "ferris", or its own name.
         let name: String
         /// Where it is, with a `~`.
         let path: String
         let size: String
         /// "Holds a git repository, chart-kit".
         let reason: String
-
-        var id: ItemPart {
-            self.part
-        }
     }
 
     private let scan: any ScanResults
@@ -41,11 +40,14 @@ final class KeptFoldersViewModel {
             return []
         }
 
-        let names = PartsListView.folderNames(kept.map(\.path), worktrees: result.worktrees)
+        let names = item.cleansByFolder
+            ? PartsListView.folderNames(kept.map(\.path), worktrees: result.worktrees)
+            : [:]
         return kept.map { folder in
             Line(
-                part: .folder(folder.path),
-                name: names[folder.path] ?? folder.path,
+                id: folder.path,
+                part: result.listed(.folder(folder.path)),
+                name: ItemPart.folder(folder.path).name(in: result, folderNames: names),
                 path: self.scan.tilde(folder.path),
                 size: SizeText.of(kilobytes: folder.kilobytes),
                 reason: folder.reason,

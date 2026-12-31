@@ -36,6 +36,10 @@ struct PointedOutTests {
         #expect(self.pointedOut(in: .swiftpmBuilds, kept: kept) == .kept, "an older scan, without sizes")
         let rest = DerivedDataBreakdown(otherKilobytes: 1, otherFolders: [self.atlas: 1])
         #expect(self.pointedOut(in: .derivedData, derivedData: rest) == .parts, "a custom location")
+        #expect(self.pointedOut(in: .derivedData, derivedData: rest, kept: kept) == .kept)
+        let other = [KeptFolder(path: "/w/Kite", repository: "/w/Kite", kilobytes: 1)]
+        let both = DerivedDataBreakdown(otherKilobytes: 2, otherFolders: folders)
+        #expect(self.pointedOut(in: .derivedData, derivedData: both, kept: other) == .parts)
     }
 
     @Test(arguments: [nil, "/w/Tool"])

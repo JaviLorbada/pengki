@@ -132,7 +132,7 @@ struct ScanRow: Identifiable {
         return left
     }
 
-    /// How many build folders this scan kept because each holds a git repository.
+    /// How many folders this scan kept because of a git repository in each.
     var keptCount: Int {
         self.result?.kept?.count ?? 0
     }

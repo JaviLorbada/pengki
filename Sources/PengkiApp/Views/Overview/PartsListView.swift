@@ -54,8 +54,8 @@ enum DerivedDataParts {
 
 /// An item's parts, largest first, each with a box to clean it on its own:
 /// DerivedData's shared caches, projects with their last build, and the
-/// rest; or a build item's folders, by the project each belongs to, but
-/// the kept ones, which `KeptListView` shows. Past the five largest projects or
+/// rest; or a build item's folders, by the project each belongs to. Not the
+/// kept ones, which `KeptListView` shows. Past the five largest projects or
 /// folders, the rest open to show each. The one opened from the biggest things
 /// always shows, and so do the folders that don't count, which say why.
 struct PartsListView: View {
@@ -158,7 +158,8 @@ struct PartsListView: View {
                 part: part,
             ))
         }
-        let first = FirstRows(breakdown.projects, limit: self.showsAll ? nil : Self.shown) {
+        let projects = breakdown.projects.filter { !self.result.keeps(.folder($0.folder)) }
+        let first = FirstRows(projects, limit: self.showsAll ? nil : Self.shown) {
             self.isOpened(.folder($0.folder))
         }
         for project in first.shown {
