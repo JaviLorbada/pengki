@@ -52,7 +52,12 @@ struct RingChartView: View {
                     }
                 }
                 .overlay {
-                    RingBitesView(contrast: self.contrast, innerRatio: 0.75)
+                    RingBitesView(
+                        contrast: self.contrast,
+                        innerRatio: 0.75,
+                        look: self.look(of:),
+                        meal: { self.overview.meal },
+                    )
                 }
                 .frame(width: diameter, height: diameter)
                 RingView(segments: self.innerSegments(shares), innerRatio: 0.786, contrast: self.contrast) {
@@ -188,6 +193,11 @@ struct RingChartView: View {
             }
             return RingView.Segment(id: family.rawValue, weight: weight, color: color)
         }
+    }
+
+    /// How the item's segment looked before the clean got to it.
+    private func look(of item: Item) -> (color: Color, alpha: Double) {
+        (color: Palette.color(item), alpha: self.overview.isShown(item) ? 1 : self.contrast.dimmed)
     }
 
     private func color(for row: ScanRow) -> Color {

@@ -17,7 +17,7 @@ struct RingBitesViewTests {
         self.bites(of: self.scan)
     }
 
-    private func bites(of scan: any ScanResults) -> some View {
+    private func bites(of scan: any ScanResults, scale: Double = 1) -> some View {
         let preferences = Preferences(storage: InMemoryPreferencesStore())
         let overview = OverviewViewModel(
             window: FakeNavigation(.overview),
@@ -29,18 +29,23 @@ struct RingBitesViewTests {
             finder: RecordingFileRevealer(),
             pasteboard: RecordingPasteboard(),
         )
-        return RingBitesView(contrast: ChartContrast(.standard), innerRatio: 0.75)
-            .environment(overview)
-            .environment(RingBitesViewModel(trackpad: self.trackpad, crunch: FakeCrunch(), preferences: preferences))
-            .environment(\.appearsActive, true)
-            .frame(width: 100, height: 100)
+        return RingBitesView(
+            contrast: ChartContrast(.standard),
+            innerRatio: 0.75,
+            scale: scale,
+            look: { (color: Palette.color($0), alpha: 1) },
+            meal: { overview.meal },
+        )
+        .environment(RingBitesViewModel(trackpad: self.trackpad, crunch: FakeCrunch(), preferences: preferences))
+        .environment(\.appearsActive, true)
+        .frame(width: 100, height: 100)
     }
 
     /// How much of the ring's square the bites cover as it first shows, from 0 to 1.
-    private func covered() throws -> Double {
+    private func covered(scale: Double = 1) throws -> Double {
         // On a ground too faint to count: a view that draws nothing at all
         // can come back as the last picture another test drew.
-        let content = self.bites.background(.black.opacity(0.02))
+        let content = self.bites(of: self.scan, scale: scale).background(.black.opacity(0.02))
         let image = try #require(ImageRenderer(content: content).cgImage)
         let bitmap = NSBitmapImageRep(cgImage: image)
         let points = (0..<image.width).flatMap { x in (0..<image.height).map { (x, $0) } }
@@ -73,6 +78,13 @@ struct RingBitesViewTests {
         let left = try self.covered()
         #expect(left > 0)
         #expect(left < whole / 2)
+    }
+
+    @Test
+    func `bites drawn smaller leave the ring its size`() throws {
+        let going = ScanRow(.derivedData, .cleaning, kilobytes: 100, takenWhole: true)
+        self.scan.tally = Tally(ordered: [going], isCleaning: true)
+        #expect(try abs(self.covered(scale: 0.42) - self.covered()) < 0.03)
     }
 
     @Test(.enabled("Reduce Motion is off: with it on, the segment fades and has no bites") {
