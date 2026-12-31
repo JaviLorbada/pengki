@@ -21,13 +21,8 @@ struct CleanNoticeSheetView: View {
             .frame(maxHeight: 360)
             .fixedSize(horizontal: false, vertical: true)
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 8))
-            HStack {
-                Spacer()
-                Button("Done") {
-                    self.dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-            }
+            QuestionButtonsView(action: nil, close: { self.dismiss() })
+                .padding(.top, 10)
         }
         .padding(20)
         .frame(width: 560)

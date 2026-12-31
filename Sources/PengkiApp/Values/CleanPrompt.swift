@@ -34,6 +34,11 @@ enum CleanPrompt {
         }
     }
 
+    /// Quitting asks to save, and a clean that deletes for good asks once more.
+    static var quitAction: QuestionAction {
+        QuestionAction(title: "Quit and Clean", outcome: .canComeBack)
+    }
+
     /// Why Xcode or Simulator has to quit first: what can't be cleaned while
     /// it is open.
     static func quitMessage(for pending: PendingClean) -> String {

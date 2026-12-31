@@ -16,17 +16,16 @@ struct CleanQuestionModifier: ViewModifier {
                 isPresented: Binding(get: { quit != nil }, set: { self.shows($0, quit) }),
                 presenting: quit,
             ) { pending in
-                Button("Quit and Clean") {
+                AlertButtonsView(
+                    action: CleanPrompt.quitAction,
+                    other: pending.hasOthers
+                        ? ("Clean the Others", { self.cleaning.cleanSkippingXcodeItems(pending) })
+                        : nil,
+                ) {
                     Task {
                         await self.cleaning.quitAppsAndClean(pending)
                     }
                 }
-                if pending.hasOthers {
-                    Button("Clean the Others") {
-                        self.cleaning.cleanSkippingXcodeItems(pending)
-                    }
-                }
-                Button("Cancel", role: .cancel) {}
             } message: { pending in
                 Text(CleanPrompt.quitMessage(for: pending))
             }
