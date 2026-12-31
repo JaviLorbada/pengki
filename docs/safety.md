@@ -81,15 +81,15 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   in a warning. In the app it is among the item's folders, where you can tick
   it. Pengki then asks first, whatever Settings says: when it changed, that
   something may be building in it, and which program has a file open in it right
-  then, if it finds one. It looks again right before a folder goes, keeps one
-  that changed since the scan counted it, and doesn't try a second time when
-  something holds the folder up. The worktree itself isn't touched, also when it
-  is called `build` or `node_modules`. Build folders in your project folders
-  don't wait. Two places are different: a worktree inside a folder Pengki cleans
-  as Xcode's DerivedData, or inside a cache that goes whole, goes with that
-  folder without waiting, and so does work you haven't committed there. In a
-  DerivedData folder you chose, that is one inside a build folder or shared cache
-  Xcode clearly made.
+  then, if it finds one. It looks again right before a folder goes, and one the
+  scan counted stays if anything in it changed in the two hours before. It
+  doesn't try a second time when something holds the folder up. The worktree
+  itself isn't touched, also when it is called `build` or `node_modules`. Build
+  folders in your project folders don't wait. Two places are different: a
+  worktree inside a folder Pengki cleans as Xcode's DerivedData, or inside a
+  cache that goes whole, goes with that folder without waiting, and so does work
+  you haven't committed there. In a DerivedData folder you chose, that is one
+  inside a build folder or shared cache Xcode clearly made.
 - **A DerivedData folder you chose keeps the rest.** Xcode can put DerivedData
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that
