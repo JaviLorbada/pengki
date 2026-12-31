@@ -8,6 +8,110 @@ version's notes from its section. A section can end with a Before and after
 table of its pull requests' screenshots, which the release page shows and the
 update window leaves out.
 
+## 0.15.0
+
+### ✨ Highlights
+
+- 🍩 **Clean from the menu bar.** The panel has the ring now. Tick the
+  caches you want gone and press Clean: they go to the Trash without opening the
+  window, unless there is something to ask first. The first time, your three
+  biggest are already ticked, so untick what you'd rather keep. Changed your
+  mind? Put Back is right there.
+- 🗂️ **Remove any worktree, knowing what you'd lose.** Pengki names what only that
+  worktree has, such as changes you haven't committed, a `.env` or commits on no
+  branch, and then you decide. It goes to the Trash, and Put Back returns it.
+- 🔍 **See the biggest things in one list.** Whatever screen they are on, Biggest
+  things has them together, starting with those gathering dust. Click one to read
+  about it, and a button takes you to it.
+- 🛟 **Put Back waits for you.** What you cleaned to the Trash can be put back until
+  you quit Pengki, also after another scan. The Overview says how much there is,
+  and a click takes you to it.
+- 📊 **See what you've cleaned.** Cleaned, under Overview, adds up the
+  last 7, 30 or 90 days, with a bar for each day or week and the caches it came
+  from. The record stays on your Mac, and never has a folder's name.
+
+### 🧹 Also in this release
+
+Menu bar:
+
+- 🧭 Pengki remembers what you ticked in the menu bar item's panel.
+- 🧭 Homebrew, and simulators without a runtime, are deleted for good, so the
+  panel has no tick for them: Open… takes you to them in the window.
+- 🧭 The panel says which caches you cleaned, and Scan Now is beside when the
+  last scan was.
+- 🐞 The panel no longer shows 0 for a cache whose size couldn't be told.
+
+Cleaning:
+
+- 🛟 The question before a clean is easy to read: what downloads again, what
+  rebuilds and what can't be put back, each with its size.
+- 🛟 Quitting during a clean asks first: finish the item it is on, quit now, or go
+  on cleaning. Logging out or restarting waits two seconds at most.
+- 🧭 The inspector starts What happens with what comes after cleaning: nothing to
+  redo, a rebuild or a download.
+- 🧭 Settings > Items says what each item is and what happens after a clean, in
+  a line under its name.
+
+What Pengki finds, and what it leaves alone:
+
+- 🔍 Build folders in git worktrees outside your project folders, such as the hidden
+  ones coding agents work in, now count with the rest. One that changed in the last
+  day stays, since a build may be running in it.
+- 🛟 A build folder with an Xcode archive in it stays, since that can be the only copy
+  of a version you shipped. So does one Pengki can't look all through.
+- 🛟 A folder or a worktree with another disk mounted in it, such as a disk image,
+  stays whole. The note says where the disk is, and to eject it first.
+- 🛟 A build folder with a bare git repository in it, such as `build/api.git`,
+  gets the same care as one with any other: the app asks first, and `pengki` keeps it.
+- 🛟 The same goes for a `.build` folder when you made a git worktree from one
+  of its package checkouts, whose commits would go with it.
+
+Worktrees:
+
+- 🗂️ Worktrees are listed by project, each by its branch, with its last commit and
+  what only it holds. A menu shows one project alone.
+- 🛟 Before a worktree goes, Pengki also looks in its build folders for Xcode
+  archives and git repositories, and names them.
+- 🛟 With `GIT_DIR` or a variable like it set, Pengki lists and removes each
+  repository's own worktrees. Before, it could miss some, or remove one whose last
+  commits were on no branch.
+- 🐞 A worktree whose last commit git couldn't tell says so, instead of "no commits".
+- 🗂️ The inspector lists the files git ignores apart from your changes, so a
+  `.env` no longer looks like one of them.
+
+Reading the window:
+
+- 🧭 Long names are whole, in the lists, the sidebar and beside the ring and the
+  blocks: they take a second line instead of being cut.
+- 🧭 In a worktree's details and its question, a long name breaks between its words.
+- 🧭 A card's note, such as that each Xcode keeps its own compilation cache, goes
+  under its title in a narrow window instead of being cut.
+- 🧭 Every row of a list keeps to the same columns, and its button ends in line with
+  the list's own.
+- 🧭 In the inspector's lists, the check mark and the size are level with a long
+  name's first line.
+- ♿ Orange and green words, such as "144 days unused" and "In Trash", are easy to
+  read in the light appearance and on a selected row.
+- ♿ In the light appearance, the picker between Ring and Blocks shows which one is
+  chosen. With Increase Contrast it has an edge too.
+- 🐞 The sidebar's last rows no longer show through the disk space at its foot.
+- 🕰️ With several shared compilation caches or package checkouts, each says "in use
+  now" while Xcode is open. Before, an old one was flagged as unused.
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| The menu bar item's panel | <img width="300" alt="Before: The menu bar item's panel" src="https://github.com/user-attachments/assets/61caf6bb-c4a7-4b37-b38d-80a5d5e8f92b"> | <img width="300" alt="After: The menu bar item's panel" src="https://github.com/user-attachments/assets/9d881d55-004c-47b9-b0ed-9bbf5e0d9b3c"> |
+| Worktrees, by project | <img width="400" alt="Before: Worktrees, by project" src="https://github.com/user-attachments/assets/96b554ab-d2ff-4251-9e4e-d3f599c86dd2"> | <img width="400" alt="After: Worktrees, by project" src="https://github.com/user-attachments/assets/156fef7b-86bb-4fcd-9ada-d98c5dbf6344"> |
+| Removing a worktree with work in it | <img width="400" alt="Before: Removing a worktree with work in it" src="https://github.com/user-attachments/assets/e28581dc-3709-4d9b-a5fd-2dc36deb3fc0"> | <img width="400" alt="After: Removing a worktree with work in it" src="https://github.com/user-attachments/assets/10d3db6f-d013-4cfe-923a-76f1abc4300d"> |
+| Biggest things | | <img width="400" alt="After: Biggest things" src="https://github.com/user-attachments/assets/a2f7551d-3549-403f-be00-c34330b4d50e"> |
+| The question before a clean | <img width="400" alt="Before: The question before a clean" src="https://github.com/user-attachments/assets/f55d496f-07c3-4a74-86df-221a3c33e093"> | <img width="400" alt="After: The question before a clean" src="https://github.com/user-attachments/assets/c637c1fd-1af0-417a-b1d7-3e5563250ea5"> |
+| After another scan, Put Back is still there | <img width="400" alt="Before: After another scan, Put Back is still there" src="https://github.com/user-attachments/assets/57800d1a-0c0c-435e-94f1-38f231284c08"> | <img width="400" alt="After: After another scan, Put Back is still there" src="https://github.com/user-attachments/assets/fda74877-ea2f-4539-9025-a6b53fbc42b7"> |
+| Cleaned | | <img width="400" alt="After: Cleaned" src="https://github.com/user-attachments/assets/21c3967b-0bf0-4b76-8ad3-8d1c79e78113"> |
+| Settings > Items | <img width="300" alt="Before: Settings > Items" src="https://github.com/user-attachments/assets/e3135b7f-d5fb-4ce3-a429-1eb3c2f42424"> | <img width="300" alt="After: Settings > Items" src="https://github.com/user-attachments/assets/02019fce-633f-4e49-b3d1-f17194591d3e"> |
+| Ring or Blocks, in light | <img width="400" alt="Before: Ring or Blocks, in light" src="https://github.com/user-attachments/assets/788c3a79-d028-491f-ab85-6621833c4e62"> | <img width="400" alt="After: Ring or Blocks, in light" src="https://github.com/user-attachments/assets/a81c1830-a924-406e-a4ed-418845475a0a"> |
+
 ## 0.14.2
 
 ### ✨ Highlights

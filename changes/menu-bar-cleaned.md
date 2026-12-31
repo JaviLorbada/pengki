@@ -1,1 +1,0 @@
-- The menu bar item's panel says which caches you cleaned.

@@ -1,1 +1,0 @@
-- A long name in a list is no longer cut: it goes on to a second line, or a third, and why it is flagged or kept stays whole.

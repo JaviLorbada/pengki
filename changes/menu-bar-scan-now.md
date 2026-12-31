@@ -1,1 +1,0 @@
-- In the menu bar item's panel, Scan Now is right after when the last scan was.

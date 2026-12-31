@@ -1,1 +1,0 @@
-- The menu bar item's panel no longer shows 0 for a cache whose size couldn't be told.
