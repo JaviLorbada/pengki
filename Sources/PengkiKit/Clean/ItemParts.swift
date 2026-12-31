@@ -239,12 +239,13 @@ extension ItemResult {
         var result = self
         result.kilobytes -= self.countedKilobytes(of: parts)
         result.derivedData = self.derivedData?.removing(parts)
+        let gone = parts.flatMap(self.keptFolders)
+        result.kept?.removeAll(where: gone.contains)
         for path in parts.flatMap(self.folders) {
             result.paths.removeAll { $0.bytesEqual(path) }
             result.folderKilobytes?[path] = nil
             result.folderLastModified?[path] = nil
             result.worktrees?[path] = nil
-            result.kept?.removeAll { $0.path.bytesEqual(path) }
             result.uncounted?.removeAll { $0.path.bytesEqual(path) }
         }
         if let changes = result.folderLastModified {
@@ -277,12 +278,10 @@ extension ItemResult {
             result.lastModified = changes.values.max()
         }
         result.paths = result.paths.sortedBytewise()
-        for case let .folder(path) in parts {
-            // An uncounted one that is back has its repository with it.
-            if let folder = before.keptFolder(path), result.keptFolder(path) == nil {
-                let kept = (result.kept ?? []) + [folder]
-                result.kept = kept.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
-            }
+        // An uncounted one that is back has its repository with it.
+        for folder in parts.flatMap(before.keptFolders) where result.keptFolder(folder.path) == nil {
+            let kept = (result.kept ?? []) + [folder]
+            result.kept = kept.sorted { $0.path.utf8.lexicographicallyPrecedes($1.path.utf8) }
         }
         return result
     }
