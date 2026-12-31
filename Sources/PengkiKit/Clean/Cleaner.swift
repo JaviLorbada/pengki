@@ -327,8 +327,8 @@ extension Engine {
 
     /// Moves what a Trash clean removed back where it was. A folder is put
     /// back only when nothing has taken its place, here or in the Trash, and
-    /// its parent still resolves to the same folder inside home, or is the
-    /// DerivedData its item was, gone since.
+    /// its parent still resolves to the same folder, one `isIntact(_:)` allows,
+    /// or is the DerivedData its item was, gone since.
     public func putBack(_ outcome: CleanOutcome) async -> PutBackOutcome {
         outcome.removed.reduce(PutBackOutcome()) { result, removed in
             result.adding(self.putBack(removed, partsFolder: outcome.partsFolder))
@@ -394,9 +394,14 @@ extension Engine {
         return PutBackOutcome(failed: [original], strays: [original])
     }
 
-    /// Whether `folder` still resolves to itself, inside home or home itself.
+    /// Whether `folder` still resolves to itself, and is one things go to the
+    /// Trash from: home, an applications folder, or a folder in either.
     private func isIntact(_ folder: String) -> Bool {
-        FileSystem.physicalDirectory(folder).map { $0.bytesEqual(folder) && policy.isInsideOrHome($0) } ?? false
+        guard let real = FileSystem.physicalDirectory(folder), real.bytesEqual(folder) else {
+            return false
+        }
+
+        return policy.isInsideOrHome(real) || self.largeThingsPlaces.root(of: "\(real)/") != nil
     }
 
     /// Makes the DerivedData a clean's parts were in again, empty, and no
