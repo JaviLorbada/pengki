@@ -149,6 +149,7 @@ flowchart TB
     Cleaning[CleaningModel]
     Cleaned[CleanedModel]
     Marks[MarksModel]
+    Large[LargeThingsModel]
     Apps[RunningAppsModel]
     Updates[UpdatesModel]
     Dock[DockModel]

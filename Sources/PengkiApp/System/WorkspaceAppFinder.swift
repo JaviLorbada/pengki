@@ -33,3 +33,10 @@ struct WorkspaceAppFinder: AppFinding {
             .first
     }
 }
+
+extension WorkspaceAppFinder {
+    /// Looks where apps are for the account whose home folder is `home`.
+    init(home: String) {
+        self.init(applications: ["/Applications", "/System/Applications", "\(home)/Applications"])
+    }
+}

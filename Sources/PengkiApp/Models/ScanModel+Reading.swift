@@ -56,6 +56,11 @@ extension ScanModel {
         self.engine?.policy
     }
 
+    /// What looks for the big things beside what a scan lists.
+    var wholeMac: (any WholeMac)? {
+        self.engine
+    }
+
     /// `path` with the home folder as `~`.
     func tilde(_ path: String) -> String {
         self.engine?.policy.tilde(path) ?? path

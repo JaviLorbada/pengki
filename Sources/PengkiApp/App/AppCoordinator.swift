@@ -4,8 +4,9 @@ import SwiftUI
 /// The top of the app: builds the dependencies, the shared models and the
 /// view models, and wires what one model's events set off in the others.
 ///
-/// - A scan starting clears the marks, and sets what is in the Trash apart
-///   from the new rows, still to put back.
+/// - A scan starting clears the marks, sets what is in the Trash apart from
+///   the new rows, still to put back, and makes a new look for what else is
+///   big due.
 /// - A scan's items all measured tick the biggest and, unless it was
 ///   stopped, select the first.
 /// - A scan finished checks DerivedData's growth and may notify.
@@ -33,6 +34,7 @@ final class AppCoordinator {
     let quit: QuitModel
     let updates: UpdatesModel
     let dock: DockModel
+    let largeThings: LargeThingsModel
     let window: WindowViewModel
     let overview: OverviewViewModel
     let ringBites: RingBitesViewModel
@@ -150,6 +152,7 @@ final class AppCoordinator {
         self.cleaning = cleaning
         self.updates = UpdatesModel(updater: updater, preferences: preferences)
         self.dock = DockModel(preferences: preferences, dockIcon: dockIcon ?? ActivationPolicyDockIcon())
+        self.largeThings = LargeThingsModel(source: scan, apps: WorkspaceAppFinder(home: home))
 
         // The view models, on the shared models.
         let finder = finder ?? WorkspaceFileRevealer()
@@ -219,6 +222,7 @@ final class AppCoordinator {
             self.marks.reset()
             self.cleaning.reset()
             self.menuBar.scanStarted()
+            self.largeThings.scanStarted()
             Task {
                 await self.runningApps.refresh()
             }

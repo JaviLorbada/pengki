@@ -49,6 +49,7 @@ struct FakeApp {
             "HOME": self.home.path,
             "PENGKI_PROJECT_DIRS": projectFolders,
             "PENGKI_APPLICATIONS_DIRS": self.home.path + "/Applications",
+            "PENGKI_LIBRARY_DIR": self.home.root + "/Library",
         ]
     }
 
