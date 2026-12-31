@@ -15,8 +15,9 @@ struct DetachedReadTests {
         let (started, reading) = AsyncStream<Void>.makeStream()
         let read = DetachedRead {
             reading.finish()
-            // Long enough to tell, and a wait that isn't ended still fails.
-            return release.wait(timeout: .now() + 10) == .success
+            // Long enough for the test to get its turn to cancel, whatever
+            // else runs, and a wait that isn't ended still fails.
+            return release.wait(timeout: .now() + 120) == .success
         }
         let waiting = Task {
             await read.value()

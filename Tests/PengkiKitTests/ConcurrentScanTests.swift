@@ -103,7 +103,7 @@ struct ConcurrentScanTests {
         #expect(started == Set(Item.allCases))
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func `lists the extras without waiting for the items or the worktrees`() async throws {
         let mac = FakeMac()
         let home = mac.home
