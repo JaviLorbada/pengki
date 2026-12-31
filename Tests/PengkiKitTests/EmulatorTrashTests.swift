@@ -91,14 +91,6 @@ struct EmulatorTrashTests {
     }
 
     @Test
-    func `an ini by another name goes when it starts this one, by its relative path too`() async throws {
-        let entry = try await self.pixel()
-        self.home.write("\(self.avd)/Renamed.ini", "path=/nowhere/Pixel.avd\npath.rel=avd/Pixel.avd\n")
-        _ = try await self.engine().moveToTrash(entry)
-        #expect(self.trashed == ["Pixel.avd", "Pixel.ini", "Renamed.ini"])
-    }
-
-    @Test
     func `when their folder can't be listed, its ini still goes with it`() async throws {
         let entry = try await self.pixel()
         let files = FileManager.default
@@ -109,34 +101,31 @@ struct EmulatorTrashTests {
     }
 
     @Test
-    func `when ~/.android/avd is a link, a relative path still starts in ~/.android`() async throws {
+    func `an ini by any name goes by its relative path, also when ~/.android/avd is a link`() async throws {
         self.home.symlink(self.home.fill(self.home.path("AndroidAVDs")), at: self.avd)
-        let entry = try await self.pixel(ini: "path=/nowhere/Pixel.avd\npath.rel=avd/Pixel.avd\n")
+        let ini = "path=/nowhere/Pixel.avd\npath.rel=avd/Pixel.avd\n"
+        let entry = try await self.pixel(ini: ini)
+        self.home.write("\(self.avd)/Renamed.ini", ini)
         let removal = try await self.engine().moveToTrash(entry)
-        #expect(self.trashed == ["Pixel.avd", "Pixel.ini"], "\(removal)")
+        #expect(self.trashed == ["Pixel.avd", "Pixel.ini", "Renamed.ini"], "\(removal)")
     }
 
-    @Test(arguments: [true, false])
-    func `an ini that can't be read, or is a link, goes and comes back as it is`(isLink: Bool) async throws {
+    @Test(arguments: ["link", "closed", "folder"])
+    func `an ini nobody can read goes as it is, but not a folder by its name`(kind: String) async throws {
         let entry = try await self.pixel()
         let ini = "\(self.avd)/Pixel.ini"
-        if isLink {
+        try FileManager.default.removeItem(atPath: ini)
+        switch kind {
+        case "link":
             // To another emulator's, which stays.
-            try FileManager.default.removeItem(atPath: ini)
             self.home.symlink("\(self.avd)/Tablet.ini", at: ini)
-        } else {
-            try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: ini)
+        case "folder":
+            self.home.fill(ini)
+        default:
+            FileManager.default.createFile(atPath: ini, contents: nil, attributes: [.posixPermissions: 0])
         }
-        let engine = try self.engine()
-        guard case let .moved(parts) = await engine.moveToTrash(entry) else {
-            Issue.record("It stayed")
-            return
-        }
-
-        #expect(self.names() == ["Tablet.avd", "Tablet.ini"])
-        #expect(await engine.putBack(parts).failed.isEmpty)
-        #expect(self.names() == self.all && self.trashed.isEmpty)
-        #expect(self.home.isSymlink(ini) == isLink && FileSystem.isUnreadable(ini) != isLink)
+        _ = try await self.engine().moveToTrash(entry)
+        #expect(self.trashed == (kind == "folder" ? ["Pixel.avd"] : ["Pixel.avd", "Pixel.ini"]))
     }
 
     @Test

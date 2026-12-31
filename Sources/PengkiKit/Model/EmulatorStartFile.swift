@@ -4,13 +4,14 @@ struct EmulatorStartFile {
     let path: String
     /// Nil for a link, or a file that can't be read: no telling what it starts.
     private let leads: [FileID]?
+    /// Nil when nothing is there, or a folder by its name.
     let id: FileID?
 
     /// `android` is `~/.android`, where a relative path starts, wherever its
     /// `avd` folder leads.
     init(_ path: String, android: String) {
         self.path = path
-        self.id = FileID(path)
+        self.id = FileSystem.isRegularFile(path) || FileSystem.isSymlink(path) ? FileID(path) : nil
         guard FileSystem.isRegularFile(path), !FileSystem.isSymlink(path), !FileSystem.isUnreadable(path) else {
             self.leads = nil
             return
