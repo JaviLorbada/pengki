@@ -64,7 +64,7 @@ struct CloneWorktrees {
         }
         return untold(self.unread, told?.unread).isEmpty
             ? nil
-            : "\(start) Pengki couldn't look all through it for git worktrees."
+            : policy.unsearched(folder)
     }
 
     /// Notes each worktree the repository `gitFolder` has the commits of.
@@ -114,5 +114,13 @@ struct CloneWorktrees {
             self.unread.append(folder)
         }
         return listing.names.sortedBytewise()
+    }
+}
+
+extension PathPolicy {
+    /// The warning that `folder` stays, since a worktree's commits may be in a
+    /// part of it that couldn't be read.
+    func unsearched(_ folder: String) -> String {
+        "Skipped \(self.tilde(folder)): Pengki couldn't look all through it for git worktrees."
     }
 }

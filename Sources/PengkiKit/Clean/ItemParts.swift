@@ -381,7 +381,8 @@ extension Engine {
     }
 
     /// Cleans DerivedData part by part when it would go as one folder, but
-    /// one in it has to stay; nil when none does.
+    /// one in it has to stay; nil when none does. It stays whole when the
+    /// folders in it can't all be listed, and so not asked about.
     func cleanAroundKept(
         _ result: ItemResult,
         mode: CleanMode,
@@ -391,8 +392,16 @@ extension Engine {
             return nil
         }
 
+        let listing = dependencies.files.listing(folder)
+        guard listing.isWhole || !config.keepsFoldersWithRepositories else {
+            var outcome = CleanOutcome(item: result.item, mode: mode)
+            outcome.skipped = [folder]
+            outcome.warnings = [policy.unsearched(folder)]
+            return outcome
+        }
+
         var kept: [(path: String, warning: String)] = []
-        for path in dependencies.files.childNames(folder).sortedBytewise().map({ "\(folder)/\($0)" }) {
+        for path in listing.names.sortedBytewise().map({ "\(folder)/\($0)" }) {
             if let warning = await self.reasonToKeep(path, of: result) {
                 kept.append((path, warning))
             }
