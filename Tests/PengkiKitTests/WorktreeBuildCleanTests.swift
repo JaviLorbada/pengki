@@ -91,6 +91,20 @@ struct WorktreeBuildCleanTests {
         #expect(result.removing(parts).restoring(parts, from: result) == result)
     }
 
+    @Test(arguments: [CleanMode.trash, .delete])
+    func `in the record it counts as the rest does, gone and put back`(_ mode: CleanMode) async throws {
+        let (engine, result, settled, recent) = try await self.builds.scanned()
+        let kilobytes = result.kilobytes + result.kilobytes(of: .folder(recent))
+        let outcome = await engine.clean([.folder(settled), .folder(recent)], of: result, mode: mode).outcome
+
+        let line = try #require(outcome.line(of: result, by: .app, at: Date()))
+        #expect(line.kilobytes == kilobytes)
+        #expect(!line.atLeast)
+        #expect(line.to == (mode == .trash ? .trash : .forGood))
+        let back = await outcome.lines(for: engine.putBack(outcome), by: .app, at: Date())
+        #expect(back.map(\.change) == (mode == .trash ? [-kilobytes] : []))
+    }
+
     @Test
     func `while deleting, its bytes are told from those the item's size had`() async throws {
         let (engine, result, settled, recent) = try await self.builds.scanned()
