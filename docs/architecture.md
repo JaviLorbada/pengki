@@ -343,6 +343,28 @@ let outcome = await engine.clean(result, mode: .trash)   // or .delete, with
 let restored = await engine.putBack(outcome)
 ```
 
+## What else is big
+
+`LargeThingsSearch` looks for what Pengki doesn't know: big files, apps and
+folders in the home folder, `/Applications` and `/Library`. No screen shows it
+yet. `Engine.largeThings(besides:)` starts it. It is no part of a scan, and only
+reads names, sizes and dates. What it finds is never an `Item`, so no clean, no
+mark and no total can hold it.
+
+- One walk for each root adds up a tree of only the big folders and files
+  (`SizedTree`), so a home of millions of files takes little memory. Hard links
+  count once. Other disks don't count, nor does what iCloud keeps on its servers:
+  `LocalTree` tells macOS not to download it.
+- It leaves out the folders that Pengki lists already, so nothing counts twice. A
+  thing says when its size leaves something out.
+- `LargeThingsChoice` picks the rows, none inside another. A person's folder gives
+  way to its insides when at most four of them take 80% of it. An app's data is one
+  row, by the app's own folder, unless it is something with a name of its own, such
+  as a virtual machine. It never opens up libraries, apps and Mail.
+- Without Full Disk Access it keeps out of the folders that macOS asks about
+  (`LargeThingsPlaces.isGuarded`). It names them in `LargeThings.missed`, with those
+  that macOS refused.
+
 ## Seams
 
 Everything with a side effect sits behind a protocol, so tests run it fake.

@@ -171,6 +171,7 @@ final class FakeHome: @unchecked Sendable {
             "HOME": self.home,
             "PENGKI_PROJECT_DIRS": self.projects,
             "PENGKI_APPLICATIONS_DIRS": self.path("Applications"),
+            "PENGKI_LIBRARY_DIR": self.outside("Library"),
             // The same, under the original script's names, for the parity runs.
             "DEVCLEAN_PROJECT_DIRS": self.projects,
             "DEVCLEAN_APPLICATIONS_DIRS": self.path("Applications"),

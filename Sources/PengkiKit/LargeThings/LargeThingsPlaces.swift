@@ -5,6 +5,8 @@ struct LargeThingsPlaces: Sendable {
     /// The folders to look through. None is in another.
     let roots: [String]
     private let places: Set<String>
+    /// What is in it was removed already.
+    let trash: String
     /// What a person keeps in the cloud, though it is in Library.
     private let clouds: [String]
     /// The places apps keep their data in, beside the home's hidden folders.
@@ -19,6 +21,7 @@ struct LargeThingsPlaces: Sendable {
     init(home: String, applications: [String], library: String) {
         let inHome = { (names: [String]) in Set(names.map { "\(home)/\($0)" }) }
         self.home = home
+        self.trash = "\(home)/.Trash"
         self.appData = ["\(home)/Library", library]
         self.clouds = ["\(home)/Library/CloudStorage", "\(home)/Library/Mobile Documents/com~apple~CloudDocs"]
         self.roots = [home] + applications.filter { !$0.hasBytePrefix("\(home)/") } + [library]
