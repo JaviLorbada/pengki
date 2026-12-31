@@ -16,7 +16,8 @@ struct RoomLeft: Layout {
         subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 
-    /// The detail's own, so it stays on the line of what is beside it.
+    /// The detail's own, so it stays on the line of what is beside it. None
+    /// where the detail sets none, so the name's first line leads the row.
     func explicitAlignment(
         of guide: VerticalAlignment,
         in bounds: CGRect,
@@ -24,6 +25,6 @@ struct RoomLeft: Layout {
         subviews: Subviews,
         cache _: inout (),
     ) -> CGFloat? {
-        subviews.first.map { $0.dimensions(in: ProposedViewSize(bounds.size))[guide] }
+        subviews.first.flatMap { $0.dimensions(in: ProposedViewSize(bounds.size))[explicit: guide] }
     }
 }

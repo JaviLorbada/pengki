@@ -1,3 +1,4 @@
+import Foundation
 import PengkiKit
 import Testing
 @testable import PengkiApp
@@ -8,6 +9,7 @@ struct BiggestThingsViewModelTests {
     private let window = FakeNavigation()
     private let listings = FakeListings(extras: Extras(simulators: sampleSimulators))
     private let preferences = Preferences(storage: InMemoryPreferencesStore())
+    private let finder = RecordingFileRevealer()
 
     private func model(_ results: [ItemResult] = []) -> BiggestThingsViewModel {
         BiggestThingsViewModel(
@@ -16,6 +18,7 @@ struct BiggestThingsViewModelTests {
             listings: self.listings,
             apps: FakeRunningApps(),
             preferences: self.preferences,
+            finder: self.finder,
         )
     }
 
@@ -91,6 +94,7 @@ struct BiggestThingsViewModelTests {
             listings: self.listings,
             apps: FakeRunningApps(),
             preferences: self.preferences,
+            finder: self.finder,
         )
         model.filter = .everything
         let place = BigThing.Place.item(.npmCache, nil)
@@ -111,6 +115,17 @@ struct BiggestThingsViewModelTests {
         #expect(opened.map(\.place) == [thing.place])
         #expect(opened.map(\.on) == [.simulators])
         #expect(model.current == thing)
+    }
+
+    @Test
+    func `one that no screen lists opens in Finder, and the list stays`() {
+        self.window.show(.biggestThings)
+        let model = self.model()
+        model.onOpen = { _ in Issue.record("It has no screen to open on") }
+        let trip = LargeThing(path: "/h/Movies/Trip.mov", kind: .video, kilobytes: 9000)
+        model.open(BigThing(FoundThing(thing: trip), home: "/h", now: Date()))
+        #expect(self.finder.revealed == [trip.path])
+        #expect(self.window.screen == .biggestThings)
     }
 
     @Test

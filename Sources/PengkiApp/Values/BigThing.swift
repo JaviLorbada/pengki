@@ -1,10 +1,10 @@
 import PengkiKit
 
-/// One thing that takes space, whatever screen it is on, for the list of the
-/// biggest things: its name, how much it takes and when it was last used, in
-/// the words its own screen uses.
+/// One thing that takes space, whatever screen it is on, or on none, for the
+/// list of the biggest things: its name, how much it takes and when it was last
+/// used, in the words its own screen uses.
 struct BigThing: Identifiable, Equatable {
-    /// Which one it is, and the screen that lists it.
+    /// Which one it is, and the screen that lists it, if one does.
     enum Place: Hashable {
         /// One of an item's parts, or the whole item when it has none.
         case item(Item, ItemPart?)
@@ -14,8 +14,11 @@ struct BigThing: Identifiable, Equatable {
         case worktree(path: String)
         case android(Screen, path: String)
         case agent(tool: String, AgentPart.Kind)
+        /// One no other screen lists: a file, a folder, an app or what an app keeps.
+        case found(path: String, LargeThingKind)
 
-        var screen: Screen {
+        /// Nil for one no other screen lists.
+        var screen: Screen? {
             switch self {
             case let .item(item, _):
                 .cache(item.family)
@@ -31,15 +34,35 @@ struct BigThing: Identifiable, Equatable {
                 screen
             case let .agent(tool, _):
                 .agentTool(tool)
+            case .found:
+                nil
             }
+        }
+
+        /// Its screen, or what it is when it has none.
+        var title: String {
+            if case let .found(_, kind) = self {
+                return kind.title
+            }
+            return self.screen?.title ?? ""
+        }
+
+        /// Where Finder shows one that has no screen.
+        var path: String? {
+            if case let .found(path, _) = self {
+                return path
+            }
+            return nil
         }
     }
 
     let place: Place
     let name: String
-    /// What tells it from others with its name: its item, its runtime, or what
-    /// removing a worktree would lose.
+    /// What tells it from others with its name: its item, its runtime, its
+    /// folder, or what removing a worktree would lose.
     var detail: String?
+    /// Whether its size leaves out something in it.
+    var leavesOut = false
     let kilobytes: Int64
     /// What removing it frees: its size, also for a folder Pengki keeps until
     /// someone ticks it, or nothing for a worktree with something to lose.

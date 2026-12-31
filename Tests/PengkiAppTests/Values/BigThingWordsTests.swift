@@ -1,3 +1,4 @@
+import Foundation
 import PengkiKit
 import Testing
 @testable import PengkiApp
@@ -24,6 +25,20 @@ struct BigThingWordsTests {
                 == "atlas, 15 changes, 38 days unchanged, 2.1 GB, on Worktrees",
         )
         #expect(self.thing(frees: 0, detail: nil, lastUse: nil).accessibilityLabel == "atlas, 2.1 GB, on Worktrees")
+    }
+
+    @Test
+    func `one no other screen lists says what it is and where, and opens in Finder`() {
+        let kite = LargeThing(
+            path: "/h/Games/Kite.app",
+            kind: .app,
+            kilobytes: 2_097_152,
+            lastModified: Date(timeIntervalSince1970: 0),
+        )
+        let thing = BigThing(FoundThing(thing: kite), home: "/h", now: Date(timeIntervalSince1970: 3 * 86400))
+        #expect(thing.accessibilityLabel == "Kite, Games, changed 3 days ago, 2.1 GB, App")
+        #expect(thing.openTitle == "Reveal in Finder")
+        #expect(self.thing(frees: 0, detail: nil, lastUse: nil).openTitle == "Show in Worktrees")
     }
 
     @Test

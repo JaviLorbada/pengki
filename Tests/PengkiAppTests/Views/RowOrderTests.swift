@@ -87,8 +87,9 @@ struct RowOrderTests {
         #expect(self.height(flagged.row(name), width: width) > flagged.height + 16)
     }
 
-    /// The columns are in the middle of the row, whatever its height.
-    @Test(arguments: flagged, [416, 600, 900])
+    /// The columns are in the middle of the row, whatever its height. In the
+    /// biggest things they are on the name's first line: `FirstLineTests`.
+    @Test(arguments: flagged.filter { $0.list != "biggest things" }, [416, 600, 900])
     func `the size is in the middle of a tall row`(_ flagged: Row, width: CGFloat) throws {
         let name = "\(self.long) \(self.long)"
         let height = self.height(flagged.row(name), width: width)
