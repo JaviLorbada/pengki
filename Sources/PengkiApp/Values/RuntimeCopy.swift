@@ -1,7 +1,14 @@
 import PengkiKit
 
-/// The words the Simulator Runtimes screen uses for a runtime's flag.
+/// The words the Simulator Runtimes screen uses for a runtime's flag, and for
+/// the button that removes it.
 extension SimulatorRuntime {
+    /// Xcode downloads it again, also most betas, and the simulators that use
+    /// it keep their apps and data meanwhile.
+    var removalAction: QuestionAction {
+        QuestionAction(title: "Remove Runtime", outcome: .canComeBack)
+    }
+
     /// "144 days unused, no simulators" for one flagged after `staleDays` or
     /// that no simulator uses, nil for the others.
     func badge(staleDays: Int) -> String? {

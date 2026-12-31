@@ -236,25 +236,21 @@ struct RemoveRuntimeSheetView: View {
                     .foregroundStyle(StatusColor.flagged.words)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack {
-                if self.runtimes.removal.isRemoving {
-                    ProgressView().controlSize(.small)
-                    Text("Removing…").foregroundStyle(.muted)
-                }
-                Spacer()
-                Button("Cancel", role: .cancel) {
+            QuestionButtonsView(
+                action: self.runtime.removalAction,
+                progress: self.runtimes.removal.isRemoving ? "Removing…" : nil,
+                canConfirm: !self.runtimes.removal.isRemoving && self.runtimes.removalBlock == nil,
+                close: {
                     self.runtimes.removal.clearError()
                     self.dismiss()
-                }
-                .keyboardShortcut(.cancelAction)
-                Button("Remove Runtime", role: .destructive) {
+                },
+                confirm: {
                     Task {
                         await self.runtimes.remove(self.runtime)
                     }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(self.runtimes.removal.isRemoving || self.runtimes.removalBlock != nil)
-            }
+                },
+            )
+            .padding(.top, 10)
         }
         .padding(20)
         .frame(width: 460)
