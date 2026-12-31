@@ -17,13 +17,15 @@ struct PackageCheckoutTests {
         self.build = "\(FileSystem.resolved(home.projects))/App/.build"
         self.fix = home.path("Fix")
         home.touch("\(home.projects)/App/Package.swift")
+        let core = WorktreeFixture(home, at: home.path("Core"))
         let library = WorktreeFixture(home, at: home.path("Library"))
         self.checkout = WorktreeFixture(home, at: "\(self.build)/checkouts/parser")
         self.checkout.git(["clone", "-q", "--bare", self.checkout.repository, self.clone])
-        self.checkout.git([
-            "-C", self.checkout.repository, "-c", "protocol.file.allow=always",
-            "submodule", "--quiet", "add", library.repository, "Library",
-        ])
+        let submodule = ["-c", "protocol.file.allow=always", "submodule", "--quiet"]
+        library.git(["-C", library.repository] + submodule + ["add", core.repository, "Vendor/Core"])
+        library.commit(in: library.repository, "Add Core")
+        self.checkout.git(["-C", self.checkout.repository] + submodule + ["add", library.repository, "Library"])
+        self.checkout.git(["-C", self.checkout.repository] + submodule + ["update", "--init", "--recursive"])
     }
 
     /// The bare clone the checkout is from.
@@ -41,10 +43,28 @@ struct PackageCheckoutTests {
         #expect(try await self.scan(with: engine).kept == [])
 
         self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "add", "-q", "-b", "fix", self.fix])
-        #expect(try await self.scan(with: engine).kept?.map(\.repository) == ["\(self.build)/\(clone)"])
+        #expect(try await self.scan(with: engine).kept?.map(\.repository) == [self.checkout.repository])
 
         self.checkout.git(["-C", "\(self.build)/\(clone)", "worktree", "remove", self.fix])
         #expect(try await self.scan(with: engine).kept == [])
+    }
+
+    /// Git keeps a submodule's repository in the checkout's own.
+    @Test(arguments: ["Library", "Library/modules/Vendor/Core"])
+    func `it counts after git let the submodule go, or when that can't be read`(submodule: String) throws {
+        let packages = PackageClones(folder: self.build)
+        let git = "\(self.checkout.repository)/.git"
+        self.checkout.git(["--git-dir", "\(git)/modules/\(submodule)", "worktree", "add", "-q", self.fix])
+        self.checkout.git(["-C", self.checkout.repository, "submodule", "--quiet", "deinit", "-f", "Library"])
+        #expect(self.mac.home.exists("\(self.fix)/.git"))
+        #expect(!packages.isCheckout(git))
+
+        try FileManager.default.removeItem(atPath: "\(git)/modules/\(submodule)/worktrees")
+        #expect(packages.isCheckout(git))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: "\(git)/modules")
+        #expect(!packages.isCheckout(git))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(git)/modules")
     }
 
     @Test

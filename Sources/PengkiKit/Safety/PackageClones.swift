@@ -43,12 +43,12 @@ struct PackageClones: Sendable {
         }
 
         return gitFolder.hasBytePrefix("\(modules)/") && !FileSystem.existsOrIsSymlink("\(gitFolder)/commondir")
-            && !self.hasWorktreesElsewhere(gitFolder)
     }
 
-    /// Whether `gitFolder` has the history of a worktree outside the folder,
-    /// or that can't be told. Git keeps a `gitdir` for each, which names the
-    /// worktree's `.git`: one that is in the folder counts by itself.
+    /// Whether `gitFolder`, or a submodule's in it, has the history of a
+    /// worktree outside the folder, or that can't be told. Git keeps a
+    /// `gitdir` for each, which names the worktree's `.git`: one that is in the
+    /// folder counts by itself.
     private func hasWorktreesElsewhere(_ gitFolder: String) -> Bool {
         guard let kept = RepositoryFolder(path: gitFolder).linkedWorktrees else {
             return true
@@ -64,6 +64,17 @@ struct PackageClones: Sendable {
 
             // Where the worktree is: its `.git` may be a link to somewhere else.
             return !FileSystem.resolved(FileSystem.dirname(git)).hasBytePrefix("\(folder)/")
+        } || self.haveWorktreesElsewhere("\(gitFolder)/modules")
+    }
+
+    /// The same of the submodules git keeps in `modules`, which stay there once
+    /// git let one go. "Vendor/Library" is one in a folder of its own.
+    private func haveWorktreesElsewhere(_ modules: String) -> Bool {
+        let folders = FileSystem.childNames(modules).map { "\(modules)/\($0)" }
+        return FileSystem.isUnreadable(modules) || folders.filter(self.isRealDirectory).contains { folder in
+            FileSystem.exists("\(folder)/HEAD")
+                ? self.hasWorktreesElsewhere(folder)
+                : self.haveWorktreesElsewhere(folder)
         }
     }
 
