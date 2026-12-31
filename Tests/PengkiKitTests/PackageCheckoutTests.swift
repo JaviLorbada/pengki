@@ -41,6 +41,16 @@ struct PackageCheckoutTests {
         #expect(try await self.scan(with: engine).kept == [])
     }
 
+    /// Git keeps the worktree's commits in the checkout either way.
+    @Test(arguments: ["", "\n", "\0\0"])
+    func `it counts when the file that says where the worktree is says nothing`(gitdir: String) async throws {
+        self.checkout.add(self.fix, branch: "fix")
+        self.mac.home.write("\(self.checkout.repository)/.git/worktrees/Fix/gitdir", gitdir)
+
+        let engine = try self.mac.engine(listsKeptFolders: true)
+        #expect(try await self.scan(with: engine).kept?.map(\.repository) == [self.checkout.repository])
+    }
+
     @Test
     func `the app cleans the folder once someone said so, and pengki keeps it`() async throws {
         self.checkout.add(self.fix, branch: "fix")
