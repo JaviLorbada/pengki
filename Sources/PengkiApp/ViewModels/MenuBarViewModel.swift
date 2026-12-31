@@ -154,7 +154,7 @@ final class MenuBarViewModel {
             self.openWindowIfItHasToSay()
         } else {
             self.window.open(.overview)
-            await self.cleaning.requestClean(caches.items)
+            await self.cleaning.requestTrash(caches.items)
         }
     }
 

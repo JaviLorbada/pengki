@@ -8,9 +8,10 @@ protocol PanelCleaning: AnyObject {
     /// Whether the window has nothing else to ask or say, and nothing is
     /// being cleaned.
     var canAsk: Bool { get }
-    /// Asks to clean `items`, in the window: to quit Xcode first, or to
-    /// confirm, when needed.
-    func requestClean(_ items: [Item]) async
+    /// Asks to move `items` to the Trash, in the window: to quit Xcode first,
+    /// or to confirm, when needed. Its toggle changes nothing here either, and
+    /// one that can't come back from the Trash isn't asked about.
+    func requestTrash(_ items: [Item]) async
     /// Moves `items` to the Trash without a question, whatever the window's
     /// toggle says. One that can't come back from there stays, and so does one
     /// with a folder kept for its git repository.

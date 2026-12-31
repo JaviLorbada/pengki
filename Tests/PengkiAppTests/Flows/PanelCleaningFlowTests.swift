@@ -32,6 +32,7 @@ struct PanelCleaningFlowTests {
         self.fake.writeFourItems()
         let app = await self.fake.scannedApp(apps: FakeDeveloperApps(running: [.xcode]))
         await app.runningApps.refresh()
+        app.cleaning.moveToTrash = false
         await app.menuBar.clean()
         #expect(app.window.openRequests == 1)
         await app.windowAppeared()

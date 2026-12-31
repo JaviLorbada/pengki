@@ -87,7 +87,8 @@ final class CleaningModel: Cleaning {
 extension CleaningModel {
     /// Starts cleaning `items`: asks to quit Xcode and Simulator when an Xcode
     /// item needs them closed, and asks to confirm anything that can't be put back.
-    func requestClean(_ items: [Item]) async {
+    /// They go where `mode` says, or by the toggle without one.
+    func request(_ items: [Item], mode: CleanMode?) async {
         guard !self.scan.isScanning, !self.isCleaning else {
             return
         }
@@ -102,9 +103,9 @@ extension CleaningModel {
         await self.apps.refresh()
         let open = self.apps.open
         if items.contains(where: \.needsXcodeClosed), !open.isEmpty {
-            self.pendingClean = PendingClean(items: items, stage: .quitApps(open), rows: self.scan.rows)
+            self.pendingClean = PendingClean(items: items, stage: .quitApps(open), rows: self.scan.rows, mode: mode)
         } else {
-            self.confirmOrClean(items)
+            self.confirmOrClean(items, mode: mode)
         }
     }
 
@@ -171,7 +172,9 @@ extension CleaningModel {
             return
         }
 
-        self.confirmOrClean(pending.items, parts: pending.parts, folders: pending.folders, afterAlert: true)
+        self.confirmOrClean(
+            pending.items, parts: pending.parts, folders: pending.folders, mode: pending.mode, afterAlert: true,
+        )
     }
 
     /// Goes on with the items, or the parts, that don't need Xcode closed.
@@ -185,7 +188,9 @@ extension CleaningModel {
             return
         }
 
-        self.confirmOrClean(others.items, parts: others.parts, folders: pending.folders, afterAlert: true)
+        self.confirmOrClean(
+            others.items, parts: others.parts, folders: pending.folders, mode: pending.mode, afterAlert: true,
+        )
     }
 
     /// Cleans what the question asked about, or nothing when a scan has
@@ -206,7 +211,7 @@ extension CleaningModel {
         if let item = pending.items.first, !pending.takesWholeItems {
             await self.performClean(pending.parts, pending.folders, of: item)
         } else {
-            await self.performClean(pending.items)
+            await self.performClean(pending.items, mode: pending.mode)
         }
     }
 
@@ -215,8 +220,8 @@ extension CleaningModel {
     /// them. Parts of what Xcode builds into do while Xcode is open, which
     /// may have the project open, and a clean that takes a folder kept for
     /// its git repository always does.
-    func needsConfirmation(_ items: [Item], parts: Set<ItemPart> = []) -> Bool {
-        !self.moveToTrash || items.contains(where: \.cleanedByItsTool)
+    func needsConfirmation(_ items: [Item], parts: Set<ItemPart> = [], mode: CleanMode? = nil) -> Bool {
+        self.resolved(mode) == .delete || items.contains(where: \.cleanedByItsTool)
             || (!parts.isEmpty && self.apps.running.contains(.xcode) && items.contains(where: \.xcodeBuildsInto))
             || items.contains { self.scan.rows[$0]?.cleanTakesKeptFolder(parts) ?? false }
     }
@@ -227,6 +232,7 @@ extension CleaningModel {
         _ items: [Item],
         parts: Set<ItemPart> = [],
         folders: [CheckedFolder] = [],
+        mode: CleanMode? = nil,
         afterAlert: Bool = false,
     ) {
         // With nothing it can take, there is no question: it says why they stay.
@@ -234,7 +240,7 @@ extension CleaningModel {
             let lines = folders.filter { !$0.isGone }.map { $0.skipped(at: self.scan.tilde($0.folder.path)) }
             let gone = folders.filter(\.isGone).map(\.goneLine)
             self.show(.leftAlone([LeftAlone(item: item, lines: lines)], gone: gone))
-        } else if !folders.isEmpty || self.needsConfirmation(items, parts: parts) {
+        } else if !folders.isEmpty || self.needsConfirmation(items, parts: parts, mode: mode) {
             self.goOn {
                 if afterAlert {
                     try? await Task.sleep(for: .milliseconds(300))
@@ -242,7 +248,7 @@ extension CleaningModel {
                 if let item = items.first, !parts.isEmpty || !folders.isEmpty {
                     self.pendingClean = self.partsQuestion(parts, folders, of: item, stage: .confirm)
                 } else {
-                    self.pendingClean = PendingClean(items: items, stage: .confirm, rows: self.scan.rows)
+                    self.pendingClean = PendingClean(items: items, stage: .confirm, rows: self.scan.rows, mode: mode)
                 }
             }
         } else if let item = items.first, !parts.isEmpty {
@@ -251,7 +257,7 @@ extension CleaningModel {
             }
         } else {
             self.goOn {
-                await self.performClean(items)
+                await self.performClean(items, mode: mode)
             }
         }
     }
@@ -294,7 +300,7 @@ extension CleaningModel {
 
         defer { self.run.ended() }
         self.unrecognized.cleanStarts()
-        let mode = mode ?? (self.moveToTrash ? .trash : .delete)
+        let mode = self.resolved(mode)
         var leftAlone: [LeftAlone] = []
         var gone: [String] = []
 
@@ -384,7 +390,7 @@ extension CleaningModel {
         var warnings: [String] = []
         var gone: [String] = []
         if !parts.isEmpty {
-            let mode: CleanMode = self.moveToTrash ? .trash : .delete
+            let mode = self.resolved(nil)
             self.scan.startCleaning(item, kilobytes: parts.reduce(0) { $0 + result.kilobytes(of: $1) })
             let outcome = await self.scan.countingDown(item) {
                 await cleaner.clean(parts, of: result, mode: mode, progress: $0)
@@ -520,17 +526,5 @@ extension CleaningModel {
             }
             await self.apps.refresh()
         } while !self.canAsk && !Task.isCancelled
-    }
-
-    /// Moves the folders cleaned from `item` since the scan back where they
-    /// were, and onto its list. One that can't come back can be tried again.
-    func putBackFolders(of item: Item) async {
-        let taken = self.unrecognized.cleans[item]?.taken ?? []
-        guard let putBack = await self.unrecognized.putBack(of: item) else {
-            return
-        }
-
-        self.earlier.tried(taken.map(\.outcome), putBack)
-        self.show(CleanNotice(putBack, tilde: self.scan.tilde))
     }
 }

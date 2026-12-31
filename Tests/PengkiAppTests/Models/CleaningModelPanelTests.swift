@@ -96,4 +96,34 @@ struct CleaningModelPanelTests {
             #expect(notice.message.contains(rows.tilde(path)))
         }
     }
+
+    @Test(arguments: [true, false])
+    func `after a question it still goes to the Trash, whatever the window's toggle says`(quits: Bool) async throws {
+        let kept = KeptFolder(path: "/code/Ledger/.build", repository: "/code/Ledger/.build/Tool", kilobytes: 8)
+        let rows = FakeScanRows([
+            ItemResult(.derivedData, kilobytes: 64),
+            ItemResult(item: .swiftpmBuilds, paths: [kept.path], kilobytes: 8, location: "", kept: [kept]),
+        ])
+        let apps = FakeRunningApps([.xcode])
+        let cleaning = CleaningModel(scan: rows, marks: FakeMarking(), apps: apps, moveToTrash: false)
+        await cleaning.requestTrash([.derivedData, .swiftpmBuilds])
+        let quit = try #require(cleaning.pendingClean)
+        if quits {
+            await cleaning.quitAppsAndClean(quit)
+        } else {
+            cleaning.cleanSkippingXcodeItems(quit)
+        }
+        await Condition { cleaning.pendingClean != nil }.met()
+        let pending = try #require(cleaning.pendingClean)
+        #expect(!pending.asksToQuit)
+        let question = CleanQuestion(pending, moveToTrash: cleaning.movesToTrash(pending))
+        #expect(question.title.hasPrefix("Clean "))
+        #expect(!question.takesForGood)
+
+        await cleaning.confirmClean(pending)
+        #expect(rows.cleaner.cleaned == (quits ? [.derivedData, .swiftpmBuilds] : [.swiftpmBuilds]))
+        #expect(cleaning.deletedThisSession == 0)
+        #expect(cleaning.trashedThisSession == (quits ? 72 : 8))
+        #expect(!cleaning.moveToTrash, "the window's own choice stays")
+    }
 }

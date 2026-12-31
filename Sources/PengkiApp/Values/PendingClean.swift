@@ -34,6 +34,8 @@ struct PendingClean: Identifiable {
     /// What goes with the kept folders the clean takes: "Ledger/.build
     /// holds a git repository, Tool: its edits and commits go too."
     let keptNote: String
+    /// Where it goes; nil goes by the window's toggle when it is answered.
+    let mode: CleanMode?
 
     init(
         items: [Item],
@@ -48,6 +50,7 @@ struct PendingClean: Identifiable {
         xcodeOpen: Bool = false,
         xcodeName: String = "",
         keptNote: String = "",
+        mode: CleanMode? = nil,
     ) {
         self.items = items
         self.stage = stage
@@ -61,6 +64,7 @@ struct PendingClean: Identifiable {
         self.xcodeOpen = xcodeOpen
         self.xcodeName = xcodeName
         self.keptNote = keptNote
+        self.mode = mode
     }
 
     /// What of it can be cleaned with Xcode and Simulator open: some of the
@@ -118,7 +122,7 @@ struct PendingClean: Identifiable {
 
 extension PendingClean {
     /// The question about cleaning `items` whole, as big as their `rows`.
-    init(items: [Item], stage: Stage, rows: [Item: ScanRow]) {
+    init(items: [Item], stage: Stage, rows: [Item: ScanRow], mode: CleanMode? = nil) {
         let results = items.compactMap { rows[$0]?.result }
         self.init(
             items: items,
@@ -126,6 +130,7 @@ extension PendingClean {
             asked: Dictionary(results.map { ($0.item, $0) }) { first, _ in first },
             kilobytes: items.compactMap { rows[$0]?.kilobytes }.reduce(0, +),
             keptNote: KeptNote(wholes: results).text,
+            mode: mode,
         )
     }
 }
