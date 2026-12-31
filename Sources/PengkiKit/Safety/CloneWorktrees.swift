@@ -11,12 +11,14 @@ struct CloneWorktrees {
     private(set) var clone: String?
     /// The folders that couldn't be read, so there may be more.
     private(set) var unread: [String] = []
+    private let files: any FileSystemAccess
 
     /// Looks where the clones are in `folder`, or in a `SourcePackages` there,
     /// and nowhere else, so it takes no walk: a bare one for each package in
     /// `repositories`, and in `checkouts` a clone of that, whose submodules
     /// are in its `.git`.
-    init(in folder: String) {
+    init(in folder: String, files: any FileSystemAccess = LiveFileSystem()) {
+        self.files = files
         for cache in [folder, "\(folder)/SourcePackages"] {
             for name in self.names(in: "\(cache)/repositories") {
                 self.look(in: "\(cache)/repositories/\(name)", of: "\(cache)/repositories/\(name)")
@@ -70,9 +72,8 @@ struct CloneWorktrees {
         let folder = "\(gitFolder)/worktrees"
         for name in self.names(in: folder) {
             let kept = "\(folder)/\(name)"
-            // Git passes over a file, such as Finder's `.DS_Store`. What can't
-            // be looked at may be a worktree's folder.
-            guard FileSystem.isDirectory(kept) || !FileSystem.exists(kept) else {
+            // Git passes over a file, such as Finder's `.DS_Store`.
+            guard FileSystem.mayBeDirectory(kept) else {
                 continue
             }
 
@@ -87,7 +88,7 @@ struct CloneWorktrees {
     private mutating func lookForSubmodules(in folder: String, of clone: String) {
         for name in self.names(in: folder) {
             let path = "\(folder)/\(name)"
-            guard FileSystem.isDirectory(path), !FileSystem.isSymlink(path) else {
+            guard FileSystem.mayBeDirectory(path), !FileSystem.isSymlink(path) else {
                 continue
             }
 
@@ -104,12 +105,14 @@ struct CloneWorktrees {
     }
 
     /// What is in `folder`; nothing when it isn't there. One that lists its
-    /// names may still not say what they are.
+    /// names may still not say what they are. A folder that couldn't be read
+    /// stands for those in it.
     private mutating func names(in folder: String) -> [String] {
-        let names = FileSystem.childNames(folder)
-        if FileSystem.isClosedFolder(folder) || names.isEmpty && FileSystem.isUnreadable(folder) {
+        let listing = self.files.listing(folder)
+        let isNoted = self.unread.contains { folder.hasBytePrefix("\($0)/") }
+        if !isNoted, !listing.isWhole || FileSystem.isClosedFolder(folder) {
             self.unread.append(folder)
         }
-        return names.sortedBytewise()
+        return listing.names.sortedBytewise()
     }
 }

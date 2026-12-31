@@ -12,6 +12,12 @@ enum FileSystem {
         return unsafe stat(path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
     }
 
+    /// Whether `path` is a directory, following symlinks, or can't be looked at,
+    /// so that it may be one.
+    static func mayBeDirectory(_ path: String) -> Bool {
+        self.isDirectory(path) || !self.exists(path)
+    }
+
     /// `[[ -f path ]]`: a regular file, following symlinks.
     static func isRegularFile(_ path: String) -> Bool {
         var info = stat()
@@ -126,13 +132,26 @@ enum FileSystem {
     /// Names inside a directory, without `.` and `..`, in no particular order.
     /// Follows the directory itself when it is a symlink, like a glob does.
     static func childNames(_ directory: String) -> [String] {
+        self.listing(directory).names
+    }
+
+    /// The same, and whether they are all of them. A folder may not open though
+    /// its permissions allow it, as when the app has too many files open.
+    static func listing(_ directory: String) -> FolderListing {
+        let isGone = { [ENOENT, ENOTDIR].contains($0) }
         guard let dir = unsafe opendir(directory) else {
-            return []
+            return FolderListing(names: [], isWhole: isGone(errno))
         }
 
         defer { unsafe closedir(dir) }
         var names: [String] = []
-        while let entry = unsafe readdir(dir) {
+        while true {
+            // At the end it stays 0.
+            errno = 0
+            guard let entry = unsafe readdir(dir) else {
+                return FolderListing(names: names, isWhole: errno == 0 || isGone(errno))
+            }
+
             let name = unsafe withUnsafePointer(to: &entry.pointee.d_name) {
                 unsafe $0.withMemoryRebound(to: CChar.self, capacity: Int(entry.pointee.d_namlen) + 1) {
                     unsafe String(cString: $0)
@@ -142,7 +161,6 @@ enum FileSystem {
                 names.append(name)
             }
         }
-        return names
     }
 
     /// What a file of git's own holds, without the line endings after it, as

@@ -62,6 +62,18 @@ struct PackageCaches {
         "\(self.cache(of: clone))/\(clone.paths.clone)"
     }
 
+    /// Where git keeps `clone`'s history, and something for each worktree.
+    func gitFolder(of clone: Clone) -> String {
+        switch clone {
+        case .swiftpms:
+            self.path(of: clone)
+        case .xcodesCheckout:
+            "\(self.path(of: clone))/.git"
+        case .xcodesSubmodule:
+            "\(self.path(of: .xcodesCheckout))/.git/modules/Library"
+        }
+    }
+
     /// Makes a worktree at `path` from `clone`, with a commit of its own.
     func addWorktree(_ path: String, to clone: Clone) {
         self.git.git(["-C", self.path(of: clone), "worktree", "add", "-q", "-b", FileSystem.basename(path), path])

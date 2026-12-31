@@ -53,8 +53,8 @@ public struct Dependencies: Sendable {
 
 /// Listing, reading and removing files and folders.
 public protocol FileSystemAccess: Sendable {
-    /// Names inside a directory, without `.` and `..`, in no particular order.
-    func childNames(_ directory: String) -> [String]
+    /// What is inside a directory, and whether that is all of it.
+    func listing(_ directory: String) -> FolderListing
     func isDirectory(_ path: String) -> Bool
     func isSymlink(_ path: String) -> Bool
     func exists(_ path: String) -> Bool
@@ -70,10 +70,16 @@ public protocol FileSystemAccess: Sendable {
 }
 
 extension FileSystemAccess {
+    /// Names inside a directory, without `.` and `..`, in no particular order:
+    /// none for one that can't be listed, which `listing` tells apart.
+    func childNames(_ directory: String) -> [String] {
+        self.listing(directory).names
+    }
+
     /// The names a bash glob `dir/*` expands to: no hidden names, sorted the
     /// way `LC_ALL=C` sorts them.
     func globNames(_ directory: String) -> [String] {
-        childNames(directory).filter { !$0.hasPrefix(".") }.sortedBytewise()
+        self.childNames(directory).filter { !$0.hasPrefix(".") }.sortedBytewise()
     }
 
     /// Whether git keeps a repository in `folder`: in a `.git`, one that links
@@ -94,7 +100,7 @@ public struct LiveFileSystem: FileSystemAccess {
         self.emptiesMountedDisks = emptiesMountedDisks
     }
 
-    public func childNames(_ directory: String) -> [String] { FileSystem.childNames(directory) }
+    public func listing(_ directory: String) -> FolderListing { FileSystem.listing(directory) }
     public func isDirectory(_ path: String) -> Bool { FileSystem.isDirectory(path) }
     public func isSymlink(_ path: String) -> Bool { FileSystem.isSymlink(path) }
     public func exists(_ path: String) -> Bool { FileSystem.exists(path) }

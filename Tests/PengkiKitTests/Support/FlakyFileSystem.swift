@@ -5,20 +5,25 @@ import System
 
 /// The disk as it is, except that removing a path in `failing` throws its
 /// errno the first `times` tries, as when something holds it up for a
-/// moment. Every try is written down.
+/// moment. Every try is written down. A folder in `unlisted` can't be listed,
+/// whatever its permissions say, as when the app has too many files open.
 final class FlakyFileSystem: FileSystemAccess {
     let tries = Mutex<[String]>([])
     private let failing: [String: Errno]
     private let times: Int
+    private let unlisted: Set<String>
     private let disk = LiveFileSystem()
 
-    init(failing: [String: Errno], times: Int = 1) {
+    init(failing: [String: Errno] = [:], times: Int = 1, unlisted: Set<String> = []) {
         self.failing = failing
         self.times = times
+        self.unlisted = unlisted
     }
 
-    func childNames(_ directory: String) -> [String] {
-        self.disk.childNames(directory)
+    func listing(_ directory: String) -> FolderListing {
+        self.unlisted.contains(directory)
+            ? FolderListing(names: [], isWhole: false)
+            : self.disk.listing(directory)
     }
 
     func isDirectory(_ path: String) -> Bool {
