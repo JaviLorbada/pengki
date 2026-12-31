@@ -22,7 +22,7 @@
 - A protocol whose callers and conformers live on the main actor is `@MainActor` as a whole, not member by member, as `AppUpdating`, `AppActivating` and `DockIconShowing` are; each conformer says `@MainActor` itself. Only a protocol that crosses actors is `Sendable`.
 - Numbers and words are plain values, tested without a model: `Tally`, `StatusText`, `CleanPrompt`.
 - A status takes its color from `StatusColor`, by what it means (`docs/design.md`, Status colors); a view never names a hue. A better color changes there, for every screen.
-- A sheet that asks something takes its buttons from `QuestionButtonsView`, and a `QuestionAction` says whether what goes can come back (`docs/design.md`, The buttons of a question).
+- A sheet or an alert that asks something takes its buttons from `QuestionButtonsView` or `AlertButtonsView`, and a `QuestionAction` says whether what goes can come back (`docs/design.md`, The buttons of a question).
 - A view takes from the environment only the models it reads; rows, cells and ring segments take values.
 - A view holds no logic and calls no AppKit or system API. It binds, calls its models' methods and uses SwiftUI's own environment actions (`openWindow`, `openSettings`); anything else goes through its view model.
 - Only what a view binds is settable (the screen, the chart, the Trash toggle, an open sheet); other state changes through a method named for what it does.

@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Asks before a worktree with more than one thing to lose goes to the Trash.
-/// Return cancels.
 struct RemoveWorktreeSheetView: View {
     @Environment(WorktreesViewModel.self) private var worktrees
     @Environment(\.dismiss) private var dismiss
@@ -31,28 +30,20 @@ struct RemoveWorktreeSheetView: View {
                     .foregroundStyle(StatusColor.flagged.words)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 8) {
-                if self.worktrees.removal.isRemoving {
-                    ProgressView().controlSize(.small)
-                    Text("Removing…").foregroundStyle(.muted)
-                }
-                Spacer()
-                if self.question.canGo {
-                    Button(self.question.action, role: .destructive) {
-                        Task {
-                            await self.worktrees.remove(self.question)
-                        }
-                    }
-                    .disabled(self.worktrees.removal.isRemoving || self.worktrees.removalBlock != nil)
-                }
-                Button(self.question.canGo ? "Cancel" : "OK", role: .cancel) {
+            QuestionButtonsView(
+                action: self.question.action,
+                progress: self.worktrees.removal.isRemoving ? "Removing…" : nil,
+                canConfirm: !self.worktrees.removal.isRemoving && self.worktrees.removalBlock == nil,
+                close: {
                     self.worktrees.removal.clearError()
                     self.dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-            }
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
+                },
+                confirm: {
+                    Task {
+                        await self.worktrees.remove(self.question)
+                    }
+                },
+            )
             .padding(.top, 4)
         }
         .padding(20)
