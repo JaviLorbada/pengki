@@ -69,8 +69,15 @@ struct CloneWorktrees {
     private mutating func look(in gitFolder: String, of clone: String) {
         let folder = "\(gitFolder)/worktrees"
         for name in self.names(in: folder) {
-            let git = GitFile("\(folder)/\(name)/gitdir", key: "").map(\.gitFolder)
-            self.paths.append(git.map { FileSystem.resolved(FileSystem.dirname($0)) } ?? "\(folder)/\(name)")
+            let kept = "\(folder)/\(name)"
+            // Git passes over a file, such as Finder's `.DS_Store`. What can't
+            // be looked at may be a worktree's folder.
+            guard FileSystem.isDirectory(kept) || !FileSystem.exists(kept) else {
+                continue
+            }
+
+            let git = GitFile("\(kept)/gitdir", key: "").map(\.gitFolder)
+            self.paths.append(git.map { FileSystem.resolved(FileSystem.dirname($0)) } ?? kept)
             self.clone = self.clone ?? clone
         }
     }
