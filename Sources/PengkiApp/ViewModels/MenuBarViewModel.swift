@@ -20,6 +20,9 @@ final class MenuBarViewModel {
     /// What the panel's last clean was asked to take, until a tick changes
     /// or a scan starts.
     private var lastCleaned: [Item] = []
+    /// What the panel's clean that runs was asked to take; nothing while the
+    /// window's does.
+    private var trashing: [Item] = []
     private let scan: any Scanning
     private let results: any ScanResults
     private let cleaning: any PanelCleaning
@@ -58,7 +61,18 @@ final class MenuBarViewModel {
 
     /// The caches with their ticks, as chosen here before.
     var caches: PanelCaches {
-        PanelCaches(self.results.tally, chosen: self.preferences.panelCaches)
+        PanelCaches(self.results.tally, chosen: self.preferences.panelCaches, cleaning: self.trashing)
+    }
+
+    /// The pieces of the ring a clean eats, this panel's or the window's.
+    /// Only the bites read it: it changes ten times a second while an item
+    /// is deleted.
+    var meal: RingMeal {
+        RingMeal(
+            bites: self.caches.bites(removedBytes: self.results.removedBytes),
+            isCleaning: self.results.isCleaning,
+            cleanNumber: self.results.cleansBegun,
+        )
     }
 
     /// Not while a clean takes what is ticked.
@@ -150,7 +164,9 @@ final class MenuBarViewModel {
 
         self.lastCleaned = caches.items
         if self.question == nil {
+            self.trashing = caches.items
             await self.cleaning.trash(caches.items)
+            self.trashing = []
             self.openWindowIfItHasToSay()
         } else {
             self.window.open(.overview)

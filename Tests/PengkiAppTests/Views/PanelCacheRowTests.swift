@@ -81,9 +81,14 @@ struct PanelCacheRowTests {
     func `with everything cleaned, the ring says there is nothing to clean`() {
         let words = { (state: ScanRow.State) in
             let caches = PanelCaches(Tally(ordered: [ScanRow(.npmCache, state, kilobytes: 1000)]), chosen: nil)
-            return AccessibilityTree(PanelRingView(caches: caches), width: 100, height: 100)
-                .all
-                .map { $0.label.isEmpty ? $0.value : $0.label }
+            return AccessibilityTree(
+                PanelRingView(caches: caches) { RingMeal(bites: [], isCleaning: false, cleanNumber: 0) }
+                    .environment(FakeApp().app().ringBites),
+                width: 100,
+                height: 100,
+            )
+            .all
+            .map { $0.label.isEmpty ? $0.value : $0.label }
         }
         #expect(words(.cleaned).contains("Nothing to clean"))
         #expect(words(.measured).contains { $0.contains("reclaimable") })

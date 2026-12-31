@@ -145,7 +145,7 @@ struct MenuBarPanelView: View {
             }
             .foregroundStyle(Self.textColor)
             HStack(spacing: 16) {
-                PanelRingView(caches: self.menuBar.caches)
+                PanelRingView(caches: self.menuBar.caches) { self.menuBar.meal }
                 VStack(spacing: 0) {
                     ForEach(self.menuBar.caches.rows) { cache in
                         PanelCacheRowView(

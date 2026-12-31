@@ -8,7 +8,7 @@ struct Tally {
     /// The rows in the order the scan measures them.
     let rows: [ScanRow]
     private let byItem: [Item: ScanRow]
-    private let isCleaning: Bool
+    let isCleaning: Bool
 
     init(order: [Item], rows: [Item: ScanRow], isCleaning: Bool = false) {
         self.rows = order.compactMap { rows[$0] }

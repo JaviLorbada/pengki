@@ -10,10 +10,12 @@ struct PanelCaches {
     /// The caches ticked: as chosen, or the three biggest while no one has,
     /// and none until a first scan has ended and can tell which those are.
     let ticked: Set<Family>
-    private let tally: Tally
+    let tally: Tally
+    /// What the panel's clean that runs is to take.
+    let cleaning: [Item]
     private let isScanning: Bool
 
-    init(_ tally: Tally, chosen: Set<Family>?) {
+    init(_ tally: Tally, chosen: Set<Family>?, cleaning: [Item] = []) {
         let unmeasured = tally.rows.filter { $0.state == .waiting || $0.state == .measuring }
         let isScanning = !unmeasured.isEmpty
         let rows = tally.rows.map { row in
@@ -24,7 +26,9 @@ struct PanelCaches {
         let steady = Tally(
             order: rows.map(\.item),
             rows: Dictionary(uniqueKeysWithValues: rows.map { ($0.item, $0) }),
+            isCleaning: tally.isCleaning,
         )
+        self.cleaning = cleaning
         self.isScanning = isScanning
         self.tally = steady
         let sizes = PanelEntry.allCases
@@ -83,19 +87,18 @@ struct PanelCaches {
     /// nothing left, since Charts can crash when a sector leaves a ring that
     /// moves.
     var slices: [PanelSlice] {
-        // By each row's own size: the shares of its items, small ones drawn
-        // larger, would add up to more than a bigger row of one item gets.
-        let shares = ChartScale.shares(PanelEntry.allCases.map { Double(self.tally.kilobytes(of: $0.items)) })
-        return zip(PanelEntry.allCases, shares).map { entry, share in
-            PanelSlice(entry: entry, share: share, tone: self.tone(of: entry))
+        zip(PanelEntry.allCases, self.shares()).map { entry, share in
+            let eaten = self.tally.isCleaning ? self.taken(of: entry)?.portion(of: share) : nil
+            return PanelSlice(entry: entry, share: share, eaten: eaten ?? 0, tone: self.tone(of: entry))
         }
     }
 
+    /// A ticked one stays so once it is cleaned, for the bites still to go in.
     private func tone(of entry: PanelEntry) -> PanelSlice.Tone {
         if self.tally.showsOnlyPrevious(entry.items) {
             return .lastScan
         }
-        return self.state(of: entry) == .box(isOn: true) ? .ticked : .unticked
+        return entry.comesBack && self.ticked.contains(entry.family) ? .ticked : .unticked
     }
 
     /// Everything was measured, and nothing is left: no size that couldn't be
@@ -124,7 +127,7 @@ struct PanelCaches {
         return kilobytes == 0 && self.found(entry).contains { $0.shownResult?.sizeKnown == false } ? nil : kilobytes
     }
 
-    private func found(_ entry: PanelEntry) -> [ScanRow] {
+    func found(_ entry: PanelEntry) -> [ScanRow] {
         self.tally.rows.filter { entry.items.contains($0.item) }
     }
 

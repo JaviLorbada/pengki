@@ -502,7 +502,7 @@ bringing the app forward, and opening at login.
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
 | `BiggestThingsViewModel` | The biggest single things of every screen in one list, those flagged as unused or all of them, the one selected, and opening it on its own screen, where it is cleaned. | Biggest things |
 | `CleanedViewModel` | How many days the Cleaned screen looks back, what `CleanedSummary` says of them, and the bar of its chart pointed at. | Cleaned |
-| `MenuBarViewModel` | The caches with their ticks and what is left of each, what Clean says it takes, moving that to the Trash or handing it to the window to ask first, Put Back, and opening one there; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
+| `MenuBarViewModel` | The caches with their ticks and what is left of each, what a clean eats of the ring, what Clean says it takes, moving that to the Trash or handing it to the window to ask first, Put Back, and opening one there; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
 | `CommandLineToolViewModel` | Whether `~/.local/bin/pengki` is this app's link, and each coding agent's link to the skill, read again whenever Settings shows; installing and removing them, and why a change failed. | Settings > Command Line |
 | `Removal` | One removal sheet's state: what is waiting, whether it runs, why it failed. | Runtimes, Simulators, Worktrees |
@@ -688,7 +688,9 @@ While an item goes, the ring eats its segment bite by bite, or the share of it
 that the ticked folders take, which `CleanShare` works out. `RingBite` says
 how many bites the clean has got to, `BiteShape` cuts them in points,
 `BiteChews` times them, `BiteCrumbs` drops the crumbs, and `RingBiteView`
-draws it all. The blocks do the same with `BlockBite`, `BlockShape` and
+draws it all. `RingBitesView` lays them over the window's ring and the menu bar
+panel's, each from the `RingMeal` its view model hands it; in the panel,
+`PanelCaches` joins the bites of a row's items. The blocks do the same with `BlockBite`, `BlockShape` and
 `BlockBiteView`; `Bitten` and `ChewingView` hold what the two share.
 [design.md](design.md#a-cleans-bites) says how a bite feels and
 sounds.
