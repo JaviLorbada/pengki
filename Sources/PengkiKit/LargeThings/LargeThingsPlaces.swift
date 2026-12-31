@@ -2,9 +2,12 @@
 /// know them by what is in them, so they are never a row themselves.
 struct LargeThingsPlaces: Sendable {
     private let home: String
+    /// The folders with apps that every account shares.
+    private let applications: [String]
     /// The folders to look through. None is in another.
     let roots: [String]
-    private let places: Set<String>
+    /// Never a row, and what `isPlace` asks.
+    let places: Set<String>
     /// What is in it was removed already.
     let trash: String
     /// What a person keeps in the cloud, though it is in Library.
@@ -21,6 +24,7 @@ struct LargeThingsPlaces: Sendable {
     init(home: String, applications: [String], library: String) {
         let inHome = { (names: [String]) in Set(names.map { "\(home)/\($0)" }) }
         self.home = home
+        self.applications = applications
         self.trash = "\(home)/.Trash"
         self.appData = ["\(home)/Library", library]
         self.clouds = ["\(home)/Library/CloudStorage", "\(home)/Library/Mobile Documents/com~apple~CloudDocs"]
@@ -61,6 +65,12 @@ struct LargeThingsPlaces: Sendable {
 
         return path.hasBytePrefix("\(self.home)/.")
             || self.appData.contains { "\(path)/".hasBytePrefix("\($0)/") }
+    }
+
+    /// The folder whose insides someone may remove that `path` is in: the
+    /// home folder or an applications folder; nil when it is in none.
+    func root(of path: String) -> String? {
+        ([self.home] + self.applications).first { path.hasBytePrefix("\($0)/") }
     }
 
     /// Whether `path` is only a place: one of `places`, or the folder of a

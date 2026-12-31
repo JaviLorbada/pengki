@@ -28,6 +28,8 @@ final class FakeTools: @unchecked Sendable {
     var selectedDeveloperDirectory = ""
     var running: Set<DeveloperApp> = []
     var lastUsed: [String: Date] = [:]
+    /// The programs that have a path open.
+    var openFiles: [String: [String]] = [:]
     /// Finder's free space in bytes, nil to fall back to `df`'s figure.
     var freeBytes: Int64?
     var gitEnvironment: [String: String]
@@ -59,7 +61,7 @@ final class FakeTools: @unchecked Sendable {
             xcodeSelect: FakeXcodeSelect(log: self.log, value: self.selectedDeveloperDirectory),
             git: gitClient,
             runningApps: FakeRunningApps(log: self.log, running: self.running),
-            openFiles: Tools.unavailable.openFiles,
+            openFiles: FakeOpenFiles(programs: self.openFiles),
             lastUsedDates: FakeLastUsed(dates: self.lastUsed),
             trash: LoggingTrash(trash: FolderTrash(folder: self.trashFolder), log: self.log),
             freeSpace: FakeFreeSpace(bytes: self.freeBytes),
@@ -194,6 +196,13 @@ struct FakeRunningApps: RunningAppsChecking {
 struct FakeFreeSpace: FreeSpaceReading {
     let bytes: Int64?
     func availableBytes(on path: String) async -> Int64? { self.bytes }
+}
+
+struct FakeOpenFiles: OpenFilesReading {
+    let programs: [String: [String]]
+
+    func programs(in folders: [String]) async -> [String: String] { [:] }
+    func programs(using path: String) async -> [String] { self.programs[path] ?? [] }
 }
 
 struct FakeLastUsed: LastUsedDateReading {
