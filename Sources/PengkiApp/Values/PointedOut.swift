@@ -27,7 +27,7 @@ struct PointedOut: Equatable {
             return nil
         }
 
-        if row.showsLists, result.keeps(line), !result.isUncounted(line) {
+        if row.showsLists, opened.part != .other, result.keeps(opened.part), !result.isUncounted(opened.part) {
             self.list = .kept
             self.line = line
         } else if row.showsParts {
@@ -36,7 +36,7 @@ struct PointedOut: Equatable {
         } else if case let .folder(path) = opened.part, result.paths.contains(path),
                   // The only path is listed for being the one opened, unless
                   // it has a line in another list, hidden for now.
-                  row.showsPaths || !(PartsListView.lists(result) || result.keeps(line))
+                  row.showsPaths || !(PartsListView.lists(result) || result.keeps(opened.part))
         {
             self.list = .paths
             self.line = opened.part

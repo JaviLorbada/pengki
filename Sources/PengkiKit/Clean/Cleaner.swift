@@ -54,6 +54,9 @@ public struct CleanOutcome: Sendable {
     /// DerivedData, when only parts of it went: cleaning the rest takes it
     /// too, and Put Back then makes it again.
     var partsFolder: String?
+    /// The folders each part went through, when cleaning the whole of
+    /// DerivedData left one of them.
+    var parts: [ItemPart: [String]]?
 
     /// What one try at one of the item's paths did.
     enum Attempt: Equatable {
@@ -120,8 +123,9 @@ extension Engine {
     /// Cleans one scanned item. Every path is checked again with the policy
     /// right before it goes; one that no longer resolves to the same place is
     /// skipped with a warning. So is a build folder that git tracks since the
-    /// scan, or that got a git repository or an Xcode archive since, and any
-    /// folder with another disk mounted in it. With
+    /// scan, or that got a git repository or an Xcode archive since, any folder
+    /// with another disk mounted in it, and one of DerivedData's or a cache
+    /// with a git worktree's commits nobody was told of. With
     /// `retriesFailedRemovals`, each path that couldn't go is tried once more
     /// after the others; the warnings stay in the paths' order. Simulators go
     /// through `simctl delete unavailable` and Homebrew through `brew
@@ -134,7 +138,11 @@ extension Engine {
         mode: CleanMode,
         progress: (@Sendable (DeleteProgress) -> Void)? = nil,
     ) async -> CleanOutcome {
-        await self.clean(result, others: OtherFolders(), mode: mode, progress: progress)
+        if let outcome = await self.cleanAroundKept(result, mode: mode, progress: progress) {
+            return outcome
+        }
+
+        return await self.clean(result, others: OtherFolders(), mode: mode, progress: progress)
     }
 
     /// The same, where `others` are the paths cleaned as DerivedData's other
@@ -283,7 +291,7 @@ extension Engine {
 
     /// Why git or an Xcode archive keeps a folder the scan listed, nil when it
     /// can go or its item has nothing to ask.
-    private func reasonToKeep(_ path: String, of result: ItemResult) async -> String? {
+    func reasonToKeep(_ path: String, of result: ItemResult) async -> String? {
         guard config.keepsFoldersWithRepositories,
               let scanner = Scanners.scanner(for: result.item) as? any KeepingScanner
         else {

@@ -214,7 +214,7 @@ struct CleanOutcomeRecordTests {
         self.mac.home.mkdir(unreadable)
         let mode = { try FileManager.default.setAttributes([.posixPermissions: $0], ofItemAtPath: unreadable) }
         try mode(0)
-        let engine = try self.mac.engine(includeExtras: false)
+        let engine = try self.mac.engine(includeExtras: false, listsKeptFolders: true)
         let result = try #require(await engine.scan().collected().result(.derivedData))
         try #require(!result.sizeKnown && result.kilobytes == 128)
 

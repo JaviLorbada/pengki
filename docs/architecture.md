@@ -155,6 +155,13 @@ and a clean does again. A worktree the scan already named isn't a new answer
 there; another one is, and so is a part it can no longer read. One that is gone
 still counts, since it may only have moved, until `git worktree prune`.
 
+Each folder in DerivedData is asked the same, since a project's has clones of its
+own. While none has to stay, DerivedData goes as one folder. Once one does, each
+other folder goes on its own, as in a custom location. When one got its worktree
+since the scan, the clean takes DerivedData part by part instead
+(`Engine.cleanAroundKept`), and `CleanOutcome.parts` says which folders were whose,
+so the rest can be put back.
+
 A build folder in a worktree outside the project folders, where a coding agent
 may be building, has two checks more (`ItemResult.worktrees` tells which those
 are). The same search sees whether anything in it changed in the last two hours

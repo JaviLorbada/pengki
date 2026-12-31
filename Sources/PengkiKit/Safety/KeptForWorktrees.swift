@@ -31,6 +31,16 @@ struct KeptForWorktrees {
         }
     }
 
+    private init(listed: [String], worktrees: [String: CloneWorktrees]) {
+        self.listed = listed
+        self.worktrees = worktrees
+    }
+
+    /// Those of them that are `isIncluded`.
+    func filter(_ isIncluded: (String) -> Bool) -> KeptForWorktrees {
+        KeptForWorktrees(listed: self.listed.filter(isIncluded), worktrees: self.worktrees)
+    }
+
     /// The flagged ones among `listed`, `measured` in the same order.
     func kept(_ measured: [Measurement]) -> [KeptFolder] {
         zip(self.listed, measured).compactMap { self.worktrees[$0]?.kept($0, kilobytes: $1.kilobytes) }

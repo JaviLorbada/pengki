@@ -84,7 +84,7 @@ extension ItemResult {
 extension ItemPart {
     /// What tells it from the item's others: a project, a build folder's
     /// project, or the folder's own name.
-    fileprivate func name(in result: ItemResult, folderNames: [String: String]) -> String {
+    func name(in result: ItemResult, folderNames: [String: String]) -> String {
         guard case let .folder(path) = self,
               result.derivedData?.projects.contains(where: { $0.folder == path }) != true
         else {

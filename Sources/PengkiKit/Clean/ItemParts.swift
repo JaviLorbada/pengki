@@ -189,13 +189,27 @@ extension ItemResult {
         self.kept?.first { $0.path.bytesEqual(path) } ?? self.uncountedFolder(path)?.kept
     }
 
-    /// Whether `part` is a folder with a git repository, which goes with it.
+    /// Whether `part` is a folder with a git repository, which goes with it, or
+    /// the rest of DerivedData with a kept one in it.
     public func keeps(_ part: ItemPart) -> Bool {
+        !self.keptFolders(in: part).isEmpty
+    }
+
+    /// The kept folders `part` takes: itself, or the ones in the rest of
+    /// DerivedData.
+    public func keptFolders(in part: ItemPart) -> [KeptFolder] {
         guard case let .folder(path) = part else {
-            return false
+            return (self.kept ?? []).filter { self.listed(.folder($0.path)) == part }
         }
 
-        return self.keptFolder(path) != nil
+        return self.keptFolder(path).map { [$0] } ?? []
+    }
+
+    /// Whether it is DerivedData as one folder, which has its parts inside
+    /// it. Any other item, DerivedData in a custom location too, has them
+    /// among its paths.
+    var isOneFolder: Bool {
+        self.item == .derivedData && self.folderKilobytes == nil
     }
 
     /// The ones among `listedPaths` that `part` is. None when DerivedData goes
@@ -291,12 +305,17 @@ public struct PartsCleanOutcome: Sendable {
     /// left none, or took none.
     public init?(_ outcome: CleanOutcome, of result: ItemResult) {
         let left = outcome.skipped + outcome.failed + (result.uncounted ?? []).map(\.path)
-        guard !outcome.removed.isEmpty, !left.isEmpty, result.folderKilobytes != nil
-        else {
+        guard !outcome.removed.isEmpty, !left.isEmpty else {
             return nil
         }
 
-        self.init(whole: outcome, of: result)
+        if let parts = outcome.parts {
+            self.init(outcome: outcome, paths: parts)
+        } else if result.folderKilobytes != nil {
+            self.init(whole: outcome, of: result)
+        } else {
+            return nil
+        }
     }
 
     /// A clean of the whole of `result`, whose folders were measured one by
@@ -366,6 +385,40 @@ extension Engine {
         await tools.openFiles.programs(in: folders)
     }
 
+    /// Cleans DerivedData part by part when it would go as one folder, but
+    /// one in it has to stay; nil when none does.
+    func cleanAroundKept(
+        _ result: ItemResult,
+        mode: CleanMode,
+        progress: (@Sendable (DeleteProgress) -> Void)?,
+    ) async -> CleanOutcome? {
+        guard result.isOneFolder, let folder = result.paths.first else {
+            return nil
+        }
+
+        var kept: [(path: String, warning: String)] = []
+        for path in dependencies.files.childNames(folder).sortedBytewise().map({ "\(folder)/\($0)" }) {
+            if let warning = await self.reasonToKeep(path, of: result) {
+                kept.append((path, warning))
+            }
+        }
+        guard !kept.isEmpty else {
+            return nil
+        }
+
+        // The caches aren't always there, and what isn't can't go.
+        let parts = result.parts.filter { $0 == .other || result.kilobytes(of: $0) > 0 }
+        let some = await self.clean(Set(parts), of: result, mode: mode, progress: progress)
+        var outcome = some.outcome
+        outcome.parts = some.paths
+        // One made since the scan is no part of it, so nothing said it stays.
+        for (path, warning) in kept where !some.paths.values.contains(where: { $0.contains(path) }) {
+            outcome.skipped.append(path)
+            outcome.warnings.append(warning)
+        }
+        return outcome
+    }
+
     /// Cleans some parts of a scanned item: some of its folders, or parts of
     /// DerivedData. Each part's folders go as a whole item's do, checked
     /// with the policy right before. A folder that isn't one of the item's,
@@ -389,15 +442,8 @@ extension Engine {
         }) { first, _ in first }
         let others = Set(paths.filter { result.listed($0.key) == .other }.values.flatMap(\.self))
         var outcome = await self.clean(partial, others: OtherFolders(others), mode: mode, progress: progress)
-        outcome.partsFolder = self.isOneFolder(result) ? result.paths.first : nil
+        outcome.partsFolder = result.isOneFolder ? result.paths.first : nil
         return PartsCleanOutcome(outcome: outcome, paths: paths)
-    }
-
-    /// Whether `result` is DerivedData as one folder, which has its parts
-    /// inside it. Any other item, DerivedData in a custom location too, has
-    /// them among its paths.
-    private func isOneFolder(_ result: ItemResult) -> Bool {
-        result.item == .derivedData && result.folderKilobytes == nil
     }
 
     func paths(of parts: Set<ItemPart>, in result: ItemResult) -> [ItemPart: [String]] {
@@ -405,7 +451,7 @@ extension Engine {
             return [:]
         }
 
-        let isOneFolder = self.isOneFolder(result)
+        let isOneFolder = result.isOneFolder
         let isInside = { (path: String) in FileSystem.dirname(path).bytesEqual(first) && !path.bytesEqual(first) }
         var paths: [ItemPart: [String]] = [:]
         for part in parts {

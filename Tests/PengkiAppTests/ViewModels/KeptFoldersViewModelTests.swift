@@ -40,6 +40,35 @@ struct KeptFoldersViewModelTests {
     }
 
     @Test
+    func `in DerivedData one goes by its project, or by its own name in the rest, which goes with it`() {
+        let folders = ["/dd/Kite-abc", "/dd/SourcePackages"]
+        let kite = DerivedDataProject(
+            name: "kite-1/Kite",
+            status: .gone,
+            kilobytes: 8,
+            folder: folders[0],
+            workspacePath: "/w/kite-1/Kite.xcodeproj",
+        )
+        let result = ItemResult(
+            item: .derivedData,
+            paths: ["/dd"],
+            kilobytes: 12,
+            location: "",
+            derivedData: DerivedDataBreakdown(
+                otherKilobytes: 4,
+                otherFolders: [folders[1]: 4],
+                projects: [kite],
+            ),
+            kept: folders.map { KeptFolder(path: $0, repository: "\($0)/checkouts/parser", kilobytes: 4) },
+        )
+        let (kept, _) = self.kept(ScanRow(item: .derivedData, state: .measured, result: result))
+        let lines = kept.lines(of: .derivedData)
+        #expect(lines.map(\.id) == folders)
+        #expect(lines.map(\.name) == ["kite-1", "SourcePackages"])
+        #expect(lines.map(\.part) == [.folder(folders[0]), .other])
+    }
+
+    @Test
     func `the row warns of one kept folder by name, and of several by count`() {
         let (two, _) = self.kept(ScanRow(item: .cargoBuilds, state: .measured, result: self.found))
         #expect(two.warning(for: .cargoBuilds) == "2 folders have a git repository. Check them before you clean.")
