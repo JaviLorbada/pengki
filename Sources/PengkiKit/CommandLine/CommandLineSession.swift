@@ -72,17 +72,15 @@ public enum CommandLineSession {
             }
         }
 
-        if options.run, !engine.config.skipsEverythingXcodeUses {
-            for app in DeveloperApp.allCases where await dependencies.tools.runningApps.isRunning(app) {
-                terminal.warn("Quit \(app.rawValue) first, then run \(command.name) --run again.")
-                return 1
-            }
-        }
-
         let style: ReportStyle = terminal.outputIsInteractive && (environment["NO_COLOR"] ?? "").isEmpty
             ? .terminal
             : .plain
         let report = Report(style: style, command: command)
+        if options.run, let app = await engine.runningAppsBlockingClean().first {
+            terminal.warn(report.quitFirst(app))
+            return 1
+        }
+
         let sweep = TerminalSweep(engine: engine, terminal: terminal, report: report)
         let found = await sweep.scan()
 
@@ -98,6 +96,12 @@ public enum CommandLineSession {
         // A development build asks in the account's own home whatever was passed.
         if !options.yes || engine.developmentNote != nil, let status = sweep.exitStatusIfDeclined(found) {
             return status
+        }
+        // Someone can open Xcode while the scan runs or the question waits.
+        // The script looks only once, before the scan.
+        if command == .product, let app = await engine.runningAppsBlockingClean().first {
+            terminal.warn(report.quitFirst(app))
+            return 1
         }
 
         await sweep.delete(found)
