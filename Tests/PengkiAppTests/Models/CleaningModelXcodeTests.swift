@@ -44,4 +44,33 @@ struct CleaningModelXcodeTests {
         await Condition { self.rows.rows[.compilationCache]?.state == .cleaned }.met()
         #expect(!betweenItems, "the window would draw the end, then the start")
     }
+
+    @Test
+    func `a scan that starts while Pengki looks for Xcode leaves no question to quit it`() async {
+        self.apps.running = [.xcode]
+        self.apps.onRefresh = { [rows] in rows.startScan() }
+        let cleaning = self.cleaning
+        await cleaning.requestClean([.derivedData])
+        await Condition { cleaning.pendingClean != nil || cleaning.cleanNotice != nil }.met()
+        #expect(cleaning.pendingClean == nil)
+        #expect(cleaning.cleanNotice == .rowsTaken)
+    }
+
+    @Test
+    func `nor does one that starts once Xcode quit, before the question about a part`() async throws {
+        self.apps.running = [.xcode]
+        let cleaning = CleaningModel(scan: self.rows, marks: FakeMarking(), apps: self.apps, moveToTrash: false)
+        let result = try #require(self.rows.rows[.derivedData]?.result)
+        await cleaning.quitAppsAndClean(PendingClean(
+            items: [.derivedData],
+            stage: .quitApps([.xcode]),
+            asked: [.derivedData: result],
+            parts: [.compilationCache],
+        ))
+        #expect(cleaning.pendingClean == nil, "the alert is still closing")
+        self.rows.startScan()
+        await Condition { cleaning.pendingClean != nil || cleaning.cleanNotice != nil }.met()
+        #expect(cleaning.pendingClean == nil)
+        #expect(cleaning.cleanNotice == .rowsTaken)
+    }
 }

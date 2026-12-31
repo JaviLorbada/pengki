@@ -77,9 +77,12 @@ final class FakeScanRows: ScanRows {
 
     /// The programs at work, by the folder they are in.
     var programs: [String: String] = [:]
+    /// Runs while they are looked up.
+    var onPrograms: (() -> Void)?
 
     func programs(in folders: [String]) async -> [String: String] {
-        self.programs.filter { folders.contains($0.key) }
+        self.onPrograms?()
+        return self.programs.filter { folders.contains($0.key) }
     }
 
     /// How many searches of a folder ended.

@@ -280,14 +280,12 @@ struct CleaningModelTests {
 
 extension CleaningModelTests {
     @Test(arguments: [false, true])
-    func `a scan that starts as the question is made leaves its answer nothing to clean`(quitting: Bool) async throws {
+    func `a scan that starts as the question is made leaves none, and a notice says so`(quitting: Bool) async throws {
         let apps = FakeRunningApps(quitting ? [.xcode] : [])
         let item = quitting ? Item.derivedData : .npmCache
         let cleaning = CleaningModel(scan: self.rows, marks: self.marks, apps: apps, moveToTrash: false)
-        let found = try #require(self.rows.rows[item])
         let startScan = {
-            self.rows.rows[item] = ScanRow(item: item)
-            self.rows.isScanning = true
+            self.rows.startScan()
             cleaning.reset()
         }
         if quitting {
@@ -299,14 +297,10 @@ extension CleaningModelTests {
             apps.onRefresh = startScan
             await cleaning.requestClean([item])
         }
-        await Condition { cleaning.pendingClean != nil }.met()
-        let asked = try #require(cleaning.pendingClean)
-
-        self.rows.rows[item] = found
-        self.rows.isScanning = false
-        await cleaning.confirmClean(asked)
-        #expect(self.rows.cleaner.cleaned.isEmpty)
-        #expect(cleaning.cleanNotice?.title == "Nothing was cleaned")
+        await Condition { cleaning.pendingClean != nil || cleaning.cleanNotice != nil }.met()
+        #expect(cleaning.pendingClean == nil, "it would name nothing")
+        #expect(cleaning.cleanNotice == .rowsTaken)
+        #expect(self.rows.cleansBegun == 0)
     }
 
     /// A question to quit Xcode, and the rows a scan changed since.

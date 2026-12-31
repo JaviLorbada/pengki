@@ -117,4 +117,16 @@ struct CleaningModelRecentTests {
         await Condition { cleaning.canAsk }.met()
         #expect(rows.cleansBegun == 0)
     }
+
+    @Test
+    func `a scan that starts while the programs are looked up leaves nothing to ask, and a notice says so`() async {
+        let rows = self.rows()
+        rows.onPrograms = { rows.startScan() }
+        let cleaning = self.cleaning(rows)
+        self.marks.parts[.swiftpmBuilds] = [.folder(self.builds.recent)]
+        await cleaning.requestCleanParts(of: .swiftpmBuilds)
+        await Condition { cleaning.pendingClean != nil || cleaning.cleanNotice != nil }.met()
+        #expect(cleaning.pendingClean == nil)
+        #expect(cleaning.cleanNotice == .rowsTaken)
+    }
 }
