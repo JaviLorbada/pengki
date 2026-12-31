@@ -76,7 +76,7 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 
 | Screen | What it shows | What you can remove |
 |---|---|---|
-| Biggest things | The biggest single things of every cache and every screen below, in one list | What its own screen lets you: the inspector's button shows it there, a cache's folder in that cache's list |
+| Biggest things | The biggest single things of every cache and every screen below, and what else is over 1 GB on your Mac, in one list | What its own screen lets you: the inspector's button shows it there, a cache's folder in that cache's list. What has no screen, such as a video, only opens in Finder |
 | Xcode versions | The Xcodes you have installed | View only |
 | Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
 | Simulators | Each simulator's runtime, state, size and last use | See below |
@@ -85,6 +85,13 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 | Coding agents | What [coding agents and AI tools](coding-agents.md) keep | View only |
 
 Cleaned doesn't count the runtimes, simulators and worktrees that you remove here.
+
+**Biggest things.** After a scan it also looks for big files, folders and apps in
+your home folder, `/Applications` and `/Library`. It only reads names, sizes and
+dates. Without Full Disk Access it doesn't look in folders that macOS would ask
+you about, such as Desktop and Documents, and says so. To include them, turn on
+Full Disk Access for Pengki in System Settings > Privacy & Security. Then scan
+again. None of these things is ever marked, cleaned or counted in a total.
 
 **Simulators.** Quit Simulator first. Then delete a shut-down simulator from its
 inspector, or erase its apps, data and settings and keep the device. Either is

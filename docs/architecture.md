@@ -343,9 +343,9 @@ let restored = await engine.putBack(outcome)
 ## What else is big
 
 `LargeThingsSearch` looks for what Pengki doesn't know: big files, apps and
-folders in the home folder, `/Applications` and `/Library`. No screen shows it
-yet. `Engine.largeThings(besides:)` starts it, and `LargeThingsModel` keeps what
-it found. It is no part of a scan, and only
+folders in the home folder, `/Applications` and `/Library`. `LargeThingsModel`
+asks `Engine.largeThings(besides:)` for it once Biggest things shows, a scan is
+done and every screen's list is in, and keeps it for that list. It is no part of a scan, and only
 reads names, sizes and dates. What it finds is never an `Item`, so no clean, no
 mark and no total can hold it.
 
@@ -522,7 +522,7 @@ bringing the app forward, and opening at login.
 | `WorktreesViewModel` | The worktrees by project (`WorktreeProjects`) and the only one shown, the selected worktree, the question before it goes (an alert, or a sheet when there is more to name), those moved to the Trash and Put Back, the subtitle, the git command, how long without a commit flags one, and Reveal in Finder. | Worktrees |
 | `AndroidViewModel` | A selection for each Android screen, their lists and subtitles, and Reveal in Finder. | The three Android screens |
 | `AgentsViewModel` | The coding agent on show, the part selected on each one's screen, the subtitle. | A coding agent's screen |
-| `BiggestThingsViewModel` | The biggest single things of every screen in one list, those flagged as unused or all of them, the one selected, and opening it on its own screen, where it is cleaned. | Biggest things |
+| `BiggestThingsViewModel` | The biggest single things of every screen, and what else is big on the Mac, in one list, all of them or those flagged as unused; the one selected, and opening it on its own screen, where it is cleaned, or in Finder; and when to look for what else is big. | Biggest things |
 | `CleanedViewModel` | How many days the Cleaned screen looks back, what `CleanedSummary` says of them, and the bar of its chart pointed at. | Cleaned |
 | `MenuBarViewModel` | The caches with their ticks and what is left of each, what Clean says it takes, moving that to the Trash or handing it to the window to ask first, Put Back, and opening one there; an update that waits, whether Scan Now shows and can start, Check for Updates…, bringing the app to the front once the window, Settings or About opens, Quit, and closing the panel when the active Space changes. | The menu bar item and its panel |
 | `SettingsViewModel` | Open at login: the login item's status, read again whenever Settings shows since macOS keeps it, turning it on or off, Login Items when it waits on approval, and why a change failed. | Settings > General |
@@ -538,7 +538,7 @@ bringing the app forward, and opening at login.
 | `QuitModel` | Whether the app can quit. At once with nothing running. A scan is stopped first, two seconds at most. Within the same two seconds, the app waits until the record has what a clean took. A clean is asked about: finish the item it is on, quit now, or cancel; no other item starts, unless it's cancelled. Logging out, restarting and shutting down ask nothing: no other item starts, and the app goes within two seconds. | The app delegate |
 | `MarksModel` | What is ticked: items, parts, and folders Xcode didn't make; a scan ticks nothing. The ticked rows, Mark all and Mark none are of one cache or of all; each caller says which. | Items list, inspector, `CleaningModel` |
 | `RunningAppsModel` | Whether Xcode and Simulator are open, and quitting them. | `CleaningModel`, `SimulatorsViewModel`, the status line |
-| `LargeThingsModel` | What else is big, as the kit finds it once after each scan, and the folders it couldn't look in. Nothing in it is ever marked, cleaned or counted as reclaimable. | Not shown yet |
+| `LargeThingsModel` | What else is big, as the kit finds it once after each scan, and the folders it couldn't look in. Nothing in it is ever marked, cleaned or counted as reclaimable. | `BiggestThingsViewModel` |
 | `UpdatesModel` | Whether the build updates itself, Check for Updates…, the automatic checks, as Sparkle keeps them, and an update the automatic check found waiting. | The app menu, Settings, the menu bar |
 | `DockModel` | Whether the app is in the Dock and the app switcher: which of the window and Settings are open, whether launching opened the window (not at login), and the two settings `DockIcon` decides it from. | The scenes, as the window and Settings open and close; the coordinator, as launching finishes |
 | `AppRenameModel` | A copy updated from DevSweep, still called `DevSweep.app`: renaming it to `Pengki.app` in its folder and opening the renamed copy, or leaving it for a later launch when it can't; turning Open at login back on in the renamed copy if macOS lost it; a renamed copy opened in place of a launch at login launching as at login, its window closed until launching finishes. | The coordinator, as launching finishes; the window's scene, for whether it opens at launch |
@@ -580,7 +580,7 @@ view model's test needs no scan.
 | `CleanedReading` | The record of what was cleaned, whether it can't be read, what couldn't be written, and reading it again. | `CleanedModel` | `CleanedViewModel` |
 | `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `AgentsViewModel`, `BiggestThingsViewModel`, `MenuBarViewModel`, `ScanIntent` |
 | `Scanning` | Whether a scan runs, whether the window's scan control is available, and starting a scan. | `ScanModel` | `MenuBarViewModel`, `ScanIntent` |
-| `LargeThingsFinding` | What else is big, how far the look for it is, the folders it couldn't look in, and starting a look. | `LargeThingsModel` | Not used yet |
+| `LargeThingsFinding` | What else is big, how far the look for it is, the folders it couldn't look in, and starting a look. | `LargeThingsModel` | `BiggestThingsViewModel` |
 | `WholeMacGiving` | The `WholeMac`, once there is a home to scan. | `ScanModel` | `LargeThingsModel` |
 | `WholeMac` | Looking for what else is big. | The kit's `Engine` | `LargeThingsModel` |
 | `UpdateChecking` | Whether the build updates itself, whether a check can start, starting one, and the update that waits, with installing it once it is downloaded. | `UpdatesModel` | `MenuBarViewModel` |
