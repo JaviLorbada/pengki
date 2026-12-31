@@ -2,7 +2,7 @@ import Dispatch
 
 /// The Xcode archives and git repositories in a worktree that no branch has,
 /// by their paths in it: they sit in what git ignores, mostly its build
-/// folders.
+/// folders, or are a `.git` made around files it tracks.
 struct IgnoredFinds: Sendable {
     private(set) var archives: [String] = []
     private(set) var repositories: [String] = []

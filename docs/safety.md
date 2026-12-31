@@ -100,7 +100,7 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   worktree, one at a time, and only by asking: marking everything never takes
   one. Its branch stays. If only the worktree has something, the app names it
   and asks: changes you haven't committed, files git ignores, like a `.env`, an
-  Xcode archive or a git repository in a build folder, commits on no branch,
+  Xcode archive in a build folder, another git repository, commits on no branch,
   submodules, a lock, or that Pengki couldn't tell. Then the
   whole worktree goes to the Trash, even when Settings says to delete for good,
   and a new branch named `pengki-` and the worktree's name keeps commits no

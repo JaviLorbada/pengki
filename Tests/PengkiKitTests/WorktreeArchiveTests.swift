@@ -99,6 +99,31 @@ struct WorktreeArchiveTests {
     }
 
     @Test
+    func `a repository made around files git tracks already is named, though git lists nothing of it`() async throws {
+        let kit = "\(self.path)/Sources/Kit"
+        self.mac.home.write("\(kit)/Kit.swift", "kit")
+        self.fixture.git(["-C", self.path, "add", "Sources"])
+        self.fixture.commit(in: self.path, "Add a kit")
+        self.fixture.git(["init", "-q", kit])
+        self.fixture.git(["-C", kit, "add", "Kit.swift"])
+        self.fixture.commit(in: kit, "Start a history of its own")
+
+        let engine = try self.mac.engine()
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.changes == 0 && worktree.wouldLose == "Holds a git repository, Sources/Kit")
+        let loss = WorktreeLoss(repositories: ["Sources/Kit"])
+        #expect(await engine.removeWorktree(worktree) == .holdsMore(loss))
+        #expect(self.mac.home.exists("\(kit)/.git"))
+
+        // With a change beside it, the question for the Trash names both.
+        self.mac.home.write("\(kit)/New.swift", "new")
+        #expect(await engine.loss(of: worktree) == WorktreeLoss(
+            changedFiles: ["Sources/Kit/New.swift"],
+            repositories: ["Sources/Kit"],
+        ))
+    }
+
+    @Test
     func `the clones resolving packages makes are nothing to lose`() async throws {
         let package = WorktreeFixture(self.mac.home, at: self.mac.home.path("Elsewhere/parser"))
         let build = "\(self.path)/.build"

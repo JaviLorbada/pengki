@@ -20,8 +20,8 @@ struct RepositorySearch: Sendable {
     /// The changes that keep the folder too, for one in a worktree; nil for
     /// any other.
     let recentChanges: RecentChanges?
-    /// The paths git ignores in the folder, when only what is in them counts:
-    /// git has the rest.
+    /// The paths git ignores in a worktree, when only what is in them counts,
+    /// and a `.git` anywhere: git has the rest.
     let ignored: [String]?
 
     init(skipsPackageClones: Bool = false, recentChanges: RecentChanges? = nil, ignored: [String]? = nil) {
@@ -152,7 +152,9 @@ struct RepositorySearch: Sendable {
             return nil
         }
         let repository = FileSystem.dirname(entry.path)
-        return self.isIgnored(repository, in: folder) ? repository : nil
+        // Git lists no `.git`, so one around files it tracks looks like nothing.
+        // A worktree's own, and a submodule's, is a file.
+        return entry.kind == .directory || self.isIgnored(repository, in: folder) ? repository : nil
     }
 
     /// The repository `entry` is the `.git` of, unless it is a package's
