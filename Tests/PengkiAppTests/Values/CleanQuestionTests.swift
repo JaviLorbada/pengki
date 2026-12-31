@@ -64,8 +64,11 @@ struct CleanQuestionTests {
         for (items, words) in asked {
             #expect(self.question(items).destination == words)
             #expect(!self.question(items).deletes)
+            #expect(self.question(items).action == QuestionAction(title: "Clean", outcome: .canComeBack))
             #expect(self.question(items, moveToTrash: false).destination == "None of it can be put back.")
             #expect(self.question(items, moveToTrash: false).deletes)
+            #expect(self.question(items, moveToTrash: false).action
+                == QuestionAction(title: "Delete", outcome: .goneForGood))
         }
     }
 

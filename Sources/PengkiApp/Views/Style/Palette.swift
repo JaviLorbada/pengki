@@ -110,11 +110,14 @@ enum Palette {
     /// appearance.
     static let action = Color(nsColor: NSColor(name: nil) { appearance in
         let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        var accent = NSColor.controlAccentColor
-        appearance.performAsCurrentDrawingAppearance {
-            accent = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? accent
-        }
-        return Palette.darkened(accent, dark: isDark)
+        return Palette.darkened(Palette.resolved(.controlAccentColor, in: appearance), dark: isDark)
+    })
+    /// The fill of a question's button for what nothing brings back: the
+    /// system's red a step darker, for the same white label. In a sheet macOS
+    /// leaves a destructive button gray.
+    static let goneForGood = Color(nsColor: NSColor(name: nil) { appearance in
+        // As much in the dark, where the system's red is lighter.
+        Palette.darkened(Palette.resolved(.systemRed, in: appearance), dark: false)
     })
 
     /// The menu bar's text color, for its item's ring and its panel's text:
@@ -131,20 +134,31 @@ enum Palette {
     /// SwiftUI's own vibrant, a shade off the ring's.
     static let updateDotColor = NSColor.systemOrange
 
-    /// The accent a step darker, for `action`.
-    static func darkened(_ accent: NSColor, dark: Bool) -> NSColor {
-        accent.blended(withFraction: dark ? 0.15 : 0.2, of: .black) ?? accent
+    /// A system color as it is in one appearance.
+    private static func resolved(_ color: NSColor, in appearance: NSAppearance) -> NSColor {
+        var resolved = color
+        appearance.performAsCurrentDrawingAppearance {
+            resolved = color.usingColorSpace(.sRGB) ?? color
+        }
+        return resolved
+    }
+
+    /// The accent, or the red, a step darker, for a button's fill.
+    static func darkened(_ color: NSColor, dark: Bool) -> NSColor {
+        color.blended(withFraction: dark ? 0.15 : 0.2, of: .black) ?? color
     }
 }
 
 /// The window's main actions, like Clean: the system's prominent glass on
-/// `Palette.action`, with a white label while it can be pressed in an active
-/// window. Set on the button, a white foreground never reached the label,
+/// `Palette.action`, or another fill as dark, with a white label while it can
+/// be pressed in an active window. Set on the button, a white foreground never reached the label,
 /// which the glass drew light cyan. In an inactive window the glass turns
 /// light gray and draws its own darker label, which white would wash out.
 struct ProminentActionStyle: PrimitiveButtonStyle {
+    var fill = Palette.action
+
     func makeBody(configuration: Configuration) -> some View {
-        ProminentActionButtonView(configuration: configuration)
+        ProminentActionButtonView(configuration: configuration, fill: self.fill)
     }
 }
 
@@ -152,6 +166,7 @@ private struct ProminentActionButtonView: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.appearsActive) private var appearsActive
     let configuration: PrimitiveButtonStyleConfiguration
+    let fill: Color
 
     var body: some View {
         Button(role: self.configuration.role) {
@@ -164,7 +179,7 @@ private struct ProminentActionButtonView: View {
             }
         }
         .buttonStyle(.glassProminent)
-        .tint(Palette.action)
+        .tint(self.fill)
     }
 }
 

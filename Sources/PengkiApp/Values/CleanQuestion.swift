@@ -18,6 +18,14 @@ struct CleanQuestion {
     /// its note to.
     let takesForGood: Bool
 
+    /// Clean stays the main button when simulators or Homebrew's old versions
+    /// go with the rest: the sheet says that those can't be put back.
+    var action: QuestionAction {
+        self.deletes
+            ? QuestionAction(title: "Delete", outcome: .goneForGood)
+            : QuestionAction(title: "Clean", outcome: .canComeBack)
+    }
+
     init(_ pending: PendingClean, moveToTrash: Bool) {
         let folders = UnrecognizedNote(folders: pending.folders)
         self.title = CleanPrompt.title(for: pending, moveToTrash: moveToTrash)
