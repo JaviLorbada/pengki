@@ -153,8 +153,9 @@ struct RepositorySearch: Sendable {
         }
         let repository = FileSystem.dirname(entry.path)
         // Git lists no `.git`, so one around files it tracks looks like nothing.
-        // A worktree's own, and a submodule's, is a file.
-        return entry.kind == .directory || self.isIgnored(repository, in: folder) ? repository : nil
+        // The worktree's own doesn't count, and submodules have their own line.
+        let isInner = !repository.bytesEqual(folder) && GitFile(entry.path)?.isLinkedWorktrees != false
+        return isInner || self.isIgnored(repository, in: folder) ? repository : nil
     }
 
     /// The repository `entry` is the `.git` of, unless it is a package's
