@@ -16,13 +16,18 @@ struct GitFile {
         self.init(text: text, of: path, key: key)
     }
 
-    /// Nil when `text`, what the file at `path` holds, names no folder.
+    /// Nil when `text`, what the file at `path` holds, names no folder. Git
+    /// reads it to the first null, and a crash may leave nothing before that.
     init?(text: String, of path: String, key: String = "gitdir: ") {
         guard text.hasPrefix(key) else {
             return nil
         }
 
-        let named = String(text.dropFirst(key.count))
+        let named = String(text.dropFirst(key.count).prefix { $0 != "\0" })
+        guard !named.isEmpty else {
+            return nil
+        }
+
         self.gitFolder = named.hasPrefix("/") ? named : "\(FileSystem.dirname(path))/\(named)"
     }
 

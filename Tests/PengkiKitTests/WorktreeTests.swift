@@ -23,10 +23,14 @@ struct WorktreeFixture {
     }
 
     /// Runs git as the fake home's user, with a fixed identity and no
-    /// signing, so the machine's own git settings don't matter.
+    /// signing, so the machine's own git settings don't matter. Nothing goes on
+    /// after it: git's own upkeep drops a worktree whose `gitdir` is empty.
     func git(_ arguments: [String]) {
+        let settings = [
+            "user.name=Test", "user.email=test@example.com", "commit.gpgsign=false", "maintenance.auto=false",
+        ]
         self.home.git(
-            ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"] + arguments,
+            settings.flatMap { ["-c", $0] } + arguments,
             environment: self.home.environment.merging(self.date.map { ["GIT_COMMITTER_DATE": $0] } ?? [:]) { $1 },
         )
     }
@@ -206,9 +210,14 @@ struct WorktreeTests {
         home.write(home.path("w/.git"), "gitdir: ../Repo/.git/worktrees/w/.\n")
         home.write(home.path("Repo/.git/worktrees/w/commondir"), "../..\r\n\n")
         #expect(WorktreeScanner().repository(ofWorktree: home.path("w")) == repository)
-        // Without a commondir, the path is left to go by.
+        // Without a commondir, or with an empty one, the path is left to go by.
+        home.write(home.path("Repo/.git/worktrees/w/commondir"), "\n")
+        #expect(WorktreeScanner().repository(ofWorktree: home.path("w")) == repository)
         try FileManager.default.removeItem(atPath: home.path("Repo/.git/worktrees/w/commondir"))
         #expect(WorktreeScanner().repository(ofWorktree: home.path("w")) == repository)
+        // One that names nothing leads nowhere, whatever it is in is called.
+        home.write(home.path("worktrees/empty/.git"), "gitdir: \n")
+        #expect(WorktreeScanner().repository(ofWorktree: home.path("worktrees/empty")) == nil)
         // A submodule's names a folder under modules.
         home.mkdir(home.path("Repo/.git/modules/lib"))
         home.write(home.path("Repo/lib/.git"), "gitdir: ../.git/modules/lib\n")
