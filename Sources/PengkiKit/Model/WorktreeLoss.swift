@@ -14,7 +14,8 @@ public struct WorktreeLoss: Sendable, Equatable {
     public let commits: Int?
     /// The Xcode archives in what git ignores, by their paths in it.
     public let archives: [String]
-    /// The git repositories there, other than the clones of packages.
+    /// The git repositories there, and those around files git tracks, other
+    /// than the clones of packages.
     public let repositories: [String]
     /// Whether Pengki looked all through it for those.
     public let sawAll: Bool
