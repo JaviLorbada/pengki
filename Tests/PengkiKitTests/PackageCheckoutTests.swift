@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import PengkiKit
 
@@ -49,6 +50,36 @@ struct PackageCheckoutTests {
 
         let engine = try self.mac.engine(listsKeptFolders: true)
         #expect(try await self.scan(with: engine).kept?.map(\.repository) == [self.checkout.repository])
+    }
+
+    @Test
+    func `it counts when the worktree's .git is a link into the folder`() async throws {
+        self.checkout.add(self.fix, branch: "fix")
+        let moved = "\(self.checkout.repository)/moved"
+        try FileManager.default.moveItem(atPath: "\(self.fix)/.git", toPath: moved)
+        self.mac.home.symlink(moved, at: "\(self.fix)/.git")
+
+        let engine = try self.mac.engine(listsKeptFolders: true)
+        #expect(try await self.scan(with: engine).kept?.map(\.repository) == [self.checkout.repository])
+    }
+
+    @Test
+    func `a worktree behind a linked folder counts where it really is`() {
+        let home = self.mac.home
+        let git = "\(self.checkout.repository)/.git"
+        let packages = PackageClones(folder: self.build)
+        home.mkdir("\(self.build)/made")
+        home.symlink("\(self.build)/made", at: home.path("Inside"))
+        self.checkout.add("\(self.build)/made/fork", branch: "fork")
+        home.write("\(git)/worktrees/fork/gitdir", "\(home.path("Inside/fork/.git"))\n")
+        // It counts by itself, so the checkout it is from doesn't have to.
+        #expect(packages.isCheckout(git))
+
+        home.mkdir(home.path("Work"))
+        home.symlink(home.path("Work"), at: "\(self.build)/work")
+        self.checkout.add(home.path("Work/fix"), branch: "fix")
+        home.write("\(git)/worktrees/fix/gitdir", "\(self.build)/work/fix/.git\n")
+        #expect(!packages.isCheckout(git))
     }
 
     @Test

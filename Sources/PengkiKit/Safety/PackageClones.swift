@@ -62,7 +62,8 @@ struct PackageClones: Sendable {
                 return true
             }
 
-            return !FileSystem.resolved(git).hasBytePrefix("\(folder)/")
+            // Where the worktree is: its `.git` may be a link to somewhere else.
+            return !FileSystem.resolved(FileSystem.dirname(git)).hasBytePrefix("\(folder)/")
         }
     }
 
