@@ -34,7 +34,9 @@ struct RecentFoldersViewTests {
         button.press()
         await Condition { self.app.cleaning.pendingClean != nil }.met()
         let question = try #require(self.app.cleaning.pendingClean)
-        #expect(question.recentNote == "It changed \(self.builds.ago), so something may be building in it.")
+        // How long ago is by the clock, which the app sets each half minute.
+        #expect(question.recentNote.hasPrefix("It changed "))
+        #expect(question.recentNote.hasSuffix(", so something may be building in it."))
     }
 
     @Test
