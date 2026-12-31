@@ -121,7 +121,7 @@ enum FileSystem {
             defer { unsafe free(real) }
             return unsafe String(cString: real)
         }
-        guard path.contains("/"), path != "/" else {
+        guard path.utf8.contains(UInt8(ascii: "/")), path != "/" else {
             return path
         }
 
@@ -179,42 +179,40 @@ enum FileSystem {
 
     /// The `basename` utility.
     static func basename(_ path: String) -> String {
-        var trimmed = Substring(path)
-        while trimmed.count > 1, trimmed.hasSuffix("/") {
-            trimmed = trimmed.dropLast()
+        let bytes = path.utf8.withoutTrailingSlashes
+        guard bytes.count > 1, let slash = bytes.lastIndex(of: UInt8(ascii: "/")) else {
+            return String(decoding: bytes, as: UTF8.self)
         }
-        if trimmed == "/" {
-            return "/"
-        }
-        if let slash = trimmed.lastIndex(of: "/") {
-            return String(trimmed[trimmed.index(after: slash)...])
-        }
-        return String(trimmed)
+
+        return String(decoding: bytes[slash...].dropFirst(), as: UTF8.self)
     }
 
     /// The `dirname` utility.
     static func dirname(_ path: String) -> String {
-        var trimmed = Substring(path)
-        while trimmed.count > 1, trimmed.hasSuffix("/") {
-            trimmed = trimmed.dropLast()
-        }
-        if trimmed == "/" {
-            return "/"
-        }
-        guard let slash = trimmed.lastIndex(of: "/") else {
+        let bytes = path.utf8.withoutTrailingSlashes
+        guard let slash = bytes.lastIndex(of: UInt8(ascii: "/")) else {
             return "."
         }
 
-        var parent = trimmed[..<slash]
-        while parent.count > 1, parent.hasSuffix("/") {
-            parent = parent.dropLast()
-        }
-        return parent.isEmpty ? "/" : String(parent)
+        let parent = bytes[..<slash].withoutTrailingSlashes
+        return parent.isEmpty ? "/" : String(decoding: parent, as: UTF8.self)
     }
 
     /// `fnmatch(3)` without flags, as `find -name` uses it.
     static func matches(_ name: String, pattern: String) -> Bool {
         unsafe fnmatch(pattern, name, 0) == 0
+    }
+}
+
+extension BidirectionalCollection<UInt8> {
+    /// A path's bytes without the slashes at its end, but for one that is all
+    /// of it. In bytes, since a slash and an accent after it are one `Character`.
+    fileprivate var withoutTrailingSlashes: SubSequence {
+        var trimmed = self[...]
+        while trimmed.count > 1, trimmed.last == UInt8(ascii: "/") {
+            trimmed = trimmed.dropLast()
+        }
+        return trimmed
     }
 }
 
