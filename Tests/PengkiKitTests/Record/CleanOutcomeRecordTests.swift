@@ -321,4 +321,20 @@ extension CleanOutcomeRecordTests {
         #expect(line.atLeast)
         #expect(nothing.line(of: result, by: .app, at: self.now) == nil)
     }
+
+    @Test
+    func `a delete that took only an empty folder in it is written down too`() async throws {
+        let (engine, result) = try await self.scanned()
+        let folder = result.paths[1]
+        self.mac.home.mkdir("\(folder)/empty")
+        let immutable = { try FileManager.default.setAttributes([.immutable: $0], ofItemAtPath: "\(folder)/c") }
+        try immutable(true)
+        let outcome = await engine.clean([.folder(folder)], of: result, mode: .delete).outcome
+        try immutable(false)
+
+        #expect(FileSystem.childNames(folder) == ["c"])
+        #expect(outcome.stopped == [folder])
+        let line = try #require(outcome.line(of: result, by: .app, at: self.now))
+        #expect(line.kilobytes == nil && line.atLeast)
+    }
 }
