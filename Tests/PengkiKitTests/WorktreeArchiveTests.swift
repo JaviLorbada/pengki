@@ -83,6 +83,22 @@ struct WorktreeArchiveTests {
     }
 
     @Test
+    func `a bare repository is named too when git tracks its HEAD and ignores its commits`() async throws {
+        let bare = "\(self.path)/build/api.git"
+        self.fixture.git(["init", "-q", "--bare", bare])
+        self.mac.home.write("\(self.path)/.gitignore", "description\nhooks/\ninfo/\nobjects/\noutput/\nrefs/\n")
+        self.fixture.git(["-C", self.path, "add", ".gitignore", "build"])
+        self.fixture.commit(in: self.path, "Track the settings of a repository")
+        self.fixture.git(["-C", self.path, "push", "-q", bare, "HEAD:refs/heads/mine"])
+
+        let engine = try self.mac.engine()
+        let worktree = try #require(await engine.extras().worktrees.first)
+        #expect(worktree.wouldLose == "Holds a git repository, build/api.git")
+        #expect(await engine.removeWorktree(worktree) == .holdsMore(WorktreeLoss(repositories: ["build/api.git"])))
+        #expect(self.mac.home.isFile("\(bare)/HEAD"))
+    }
+
+    @Test
     func `the clones resolving packages makes are nothing to lose`() async throws {
         let package = WorktreeFixture(self.mac.home, at: self.mac.home.path("Elsewhere/parser"))
         let build = "\(self.path)/.build"
