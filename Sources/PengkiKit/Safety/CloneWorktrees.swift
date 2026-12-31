@@ -31,6 +31,31 @@ struct CloneWorktrees {
         self.paths = self.paths.sortedUniqueBytewise()
     }
 
+    /// The cache at `folder`, `kilobytes` in size, as one that is kept; nil
+    /// when nothing keeps it.
+    func kept(_ folder: String, kilobytes: Int64) -> KeptFolder? {
+        (self.clone ?? self.unread).map {
+            KeptFolder(path: folder, repository: $0, kilobytes: kilobytes, worktrees: self.paths)
+        }
+    }
+
+    /// Why the cache at `folder` stays, as a warning; nil when it can go. A
+    /// worktree doesn't keep one whoever cleans it was `told` of it for.
+    func reasonToKeep(_ folder: String, told: KeptFolder?, policy: PathPolicy) -> String? {
+        let untold = self.paths.filter { path in told?.worktrees?.contains { $0.bytesEqual(path) } != true }
+        let names = untold.map(policy.tilde)
+        let start = "Skipped \(policy.tilde(folder)):"
+        if let last = names.last {
+            return names.count == 1
+                ? "\(start) it has the commits of a git worktree, \(last)."
+                : "\(start) it has the commits of \(names.count) git worktrees, "
+                    + "\(names.dropLast().joined(separator: ", ")) and \(last)."
+        }
+        return self.unread == nil || told != nil
+            ? nil
+            : "\(start) Pengki couldn't look all through it for git worktrees."
+    }
+
     /// Notes each worktree the repository `gitFolder` has the commits of.
     private mutating func look(in gitFolder: String, of clone: String) {
         let folder = "\(gitFolder)/worktrees"
