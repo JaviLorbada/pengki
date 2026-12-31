@@ -110,20 +110,25 @@ struct ProjectBuildScannerTests {
             home.touch("\(p)/\(project)/package.json")
             home.writeZeros("\(p)/\(project)/node_modules/blob", kilobytes: 64)
         }
-        // Git answers for the second folder once a size has come in, or
-        // after a minute: with the other tests running it can take seconds.
+        // Git answers for the second folder once a size has come in, or once
+        // the test gives up. The test does the looking: the window's scan runs
+        // at a higher priority, so looks of its own could all pass while the
+        // test still waits, behind the others, for the turn that sees the size.
         let asked = Mutex(0)
-        let counted = Mutex(false)
-        let answeredSecond = Mutex(false)
+        let gaveUp = Mutex(false)
+        let (answer, answering) = AsyncStream<Void>.makeStream()
         mac.tools.gitAnswer = { _, _ in
             if asked.withLock({ $0 += 1; return $0 }) == 2 {
-                let deadline = ContinuousClock.now + .seconds(60)
-                while !counted.withLock({ $0 }), ContinuousClock.now < deadline {
-                    try? await Task.sleep(for: .milliseconds(10))
-                }
-                answeredSecond.withLock { $0 = true }
+                for await _ in answer {}
             }
             return ""
+        }
+        let looking = Task {
+            for _ in 0..<6000 {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            gaveUp.withLock { $0 = true }
+            answering.finish()
         }
 
         let engine = try mac.engine(skipped: Set(Item.allCases).subtracting([.nodeModules]), includeExtras: false)
@@ -132,8 +137,9 @@ struct ProjectBuildScannerTests {
         for await event in engine.scan(options) {
             switch event {
             case let .progress(.nodeModules, bytes) where bytes > 0 && countedBeforeSecondAnswer == nil:
-                countedBeforeSecondAnswer = !answeredSecond.withLock { $0 }
-                counted.withLock { $0 = true }
+                countedBeforeSecondAnswer = !gaveUp.withLock { $0 }
+                looking.cancel()
+                answering.finish()
             case let .finished(finished):
                 result = finished
             default:

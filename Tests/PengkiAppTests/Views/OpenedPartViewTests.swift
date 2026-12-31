@@ -222,17 +222,17 @@ struct OpenedPartViewTests {
     }
 
     /// Looks until `isMet` holds: a scroll and a layout land on a later pass,
-    /// and nothing tells when. Only one that never comes takes the limit.
-    private func comesTrue(within limit: Duration = .seconds(60), _ isMet: () -> Bool) async throws -> Bool {
-        let deadline = ContinuousClock.now + limit
-        while !isMet() {
-            guard ContinuousClock.now < deadline else {
-                return false
+    /// and nothing tells when. Only one that never comes takes every look. A
+    /// clock could run out between two of them, as each waits its turn with
+    /// the other tests.
+    private func comesTrue(_ isMet: () -> Bool) async throws -> Bool {
+        for _ in 0..<3000 {
+            if isMet() {
+                return true
             }
-
             try await Task.sleep(for: .milliseconds(20))
         }
-        return true
+        return false
     }
 
     @Test(arguments: [500, 640, 800])

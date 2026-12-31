@@ -62,8 +62,8 @@ struct WorktreesKeyboardTests {
         }
         let last = try #require(extras.worktrees.last)
         await Condition { app.worktrees.current == last }.met()
-        // Scrolling isn't observable: look again for a moment.
-        for _ in 0..<50 where scrollView.documentVisibleRect.minY == top {
+        // Scrolling isn't observable: look again, a minute or so at most.
+        for _ in 0..<3000 where scrollView.documentVisibleRect.minY == top {
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(scrollView.documentVisibleRect.minY > top)
