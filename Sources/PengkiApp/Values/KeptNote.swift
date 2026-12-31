@@ -24,7 +24,8 @@ struct KeptNote {
     private init(_ lines: [Line]) {
         let repositories = lines.filter { $0.worktrees == nil }
         let clones = lines.filter { $0.worktrees?.isEmpty == false }
-        let unread = lines.filter { $0.worktrees?.isEmpty == true }
+        // One by itself says it with its worktrees.
+        let unread = lines.filter { $0.worktrees?.isEmpty == true || $0.isUnread && clones.count > 1 }
         let worktrees = CleanPrompt.names(clones.flatMap { $0.worktrees ?? [] })
         let sentence = { (lines: [Line], several: String, what: String) -> String? in
             guard let first = lines.first else {
@@ -48,11 +49,14 @@ struct KeptNote {
         let text: String
         /// As in `KeptFolder`, each with a `~`.
         let worktrees: [String]?
+        /// Whether part of it couldn't be read.
+        let isUnread: Bool
 
         init(_ folder: KeptFolder, of result: ItemResult, tilde: (String) -> String) {
             let subject = result.subject(of: folder)
             self.text = "\(subject.text) \(folder.keptBecause(plural: subject.plural, tilde: tilde))"
             self.worktrees = folder.worktrees?.map(tilde)
+            self.isUnread = folder.unread != nil
         }
     }
 }

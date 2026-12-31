@@ -15,13 +15,16 @@ extension KeptFolder {
 
         let names = CleanPrompt.names(worktrees.map(tilde))
         let has = plural ? "have" : "has"
+        let more = self.unread == nil
+            ? ""
+            : ", and may have more, since \(plural ? "they" : "it") couldn't be read whole"
         return switch worktrees.count {
         case 0:
             "couldn't be read whole, and may have a git worktree's commits"
         case 1:
-            "\(has) the commits of a git worktree, \(names)"
+            "\(has) the commits of a git worktree, \(names)\(more)"
         default:
-            "\(has) the commits of \(worktrees.count) git worktrees, \(names)"
+            "\(has) the commits of \(worktrees.count) git worktrees, \(names)\(more)"
         }
     }
 
