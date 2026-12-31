@@ -193,6 +193,11 @@ public struct Report: Sendable {
         "Delete \(SizeText.of(kilobytes: totalKilobytes))? [y/N] "
     }
 
+    /// Why `--run` deletes nothing while `app` is open.
+    func quitFirst(_ app: DeveloperApp) -> String {
+        "Quit \(app.rawValue) first, then run \(self.command.name) --run again."
+    }
+
     public func deleting(_ result: ItemResult) -> String {
         "  Deleting \(result.label)...\n"
     }
