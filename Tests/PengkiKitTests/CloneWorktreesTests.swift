@@ -47,6 +47,31 @@ struct CloneWorktreesTests {
         #expect(CloneWorktrees(in: self.caches.cache(of: .xcodesSubmodule)).paths == [self.caches.fix])
     }
 
+    @Test(arguments: [
+        "repositories",
+        "repositories/parser-09d89c53/worktrees",
+        "checkouts",
+        "checkouts/parser/.git/worktrees",
+        "checkouts/parser/.git/modules",
+        "checkouts/parser/.git/modules/Library/worktrees",
+    ])
+    func `the file Finder leaves in a folder someone opened is none, nor a part that can't be read`(folder: String) {
+        let cache = self.caches.cache(of: .xcodesCheckout)
+        self.mac.home.write("\(cache)/\(folder)/.DS_Store", "")
+        let found = CloneWorktrees(in: cache)
+        #expect(found.paths == [])
+        #expect(found.unread == [])
+    }
+
+    @Test
+    func `one counts when it can't be told whether it is a folder`() throws {
+        self.caches.addWorktree(self.caches.fix, to: .swiftpms)
+        let worktrees = "\(self.caches.path(of: .swiftpms))/worktrees"
+        try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: worktrees)
+        #expect(CloneWorktrees(in: self.caches.cache(of: .swiftpms)).paths == ["\(worktrees)/Fix"])
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: worktrees)
+    }
+
     @Test
     func `submodules that can't be looked at, only listed, may have some too`() throws {
         self.caches.addWorktree(self.caches.fix, to: .xcodesSubmodule)
