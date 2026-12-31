@@ -83,7 +83,8 @@ extension ItemResult {
 
 extension ItemPart {
     /// What tells it from the item's others: a project, a build folder's
-    /// project, or the folder's own name.
+    /// project, or the folder's own name. A cache of packages with no others
+    /// goes by the item's.
     func name(in result: ItemResult, folderNames: [String: String]) -> String {
         guard case let .folder(path) = self,
               result.derivedData?.projects.contains(where: { $0.folder == path }) != true
@@ -91,6 +92,8 @@ extension ItemPart {
             return self.listName(in: result)
         }
 
-        return folderNames[path] ?? URL(fileURLWithPath: path).lastPathComponent
+        return result.isOnePackageCache
+            ? result.item.questionName(leads: true)
+            : folderNames[path] ?? URL(fileURLWithPath: path).lastPathComponent
     }
 }

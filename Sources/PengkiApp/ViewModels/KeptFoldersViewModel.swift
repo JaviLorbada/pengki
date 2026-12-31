@@ -1,9 +1,9 @@
 import Observation
 import PengkiKit
 
-/// The build folders a scan kept because each holds a git repository: the
-/// warning under their item's row, and the inspector's Kept list, where
-/// ticking one cleans it on its own.
+/// The folders a scan kept because each holds a git repository, or the commits
+/// of a git worktree: the warning under their item's row, and the inspector's
+/// Kept list, where ticking one cleans it on its own.
 @MainActor
 @Observable
 final class KeptFoldersViewModel {
@@ -14,7 +14,8 @@ final class KeptFoldersViewModel {
         /// What ticking it cleans: the folder, or the rest of DerivedData it
         /// is in.
         let part: ItemPart
-        /// The project it belongs to, "ferris", or its own name.
+        /// The project it belongs to, "ferris", its own name, or the item's
+        /// when it is the only cache.
         let name: String
         /// Where it is, with a `~`.
         let path: String
@@ -50,7 +51,7 @@ final class KeptFoldersViewModel {
                 name: ItemPart.folder(folder.path).name(in: result, folderNames: names),
                 path: self.scan.tilde(folder.path),
                 size: SizeText.of(kilobytes: folder.kilobytes),
-                reason: folder.reason,
+                reason: folder.reason(tilde: self.scan.tilde),
             )
         }
     }
@@ -59,15 +60,31 @@ final class KeptFoldersViewModel {
     /// it before you clean."; nil when it keeps none.
     func warning(for item: Item) -> String? {
         guard let row = self.row(of: item), row.showsLists,
-              let result = row.shownResult, let kept = result.kept, !kept.isEmpty
+              let result = row.shownResult, let kept = result.kept, let first = kept.first
         else {
             return nil
         }
+
+        let what = first.worktrees == nil ? "a git repository" : "a git worktree's commits"
+        let isUnsure = kept.allSatisfy { $0.worktrees?.isEmpty == true }
         guard kept.count == 1 else {
-            return "\(kept.count) folders have a git repository. Check them before you clean."
+            return "\(kept.count) folders \(isUnsure ? "may have" : "have") \(what). Check them before you clean."
         }
 
-        return "\(result.subject(of: kept[0])) has a git repository. Check it before you clean."
+        let subject = result.subject(of: first)
+        let (has, it) = subject.plural ? ("have", "them") : ("has", "it")
+        return "\(subject.text) \(isUnsure ? "may have" : has) \(what). Check \(it) before you clean."
+    }
+
+    /// What to know under `item`'s list before cleaning one of them.
+    func advice(for item: Item) -> String {
+        guard self.row(of: item)?.shownResult?.kept?.first?.worktrees == nil else {
+            return "Git keeps a worktree's commits in the clone you made it from, which is here, "
+                + "wherever the worktree is. Push them before you clean."
+        }
+
+        return "Your project's repository ignores a build folder, so it can't see a clone's edits or commits. "
+            + "Check one before you clean it."
     }
 
     /// Whether `item`'s kept folders can be ticked: this scan's, not the last one's.

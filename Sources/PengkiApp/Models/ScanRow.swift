@@ -132,12 +132,13 @@ struct ScanRow: Identifiable {
         return left
     }
 
-    /// How many folders this scan kept because of a git repository in each.
+    /// How many folders this scan kept, each for a git repository in it or a
+    /// worktree's commits.
     var keptCount: Int {
         self.result?.kept?.count ?? 0
     }
 
-    /// Whether cleaning it takes a folder kept for its git repository: any
+    /// Whether cleaning it takes one of the folders this scan kept: any
     /// of them when it goes whole, or one of `parts`.
     func cleanTakesKeptFolder(_ parts: Set<ItemPart>) -> Bool {
         guard let result else {

@@ -1,33 +1,58 @@
 import PengkiKit
 
 /// What a clean's question says of the kept folders it takes, whose git
-/// repositories go with them: one by name, several by count.
+/// repositories, or the commits of worktrees made from the clones in them, go
+/// too: one folder by name, several by count, and every worktree by where it is.
 struct KeptNote {
-    /// Each one as a sentence names it: "Ledger/.build holds a git repository, Tool".
-    let folders: [String]
+    /// "Ledger/.build holds a git repository, Tool: its edits and commits go
+    /// too."; empty when the clean takes none.
+    let text: String
 
     /// The kept folders among `parts` of `result`, in their order.
-    init(_ parts: [ItemPart], of result: ItemResult) {
-        self.folders = parts.flatMap(result.keptFolders).map { "\(result.subject(of: $0)) \($0.keptBecause)" }
+    /// - Parameter tilde: writes a path with a `~` for the home.
+    init(_ parts: [ItemPart], of result: ItemResult, tilde: (String) -> String) {
+        self.init(parts.flatMap(result.keptFolders).map { Line($0, of: result, tilde: tilde) })
     }
 
     /// Every kept folder of `results`, cleaned whole.
-    init(wholes results: [ItemResult]) {
-        self.folders = results.flatMap { result in
-            KeptNote((result.kept ?? []).map { .folder($0.path) }, of: result).folders
-        }
+    init(wholes results: [ItemResult], tilde: (String) -> String) {
+        self.init(results.flatMap { result in
+            (result.kept ?? []).map { Line($0, of: result, tilde: tilde) }
+        })
     }
 
-    /// "Ledger/.build holds a git repository, Tool: its edits and commits go
-    /// too."; empty when the clean takes none.
-    var text: String {
-        switch self.folders.count {
-        case 0:
-            ""
-        case 1:
-            "\(self.folders[0]): its edits and commits go too."
-        default:
-            "\(self.folders.count) folders hold a git repository: their edits and commits go too."
+    private init(_ lines: [Line]) {
+        let repositories = lines.filter { $0.worktrees == nil }
+        let clones = lines.filter { $0.worktrees?.isEmpty == false }
+        let unread = lines.filter { $0.worktrees?.isEmpty == true }
+        let worktrees = CleanPrompt.names(clones.flatMap { $0.worktrees ?? [] })
+        let sentence = { (lines: [Line], several: String, what: String) -> String? in
+            guard let first = lines.first else {
+                return nil
+            }
+
+            return "\(lines.count == 1 ? first.text : "\(lines.count) folders \(several)"): \(what) go too."
+        }
+        let edits = "\(repositories.count == 1 ? "its" : "their") edits and commits"
+        let sentences = [
+            sentence(repositories, "hold a git repository", edits),
+            sentence(clones, "have the commits of git worktrees, \(worktrees)", "they"),
+            sentence(unread, "couldn't be read whole, and may have a git worktree's commits", "they"),
+        ]
+        self.text = sentences.compactMap(\.self).joined(separator: " ")
+    }
+
+    /// One folder.
+    private struct Line {
+        /// "Ledger/.build holds a git repository, Tool".
+        let text: String
+        /// As in `KeptFolder`, each with a `~`.
+        let worktrees: [String]?
+
+        init(_ folder: KeptFolder, of result: ItemResult, tilde: (String) -> String) {
+            let subject = result.subject(of: folder)
+            self.text = "\(subject.text) \(folder.keptBecause(plural: subject.plural, tilde: tilde))"
+            self.worktrees = folder.worktrees?.map(tilde)
         }
     }
 }

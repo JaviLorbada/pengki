@@ -52,7 +52,13 @@ struct PanelCaches {
         if !running.isEmpty, self.items.contains(where: \.needsXcodeClosed) {
             return .appsOpen(running)
         }
-        return self.taken.contains { $0.cleanTakesKeptFolder([]) } ? .keptFolder : nil
+
+        let kept = self.taken.flatMap { $0.result?.kept ?? [] }
+        guard !kept.isEmpty else {
+            return nil
+        }
+
+        return kept.contains { $0.worktrees == nil } ? .keptFolder : .keptCommits
     }
 
     private var taken: [ScanRow] {

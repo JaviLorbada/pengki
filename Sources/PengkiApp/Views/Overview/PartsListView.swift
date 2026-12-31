@@ -20,7 +20,7 @@ extension ItemPart {
     }
 
     /// What a sentence calls it, clear out of context: "DerivedData for
-    /// Atlas", "the compilation cache", "kite-1/.build".
+    /// Atlas", "the compilation cache", "the SwiftPM cache", "kite-1/.build".
     func sentenceName(in result: ItemResult) -> String {
         switch self {
         case .compilationCache:
@@ -29,10 +29,12 @@ extension ItemPart {
             "the module cache"
         case .other:
             "the rest of DerivedData"
+        case .folder where result.derivedData != nil:
+            "DerivedData for \(self.listName(in: result))"
+        case .folder where result.isOnePackageCache:
+            "the \(result.item.questionName(leads: false))"
         case let .folder(path):
-            result.derivedData != nil
-                ? "DerivedData for \(self.listName(in: result))"
-                : "\(self.listName(in: result))/\(URL(fileURLWithPath: path).lastPathComponent)"
+            "\(self.listName(in: result))/\(URL(fileURLWithPath: path).lastPathComponent)"
         }
     }
 }

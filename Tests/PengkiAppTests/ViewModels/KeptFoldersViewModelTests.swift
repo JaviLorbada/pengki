@@ -91,6 +91,52 @@ struct KeptFoldersViewModelTests {
     }
 
     @Test
+    func `for a cache or a project the row warns of a worktree's commits, and the list says to push them`() {
+        let cache = "/Users/someone/Library/Caches/org.swift.swiftpm"
+        let fix = "/Users/someone/Fix"
+        let warning = { (worktrees: [[String]]) in
+            let kept = worktrees.map { KeptFolder(path: cache, repository: cache, kilobytes: 8, worktrees: $0) }
+            let result = ItemResult(item: .swiftpmCache, paths: [cache], kilobytes: 8, location: "", kept: kept)
+            return self.kept(ScanRow(item: .swiftpmCache, state: .measured, result: result)).0
+        }
+        let one = warning([[fix]])
+        #expect(one.warning(for: .swiftpmCache)
+            == "The SwiftPM cache has a git worktree's commits. Check it before you clean.")
+        #expect(one.lines(of: .swiftpmCache).map(\.name) == ["SwiftPM cache"])
+        #expect(one.lines(of: .swiftpmCache).map(\.path) == ["~/Library/Caches/org.swift.swiftpm"])
+        #expect(one.lines(of: .swiftpmCache).map(\.reason) == ["Has the commits of a git worktree, ~/Fix"])
+        #expect(one.advice(for: .swiftpmCache).hasSuffix("Push them before you clean."))
+        #expect(warning([[fix], []]).warning(for: .swiftpmCache)
+            == "2 folders have a git worktree's commits. Check them before you clean.")
+        #expect(warning([[]]).warning(for: .swiftpmCache)
+            == "The SwiftPM cache may have a git worktree's commits. Check it before you clean.")
+
+        let (builds, _) = self.kept(ScanRow(item: .cargoBuilds, state: .measured, result: self.found))
+        #expect(builds.advice(for: .cargoBuilds).hasSuffix("Check one before you clean it."))
+    }
+
+    @Test
+    func `Xcode's package checkouts go by the item's name, or by their place where there are several`() {
+        let caches = ["Acme", "Orbit"].map { "/Users/someone/Library/Caches/\($0)/SourcePackages" }
+        let model = { (paths: [String], worktrees: [String]) in
+            let kept = KeptFolder(path: caches[0], repository: caches[0], kilobytes: 8, worktrees: worktrees)
+            let result = ItemResult(item: .sourcePackages, paths: paths, kilobytes: 8, location: "", kept: [kept])
+            return self.kept(ScanRow(item: .sourcePackages, state: .measured, result: result)).0
+        }
+        let one = model([caches[0]], ["/Users/someone/Fix"])
+        #expect(one.warning(for: .sourcePackages)
+            == "The package checkouts have a git worktree's commits. Check them before you clean.")
+        #expect(one.lines(of: .sourcePackages).map(\.name) == ["Package checkouts"])
+        #expect(model([caches[0]], []).warning(for: .sourcePackages)
+            == "The package checkouts may have a git worktree's commits. Check them before you clean.")
+
+        let several = model(caches, ["/Users/someone/Fix"])
+        #expect(several.warning(for: .sourcePackages)
+            == "Acme/SourcePackages has a git worktree's commits. Check it before you clean.")
+        #expect(several.lines(of: .sourcePackages).map(\.name) == ["Acme"])
+    }
+
+    @Test
     func `the last scan's show dimmed until this one measures them, and only this scan's can be ticked`() {
         let (measured, _) = self.kept(ScanRow(item: .cargoBuilds, state: .measured, result: self.found))
         #expect(measured.showsTicks(for: .cargoBuilds))

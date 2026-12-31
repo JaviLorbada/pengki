@@ -104,7 +104,7 @@ extension CleaningModel {
         let open = self.apps.open
         if items.contains(where: \.needsXcodeClosed), !open.isEmpty {
             await self.ask(about: items) {
-                PendingClean(items: items, stage: .quitApps(open), rows: self.scan.rows, mode: mode)
+                self.scan.question(items, stage: .quitApps(open), mode: mode)
             }
         } else {
             self.confirmOrClean(items, mode: mode)
@@ -222,8 +222,9 @@ extension CleaningModel {
     /// Whether these items need a yes first: everything does when deleting
     /// for good, and Simulators and Homebrew always, since their tools delete
     /// them. Parts of what Xcode builds into do while Xcode is open, which
-    /// may have the project open, and a clean that takes a folder kept for its
-    /// git repository, or one that doesn't count, always does.
+    /// may have the project open, and a clean that takes a folder kept for a git
+    /// repository or a worktree's commits, or one that doesn't count, always
+    /// does.
     func needsConfirmation(_ items: [Item], parts: Set<ItemPart> = [], mode: CleanMode? = nil) -> Bool {
         self.resolved(mode) == .delete || items.contains(where: \.cleanedByItsTool)
             || (!parts.isEmpty && self.apps.running.contains(.xcode) && items.contains(where: \.xcodeBuildsInto))
@@ -252,7 +253,7 @@ extension CleaningModel {
                         try? await Task.sleep(for: .milliseconds(300))
                     }
                     guard let item = items.first, !parts.isEmpty || !folders.isEmpty else {
-                        return PendingClean(items: items, stage: .confirm, rows: self.scan.rows, mode: mode)
+                        return self.scan.question(items, stage: .confirm, mode: mode)
                     }
 
                     return await self.scan.partsQuestion(parts, folders, of: item, apps: self.apps, stage: .confirm)
