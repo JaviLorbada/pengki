@@ -9,21 +9,19 @@ struct MountedDisks {
     /// is itself one doesn't count: what it holds is what the scan listed.
     /// Letter case is ignored, as most disks do.
     func disks(in folder: String) throws(Errno) -> [String] {
-        let folder = self.seenFromRoot(folder)
-        let start = "\(folder.lowercased())/"
-        let depth = folder.split(separator: "/").count
+        let names = self.seenFromRoot(folder).pathNames
         return try self.reader
             .mountPoints()
-            .map(self.seenFromRoot)
-            .filter { $0.lowercased().hasPrefix(start) }
+            .map { self.seenFromRoot($0).pathNames }
+            .filter { $0.count > names.count && $0.map { $0.lowercased() }.starts(with: names.map { $0.lowercased() }) }
+            .map { $0.dropFirst(names.count).joined(separator: "/") }
             .sortedBytewise()
-            .map { $0.split(separator: "/").dropFirst(depth).joined(separator: "/") }
     }
 
     /// The path without the data volume's own folder, where macOS mounts it:
     /// `/Users/me` for `/System/Volumes/Data/Users/me`, which is the same one.
     private func seenFromRoot(_ path: String) -> String {
-        path.hasPrefix("/System/Volumes/Data/") ? path.removingPrefix("/System/Volumes/Data") : path
+        path.hasBytePrefix("/System/Volumes/Data/") ? path.removingPrefix("/System/Volumes/Data") : path
     }
 
     /// The warning that says why `folder` stays, and what to do about a disk
