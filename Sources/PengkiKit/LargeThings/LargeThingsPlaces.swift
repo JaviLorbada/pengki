@@ -11,6 +11,9 @@ struct LargeThingsPlaces: Sendable {
     private let appData: [String]
     /// Apps' own stores without an extension that says so.
     let libraries: Set<String>
+    /// macOS asks before an app looks in these, or refuses it, unless the app
+    /// has Full Disk Access.
+    private let guarded: Set<String>
 
     /// - Parameter home: the home folder, resolved.
     init(home: String, applications: [String], library: String) {
@@ -31,6 +34,16 @@ struct LargeThingsPlaces: Sendable {
             ]))
             .union(["Application Support", "Caches", "Developer"].map { "\(library)/\($0)" })
         self.libraries = inHome(["Library/Mail", "Library/Messages", "Library/Photos"])
+        self.guarded = inHome([
+            "Desktop", "Documents", "Downloads", "Library/Application Support/AddressBook",
+            "Library/Application Support/CallHistoryDB", "Library/Application Support/FileProvider",
+            "Library/Application Support/MobileSync", "Library/Application Support/com.apple.TCC", "Library/Biome",
+            "Library/Calendars", "Library/CloudStorage", "Library/Containers", "Library/Cookies",
+            "Library/Daemon Containers", "Library/Group Containers", "Library/HomeKit", "Library/IdentityServices",
+            "Library/Mail", "Library/Messages", "Library/Metadata/CoreSpotlight", "Library/Mobile Documents",
+            "Library/PersonalizationPortrait", "Library/Photos", "Library/Reminders", "Library/Safari",
+            "Library/Sharing", "Library/Suggestions",
+        ])
     }
 
     /// Whether apps, not a person, fill what is at `path`: in Library, or in
@@ -48,5 +61,11 @@ struct LargeThingsPlaces: Sendable {
     /// cloud such as Dropbox, which has the account in its name.
     func isPlace(_ path: String) -> Bool {
         self.places.contains(path) || FileSystem.dirname(path) == "\(self.home)/Library/CloudStorage"
+    }
+
+    /// Whether macOS guards the folder at `path`, called `name`. It guards a
+    /// photo library wherever it is.
+    func isGuarded(_ path: String, named name: String) -> Bool {
+        self.guarded.contains(path) || name.lowercased().hasSuffix(".photoslibrary")
     }
 }
