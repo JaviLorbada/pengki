@@ -136,8 +136,12 @@ struct RepositorySearch: Sendable {
     }
 
     /// The repository `entry` is the `.git` of, when it counts: the folder
-    /// holding it.
+    /// holding it. In a worktree, where each is named, a bare one counts too.
     func repository(at entry: FileTree.Entry, in folder: String) -> String? {
+        if self.ignored != nil, let bare = self.bareRepository(at: entry, besides: PackageClones(folder: folder)) {
+            return self.isIgnored(bare, in: folder) ? bare : nil
+        }
+
         guard self.isNamed(".git", entry.name, at: entry.path) else {
             return nil
         }
