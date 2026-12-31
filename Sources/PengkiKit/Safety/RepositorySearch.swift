@@ -77,7 +77,9 @@ struct RepositorySearch: Sendable {
         let names = path.removingPrefix("\(folder)/").split(separator: "/")
         return ignored.contains { other in
             let others = other.split(separator: "/")
-            return names.starts(with: others) || orHoldsIgnored && others.starts(with: names)
+            // A `.DS_Store` in what git tracks is nothing to lose.
+            return names.starts(with: others)
+                || orHoldsIgnored && others.last != ".DS_Store" && others.starts(with: names)
         }
     }
 

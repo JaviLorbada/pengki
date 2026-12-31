@@ -125,6 +125,25 @@ struct WorktreeArchiveTests {
         #expect(self.mac.home.isFile("\(archive)/dSYMs/file"))
     }
 
+    @Test
+    func `an archive git tracks is nothing to lose for a .DS_Store in it, but is for its symbols`() async throws {
+        let archive = "\(self.path)/Fixtures/Sample.xcarchive"
+        self.mac.home.write("\(self.path)/.gitignore", ".DS_Store\n*.bin\nfile\n")
+        self.mac.home.write("\(archive)/dSYMs/Info.plist", "sample")
+        self.fixture.git(["-C", self.path, "add", ".gitignore", "Fixtures"])
+        self.fixture.commit(in: self.path, "Add a sample")
+        self.mac.home.write("\(archive)/.DS_Store", "finder")
+        self.mac.home.write("\(archive)/dSYMs/.DS_Store", "finder")
+
+        let engine = try self.mac.engine()
+        let before = try #require(await engine.extras().worktrees.first)
+        #expect(before.wouldLose == nil)
+        #expect(await engine.loss(of: before) == WorktreeLoss())
+
+        self.mac.home.write("\(archive)/dSYMs/symbols.bin", "symbols")
+        #expect(await engine.loss(of: before)?.archives == ["Fixtures/Sample.xcarchive"])
+    }
+
     @Test(arguments: HiddenArchive.Obstacle.allCases)
     func `one that can't be looked all through says so`(obstacle: HiddenArchive.Obstacle) async throws {
         let engine = try self.mac.engine()
