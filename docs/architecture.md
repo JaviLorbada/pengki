@@ -403,6 +403,7 @@ The app adds its own:
 | Quitting Xcode and Simulator | `AppQuitting` | `WorkspaceAppQuitter`, as choosing Quit would | `FakeDeveloperApps`, which also says what runs |
 | Opening a page in the browser | `LinkOpening` | `WorkspaceLinkOpener`, the default browser | `RecordingLinkOpener`, which keeps the links |
 | Revealing a folder in Finder | `FileRevealing` | `WorkspaceFileRevealer`: Finder, one window on the folder that holds it, with it selected | `RecordingFileRevealer`, which keeps the paths |
+| Which app keeps a folder in Library | `AppFinding` | `WorkspaceAppFinder`, by the folder's bundle id or name | `FakeAppFinder`, the apps a test names |
 | Copying a folder's path | `TextCopying` | `GeneralPasteboard`, the one Copy and Paste use | `RecordingPasteboard`, which keeps the text |
 | Updates | `AppUpdating` | `SparkleUpdater`, in a build with a feed; none in a development build | None, or `FakeUpdater`; screenshots use `StandInUpdater`, which checks nothing |
 | The Dock icon | `DockIconShowing` | `ActivationPolicyDockIcon`, the app's activation policy | `FakeDockIcon`, which keeps what was asked |
