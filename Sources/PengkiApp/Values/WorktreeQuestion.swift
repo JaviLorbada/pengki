@@ -20,10 +20,11 @@ struct WorktreeQuestion: Equatable, Identifiable {
         self.loss.mountedDisks == []
     }
 
-    /// Whether an alert says it all. More than one thing to lose needs the
-    /// room of a sheet: an alert is narrow, and each line of a list would wrap.
+    /// Whether an alert says it all. More than one thing to lose, or more than
+    /// three archives or repositories, which are all named, needs the room of a
+    /// sheet: an alert is narrow, and each line of a list would wrap.
     var isBrief: Bool {
-        self.lines.count < 2
+        self.lines.count < 2 && max(self.loss.archives.count, self.loss.repositories.count) <= 3
     }
 
     var title: String {
@@ -136,12 +137,11 @@ struct WorktreeQuestion: Equatable, Identifiable {
         }
 
         let title = archives.count == 1 ? "1 Xcode archive" : "\(archives.count) Xcode archives"
-        let names = self.names(archives)
         return .init(
             title: title,
-            detail: names,
+            detail: archives.joined(separator: "\n"),
             sentence: "It holds \(title), and with \(archives.count == 1 ? "it" : "them") the symbols that make crash "
-                + "reports readable: \(names).",
+                + "reports readable: \(CleanPrompt.names(archives)).",
         )
     }
 
@@ -152,11 +152,11 @@ struct WorktreeQuestion: Equatable, Identifiable {
         }
 
         let title = repositories.count == 1 ? "1 git repository" : "\(repositories.count) git repositories"
-        let names = self.names(repositories)
         return .init(
             title: title,
-            detail: names,
-            sentence: "It holds \(title), with any work in \(repositories.count == 1 ? "it" : "them"): \(names).",
+            detail: repositories.joined(separator: "\n"),
+            sentence: "It holds \(title), with any work in \(repositories.count == 1 ? "it" : "them"): "
+                + "\(CleanPrompt.names(repositories)).",
         )
     }
 
@@ -203,7 +203,7 @@ struct WorktreeQuestion: Equatable, Identifiable {
         return .init(title: "Maybe more", detail: detail, sentence: detail)
     }
 
-    /// The first three, and how many more.
+    /// The first three files, and how many more: there can be hundreds.
     private func names(_ files: [String]) -> String {
         let rest = files.count - 3
         return CleanPrompt.names(rest > 0 ? files.prefix(3) + ["\(rest) more"] : files)

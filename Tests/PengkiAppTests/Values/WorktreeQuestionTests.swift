@@ -110,6 +110,21 @@ struct WorktreeQuestionTests {
     }
 
     @Test
+    func `every archive and repository is named, in the sheet when there are more than three`() throws {
+        let names = (1...4).map { "build/\($0)" }
+        for count in 3...4 {
+            let some = Array(names.prefix(count))
+            for loss in [WorktreeLoss(archives: some), WorktreeLoss(repositories: some)] {
+                let question = self.question(loss, isAgain: true)
+                let line = try #require(question.lines.first)
+                #expect(question.isBrief == (count == 3))
+                #expect(some.allSatisfy { line.detail.contains($0) && line.sentence.contains($0) })
+            }
+        }
+        #expect(self.question(WorktreeLoss(changedFiles: names)).isBrief)
+    }
+
+    @Test
     func `with more it lists each, for the sheet`() {
         let question = self.question(WorktreeLoss(
             changedFiles: ["README"],

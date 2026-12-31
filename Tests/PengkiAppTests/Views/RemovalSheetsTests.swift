@@ -21,6 +21,33 @@ struct RemovalSheetsTests {
         #expect(held.contains("OK") && !held.contains("Move to Trash") && !held.contains("Cancel"))
     }
 
+    @Test
+    func `one for a worktree with many archives names each, and keeps its buttons in the smallest window`(
+    ) async throws {
+        let app = await FakeApp().scannedApp()
+        let sheet = { (count: Int) in
+            let archives = (0..<count).map { "build/release-\($0)/App.xcarchive" }
+            let loss = WorktreeLoss(archives: archives, repositories: archives.map { "\($0).git" })
+            return RemoveWorktreeSheetView(question: WorktreeQuestion(worktree: sampleWorktrees[2], loss: loss))
+                .environment(models: app)
+        }
+        let height = { (count: Int) in
+            NSHostingController(rootView: sheet(count))
+                .sizeThatFits(in: CGSize(width: 420, height: WindowLayout.minimumHeight))
+                .height
+        }
+        #expect(height(1) < height(30))
+        #expect(height(30) <= WindowLayout.minimumHeight)
+
+        let tree = AccessibilityTree(sheet(30), width: 420, height: height(30)).all
+        #expect(tree.contains { $0.role == "AXScrollArea" })
+        let texts = tree.map { "\($0.label)\($0.value)" }
+        #expect((0..<30).allSatisfy { index in texts.contains { $0.contains("build/release-\(index)/App.xcarchive") } })
+        let buttons = tree.filter { ["Cancel", "Move to Trash"].contains("\($0.label)\($0.value)") }
+        let window = try #require(tree.first).frame
+        #expect(buttons.count == 2 && buttons.allSatisfy { window.contains($0.frame) }, "\(buttons.map(\.frame))")
+    }
+
     @Test(arguments: [true, false])
     func `each says it when a development build asks in the account's own home, and only then`(
         isAccountHome: Bool,

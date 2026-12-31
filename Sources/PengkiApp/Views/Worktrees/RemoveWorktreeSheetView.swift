@@ -17,7 +17,13 @@ struct RemoveWorktreeSheetView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             if self.question.canGo {
-                WorktreeLossView(lines: self.question.lines)
+                // Every archive is named, so the buttons stay in view under a long list.
+                ScrollView {
+                    WorktreeLossView(lines: self.question.lines)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: 280)
+                .fixedSize(horizontal: false, vertical: true)
                 DevelopmentNoteView()
             }
             if let error = self.worktrees.removal.error {
