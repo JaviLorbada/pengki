@@ -10,13 +10,9 @@ struct WorktreeProjectView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(self.project.name).font(.headline.weight(.bold)).truncationMode(.middle)
-                Text(self.project.note).font(.callout).foregroundStyle(.muted).layoutPriority(1)
-            }
-            .lineLimit(1)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+            self.heading
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(self.project.worktrees) { worktree in
                     DividedRowView(isFirst: worktree.id == self.project.worktrees.first?.id) {
@@ -29,5 +25,29 @@ struct WorktreeProjectView: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .card()
         }
+    }
+
+    /// On one line while both fit there whole; otherwise the note goes under
+    /// the name, which takes as many lines as it needs.
+    private var heading: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                self.name
+                self.note
+            }
+            .fixedSize()
+            VStack(alignment: .leading, spacing: 3) {
+                self.name
+                self.note
+            }
+        }
+    }
+
+    private var name: some View {
+        WholeNameView(name: self.project.name).font(.headline.weight(.bold))
+    }
+
+    private var note: some View {
+        Text(self.project.note).font(.callout).foregroundStyle(.muted)
     }
 }
