@@ -67,8 +67,7 @@ final class KeptFoldersViewModel {
             return "\(kept.count) folders have a git repository. Check them before you clean."
         }
 
-        return "\(ItemPart.folder(kept[0].path).sentenceName(in: result)) has a git repository. "
-            + "Check it before you clean."
+        return "\(result.subject(of: kept[0])) has a git repository. Check it before you clean."
     }
 
     /// Whether `item`'s kept folders can be ticked: this scan's, not the last one's.

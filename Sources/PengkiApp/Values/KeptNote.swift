@@ -8,13 +8,7 @@ struct KeptNote {
 
     /// The kept folders among `parts` of `result`, in their order.
     init(_ parts: [ItemPart], of result: ItemResult) {
-        self.folders = parts.compactMap { part in
-            guard case let .folder(path) = part, let folder = result.keptFolder(path) else {
-                return nil
-            }
-
-            return "\(part.sentenceName(in: result)) \(folder.keptBecause)"
-        }
+        self.folders = parts.flatMap(result.keptFolders).map { "\(result.subject(of: $0)) \($0.keptBecause)" }
     }
 
     /// Every kept folder of `results`, cleaned whole.

@@ -12,3 +12,11 @@ extension KeptFolder {
         self.keptBecause.prefix(1).uppercased() + self.keptBecause.dropFirst()
     }
 }
+
+extension ItemResult {
+    /// What a sentence about `folder`, one it kept, starts with: "Ledger/.build",
+    /// or what a clean takes it with, "The rest of DerivedData".
+    func subject(of folder: KeptFolder) -> String {
+        CleanPrompt.capitalized(self.listed(.folder(folder.path)).sentenceName(in: self))
+    }
+}
