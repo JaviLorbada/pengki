@@ -7,6 +7,10 @@ public struct ScanConfig: Sendable {
     public var projectDirectories: [String]
     /// Folders to look for installed Xcodes in.
     public var applicationsDirectories: [String]
+    /// Every account's Library, to look for what else is big in.
+    public var libraryDirectory = "/Library"
+    /// The smallest of what else is big: 1 GB as Finder counts it.
+    public var largeThingKilobytes: Int64 = 976_563
     public var skipped: Set<Item>
     /// Runtimes unused for this many days get flagged.
     public var staleDays: Int
@@ -144,7 +148,7 @@ public struct ScanConfig: Sendable {
             ?? self.defaultProjectDirectories(home: home)
         let applicationsList = command.value("APPLICATIONS_DIRS", in: environment)
             ?? "/Applications:\(home)/Applications"
-        return ScanConfig(
+        var config = ScanConfig(
             home: home,
             projectDirectories: self.splitList(projectList),
             applicationsDirectories: self.splitList(applicationsList),
@@ -163,6 +167,8 @@ public struct ScanConfig: Sendable {
             keepsFoldersWithDisks: command == .product,
             environment: environment,
         )
+        config.libraryDirectory = command.value("LIBRARY_DIR", in: environment) ?? config.libraryDirectory
+        return config
     }
 
     public static func defaultProjectDirectories(home: String) -> String {

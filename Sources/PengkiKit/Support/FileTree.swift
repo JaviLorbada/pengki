@@ -37,7 +37,7 @@ public struct FileTree: FolderWalking {
         }
     }
 
-    public enum Decision {
+    public enum Decision: Sendable {
         case proceed
         /// Do not descend into this directory.
         case skipChildren
