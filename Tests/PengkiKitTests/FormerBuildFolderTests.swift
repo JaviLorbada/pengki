@@ -1,3 +1,4 @@
+import Foundation // swiftlint:disable:this unused_import - needed for chmod
 import Synchronization
 import System
 import Testing
@@ -63,6 +64,20 @@ struct FormerBuildFolderTests {
         let outcome = await engine.clean(result, mode: .trash)
         #expect(outcome.removed.map(\.original) == result.paths && outcome.warnings.isEmpty)
         #expect(!self.mac.home.exists("\(self.project)/\(kind.folder)"))
+    }
+
+    /// What shows that Xcode wrote one is inside it: unread isn't gone.
+    @Test(arguments: kinds)
+    func `one whose names can't be read by then stays, and says so`(kind: Kind) async throws {
+        let (engine, result) = try await self.scanned(kind)
+        let folder = result.paths[0]
+        unsafe chmod(folder, 0o300)
+        defer { unsafe chmod(folder, 0o755) }
+
+        let outcome = await engine.clean(result, mode: .trash)
+        #expect(outcome.removed.isEmpty && outcome.skipped == [folder])
+        #expect(outcome.warnings.map { $0.contains("Pengki couldn't look all through it") } == [true])
+        #expect(self.mac.home.isFile("\(self.project)/\(kind.folder)/notes.txt"))
     }
 
     @Test
