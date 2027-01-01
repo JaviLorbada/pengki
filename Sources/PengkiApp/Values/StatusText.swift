@@ -154,7 +154,7 @@ enum StatusText {
         }
 
         return "\(SizeText.of(kilobytes: android.gradleCachesKilobytes)) in ~/.gradle. \(ProductInfo.name) "
-            + "never removes these."
+            + "never removes these on its own."
     }
 
     static func worktrees(_ worktrees: [GitWorktree]?, isLoading: Bool) -> String {
