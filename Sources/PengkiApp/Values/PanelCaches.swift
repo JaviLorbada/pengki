@@ -57,8 +57,11 @@ struct PanelCaches {
         guard !kept.isEmpty else {
             return nil
         }
+        guard kept.allSatisfy({ $0.worktrees != nil }) else {
+            return .keptFolder
+        }
 
-        return kept.contains { $0.worktrees == nil } ? .keptFolder : .keptCommits
+        return kept.contains { $0.worktrees?.isEmpty == false } ? .keptCommits : .keptUnread
     }
 
     private var taken: [ScanRow] {
