@@ -168,7 +168,7 @@ struct WorktreeBuildCleanTests {
         await self.expectStays(
             folder,
             engine.clean(result, mode: .delete),
-            because: "what makes it a build folder is gone",
+            because: "Pengki can't find what makes it a build folder any more",
         )
     }
 
