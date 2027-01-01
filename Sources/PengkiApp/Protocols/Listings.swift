@@ -39,6 +39,13 @@ protocol Listings: AnyObject {
     func removeWorktree(_ worktree: GitWorktree, accepting accepted: WorktreeLoss) async -> WorktreeRemoval
     /// Puts worktrees back from the Trash. What became of each, in order.
     func putBack(_ worktrees: [TrashedWorktree]) async -> [WorktreeReturn]
+    /// What uses Gradle's folders right now.
+    func gradleUse() async -> GradleUse
+    /// Moves a folder in `~/.gradle` to the Trash, and takes it off the list.
+    func moveToTrash(_ entry: AndroidEntry) async -> AndroidRemoval
+    /// Puts folders of `~/.gradle` back, in this order, and lists them again.
+    /// What came of each, or nil when something else ran and none was tried.
+    func putBack(_ trashed: [TrashedEntry]) async -> [PutBackOutcome]?
 }
 
 extension Listings {

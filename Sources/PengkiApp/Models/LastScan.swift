@@ -51,4 +51,15 @@ struct LastScan {
         saved.extras = extras
         try? self.store.save(saved)
     }
+
+    /// Keeps the Android listing after a folder left it or came back, with the
+    /// scan saved, as `keep(extras:)` does.
+    func keep(android: AndroidReport) {
+        guard var saved = self.load() else {
+            return
+        }
+
+        saved.android = android
+        try? self.store.save(saved)
+    }
 }

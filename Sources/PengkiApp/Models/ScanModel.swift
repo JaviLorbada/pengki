@@ -29,7 +29,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping {
     private(set) var isCleaning = false
     /// How many times a clean or a put back has taken the rows.
     private(set) var cleansBegun = 0
-    /// A runtime, simulator or worktree is being removed.
+    /// A runtime, simulator, worktree or Gradle folder is being removed.
     private(set) var isRemovingListing = false
     private(set) var isLoadingExtras = false
     private(set) var isLoadingWorktrees = false
@@ -391,6 +391,23 @@ extension ScanModel {
         self.savedScan?.keep(extras: self.extras)
         self.measureDiskSpace()
         return true
+    }
+
+    /// Changes the folders listed in `~/.gradle` while nothing scans, cleans
+    /// or removes, and keeps them for the next launch. Their sizes stay the
+    /// last scan's. nil, with nothing changed, when something does.
+    func changeGradleFolders<Outcome>(_ change: (Engine, inout [AndroidEntry]) async -> Outcome) async -> Outcome? {
+        guard let engine, var android, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
+            return nil
+        }
+
+        self.isRemovingListing = true
+        defer { self.isRemovingListing = false }
+        let outcome = await change(engine, &android.gradleCaches)
+        withAnimation(Motion.animation()) { self.android = android }
+        self.savedScan?.keep(android: android)
+        self.measureDiskSpace()
+        return outcome
     }
 }
 

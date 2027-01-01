@@ -28,6 +28,16 @@ final class FakeListings: Listings {
     var keptWarning: String?
     /// What becomes of each worktree put back.
     var putsBack = WorktreeReturn.back
+    /// What uses Gradle's folders.
+    var use = GradleUse()
+    /// Called as a Gradle folder is asked for, for a test to change what is
+    /// there in the meantime.
+    var onGradleUse: (() -> Void)?
+    /// What moving a Gradle folder ends in; to a made-up Trash when nil.
+    var removal: AndroidRemoval?
+    /// What putting each folder back ends in; back in its place when nil.
+    var putBackOutcome: PutBackOutcome?
+    var isBusy = false
     private(set) var askedToRemove: [String] = []
 
     init(extras: Extras? = nil, android: AndroidReport? = nil) {
@@ -95,5 +105,19 @@ final class FakeListings: Listings {
             self.extras?.worktrees += worktrees.map(\.worktree)
         }
         return worktrees.map { _ in self.putsBack }
+    }
+
+    func gradleUse() async -> GradleUse {
+        self.onGradleUse?()
+        return self.use
+    }
+
+    func moveToTrash(_ entry: AndroidEntry) async -> AndroidRemoval {
+        self.askedToRemove.append(entry.path)
+        return self.removal ?? .moved(CleanOutcome.Removed(original: entry.path, trashed: "/Trash/\(entry.path)"))
+    }
+
+    func putBack(_ trashed: [TrashedEntry]) async -> [PutBackOutcome]? {
+        self.isBusy ? nil : trashed.map { self.putBackOutcome ?? PutBackOutcome(restored: [$0.entry.path]) }
     }
 }
