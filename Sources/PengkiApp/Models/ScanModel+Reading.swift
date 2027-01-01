@@ -1,7 +1,8 @@
 import PengkiKit
 
 /// What the screens read of a scan: the rows' totals, the facts the status
-/// lines are written from, and paths as the window shows them.
+/// lines are written from, paths as the window shows them, and what a clean
+/// asks about folders before it takes them.
 extension ScanModel {
     /// The rows' order, totals and weights.
     var tally: Tally {
@@ -67,6 +68,14 @@ extension ScanModel {
         }
 
         return parts.reduce(0) { $0 + result.kilobytes(of: $1) }
+    }
+
+    func check(_ folder: UnrecognizedFolder) async -> FolderCheck {
+        await self.engine?.check(folder) ?? FolderCheck()
+    }
+
+    func programs(in folders: [String]) async -> [String: String] {
+        await self.engine?.programs(in: folders) ?? [:]
     }
 
     /// While deleting `item`, how much of its size is gone so far; 0 otherwise.

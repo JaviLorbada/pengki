@@ -35,12 +35,13 @@ struct PanelCleaningFlowTests {
         app.cleaning.moveToTrash = false
         await app.menuBar.clean()
         #expect(app.window.openRequests == 1)
-        await app.windowAppeared()
+        let later = Date().addingTimeInterval(2 * 3600)
+        await app.windowAppeared(now: later)
         #expect(!app.scan.isScanning, "a scan would take the rows the question is about")
 
         try await app.cleaning.quitAppsAndClean(#require(app.cleaning.pendingClean))
         await Condition { app.scan.rows[.derivedData]?.canPutBack == true && !app.scan.isCleaning }.met()
-        await app.windowAppeared()
+        await app.windowAppeared(now: later)
         #expect(app.scan.isScanning)
         app.scan.stopScan()
     }

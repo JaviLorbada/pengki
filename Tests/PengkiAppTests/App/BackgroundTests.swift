@@ -16,6 +16,14 @@ struct BackgroundTests {
     }
 
     @Test
+    func `the window scans as it opens an hour after the last scan, and when there is none`() {
+        let last = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(ScanSchedule.isDueInWindow(lastScan: nil, now: last))
+        #expect(!ScanSchedule.isDueInWindow(lastScan: last, now: last.addingTimeInterval(59 * 60)))
+        #expect(ScanSchedule.isDueInWindow(lastScan: last, now: last.addingTimeInterval(60 * 60)))
+    }
+
+    @Test
     func `DerivedData growth past the threshold since the last scan is worth a notification`() {
         // Gigabytes as the app writes them, in the kit's 1024-byte kilobytes.
         func gigabytes(_ count: Int64) -> Int64 { count * 1_000_000_000 / 1024 }
