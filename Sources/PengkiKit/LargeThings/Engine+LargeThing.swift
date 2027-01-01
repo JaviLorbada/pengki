@@ -16,6 +16,7 @@ extension Engine {
         }
 
         var contents = seen
+        contents.cloud = CloudFolder(of: thing.path, home: policy.homeReal).name
         contents.programs = await self.tools.openFiles.programs(using: thing.path)
         guard !Task.isCancelled else {
             return LargeThingCheck(protection: nil)

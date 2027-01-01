@@ -25,11 +25,13 @@ struct LargeThingQuestion: Equatable {
         let size = contents.measuredKilobytes.map {
             "\(contents.isComplete ? "" : "At least ")\(SizeText.of(kilobytes: $0))"
         } ?? "Size unknown"
-        self.title = "Move “\(found.name)” to the Trash?"
+        self.title = AppLibrary(found.thing)?.storeTitle ?? "Move “\(found.name)” to the Trash?"
         self.detail = "\(size), in \(place). You can put it back until you empty the Trash."
         self.cautions = [
             Self.open(contents.programs, isApp: found.thing.kind == .app),
+            contents.cloud.map { "It goes from \($0) too, and from your other devices." },
             found.thing.kind == .appData ? "\(found.app?.name ?? "Its app") loses what it keeps there." : nil,
+            AppLibrary(found.thing)?.loss(cloud: contents.cloud),
             Self.repositories(contents, name: found.name),
             Self.archives(contents, name: found.name),
             Self.unseen(contents),
