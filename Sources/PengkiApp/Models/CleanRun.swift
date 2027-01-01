@@ -13,6 +13,8 @@ final class CleanRun {
 
     private(set) var progress: CleanProgress?
     private var quit: Quit?
+    /// Whether the menu bar panel's clean runs, or the window has yet to draw its end.
+    var isForPanel = false
 
     /// Whether the app quits once the clean ends, as far as anyone knows.
     var isQuitting: Bool {

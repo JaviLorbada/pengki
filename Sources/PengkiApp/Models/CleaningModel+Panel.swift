@@ -1,14 +1,23 @@
 import PengkiKit
 
 extension CleaningModel: PanelCleaning {
+    /// Whether that clean runs, for the window to stay still meanwhile.
+    var isCleaningForPanel: Bool {
+        self.run.isForPanel
+    }
+
     func trash(_ items: [Item]) async {
         self.takenForPanel = []
+        self.run.isForPanel = true
         await self.performClean(
             items.filter { item in
                 !item.cleanedByItsTool && self.scan.rows[item]?.cleanTakesKeptFolder([]) == false
             },
             mode: .trash,
         )
+        // For the window to draw the end too.
+        try? await Task.sleep(for: .milliseconds(20))
+        self.run.isForPanel = false
     }
 
     func kilobytesInTrash(of items: [Item]) -> Int64? {
