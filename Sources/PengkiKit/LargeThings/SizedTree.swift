@@ -1,4 +1,5 @@
 import Darwin
+import System
 
 /// Adds up one folder's walk into a tree of its big folders and files, as the
 /// walk goes: a folder comes again after its insides, and by then its size is known.
@@ -10,6 +11,8 @@ struct SizedTree {
         var blocks: Int64 = 0
         var newest = Int.min
         var leavesOut = false
+        /// Whether something in it, though named, couldn't be looked at.
+        var hidesSome = false
         var children: [SizedNode] = []
     }
 
@@ -50,8 +53,12 @@ struct SizedTree {
                 self.close(entry)
             }
         case .error:
-            // Most often a file gone since its folder was read.
-            break
+            // A file gone since its folder was read takes nothing. Any other
+            // has a size nobody knows, and its folder is named for all of them.
+            if entry.error != .noSuchFileOrDirectory, let folder = self.folders.last, !folder.hidesSome {
+                self.folders[self.folders.count - 1].hidesSome = true
+                self.miss(folder.path, .refused)
+            }
         case .other:
             self.add(entry)
         }

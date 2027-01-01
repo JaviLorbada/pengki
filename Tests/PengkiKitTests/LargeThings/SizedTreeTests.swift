@@ -1,4 +1,5 @@
 import Darwin
+import System
 import Testing
 @testable import PengkiKit
 
@@ -58,17 +59,28 @@ struct SizedTreeTests {
         #expect(root.leavesOut)
     }
 
-    @Test
-    func `a folder it can't read is named, never taken for empty`() {
+    /// One with mode 444 lists its files, but says nothing more about them.
+    @Test(arguments: [0, 0o444])
+    func `a folder it can't read is named once, never taken for empty`(mode: mode_t) {
         let closed = self.home.path("Movies/Closed")
         self.home.writeZeros("\(closed)/Trip.mov", kilobytes: 300)
+        self.home.writeZeros("\(closed)/Short.mov", kilobytes: 300)
         self.home.writeZeros(self.home.path("Movies/Kite.mov"), kilobytes: 300)
-        unsafe chmod(closed, 0)
+        unsafe chmod(closed, mode)
         defer { unsafe chmod(closed, 0o755) }
 
         let tree = self.tree()
         #expect(tree.missed == [MissedFolder(path: closed, reason: .refused)])
         #expect(tree.root?.children.first?.leavesOut == true)
+    }
+
+    @Test
+    func `a file gone since its folder was read leaves nothing out`() {
+        var tree = self.emptyTree()
+        #expect(tree.visit(self.folder("", stat())) == .proceed)
+        let gone = FileTree.Entry(path: "/h/a", name: "a", level: 1, kind: .error, error: .noSuchFileOrDirectory)
+        #expect(tree.visit(gone) == .proceed)
+        #expect(tree.missed.isEmpty)
     }
 
     @Test
