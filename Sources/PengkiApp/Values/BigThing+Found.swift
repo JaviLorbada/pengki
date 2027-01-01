@@ -12,9 +12,12 @@ extension BigThing {
             leavesOut: found.thing.leavesOut,
             kilobytes: found.thing.kilobytes,
             freedKilobytes: found.thing.kilobytes,
-            lastUse: found.thing.lastModified.map { "changed \(TimeAgo(now: now).text($0))" },
+            lastUse: found.isInTrash
+                ? "In Trash"
+                : found.thing.lastModified.map { "changed \(TimeAgo(now: now).text($0))" },
             recency: nil,
-            status: .neutral,
+            status: found.isInTrash ? .done : .neutral,
+            isInTrash: found.isInTrash,
         )
     }
 }

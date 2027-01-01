@@ -66,4 +66,36 @@ struct BiggestThingsLookTests {
         self.listings.isScanTaskRunning = true
         #expect(model.lookSummary == nil)
     }
+
+    @Test
+    func `the inspector says what happens to one it found: it can go, why it stays, or that it is in the Trash`(
+    ) async throws {
+        self.large.look = .ended
+        self.large.found = [FoundThing(thing: self.trip)]
+        let model = self.model()
+        let trip = try #require(model.things.first)
+        let found = try #require(model.found(trip))
+        #expect(model.whatHappens(to: trip).hasPrefix("Move to Trash asks first"))
+        self.large.protection = .system
+        await model.removal.inspect(found)
+        #expect(model.whatHappens(to: trip).hasPrefix("Pengki can't move it to the Trash: it belongs to macOS"))
+
+        self.large.found[0].isInTrash = true
+        #expect(model.whatHappens(to: trip).contains("Put Back returns it"))
+        let cache = try #require(model.things.last)
+        #expect(model.found(cache) == nil)
+        #expect(model.whatHappens(to: cache) == cache.whatHappens)
+    }
+
+    @Test
+    func `a row's Put Back selects the row and brings the thing back`() async throws {
+        self.large.look = .ended
+        self.large.found = [FoundThing(thing: self.trip, isInTrash: true)]
+        let model = self.model()
+        try await model.putBack(#require(model.things.last))
+        #expect(self.large.putBacks.isEmpty, "a cache has none")
+        try await model.putBack(#require(model.things.first))
+        #expect(self.large.putBacks == [self.trip.path])
+        #expect(model.current?.place.path == self.trip.path)
+    }
 }

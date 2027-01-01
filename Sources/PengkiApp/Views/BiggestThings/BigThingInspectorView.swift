@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The inspector for the biggest things: the one selected, and a button
-/// that opens it on its own screen, or in Finder when it has none.
+/// The inspector for the biggest things: the one selected, and a button that
+/// opens it on its own screen, or moves it to the Trash when it has none.
 struct BigThingInspectorView: View {
     @Environment(BiggestThingsViewModel.self) private var model
 
@@ -12,13 +12,17 @@ struct BigThingInspectorView: View {
             ScrollView { BigThingDetailsView(thing: thing) }
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 .safeAreaBar(edge: .bottom) {
-                    Button(thing.openTitle) {
-                        self.model.open(thing)
+                    if let found = self.model.found(thing) {
+                        LargeThingActionsView(found: found)
+                    } else {
+                        Button(thing.openTitle) {
+                            self.model.open(thing)
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                        .frame(maxWidth: .infinity)
+                        .padding(18)
                     }
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
-                    .frame(maxWidth: .infinity)
-                    .padding(18)
                 }
         } else {
             ContentUnavailableView(

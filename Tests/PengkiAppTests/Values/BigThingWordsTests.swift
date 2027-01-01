@@ -42,11 +42,20 @@ struct BigThingWordsTests {
     }
 
     @Test
-    func `the inspector says when there is something to lose, and always that nothing goes from the list`() {
+    func `the inspector says where one that a screen lists can go, and when there is something to lose`() {
         let losing = self.thing(frees: 0, detail: nil, lastUse: nil).whatHappens
         let free = self.thing(frees: 2_097_152, detail: nil, lastUse: nil).whatHappens
         #expect(losing.contains("what you would lose"))
         #expect(!free.contains("lose"))
-        #expect([losing, free].allSatisfy { $0.hasSuffix("Nothing is removed from this list.") })
+    }
+
+    @Test
+    func `one in the Trash says so, done, instead of when it changed`() {
+        let trip = LargeThing(path: "/h/Movies/Trip.mov", kind: .video, kilobytes: 2_097_152, lastModified: Date())
+        let thing = BigThing(FoundThing(thing: trip, isInTrash: true), home: "/h", now: Date())
+        #expect(thing.accessibilityLabel == "Trip.mov, Movies, In Trash, 2.1 GB, Video")
+        #expect(thing.lastUseStatus == .done && thing.status == .done)
+        #expect(thing.pathInFinder == nil, "nothing is there")
+        #expect(thing.kilobytes == thing.freedKilobytes, "it keeps its place in the list")
     }
 }

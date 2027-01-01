@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The biggest single things of every screen, and what else is big on the Mac,
 /// in one list. The inspector shows the one selected, and opens it on its own
-/// screen or in Finder; nothing is removed from here.
+/// screen, or moves one without a screen to the Trash, after a question.
 struct BiggestThingsView: View {
     @Environment(BiggestThingsViewModel.self) private var model
 
