@@ -15,7 +15,10 @@ struct WorktreeArchiveTests {
         self.mac.home.fill("\(self.path)/build/output")
     }
 
-    @Test(arguments: ["build/App.xcarchive", "node_modules/a/b/Runner.XCArchive", "Cafe\u{301}/build/App.xcarchive"])
+    @Test(arguments: [
+        "build/App.xcarchive", "node_modules/a/b/Runner.XCArchive", "Cafe\u{301}/build/App.xcarchive",
+        "build/\u{301}Ship/App.xcarchive",
+    ])
     func `an archive made since the listing is named, and goes to the Trash only once that is accepted`(
         archive: String,
     ) async throws {
@@ -70,16 +73,18 @@ struct WorktreeArchiveTests {
         #expect(await engine.removeWorktree(worktree) == .holdsMore(WorktreeLoss(repositories: ["node_modules/kit"])))
     }
 
-    @Test
-    func `a bare repository in a build folder is named, and stays until that is accepted`() async throws {
+    @Test(arguments: ["build/api.git", "build/\u{301}api.git"])
+    func `a bare repository in a build folder is named, and stays until that is accepted`(
+        bare: String,
+    ) async throws {
         let engine = try self.mac.engine()
         let before = try #require(await engine.extras().worktrees.first)
-        self.fixture.git(["init", "-q", "--bare", "\(self.path)/build/api.git"])
+        self.fixture.git(["init", "-q", "--bare", "\(self.path)/\(bare)"])
 
-        #expect(await engine.removeWorktree(before) == .holdsMore(WorktreeLoss(repositories: ["build/api.git"])))
-        #expect(self.mac.home.isFile("\(self.path)/build/api.git/HEAD"))
+        #expect(await engine.removeWorktree(before) == .holdsMore(WorktreeLoss(repositories: [bare])))
+        #expect(self.mac.home.isFile("\(self.path)/\(bare)/HEAD"))
         let after = try #require(await engine.extras().worktrees.first)
-        #expect(after.wouldLose == "Holds a git repository, build/api.git")
+        #expect(after.wouldLose == "Holds a git repository, \(bare)")
     }
 
     @Test
