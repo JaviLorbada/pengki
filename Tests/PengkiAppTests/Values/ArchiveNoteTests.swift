@@ -31,6 +31,22 @@ struct ArchiveNoteTests {
             + "1 from 2026-10-19, 2 from 2026-10-19, 3 from 2026-10-19 and 2 more.")
     }
 
+    @Test(arguments: [true, false])
+    func `on its own it goes to the Trash whatever the toggle, so Clean is the main button`(moveToTrash: Bool) {
+        func action(_ paths: [String]) -> QuestionAction {
+            let pending = CleanPrompt.partsQuestion(
+                Set(paths.map { .folder($0) }),
+                of: .xcodeBuilds,
+                in: self.builds.result(),
+                xcodeOpen: false,
+                stage: .confirm,
+            )
+            return CleanQuestion(pending, moveToTrash: moveToTrash).action
+        }
+        #expect(action([self.builds.atlas]).outcome == .canComeBack)
+        #expect(action([self.builds.atlas, self.builds.kite]).outcome == (moveToTrash ? .canComeBack : .goneForGood))
+    }
+
     @Test
     func `while Xcode is open, it doesn't say that Xcode builds the archive again`() {
         func cautions(_ paths: [String]) -> [String] {

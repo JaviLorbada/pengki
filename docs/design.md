@@ -201,6 +201,8 @@ the key follow from that.
   [say the same](https://developer.apple.com/design/human-interface-guidelines/alerts#Buttons).
 - With Move to Trash off, a clean is red, also for caches that a build makes again:
   the person turned off the one way to put back a folder that went by mistake.
+  A folder with an Xcode archive, or one Xcode didn't make, goes to the Trash all
+  the same. A clean of only those keeps Clean as its main button.
 - Clean stays the main button when simulators without a runtime, or Homebrew's old
   versions, go with the rest. The sheet says that those can't be put back.
 
