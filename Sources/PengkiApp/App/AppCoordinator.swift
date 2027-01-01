@@ -242,9 +242,6 @@ final class AppCoordinator {
         self.biggestThings.onOpen = { [weak self] place in
             self?.select(place)
         }
-        self.menuBar.onOpenItem = { [weak overview = self.overview] item in
-            overview?.select(item)
-        }
         self.launch.onLaunch = { [weak self] atLogin in
             self?.launched(atLogin: atLogin)
         }

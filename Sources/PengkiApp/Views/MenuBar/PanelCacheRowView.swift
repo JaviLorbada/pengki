@@ -1,10 +1,10 @@
 import PengkiKit
 import SwiftUI
 
-/// A cache in the menu bar panel: a tick, its name and its size. One only the
-/// window can clean has a dot and "Open…", and one a clean took all of says
-/// "Cleaned": those open in the window. The whole row ticks, or opens, and is
-/// highlighted under the pointer as the panel's menu items are.
+/// A cache in the menu bar panel: a tick, its name and its size. One a clean
+/// took all of has a dot and says "Cleaned", and opens in the window. The whole
+/// row ticks, or opens, and is highlighted under the pointer as the panel's menu
+/// items are.
 struct PanelCacheRowView: View {
     let cache: PanelCache
     let toggle: () -> Void
@@ -17,10 +17,7 @@ struct PanelCacheRowView: View {
                 Toggle(isOn: Binding(get: { isOn }, set: { _ in self.toggle() })) {
                     self.label
                 }
-                .toggleStyle(PanelTickStyle(color: Palette.color(self.cache.entry.family)))
-            case .opens:
-                self.opening
-                    .help("It's deleted for good, so \(ProductInfo.name) asks first, in the window.")
+                .toggleStyle(PanelTickStyle(color: Palette.color(self.cache.family)))
             case .cleaned:
                 self.opening
             }
@@ -32,19 +29,10 @@ struct PanelCacheRowView: View {
 
     private var opening: some View {
         Button(action: self.open) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: PanelTickStyle.spacing) {
-                    DotView(color: Palette.color(self.cache.entry.family))
-                        .frame(width: PanelTickStyle.side)
-                    self.label
-                }
-                if let detail = self.cache.entry.detail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.muted)
-                        .padding(.leading, PanelTickStyle.side + PanelTickStyle.spacing)
-                        .accessibilityHidden(true)
-                }
+            HStack(spacing: PanelTickStyle.spacing) {
+                DotView(color: Palette.color(self.cache.family))
+                    .frame(width: PanelTickStyle.side)
+                self.label
             }
         }
         .buttonStyle(PanelMenuItemStyle())
@@ -52,17 +40,9 @@ struct PanelCacheRowView: View {
 
     private var label: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(self.cache.entry.name)
+            Text(self.cache.family.name)
                 .lineLimit(1)
                 .foregroundStyle(self.style(isQuiet: self.cache.state == .cleaned))
-                .accessibilityLabel(self.cache.entry.spokenName)
-            if self.cache.state == .opens {
-                Text("Open…")
-                    .font(.caption)
-                    .foregroundStyle(.link)
-                    .padding(.leading, 5)
-                    .fixedSize()
-            }
             Spacer(minLength: 6)
             if self.cache.state == .cleaned {
                 self.cleaned
@@ -84,8 +64,7 @@ struct PanelCacheRowView: View {
         isQuiet ? AnyShapeStyle(.muted) : AnyShapeStyle(Color(nsColor: Palette.menuBarTextColor))
     }
 
-    /// At the row's end, as "In Trash" is in the window: a check in front
-    /// would be one more green mark beside Homebrew's.
+    /// At the row's end, as "In Trash" is in the window.
     private var cleaned: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Image(systemName: "checkmark")

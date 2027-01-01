@@ -9,8 +9,8 @@ extension PanelCaches {
     func shares(keepingCleaned: Bool = false) -> [Double] {
         // By each row's own size: the shares of its items, small ones drawn
         // larger, would add up to more than a bigger row of one item gets.
-        ChartScale.shares(PanelEntry.allCases.map { entry in
-            Double(self.size(of: entry, keepingCleaned: keepingCleaned || self.tally.isCleaning))
+        ChartScale.shares(Self.families.map { family in
+            Double(self.size(of: family, keepingCleaned: keepingCleaned || self.tally.isCleaning))
         })
     }
 
@@ -18,9 +18,9 @@ extension PanelCaches {
     /// far as it has got: `removedBytes` says how much of an item is gone.
     func bites(removedBytes: (Item) -> Int64) -> [RingBite] {
         var start = 0.0
-        return zip(PanelEntry.allCases, self.shares(keepingCleaned: true)).compactMap { entry, share in
+        return zip(Self.families, self.shares(keepingCleaned: true)).compactMap { family, share in
             defer { start += share }
-            guard let taken = self.taken(of: entry), let item = entry.items.first else {
+            guard let taken = self.taken(of: family), let item = family.items.first else {
                 return nil
             }
 
@@ -29,28 +29,28 @@ extension PanelCaches {
                 start: start,
                 end: start + taken.portion(of: share),
                 itemEnd: start + share,
-                eaten: self.eaten(of: entry, taking: taken.taking, removedBytes: removedBytes),
+                eaten: self.eaten(of: family, taking: taken.taking, removedBytes: removedBytes),
             )
         }
     }
 
     /// What the clean takes of a row: of the items it got to, and of those it
     /// is still to get to. Nil until it starts on the first.
-    func taken(of entry: PanelEntry) -> CleanShare? {
-        let going = self.going(entry)
+    func taken(of family: Family) -> CleanShare? {
+        let going = self.going(family)
         guard !going.isEmpty else {
             return nil
         }
 
         let taking = going.reduce(0) { $0 + ($1.share?.taking ?? 0) }
-            + self.next(entry).reduce(0) { $0 + $1.kilobytes }
-        return CleanShare(before: self.size(of: entry, keepingCleaned: true), taking: taking)
+            + self.next(family).reduce(0) { $0 + $1.kilobytes }
+        return CleanShare(before: self.size(of: family, keepingCleaned: true), taking: taking)
     }
 
     /// How far the clean has got with a row, as `RingBite.eaten` counts it.
-    private func eaten(of entry: PanelEntry, taking: Int64, removedBytes: (Item) -> Int64) -> Double {
-        let going = self.going(entry)
-        guard !self.next(entry).isEmpty || going.contains(where: { self.tally.eaten($0) != 2 }) else {
+    private func eaten(of family: Family, taking: Int64, removedBytes: (Item) -> Int64) -> Double {
+        let going = self.going(family)
+        guard !self.next(family).isEmpty || going.contains(where: { self.tally.eaten($0) != 2 }) else {
             return 2
         }
 
@@ -61,20 +61,20 @@ extension PanelCaches {
         return min(1, gone / Double(max(taking, 1)))
     }
 
-    private func going(_ entry: PanelEntry) -> [ScanRow] {
-        self.found(entry).filter { self.tally.eaten($0) != nil }
+    private func going(_ family: Family) -> [ScanRow] {
+        self.found(family).filter { self.tally.eaten($0) != nil }
     }
 
-    private func next(_ entry: PanelEntry) -> [ScanRow] {
+    private func next(_ family: Family) -> [ScanRow] {
         guard self.tally.isCleaning else {
             return []
         }
 
-        return self.found(entry).filter { $0.isLive && $0.share == nil && self.cleaning.contains($0.item) }
+        return self.found(family).filter { $0.isLive && $0.share == nil && self.cleaning.contains($0.item) }
     }
 
-    private func size(of entry: PanelEntry, keepingCleaned: Bool) -> Int64 {
-        self.found(entry).reduce(0) { size, row in
+    private func size(of family: Family, keepingCleaned: Bool) -> Int64 {
+        self.found(family).reduce(0) { size, row in
             let before = keepingCleaned ? row.share?.before : nil
             return size + (before ?? self.tally.kilobytes(of: [row.item]))
         }

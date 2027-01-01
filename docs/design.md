@@ -322,8 +322,12 @@ stays keeps its color, with the last bite's tooth marks on it until the ring
 closes up. A folder that couldn't go, was already gone, or that the scan didn't
 measure, as those Xcode didn't make, takes no bite.
 
-The menu bar item's panel has the same bites, drawn 0.42 times as large, as its
-ring is next to the window's: chunks, crumbs and how far they fly, so none falls
+The menu bar item's panel has only what it can clean, in its list, its ring and
+the ring's total. What is deleted for good, Homebrew's old versions and the
+simulators without a runtime, is in the window.
+
+The panel has the same bites, drawn 0.42 times as large, as its ring is next to
+the window's: chunks, crumbs and how far they fly, so none falls
 past the panel's edge. A piece there is a row, a whole cache, so its items go in
 one run of bites. The panel moves to the Trash, which takes a moment, and the
 bites go on after the clean for about a second; they never hold it up. Opened in
