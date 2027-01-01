@@ -91,7 +91,7 @@ struct UnrecognizedCleaningTests {
         await request.value
         #expect(self.rows.rows[.derivedData]?.state == .cleaned)
         #expect(cleaning.pendingClean == nil)
-        #expect(cleaning.cleanNotice?.title == "The folders you ticked weren't cleaned")
+        #expect(cleaning.cleanNotice?.title == "The folders you marked weren't cleaned")
     }
 
     @Test

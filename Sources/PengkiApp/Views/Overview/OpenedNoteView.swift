@@ -11,7 +11,7 @@ struct OpenedNoteView: View {
 
     var body: some View {
         let isLeft = self.marks.leaves(self.pointedOut.line, of: self.item)
-        Text(self.pointedOut.note + (isLeft ? ", not ticked" : ""))
+        Text(self.pointedOut.note + (isLeft ? ", not marked" : ""))
             .font(.caption)
             .foregroundStyle(.muted)
             .fixedSize(horizontal: false, vertical: true)

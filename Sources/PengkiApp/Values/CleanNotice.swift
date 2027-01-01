@@ -62,7 +62,7 @@ enum CleanNotice: Hashable, Identifiable {
              .rowsTaken:
             "Nothing was cleaned"
         case .cleanedMeanwhile:
-            "The folders you ticked weren't cleaned"
+            "The folders you marked weren't cleaned"
         case let .leftAlone(items, gone):
             if gone.isEmpty {
                 "Some things were left alone"
