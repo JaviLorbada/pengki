@@ -5,12 +5,14 @@ import System
 
 /// The disk as it is, except that removing a path in `failing` throws its
 /// errno the first `times` tries, as when something holds it up for a
-/// moment. Every try is written down. A folder in `unlisted` can't be listed,
-/// whatever its permissions say, as when the app has too many files open. Of
-/// one in `cutShort`, only the names given for it can be read.
+/// moment. What `losing` names in such a folder goes before the error, as when
+/// a delete stops halfway. Every try is written down. A folder in `unlisted`
+/// can't be listed, whatever its permissions say, as when the app has too many
+/// files open. Of one in `cutShort`, only the names given for it can be read.
 final class FlakyFileSystem: FileSystemAccess {
     let tries = Mutex<[String]>([])
     private let failing: [String: Errno]
+    private let losing: [String: String]
     private let times: Int
     private let unlisted: Set<String>
     private let cutShort: [String: [String]]
@@ -18,11 +20,13 @@ final class FlakyFileSystem: FileSystemAccess {
 
     init(
         failing: [String: Errno] = [:],
+        losing: [String: String] = [:],
         times: Int = 1,
         unlisted: Set<String> = [],
         cutShort: [String: [String]] = [:],
     ) {
         self.failing = failing
+        self.losing = losing
         self.times = times
         self.unlisted = unlisted
         self.cutShort = cutShort
@@ -65,6 +69,9 @@ final class FlakyFileSystem: FileSystemAccess {
             return $0.count { $0 == path }
         }
         if let error = self.failing[path], tried <= self.times {
+            if let name = self.losing[path] {
+                try self.disk.remove("\(path)/\(name)", progress: progress)
+            }
             throw error
         }
 

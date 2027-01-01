@@ -261,7 +261,7 @@ extension Engine {
             return .kept(warning: warning)
         }
 
-        if let warning = await self.reasonToKeep(path, of: result) {
+        if let warning = await self.reasonToKeep(path, of: result, started: tally.deleted[path] != nil) {
             return .kept(warning: warning)
         }
 
@@ -290,12 +290,18 @@ extension Engine {
     }
 
     /// Why git or an Xcode archive keeps a folder the scan listed, nil when it
-    /// can go or its item has nothing to ask.
-    func reasonToKeep(_ path: String, of result: ItemResult) async -> String? {
+    /// can go or its item has nothing to ask. One this clean has `started` to
+    /// delete isn't asked whether it is still a build folder: what shows that
+    /// Xcode wrote one is inside it, and may have gone first.
+    func reasonToKeep(_ path: String, of result: ItemResult, started: Bool = false) async -> String? {
         guard config.keepsFoldersWithRepositories,
               let scanner = Scanners.scanner(for: result.item) as? any KeepingScanner
         else {
             return nil
+        }
+
+        if !started, let warning = scanner.reasonItChanged(path, policy: policy) {
+            return warning
         }
 
         return await scanner.reasonToKeep(
