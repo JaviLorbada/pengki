@@ -122,9 +122,9 @@ struct RecordingCleanerTests {
         #expect(lines.map(\.atLeast) == [true, true, true, false])
     }
 
-    /// The limit counts from the start of the run, the whole queue for the main
-    /// actor included.
-    @Test(.timeLimit(.minutes(5)))
+    /// Without a time limit, which counts the whole queue for the main actor
+    /// too: each wait below has an end of its own.
+    @Test
     func `the record is the home's own file, and a clean that takes nothing leaves it alone`() async throws {
         self.fake.write(64, to: ".npm/_cacache")
         let scan = ScanModel(
