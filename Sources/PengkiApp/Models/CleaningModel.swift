@@ -282,6 +282,7 @@ extension CleaningModel {
         self.unrecognized.cleanStarts()
         self.takenForPanel = mode == nil ? self.takenForPanel.subtracting(items) : self.takenForPanel.union(items)
         let mode = self.resolved(mode)
+        let changes = RowChanges()
         var leftAlone: [LeftAlone] = []
         var gone: [String] = []
 
@@ -291,7 +292,7 @@ extension CleaningModel {
             guard self.run.starts(item, number: index + 1, of: items.count) else {
                 break
             }
-            guard let row = self.scan.rows[item], row.isLive, var result = row.result else {
+            guard let row = self.scan.rows[item], row.isLive, let result = row.result else {
                 continue
             }
 
@@ -300,46 +301,65 @@ extension CleaningModel {
                 continue
             }
             self.earlier.cleaning(item)
-            self.scan.startCleaning(item, kilobytes: nil, uncounted: 0)
+            changes.starts { self.scan.startCleaning(item, kilobytes: nil, uncounted: 0) }
             let outcome = await self.scan.countingDown(item) { await cleaner.clean(result, mode: mode, progress: $0) }
-            // Or while this item went. Nothing waits from here to the next
-            // item's start, so the window draws this end and that start once.
+            // Or while this item went.
             await self.apps.refresh()
             leftAlone.append(LeftAlone(item: item, lines: outcome.warnings))
-            // What something else removed since the scan is off the row, and doesn't count.
-            if !outcome.gone.isEmpty {
-                let ticked = self.marks.markedParts(of: item)
-                self.marks.cleaned(ticked.filter { result.isGone($0, among: outcome.gone) }, of: item)
-                result = result.removing(gone: outcome.gone)
-                self.scan.finishCleaningParts(item, left: result, took: 0)
-            }
-            // Some folders went and others didn't, or didn't count: those stay
-            // on the row, to clean later.
-            if let some = PartsCleanOutcome(outcome, of: result) {
-                self.finish(PartsClean(outcome: some, before: result), of: item)
-                self.marks.cleaned(item)
-                continue
-            }
-            // All of it was gone: nothing is left, which the notice says.
             if outcome.foundNothing {
-                self.scan.finishCleaningParts(item, left: result.emptied, took: 0)
+                gone.append("\(item.name): already gone, so there was nothing to clean.")
+            }
+            changes.ends { self.cleaned(item, outcome, of: result) }
+        }
+
+        await changes.showLast()
+        self.scan.endCleaning(warnings: leftAlone.flatMap(\.lines))
+        self.show(.leftAlone(leftAlone, gone: gone))
+    }
+
+    /// Shows what a clean of the whole of `item`, which was `result`, came to.
+    private func cleaned(_ item: Item, _ outcome: CleanOutcome, of result: ItemResult) {
+        var result = result
+        // What something else removed since the scan is off the row, and doesn't count.
+        if !outcome.gone.isEmpty {
+            let gone = self.marks.markedParts(of: item).filter { result.isGone($0, among: outcome.gone) }
+            self.moving { self.marks.cleaned(gone, of: item) }
+            result = result.removing(gone: outcome.gone)
+            self.scan.finishCleaningParts(item, left: result, took: 0)
+        }
+        // Some folders went and others didn't, or didn't count: those stay
+        // on the row, to clean later.
+        if let some = PartsCleanOutcome(outcome, of: result) {
+            self.finish(PartsClean(outcome: some, before: result), of: item)
+            self.moving { self.marks.cleaned(item) }
+            return
+        }
+        // All of it was gone: nothing is left, which the notice says.
+        if outcome.foundNothing {
+            self.scan.finishCleaningParts(item, left: result.emptied, took: 0)
+            self.moving {
                 self.marks.cleaned(item)
                 self.marks.cleaned(self.marks.markedParts(of: item), of: item)
-                gone.append("\(item.name): already gone, so there was nothing to clean.")
-                continue
             }
-            let removedSomething = !outcome.removed.isEmpty || outcome.toolSucceeded == true
-            self.scan.finishCleaning(item, outcome: removedSomething ? outcome : nil)
-            if removedSomething {
-                withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { self.marks.cleaned(item) }
+            return
+        }
+        let removedSomething = !outcome.removed.isEmpty || outcome.toolSucceeded == true
+        self.scan.finishCleaning(item, outcome: removedSomething ? outcome : nil)
+        if removedSomething {
+            self.moving {
+                self.marks.cleaned(item)
                 // What a parts clean put in the Trash can follow the rest back.
                 self.partsCleans[item] = self.partsCleans[item].flatMap { $0.canPutBack ? $0 : nil }
                 self.totals = self.totals.adding(result.kilobytes, inTrash: outcome.canPutBack)
             }
         }
+    }
 
-        self.scan.endCleaning(warnings: leftAlone.flatMap(\.lines))
-        self.show(.leftAlone(leftAlone, gone: gone))
+    /// Changes what an item's end changes beside its row, with the row's own
+    /// animation. SwiftUI draws the window again, at once, for each change that
+    /// moves another way than the one before it, or not at all.
+    private func moving(_ change: () -> Void) {
+        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { change() }
     }
 
     private func performClean(_ parts: Set<ItemPart>, _ folders: [CheckedFolder], of item: Item) async {
@@ -401,12 +421,12 @@ extension CleaningModel {
     /// Takes the parts that went off `item`'s row and counts them.
     private func finish(_ partsClean: PartsClean, of item: Item) {
         self.scan.finishCleaningParts(item, left: partsClean.left, took: partsClean.countedKilobytes)
-        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
+        self.moving {
             self.marks.cleaned(partsClean.listed.union(partsClean.outcome.gone.map(partsClean.before.listed)), of: item)
-        }
-        if !partsClean.parts.isEmpty {
-            self.totals = self.totals.adding(partsClean.kilobytes, inTrash: partsClean.canPutBack)
-            self.partsCleans[item] = partsClean.including(self.partsCleans[item])
+            if !partsClean.parts.isEmpty {
+                self.totals = self.totals.adding(partsClean.kilobytes, inTrash: partsClean.canPutBack)
+                self.partsCleans[item] = partsClean.including(self.partsCleans[item])
+            }
         }
     }
 
