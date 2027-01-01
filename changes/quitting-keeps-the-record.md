@@ -1,1 +1,0 @@
-- When you quit Pengki right after a clean, Cleaned now shows that clean.

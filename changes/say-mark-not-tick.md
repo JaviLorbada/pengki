@@ -1,1 +1,0 @@
-- Pengki says "mark" everywhere for choosing what to clean. Some texts said "tick".

@@ -1,1 +1,0 @@
-- Install Pengki with Homebrew: `brew install --cask javilorbada/tap/pengki` brings the app and the command line tool.
