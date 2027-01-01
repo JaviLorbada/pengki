@@ -300,17 +300,19 @@ extension Engine {
             return nil
         }
 
-        if !started, let warning = scanner.reasonItChanged(path, policy: policy) {
-            return warning
-        }
-
-        return await scanner.reasonToKeep(
+        // First, as it says when it couldn't read the folder: then what shows
+        // that Xcode wrote one only looks gone.
+        if let warning = await scanner.reasonToKeep(
             path,
             of: result,
             config: config,
             dependencies: dependencies,
             policy: policy,
-        )
+        ) {
+            return warning
+        }
+
+        return started ? nil : scanner.reasonItChanged(path, policy: policy)
     }
 
     /// Runs `work` on a GCD thread, so a delete that takes a minute doesn't
