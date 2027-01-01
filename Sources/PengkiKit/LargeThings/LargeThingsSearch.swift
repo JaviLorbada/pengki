@@ -18,13 +18,15 @@ struct LargeThingsSearch: Sendable {
     func find(besides listed: Set<String>) async -> LargeThings? {
         var things: [LargeThing] = []
         var missed: [MissedFolder] = []
+        var hardLinks = HardLinks()
         let choice = LargeThingsChoice(places: self.places)
         for root in self.places.roots {
-            let tree = await self.tree(of: root, besides: listed)
+            let tree = await self.tree(of: root, besides: listed, hardLinks)
             guard !Task.isCancelled else {
                 return nil
             }
 
+            hardLinks = tree.hardLinks
             things += tree.root.map(choice.things) ?? []
             missed += tree.hasEnded ? tree.missed : [MissedFolder(path: root, reason: .refused)]
         }
@@ -34,12 +36,13 @@ struct LargeThingsSearch: Sendable {
         )
     }
 
-    private func tree(of root: String, besides listed: Set<String>) async -> SizedTree {
+    private func tree(of root: String, besides listed: Set<String>, _ hardLinks: HardLinks) async -> SizedTree {
         let tree = Mutex(SizedTree(
             minimumKilobytes: self.minimumKilobytes,
             excluded: listed.union([self.places.trash]),
             places: self.places,
             avoidsGuarded: !self.hasFullDiskAccess,
+            hardLinks: hardLinks,
         ))
         let walk = DetachedWalk(root)
         walk.start(with: LocalTree()) { entry in

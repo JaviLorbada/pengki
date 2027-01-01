@@ -23,7 +23,8 @@ struct SizedTree {
     /// Whether to keep out of what macOS guards, since looking there would make it ask.
     private let avoidsGuarded: Bool
     private var folders: [OpenFolder] = []
-    private var hardLinks = HardLinks()
+    /// The walk's, and those of the walks before it.
+    private(set) var hardLinks: HardLinks
     private var device: dev_t?
     private(set) var missed: [MissedFolder] = []
     /// The whole folder, once its walk ends; nil when nothing in it is big.
@@ -31,11 +32,18 @@ struct SizedTree {
     /// Whether the walk went all through it; false when it never could begin.
     private(set) var hasEnded = false
 
-    init(minimumKilobytes: Int64, excluded: Set<String>, places: LargeThingsPlaces, avoidsGuarded: Bool) {
+    init(
+        minimumKilobytes: Int64,
+        excluded: Set<String>,
+        places: LargeThingsPlaces,
+        avoidsGuarded: Bool,
+        hardLinks: HardLinks = HardLinks(),
+    ) {
         self.minimumBlocks = minimumKilobytes * 2
         self.excluded = excluded
         self.places = places
         self.avoidsGuarded = avoidsGuarded
+        self.hardLinks = hardLinks
     }
 
     mutating func visit(_ entry: FileTree.Entry) -> FileTree.Decision {

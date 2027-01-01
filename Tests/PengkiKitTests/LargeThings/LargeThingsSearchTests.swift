@@ -1,3 +1,4 @@
+import Darwin
 import Testing
 @testable import PengkiKit
 
@@ -68,6 +69,16 @@ struct LargeThingsSearchTests {
         )
         let missed = try #require(await search.find(besides: [])).missed
         #expect(missed == [MissedFolder(path: nowhere, reason: .refused)])
+    }
+
+    @Test
+    func `a file with a name in two of the places counts once`() async {
+        let search = self.search()
+        let trip = self.home.path("Movies/Trip.mov")
+        self.home.writeZeros(trip, kilobytes: 300)
+        let linked = unsafe link(trip, self.home.outside("Library/Same.mov"))
+        #expect(linked == 0)
+        #expect(await self.paths(search.find(besides: [])) == [trip])
     }
 
     @Test
