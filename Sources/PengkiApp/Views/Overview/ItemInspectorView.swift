@@ -268,7 +268,7 @@ struct InspectorActionView: View {
                     self.cleaning.stopChecking()
                 }
                 .buttonStyle(.glass)
-                .help("Pengki is looking for git repositories in the folders you ticked"),
+                .help("Pengki is looking for git repositories in the folders you marked"),
             )
         case .measured where !parts.isEmpty || !folders.isEmpty:
             let ticked = CleanPrompt.tickedSummary(

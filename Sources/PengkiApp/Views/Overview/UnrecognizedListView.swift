@@ -24,7 +24,7 @@ struct UnrecognizedListView: View {
                     Text(
                         "Cleaning DerivedData leaves these alone. They may be your own projects, and building doesn't "
                             + "bring them back."
-                            + (lines.contains { $0.kept == nil } ? " Tick one to move it to the Trash." : ""),
+                            + (lines.contains { $0.kept == nil } ? " Mark one to move it to the Trash." : ""),
                     )
                     .font(.caption)
                     .foregroundStyle(.muted)

@@ -11,13 +11,13 @@ struct UncountedNotes {
         if folders.contains(where: { $0.lastChange != nil }) {
             texts.append(
                 "A folder that changed in the \(QuietTime().text) before the scan isn't counted, "
-                    + "since something may be building in it. It goes only when you tick it.",
+                    + "since something may be building in it. It goes only when you mark it.",
             )
         }
         if folders.contains(where: { !$0.archives.isEmpty }) {
             texts.append(
                 "A folder with an Xcode archive isn't counted, since no build makes the archive again. "
-                    + "It goes only when you tick it, and always to the Trash.",
+                    + "It goes only when you mark it, and always to the Trash.",
             )
         }
         self.texts = texts
