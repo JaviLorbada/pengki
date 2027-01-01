@@ -5,11 +5,30 @@ extension Engine {
     /// was cancelled.
     /// - Parameter listed: the folders Pengki lists already, resolved.
     public func largeThings(besides listed: Set<String>) async -> LargeThings? {
-        await LargeThingsSearch(
+        let search = LargeThingsSearch(
             places: self.largeThingsPlaces,
             minimumKilobytes: self.config.largeThingKilobytes,
             hasFullDiskAccess: FullDiskAccess(library: self.config.libraryDirectory).isGiven,
-        ).find(besides: listed)
+        )
+        guard let found = await search.find(besides: listed) else {
+            return nil
+        }
+
+        return LargeThings(things: found.things, missed: found.missed + self.closedApplications(besides: found.missed))
+    }
+
+    /// The applications folders that are there but can't be entered, so they
+    /// have no walk to say so. One in a folder `missed` already goes unsaid.
+    private func closedApplications(besides missed: [MissedFolder]) -> [MissedFolder] {
+        self.config
+            .applicationsDirectories
+            .filter { FileSystem.physicalDirectory($0) == nil && FileSystem.isClosedFolder($0) }
+            .map { folder in
+                let parent = FileSystem.dirname(folder)
+                return "\(FileSystem.physicalDirectory(parent) ?? parent)/\(FileSystem.basename(folder))"
+            }
+            .filter { folder in !missed.contains { "\(folder)/".hasBytePrefix("\($0.path)/") } }
+            .map { MissedFolder(path: $0, reason: .refused) }
     }
 
     /// Where it looks, and which folders there are only places, resolved.
