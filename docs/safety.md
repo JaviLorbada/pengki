@@ -158,6 +158,12 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 - **Simulator runtimes.** The app removes one from the Simulator runtimes
   screen, after asking, with Apple's own `xcrun simctl runtime delete`. The
   command line tool never does.
+- **Android emulators.** The SDK and emulators screen moves one in
+  `~/.android/avd` to the Trash, after asking, and never deletes one for good.
+  The question says that its apps and data can't be downloaded again, and
+  whether it is running. Its folder and the file that starts it go together, and
+  come back together, or neither does. An emulator kept in any other folder
+  isn't touched. Cleaning everything and the command line tool leave them alone.
 - **Gradle's folders.** The Gradle caches screen moves a folder in `~/.gradle`
   to the Trash, after asking, and never deletes one for good. The question says
   what may not come back, and whether Gradle or Android Studio is running. It
@@ -175,8 +181,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   names the archive, asks, and moves the whole worktree or folder to the Trash.
   One that you, or a script, put in any other folder Pengki cleans or removes can
   go with that folder.
-- Installed Xcodes, and Android Studio with its SDK and emulators. The app
-  lists them, for you to remove.
+- Installed Xcodes, and Android Studio with its SDK. The app lists them, for
+  you to remove.
 - Build folders tracked in git.
 - Any file outside your home folder, other than what `simctl` and `brew`
   remove of their own.

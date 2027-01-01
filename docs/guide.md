@@ -80,7 +80,7 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 | Xcode versions | The Xcodes you have installed | View only |
 | Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
 | Simulators | Each simulator's runtime, state, size and last use | See below |
-| Android Studio | Its versions, SDK, emulators and Gradle caches | The Gradle caches, a folder at a time, to the Trash, after a question. The rest is view only |
+| Android Studio | Its versions, SDK, emulators and Gradle caches | An emulator, or a folder of the Gradle caches, to the Trash, after a question. The rest is view only |
 | Worktrees | The git worktrees of the repositories in your project folders | One at a time, after a question that [names what you would lose](safety.md#your-code-stays) |
 | Coding agents | What [coding agents and AI tools](coding-agents.md) keep | View only |
 
@@ -93,6 +93,13 @@ Xcode makes some simulators on its own, for SwiftUI previews and parallel
 tests. They are listed apart, and Delete All removes every one that's shut
 down and names the booted ones it leaves. Xcode makes new ones when it needs
 them.
+
+**Emulators.** Each has a Move to Trash. Its apps and data can't be downloaded
+again, so the question says so first, and whether it is running: close it, or
+what it holds may be damaged. An emulator is a folder and a small file in
+`~/.android/avd`, and both go, and come back with Put Back, together. If the file
+leads to an emulator somewhere else, such as on another disk, Pengki says where,
+and leaves the file and that emulator alone.
 
 **Gradle caches.** Each folder in `~/.gradle` has a Move to Trash. The question
 first says what downloads again, what doesn't come back, such as your scripts in
