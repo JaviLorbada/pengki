@@ -81,6 +81,8 @@ struct BiteCrumbs {
 
     /// Draws them `age` seconds after the bite, in shades of `color`.
     func draw(at age: Double, color: Color, in context: GraphicsContext) {
+        // Looked up once: each crumb doing so took most of the time a bite takes to draw.
+        let color = Color(color.resolve(in: context.environment))
         for crumb in self.crumbs(at: age) where crumb.opacity > 0 {
             var piece = context
             piece.opacity = crumb.opacity
