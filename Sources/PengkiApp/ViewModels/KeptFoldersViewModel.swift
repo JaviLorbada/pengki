@@ -66,21 +66,31 @@ final class KeptFoldersViewModel {
         }
 
         let what = first.worktrees == nil ? "a git repository" : "a git worktree's commits"
-        let isUnsure = kept.allSatisfy { $0.worktrees?.isEmpty == true }
+        let unsure = kept.count { $0.worktrees?.isEmpty == true }
         guard kept.count == 1 else {
-            return "\(kept.count) folders \(isUnsure ? "may have" : "have") \(what). Check them before you clean."
+            let have = switch unsure {
+            case 0:
+                "have"
+            case kept.count:
+                "may have"
+            default:
+                "have or may have"
+            }
+            return "\(kept.count) folders \(have) \(what). Check them before you clean."
         }
 
         let subject = result.subject(of: first)
         let (has, it) = subject.plural ? ("have", "them") : ("has", "it")
-        return "\(subject.text) \(isUnsure ? "may have" : has) \(what). Check \(it) before you clean."
+        return "\(subject.text) \(unsure == 1 ? "may have" : has) \(what). Check \(it) before you clean."
     }
 
     /// What to know under `item`'s list before cleaning one of them.
     func advice(for item: Item) -> String {
-        guard self.row(of: item)?.shownResult?.kept?.first?.worktrees == nil else {
-            return "Git keeps a worktree's commits in the clone you made it from, which is here, "
-                + "wherever the worktree is. Push them before you clean."
+        let worktrees = (self.row(of: item)?.shownResult?.kept ?? []).compactMap(\.worktrees)
+        guard worktrees.isEmpty else {
+            let isHere = worktrees.contains { !$0.isEmpty }
+            return "Git keeps a worktree's commits in the clone you made it from, "
+                + "\(isHere ? "which is here, " : "")wherever the worktree is. Push them before you clean."
         }
 
         return "Your project's repository ignores a build folder, so it can't see a clone's edits or commits. "
