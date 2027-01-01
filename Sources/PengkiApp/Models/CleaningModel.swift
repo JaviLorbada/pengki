@@ -37,7 +37,7 @@ final class CleaningModel: Cleaning {
     private var underway = 0
     let scan: any ScanRows
     private let marks: any Marking
-    private let apps: any RunningApps
+    let apps: any RunningApps
 
     init(scan: any ScanRows, marks: any Marking, apps: any RunningApps, moveToTrash: Bool) {
         self.scan = scan
@@ -46,10 +46,6 @@ final class CleaningModel: Cleaning {
         self.unrecognized = UnrecognizedCleaning(scan: scan, marks: marks)
         self.earlier = EarlierCleans(scan: scan)
         self.moveToTrash = moveToTrash
-    }
-
-    var isCleaning: Bool {
-        self.scan.isCleaning
     }
 
     /// The question was answered by closing it: nothing happens.
@@ -71,17 +67,6 @@ final class CleaningModel: Cleaning {
     private func setApart(_ item: Item) {
         let parts = self.partsCleans.removeValue(forKey: item)
         self.earlier.keep(item, parts: parts, folders: self.unrecognized.takeCleans(of: item))
-    }
-
-    /// The parts clean the inspector tells of: while the item is measured, and
-    /// once the rest of it was deleted for good. While the rest is in the
-    /// Trash, that comes back first.
-    func toldPartsClean(of item: Item) -> PartsClean? {
-        guard let row = self.scan.rows[item], row.result != nil, row.wasMeasured, !row.canPutBack else {
-            return nil
-        }
-
-        return self.partsCleans[item]
     }
 }
 
@@ -220,19 +205,6 @@ extension CleaningModel {
         } else {
             await self.performClean(pending.items, mode: pending.mode)
         }
-    }
-
-    /// Whether these items need a yes first: everything does when deleting
-    /// for good, and Simulators and Homebrew always, since their tools delete
-    /// them. Parts of what Xcode builds into do while Xcode is open, which
-    /// may have the project open, and a clean that takes a folder kept for a git
-    /// repository or a worktree's commits, or one that doesn't count, always
-    /// does.
-    func needsConfirmation(_ items: [Item], parts: Set<ItemPart> = [], mode: CleanMode? = nil) -> Bool {
-        self.resolved(mode) == .delete || items.contains(where: \.cleanedByItsTool)
-            || (!parts.isEmpty && self.apps.running.contains(.xcode) && items.contains(where: \.xcodeBuildsInto))
-            || items.contains { self.scan.rows[$0]?.cleanTakesKeptFolder(parts) ?? false }
-            || items.contains { self.scan.rows[$0]?.uncountedFolders(among: parts).isEmpty == false }
     }
 
     /// - Parameter afterAlert: an alert is closing, so give it a moment
