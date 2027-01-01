@@ -13,6 +13,23 @@ struct CleaningModelPanelTests {
     }
 
     @Test
+    func `the window stays still while it runs, and moves again once it is over`() async {
+        let rows = FakeScanRows([ItemResult(.npmCache, kilobytes: 64), ItemResult(.toolCaches, kilobytes: 5)])
+        let apps = FakeRunningApps()
+        let cleaning = CleaningModel(scan: rows, marks: FakeMarking(), apps: apps, moveToTrash: true)
+        var wasStill: [Bool] = []
+        apps.onRefresh = { wasStill.append(cleaning.isCleaningForPanel) }
+
+        await cleaning.trash([.npmCache])
+        #expect(!wasStill.isEmpty && wasStill.allSatisfy(\.self))
+        #expect(!cleaning.isCleaningForPanel)
+
+        wasStill = []
+        await cleaning.performClean([.toolCaches])
+        #expect(!wasStill.contains(true), "its own clean moves")
+    }
+
+    @Test
     func `it goes to the Trash whatever the window's toggle says, less what would need a question`() async {
         let kept = KeptFolder(path: "/code/Ledger/.build", repository: "/code/Ledger/.build/Tool", kilobytes: 8)
         let rows = FakeScanRows([

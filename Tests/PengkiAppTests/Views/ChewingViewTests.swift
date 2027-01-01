@@ -24,4 +24,24 @@ struct ChewingViewTests {
         try await clean.settle(with: 3)
         _ = drawn
     }
+
+    @Test
+    func `in a window that stays still, bites are in at once, and none is felt`() async throws {
+        let clean = ChewedClean()
+        let trackpad = FakeTrackpad()
+        let bites = RingBitesViewModel(
+            trackpad: trackpad,
+            crunch: FakeCrunch(),
+            preferences: Preferences(storage: InMemoryPreferencesStore()),
+        )
+        let view = ChewedView(clean: clean, bites: bites)
+            .environment(\.bitesShowAtOnce, true)
+            .environment(\.appearsActive, true)
+        let drawn = DrawnView(view, width: 100, height: 100)
+        clean.reach(3)
+        try await clean.settle(with: 3)
+        #expect(!clean.drawn.showedMoving)
+        #expect(trackpad.ticks == 0)
+        _ = drawn
+    }
 }

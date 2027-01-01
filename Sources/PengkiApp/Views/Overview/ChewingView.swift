@@ -11,6 +11,7 @@ struct ChewingView: View {
     private let bites: RingBitesViewModel
     private let draw: (BiteChews, TimeInterval, inout GraphicsContext, _ chart: CGRect, _ room: CGRect) -> Void
     @Environment(\.appearsActive) private var isInFront
+    @Environment(\.bitesShowAtOnce) private var showsAtOnce
     @State private var chews: BiteChews
     @State private var isMoving = false
 
@@ -42,7 +43,7 @@ struct ChewingView: View {
             }
             // As the frame that shows the bite is drawn, so what is felt can't drift from what is seen.
             .onChange(of: self.chews.done(at: now)) { before, done in
-                if done > before {
+                if done > before, !self.showsAtOnce {
                     self.bites.wentIn(at: now, isInFront: self.isInFront)
                 }
             }
@@ -50,7 +51,7 @@ struct ChewingView: View {
         .padding(-self.margin)
         .onChange(of: self.taken, initial: true) { _, taken in
             let now = Date.now.timeIntervalSinceReferenceDate
-            let chews = self.chews.taking(taken, at: now)
+            let chews = self.showsAtOnce ? BiteChews(alreadyIn: taken) : self.chews.taking(taken, at: now)
             self.chews = chews
             // Fewer, when a part couldn't go, moves nothing, and nothing would stop it.
             self.isMoving = chews.isMoving(at: now)

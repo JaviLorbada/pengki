@@ -161,6 +161,7 @@ struct ContentView: View {
         .modifier(CleanQuestionModifier())
         .modifier(RemovalSheetsModifier())
         .modifier(CleanNoticeModifier())
+        .modifier(StillWindow())
         #if DEBUG
         .transformEnvironment(\.appearsActive) {
             if DebugLaunch.drawsActive {
