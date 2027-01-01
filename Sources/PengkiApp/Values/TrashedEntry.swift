@@ -4,5 +4,5 @@ import PengkiKit
 /// for Put Back.
 struct TrashedEntry {
     let entry: AndroidEntry
-    let removed: CleanOutcome.Removed
+    let removed: [CleanOutcome.Removed]
 }

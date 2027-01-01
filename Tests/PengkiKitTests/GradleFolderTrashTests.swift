@@ -51,7 +51,7 @@ struct GradleFolderTrashTests {
 
         #expect(FileSystem.childNames(self.home.path(".gradle")).sorted() == ["gradle.properties", "init.d"])
         #expect(self.home.isFile("\(self.mac.tools.trashFolder)/caches/modules-2/lib.jar"))
-        #expect(await engine.putBack([removed]).restored == [entry.path])
+        #expect(await engine.putBack(removed).restored == [entry.path])
         #expect(self.home.isFile(self.home.path(".gradle/caches/modules-2/lib.jar")))
     }
 
@@ -65,7 +65,7 @@ struct GradleFolderTrashTests {
         }
 
         self.home.fill(self.home.path(".gradle/caches/new"))
-        #expect(await engine.putBack([removed]).replaced == [entry.path])
+        #expect(await engine.putBack(removed).replaced == [entry.path])
         #expect(self.home.isDirectory(self.home.path(".gradle/caches/new")))
         #expect(self.home.isDirectory("\(self.mac.tools.trashFolder)/caches/modules-2"))
     }

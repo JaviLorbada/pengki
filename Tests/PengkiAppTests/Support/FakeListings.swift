@@ -114,7 +114,7 @@ final class FakeListings: Listings {
 
     func moveToTrash(_ entry: AndroidEntry) async -> AndroidRemoval {
         self.askedToRemove.append(entry.path)
-        return self.removal ?? .moved(CleanOutcome.Removed(original: entry.path, trashed: "/Trash/\(entry.path)"))
+        return self.removal ?? .moved([CleanOutcome.Removed(original: entry.path, trashed: "/Trash/\(entry.path)")])
     }
 
     func putBack(_ trashed: [TrashedEntry]) async -> [PutBackOutcome]? {

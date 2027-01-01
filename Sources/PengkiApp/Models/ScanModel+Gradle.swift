@@ -23,7 +23,7 @@ extension ScanModel {
         await self.changeGradleFolders { engine, folders in
             var outcomes: [PutBackOutcome] = []
             for one in trashed {
-                let outcome = await engine.putBack([one.removed])
+                let outcome = await engine.putBack(one.removed)
                 outcomes.append(outcome)
                 if !outcome.restored.isEmpty {
                     folders = folders.filter { $0.path != one.entry.path } + [one.entry]

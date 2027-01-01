@@ -1,0 +1,38 @@
+/// An `.ini` file in `~/.android/avd`. Android Studio lists an emulator by
+/// it, and the emulator starts by its name.
+struct EmulatorStartFile {
+    let path: String
+    /// Nil for a link, or when the file or a folder it names can't be read: no
+    /// telling what it starts.
+    private let leads: [FileID]?
+    /// Nil when nothing is there, or a folder by its name.
+    let id: FileID?
+
+    /// `android` is `~/.android`, where a relative path starts, wherever its
+    /// `avd` folder leads.
+    init(_ path: String, android: String) {
+        self.path = path
+        self.id = FileSystem.isRegularFile(path) || FileSystem.isSymlink(path) ? FileID(path) : nil
+        guard FileSystem.isRegularFile(path), !FileSystem.isSymlink(path), !FileSystem.isUnreadable(path) else {
+            self.leads = nil
+            return
+        }
+
+        // Android Studio reads `path` first and the emulator `path.rel`, which
+        // starts in `~/.android`. Each takes the other when its folder is gone.
+        let properties = Properties(path)
+        let folders = [properties["path"], properties["path.rel"].map { "\(android)/\($0)" }].compactMap(\.self)
+        self.leads = folders.contains { FileSystem.lookupFailure($0, followingLinks: true) != nil }
+            ? nil
+            : folders.filter(FileSystem.isDirectory).compactMap { FileID(FileSystem.resolved($0)) }
+    }
+
+    var isClear: Bool {
+        self.leads != nil && self.id != nil
+    }
+
+    /// Whether it starts the emulator in `folder`, and no other.
+    func starts(_ folder: FileID) -> Bool {
+        self.leads.map { !$0.isEmpty && $0.allSatisfy { $0 == folder } } ?? false
+    }
+}

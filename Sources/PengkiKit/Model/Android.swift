@@ -1,8 +1,8 @@
 public import Foundation
 
 /// What Android Studio keeps on disk: its installs, the SDK, emulators and
-/// Gradle's shared caches. The app lists all of it, and moves one of Gradle's
-/// folders to the Trash when asked; the rest stays.
+/// Gradle's shared caches. The app lists all of it, and moves an emulator or one
+/// of Gradle's folders to the Trash when asked; the rest stays.
 public struct AndroidReport: Sendable, Codable, Equatable {
     /// Android Studio apps in the applications folders.
     public var studios: [AndroidEntry]
