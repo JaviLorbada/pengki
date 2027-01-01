@@ -17,10 +17,14 @@ extension Engine {
         return LargeThings(things: found.things, missed: found.missed + self.closedApplications(besides: found.missed))
     }
 
+    private var applicationsFolders: [String] {
+        self.config.applicationsDirectories.map(self.policy.expandTilde)
+    }
+
     /// The applications folders that are there but can't be entered, so they
     /// have no walk to say so. One in a folder `missed` already goes unsaid.
     private func closedApplications(besides missed: [MissedFolder]) -> [MissedFolder] {
-        Set(self.config.applicationsDirectories)
+        Set(self.applicationsFolders)
             .filter { FileSystem.physicalDirectory($0) == nil && FileSystem.isClosedFolder($0) }
             .map { folder in
                 let parent = FileSystem.dirname(folder)
@@ -34,7 +38,7 @@ extension Engine {
     var largeThingsPlaces: LargeThingsPlaces {
         LargeThingsPlaces(
             home: self.policy.homeReal,
-            applications: self.config.applicationsDirectories.compactMap(FileSystem.physicalDirectory),
+            applications: self.applicationsFolders.compactMap(FileSystem.physicalDirectory),
             library: FileSystem.physicalDirectory(self.config.libraryDirectory) ?? self.config.libraryDirectory,
         )
     }
