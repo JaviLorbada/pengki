@@ -46,6 +46,10 @@ struct FormerBuildFolderTests {
         return (engine, result)
     }
 
+    private func warning(_ folder: String, in engine: Engine) -> String {
+        "Skipped \(engine.policy.tilde(folder)): Pengki can't find what makes it a build folder any more."
+    }
+
     @Test(arguments: kinds)
     func `it stays once the project's file is gone, and says why`(kind: Kind) async throws {
         let (engine, result) = try await self.scanned(kind)
@@ -53,8 +57,7 @@ struct FormerBuildFolderTests {
 
         let outcome = await engine.clean(result, mode: .delete)
         #expect(outcome.removed.isEmpty && outcome.skipped == result.paths)
-        #expect(outcome.warnings
-            == ["Skipped \(engine.policy.tilde(result.paths[0])): what makes it a build folder is gone."])
+        #expect(outcome.warnings == [self.warning(result.paths[0], in: engine)])
         #expect(self.mac.home.isFile("\(self.project)/\(kind.folder)/notes.txt"))
     }
 
@@ -78,6 +81,21 @@ struct FormerBuildFolderTests {
         #expect(outcome.removed.isEmpty && outcome.skipped == [folder])
         #expect(outcome.warnings.map { $0.contains("Pengki couldn't look all through it") } == [true])
         #expect(self.mac.home.isFile("\(self.project)/\(kind.folder)/notes.txt"))
+    }
+
+    /// Its project may still be there: only its name can't be read.
+    @Test
+    func `one beside a project that can't be found by then stays, and isn't said to be without one`() async throws {
+        let (engine, result) = try await self.scanned(
+            Kind(item: .xcodeBuilds, folder: "build", project: "App.xcodeproj", output: "XCBuildData"),
+        )
+        unsafe chmod(self.project, 0o300)
+        defer { unsafe chmod(self.project, 0o755) }
+
+        let outcome = await engine.clean(result, mode: .trash)
+        #expect(outcome.removed.isEmpty && outcome.skipped == result.paths)
+        #expect(outcome.warnings == [self.warning(result.paths[0], in: engine)])
+        #expect(!outcome.warnings.contains { $0.contains("gone") })
     }
 
     @Test

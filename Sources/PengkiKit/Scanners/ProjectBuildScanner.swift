@@ -149,11 +149,11 @@ public struct ProjectBuildScanner: KeepingScanner {
     }
 
     /// Without the file it comes back from, `folder` may hold what no build
-    /// makes again.
+    /// makes again. That file may only be out of reach, so the words fit both.
     func reasonItChanged(_ folder: String, policy: PathPolicy) -> String? {
         self.qualifies(folder)
             ? nil
-            : "Skipped \(policy.tilde(folder)): what makes it a build folder is gone."
+            : "Skipped \(policy.tilde(folder)): Pengki can't find what makes it a build folder any more."
     }
 
     /// Asks again what the scan asked about a folder it listed, right before
