@@ -1,3 +1,5 @@
+import PengkiKit
+
 /// Where the big things' model gets what looks through the Mac: a scan
 /// starting can replace it, as the settings changed.
 ///
@@ -6,4 +8,7 @@
 protocol WholeMacGiving: AnyObject {
     /// Nil without a home folder to scan.
     var wholeMac: (any WholeMac)? { get }
+
+    /// Writes down what went or came back, which a quit waits for.
+    func write(_ lines: [CleanedLine])
 }

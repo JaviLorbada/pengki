@@ -1,4 +1,11 @@
 extension Engine {
+    /// Why `thing` can't go to the Trash, whatever the person says; nil when it
+    /// can. It looks only at the thing itself, so it is quick: `check(_:)` may
+    /// still find another disk in it.
+    public func protection(of thing: LargeThing) async -> LargeThingProtection? {
+        LargeThingProtection(thing, policy: policy, places: self.largeThingsPlaces)
+    }
+
     /// Looks at `thing` for a question about moving it to the Trash: what
     /// would go, with the git repositories and Xcode archives in it, and the
     /// programs that have it open.

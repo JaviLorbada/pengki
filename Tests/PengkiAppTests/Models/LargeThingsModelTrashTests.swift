@@ -1,0 +1,103 @@
+import Foundation
+import Testing
+@testable import PengkiApp
+@testable import PengkiKit
+
+@MainActor
+@Suite("Moving what else is big to the Trash and back")
+struct LargeThingsModelTrashTests {
+    private let mac: FakeWholeMac
+    private let source: FakeWholeMacGiver
+    private let trip = LargeThing(path: "/h/Movies/Trip.mov", kind: .video, kilobytes: 9000)
+    private let old = LargeThing(path: "/h/Documents/Old", kind: .folder, kilobytes: 7000)
+    private let now = Date(timeIntervalSince1970: 1_798_000_000)
+
+    init() {
+        self.mac = FakeWholeMac()
+        self.source = FakeWholeMacGiver(self.mac)
+    }
+
+    /// The model once a look found the two.
+    private func looked() async -> LargeThingsModel {
+        let model = LargeThingsModel(source: self.source, apps: FakeAppFinder())
+        await self.look(model, [self.trip, self.old])
+        return model
+    }
+
+    private func look(_ model: LargeThingsModel, _ things: [LargeThing]) async {
+        let looks = self.mac.looks.count
+        model.look(besides: [])
+        await Condition { self.mac.looks.count == looks + 1 }.met()
+        self.mac.end(look: looks, LargeThings(things: things, missed: []))
+        await Condition { model.look == .ended }.met()
+    }
+
+    /// The model with the video in the Trash.
+    private func trashed() async throws -> LargeThingsModel {
+        let model = await self.looked()
+        self.mac.removal = .moved(CleanOutcome.Removed(
+            original: self.trip.path,
+            trashed: "/Trash/Trip.mov",
+            date: self.now - 60,
+            kilobytes: 9000,
+            atLeast: false,
+        ))
+        _ = try await model.moveToTrash(#require(model.found.first), told: self.mac.check)
+        return model
+    }
+
+    @Test
+    func `one that went stays listed as in the Trash, and the record has its line`() async throws {
+        let model = try await self.trashed()
+        #expect(self.mac.told == [self.mac.check])
+        #expect(model.found.map(\.isInTrash) == [true, false])
+        let line = try #require(self.source.lines.first)
+        #expect(self.source.lines.count == 1)
+        #expect(line.item == nil && line.kilobytes == 9000 && line.to == .trash && line.by == .app)
+        #expect(line.date == self.now - 60)
+    }
+
+    @Test
+    func `one that came back is listed as before, and comes off the record`() async throws {
+        let model = try await self.trashed()
+        self.mac.putBack = PutBackOutcome(restored: [self.trip.path])
+        _ = try await model.putBack(#require(model.found.first))
+        #expect(model.found.map(\.isInTrash) == [false, false])
+        #expect(self.source.lines.compactMap(\.change) == [9000, -9000])
+        #expect(try await model.putBack(#require(model.found.first)) == nil, "it isn't in the Trash")
+    }
+
+    @Test
+    func `one that stayed changes nothing, and writes nothing down`() async throws {
+        let model = await self.looked()
+        self.mac.removal = .stayed(warning: "Skipped")
+        _ = try await model.moveToTrash(#require(model.found.first), told: self.mac.check)
+        #expect(model.found.allSatisfy { !$0.isInTrash })
+        #expect(self.source.lines.isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func `one that couldn't come back can be tried again, unless it left the Trash`(isMissing: Bool) async throws {
+        let model = try await self.trashed()
+        let path = self.trip.path
+        self.mac.putBack = PutBackOutcome(failed: [path], missing: isMissing ? [path] : [])
+        _ = try await model.putBack(#require(model.found.first))
+        #expect(model.found.map(\.thing) == (isMissing ? [self.old] : [self.trip, self.old]))
+        #expect(model.found.first?.isInTrash == !isMissing)
+        #expect(self.source.lines.count == 1)
+    }
+
+    @Test
+    func `after another scan it is still there to put back, unless something new has its place`() async throws {
+        let model = try await self.trashed()
+        model.scanStarted()
+        await self.look(model, [self.old])
+        #expect(model.found.map(\.thing) == [self.old, self.trip])
+        #expect(model.found.last?.isInTrash == true)
+
+        model.scanStarted()
+        await self.look(model, [self.trip, self.old])
+        #expect(model.found.map(\.isInTrash) == [false, false])
+        #expect(try await model.putBack(#require(model.found.first)) == nil)
+    }
+}
