@@ -148,14 +148,21 @@ public struct ProjectBuildScanner: KeepingScanner {
         finding.finish()
     }
 
+    /// Without the file it comes back from, `folder` may hold what no build
+    /// makes again.
+    func reasonItChanged(_ folder: String, policy: PathPolicy) -> String? {
+        self.qualifies(folder)
+            ? nil
+            : "Skipped \(policy.tilde(folder)): what makes it a build folder is gone."
+    }
+
     /// Asks again what the scan asked about a folder it listed, right before
     /// it goes: the warning that says why it stays, or nil. A repository in a
     /// folder the scan said holds one doesn't keep it, since whoever cleans
     /// it was told, and nor does an archive it named. One made since does, at
     /// the same path too, or not having looked all through it. One in a worktree
-    /// also has to look like a build folder still, and to have been left alone
-    /// for a `QuietTime`, unless the scan said it hadn't been: whoever cleans
-    /// that one was told.
+    /// also has to have been left alone for a `QuietTime`, unless the scan said
+    /// it hadn't been: whoever cleans that one was told.
     func reasonToKeep(
         _ folder: String,
         of result: ItemResult,
@@ -173,11 +180,6 @@ public struct ProjectBuildScanner: KeepingScanner {
             break
         }
 
-        let isInWorktree = result.worktrees?[folder] != nil
-        guard !isInWorktree || self.qualifies(folder) else {
-            return "Skipped \(policy.tilde(folder)): what makes it a build folder is gone."
-        }
-
         var warning: String?
         let untracked = await GitTracking.isUntracked(
             folder,
@@ -192,6 +194,7 @@ public struct ProjectBuildScanner: KeepingScanner {
 
         // After git's answer, so a build that starts while it is asked is seen.
         let uncounted = result.uncountedFolder(folder)
+        let isInWorktree = result.worktrees?[folder] != nil
         let search = isInWorktree && uncounted?.lastChange == nil
             ? self.repositories.forWorktree(now: dependencies.clock.now())
             : self.repositories

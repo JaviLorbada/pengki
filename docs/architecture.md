@@ -142,7 +142,10 @@ one with a new answer, with a warning. In a folder the scan already flagged, a
 repository isn't a new answer, nor are the archives it named (`XcodeArchive`, by
 path, by the day in its `Info.plist` and by which folder it is on the disk,
 since not every archive says its day); the others are, such as files git tracks
-by then. The search is a walk of its own, about a second for 250,000 files and
+by then. It also asks what makes the folder a build folder, such as the
+`Podfile.lock` next to it. Only the second try at a delete that stopped halfway
+doesn't ask, since what shows that Xcode wrote a `build` is inside it and may
+have gone first. The search is a walk of its own, about a second for 250,000 files and
 folders. Under the script's name there is no search and no second question, as
 [parity.md](parity.md) says.
 

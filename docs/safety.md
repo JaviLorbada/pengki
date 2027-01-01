@@ -48,6 +48,10 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
 - **No build folder git tracks.** A scan lists one only when git can show that
   your project tracks nothing in it, and a clean asks again right before the
   folder goes. Any doubt leaves it out.
+- **No folder that is no longer a build folder.** A scan lists `Pods`, for
+  example, because a `Podfile.lock` is next to it. Right before the folder goes,
+  Pengki looks for that file again. If it is gone, the folder stays, and Pengki
+  says why.
 - **No repository inside, unasked.** A dependency you cloned into
   `node_modules` may hold work your project's repository can't see. The app
   puts a yellow warning on such a folder and asks before cleaning it, and
