@@ -18,7 +18,7 @@ window, or click Clean on a row to clean that whole item.
   its legend: the list then has only its items, and so do Mark all, Mark none
   and Clean. What you marked in other caches stays marked, and the bottom of
   the window says how many there are. Overview brings them all back.
-- **Clean part of an item.** Select it, tick single DerivedData projects,
+- **Clean part of an item.** Select it, mark single DerivedData projects,
   shared caches or build folders in the inspector, and press the inspector's
   Clean.
 - **See what comes after.** Select an item, and What happens in the inspector
@@ -45,15 +45,15 @@ window, or click Clean on a row to clean that whole item.
 - **Pick what doesn't count.** Pengki leaves a build folder that holds an Xcode
   archive out of every size, and so one in a worktree that changed in the last
   two hours. The item's row says how much that is, and the inspector lists the
-  folder with a yellow badge that says why. It goes only when you tick it there,
+  folder with a yellow badge that says why. It goes only when you mark it there,
   after a question, and one with an archive always goes to the Trash.
 - **See what isn't Xcode's.** If you moved DerivedData to a folder that holds
   other things, the inspector lists the folders Xcode didn't clearly make
   under Not made by Xcode, with a button to reveal each in Finder. Cleaning
-  DerivedData leaves them alone. To clean one, tick it and press the
+  DerivedData leaves them alone. To clean one, mark it and press the
   inspector's Clean: Pengki looks for git repositories in it, asks, and moves
   it to the Trash, where Put Back can return it from. One that Pengki never
-  cleans, like Xcode's Archives, says why and has no tick. If it only finds
+  cleans, like Xcode's Archives, says why and has no checkbox. If it only finds
   that out once it looks deeper, the folder stays and Pengki says why.
 
 ## What you cleaned
@@ -111,15 +111,15 @@ has grown a lot. An orange dot in its ring means an update is waiting: open the
 panel and choose Update Available…, or Install Update and Relaunch once it is
 downloaded. No update window opens on its own.
 
-Its panel shows your caches, as a ring and in a list. Tick the ones to clean,
+Its panel shows your caches, as a ring and in a list. Mark the ones to clean,
 and Clean says how much that is and moves it to the Trash, whatever the window's
-Move to Trash says. The first time the three biggest are ticked, and after that
+Move to Trash says. The first time the three biggest are marked, and after that
 your own choice. When Clean has to ask first, as with Xcode open, it says why
-and asks in the window. Homebrew and simulators without a runtime have no tick,
+and asks in the window. Homebrew and simulators without a runtime have no checkbox,
 since they are deleted for good: their rows open them in the window. A cache you
 cleaned says so until the next scan, and opens in the window too.
 
-Afterwards Put Back takes Clean's place, until you change a tick or Pengki scans
+Afterwards Put Back takes Clean's place, until you change a mark or Pengki scans
 again. The space is free once you empty the Trash.
 
 - **Only in the menu bar.** Turn off Show in Dock in Settings. Once its windows
@@ -189,7 +189,7 @@ folder, or in one you chose, only what Xcode clearly made. What is in those
 A build folder there counts once nothing in it has changed for two hours. Until
 then a build may be running in it, so it is in no size, and cleaning the item,
 or everything, leaves it. The app says on the item's row how much isn't counted
-yet, and lists the folder with the item's others, with when it changed. Tick it
+yet, and lists the folder with the item's others, with when it changed. Mark it
 there and Pengki cleans it, after asking. `pengki` names it in a warning. The
 worktree and its work stay.
 
