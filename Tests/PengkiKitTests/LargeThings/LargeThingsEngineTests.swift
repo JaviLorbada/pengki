@@ -1,3 +1,4 @@
+import Darwin
 import Testing
 @testable import PengkiKit
 
@@ -26,5 +27,24 @@ struct LargeThingsEngineTests {
         #expect(after.things.map(\.path) == ["\(documents)/Trip.mov"])
         #expect(after.missed.isEmpty)
         #expect(try #require(await engine.largeThings(besides: [documents])).things.isEmpty)
+    }
+
+    /// The home's own is named by the walk of the home already.
+    @Test(arguments: [0, 0o444])
+    func `a closed applications folder is named once, and one that isn't there never`(mode: mode_t) async throws {
+        let home = self.mac.home
+        let closed = [home.outside("Shared"), home.path("Applications")]
+        var config = try self.mac.engine(includeExtras: false).config
+        config.libraryDirectory = home.outside("Library")
+        config.applicationsDirectories = closed + [home.outside("Nowhere")]
+        for folder in [home.outside("Library"), "\(closed[0])/Atlas.app", "\(closed[1])/Kite.app"] {
+            home.mkdir(folder)
+        }
+        let engine = try Engine(config: config, tools: self.mac.tools.tools)
+        closed.forEach { unsafe chmod($0, mode) }
+        defer { closed.forEach { unsafe chmod($0, 0o755) } }
+
+        let missed = try #require(await engine.largeThings(besides: [])).missed.map(\.path)
+        #expect(missed.sorted() == ["\(engine.policy.homeReal)/Applications", "/private\(closed[0])"].sorted())
     }
 }
