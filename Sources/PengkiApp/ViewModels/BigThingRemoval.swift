@@ -98,7 +98,7 @@ final class BigThingRemoval {
         case let .stayed(warning):
             self.problem = warning
         case nil:
-            self.problem = "“\(asked.found.name)” stays: there is no home folder to scan."
+            self.problem = "“\(asked.found.name)” stays: Pengki was busy. Try again."
         }
     }
 

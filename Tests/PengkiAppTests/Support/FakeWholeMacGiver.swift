@@ -8,6 +8,10 @@ final class FakeWholeMacGiver: WholeMacGiving {
     let wholeMac: (any WholeMac)?
     private(set) var lines: [CleanedLine] = []
     private(set) var isWriting = false
+    /// What it says is listed inside any folder.
+    var listed = ListedInside()
+    /// What each change that did something had measured again.
+    private(set) var measuredAgain: [ListedInside] = []
 
     init(_ mac: (any WholeMac)?) {
         self.wholeMac = mac
@@ -19,5 +23,18 @@ final class FakeWholeMacGiver: WholeMacGiving {
             self.lines.append(line)
         }
         self.isWriting = false
+    }
+
+    func listed(inside path: String) -> ListedInside {
+        self.listed
+    }
+
+    func change(_ listed: ListedInside, with change: (any WholeMac) async -> Bool) async -> Bool {
+        guard let wholeMac, await change(wholeMac) else {
+            return false
+        }
+
+        self.measuredAgain.append(listed)
+        return true
     }
 }

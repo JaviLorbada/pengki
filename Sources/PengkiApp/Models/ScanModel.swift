@@ -59,6 +59,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
     @ObservationIgnored var onStart: (() -> Void)?
     @ObservationIgnored var onItemsMeasured: ((_ stopped: Bool) -> Void)?
     @ObservationIgnored var onFinished: (() -> Void)?
+    /// An item is about to be measured again, as something it lists moved.
+    @ObservationIgnored var onMeasuringAgain: ((Item) -> Void)?
 
     private let environment: [String: String]
     private let dependencies: Dependencies
@@ -352,7 +354,7 @@ extension ScanModel {
         self.previousScanDate = saved.date
     }
 
-    private func saveScan() {
+    func saveScan() {
         self.savedScan?.keep(
             self.scanOrder.compactMap { self.rows[$0] },
             date: self.lastScan ?? Date(),
@@ -388,10 +390,9 @@ extension ScanModel {
         return removal
     }
 
-    /// Removes with `remove`, when nothing else has the rows, then lists the
-    /// extras again. Whether it removed anything.
-    @discardableResult
-    func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
+    /// Lets `remove` work when nothing else has the rows, then measures and
+    /// lists again what is `listed`. Whether it removed anything.
+    func takeRows(toMeasure listed: ListedInside, _ remove: (Engine) async -> Bool) async -> Bool {
         guard let engine, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
             return false
         }
@@ -402,6 +403,12 @@ extension ScanModel {
             return false
         }
 
+        await self.readAgain(listed, with: engine)
+        self.measureDiskSpace()
+        return true
+    }
+
+    func listExtrasAgain(_ engine: Engine) async {
         self.isLoadingExtras = true
         self.isLoadingWorktrees = engine.config.includeWorktrees
         let fresh = await engine.extras()
@@ -409,8 +416,6 @@ extension ScanModel {
         self.isLoadingExtras = false
         self.isLoadingWorktrees = false
         self.savedScan?.keep(extras: self.extras)
-        self.measureDiskSpace()
-        return true
     }
 }
 

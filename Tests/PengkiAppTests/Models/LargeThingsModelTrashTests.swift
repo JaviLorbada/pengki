@@ -142,4 +142,18 @@ struct LargeThingsModelTrashTests {
         #expect(waits == [true, true])
         #expect(!self.source.isWriting)
     }
+
+    @Test
+    func `what Pengki listed in one is measured again after it went, and after it is back`() async throws {
+        let listed = ListedInside(items: [.nodeModules], hasExtras: true)
+        self.source.listed = listed
+        let model = try await self.trashed()
+        #expect(self.source.measuredAgain == [listed])
+
+        // Nothing is listed in it while it is in the Trash.
+        self.source.listed = ListedInside()
+        self.mac.putBack = PutBackOutcome(restored: [self.trip.path])
+        _ = try await model.putBack(#require(model.found.first))
+        #expect(self.source.measuredAgain == [listed, listed])
+    }
 }

@@ -602,7 +602,7 @@ view model's test needs no scan.
 | `Scanning` | Whether a scan runs, whether the window's scan control is available, and starting a scan. | `ScanModel` | `MenuBarViewModel`, `ScanIntent` |
 | `LargeThingsFinding` | What else is big, how far the look for it is, the folders it couldn't look in, and starting a look. | `LargeThingsModel` | `BiggestThingsViewModel` |
 | `LargeThingMoving` | What keeps one of those things out of the Trash, what would go with it, and moving it there and back. | `LargeThingsModel` | `BiggestThingsViewModel` |
-| `WholeMacGiving` | The `WholeMac`, once there is a home to scan, and writing down what goes or comes back: a quit waits from the start of the move. | `ScanModel` | `LargeThingsModel` |
+| `WholeMacGiving` | The `WholeMac`, once there is a home to scan, and a turn to move something with it: no scan, clean or other removal has the rows meanwhile, and what Pengki listed in it is measured again. It also writes down what goes or comes back: a quit waits from the start of the move. | `ScanModel` | `LargeThingsModel` |
 | `WholeMac` | Looking for what else is big and looking through one thing, and moving one to the Trash and back. | The kit's `Engine` | `LargeThingsModel` |
 | `UpdateChecking` | Whether the build updates itself, whether a check can start, starting one, and the update that waits, with installing it once it is downloaded. | `UpdatesModel` | `MenuBarViewModel` |
 

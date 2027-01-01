@@ -61,6 +61,10 @@ extension ScanModel {
         self.engine
     }
 
+    func listed(inside path: String) -> ListedInside {
+        ListedInside(path, rows: Array(self.rows.values), extras: self.extras)
+    }
+
     /// `path` with the home folder as `~`.
     func tilde(_ path: String) -> String {
         self.engine?.policy.tilde(path) ?? path
