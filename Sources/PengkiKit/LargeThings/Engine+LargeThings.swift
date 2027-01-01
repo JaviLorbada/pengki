@@ -20,8 +20,7 @@ extension Engine {
     /// The applications folders that are there but can't be entered, so they
     /// have no walk to say so. One in a folder `missed` already goes unsaid.
     private func closedApplications(besides missed: [MissedFolder]) -> [MissedFolder] {
-        self.config
-            .applicationsDirectories
+        Set(self.config.applicationsDirectories)
             .filter { FileSystem.physicalDirectory($0) == nil && FileSystem.isClosedFolder($0) }
             .map { folder in
                 let parent = FileSystem.dirname(folder)
