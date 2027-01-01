@@ -72,6 +72,17 @@ struct LargeThingsSearchTests {
     }
 
     @Test
+    func `a place inside another, or set twice, is looked in once`() {
+        let places = LargeThingsPlaces(
+            home: "/Users/someone",
+            applications: ["/Apps/Utilities", "/Apps", "/Apps", "/Users/someone/Applications", "/Apps 2"],
+            library: "/Apps/Library",
+        )
+        #expect(places.roots == ["/Users/someone", "/Apps", "/Apps 2"])
+        #expect(places.isPlace("/Apps/Library"))
+    }
+
+    @Test
     func `a file with a name in two of the places counts once`() async {
         let search = self.search()
         let trip = self.home.path("Movies/Trip.mov")

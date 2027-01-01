@@ -36,7 +36,7 @@ struct LargeThingsEngineTests {
         let closed = [home.outside("Shared"), home.path("Applications")]
         var config = try self.mac.engine(includeExtras: false).config
         config.libraryDirectory = home.outside("Library")
-        config.applicationsDirectories = closed + [home.outside("Nowhere")]
+        config.applicationsDirectories = closed + closed + [home.outside("Nowhere")]
         for folder in [home.outside("Library"), "\(closed[0])/Atlas.app", "\(closed[1])/Kite.app"] {
             home.mkdir(folder)
         }

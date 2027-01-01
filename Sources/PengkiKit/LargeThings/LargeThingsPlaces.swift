@@ -24,9 +24,12 @@ struct LargeThingsPlaces: Sendable {
         self.trash = "\(home)/.Trash"
         self.appData = ["\(home)/Library", library]
         self.clouds = ["\(home)/Library/CloudStorage", "\(home)/Library/Mobile Documents/com~apple~CloudDocs"]
-        self.roots = [home] + applications.filter { !$0.hasBytePrefix("\(home)/") } + [library]
-        self.places = Set(self.roots)
-            .union(applications)
+        let folders = [home] + applications + [library]
+        var seen = Set<String>()
+        self.roots = folders.filter { folder in
+            seen.insert(folder).inserted && !folders.contains { folder.hasBytePrefix("\($0)/") }
+        }
+        self.places = Set(folders)
             .union(applications.map { "\($0)/Utilities" })
             .union(inHome([
                 ".cache", ".local", ".local/share", "Applications", "Desktop", "Documents", "Downloads", "Library",
