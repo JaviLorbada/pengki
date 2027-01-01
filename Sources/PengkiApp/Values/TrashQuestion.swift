@@ -1,7 +1,8 @@
 import PengkiKit
 
-/// The question before a folder in `~/.gradle` goes to the Trash: what comes
-/// after, and what needs care. Nothing in it says no: the person decides.
+/// The question before a folder in `~/.gradle`, or an emulator, goes to the
+/// Trash: what comes after, and what needs care. Nothing in it says no: the
+/// person decides.
 struct TrashQuestion: Identifiable, Equatable {
     let entry: AndroidEntry
     /// What used it when it was asked.

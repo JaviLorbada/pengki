@@ -1,26 +1,30 @@
 import Foundation
 import PengkiKit
 
-/// What a folder in `~/.gradle` is called in the question before it goes to the
-/// Trash, and what comes after.
+/// What a folder in `~/.gradle`, or an emulator, is called in the question
+/// before it goes to the Trash, and what comes after.
 extension AndroidEntry {
     private var folder: String {
         URL(fileURLWithPath: self.path).lastPathComponent
     }
 
-    /// "Gradle's caches folder", inside a sentence.
+    /// "Gradle's caches folder" or "the Pixel 8 emulator", inside a sentence.
     var trashName: String {
-        "Gradle's \(self.folder) folder"
+        self.kind == .emulator ? "the \(self.title) emulator" : "Gradle's \(self.folder) folder"
     }
 
     /// Whether a build can make it again before it is put back.
     var isMadeAgain: Bool {
-        self.afterTrash != .notMadeAgain
+        ![.notMadeAgain, .personalData].contains(self.afterTrash)
     }
 
     /// What it costs to get back what it held.
     var afterTrash: CleanQuestionLine.Kind {
-        switch self.folder {
+        guard self.kind != .emulator else {
+            return .personalData
+        }
+
+        return switch self.folder {
         case "caches",
              "wrapper",
              "jdks",

@@ -17,6 +17,8 @@ struct CleanQuestionLine: Equatable {
         case unrecognized
         /// A person's own scripts or keys in `~/.gradle`: Gradle never makes them.
         case notMadeAgain
+        /// What a person keeps in an emulator: its apps and their data.
+        case personalData
         /// A folder in `~/.gradle` that Pengki doesn't know.
         case unknown
     }
@@ -59,6 +61,8 @@ extension CleanQuestionLine.Kind {
             "Not made by Xcode, so building doesn't bring back what's inside"
         case .notMadeAgain:
             "Gradle doesn't make these again"
+        case .personalData:
+            "Its apps and data can't be downloaded again"
         case .unknown:
             "May not come back on its own"
         }
@@ -77,6 +81,7 @@ extension CleanQuestionLine.Kind {
              .removedByItsTool,
              .unrecognized,
              .notMadeAgain,
+             .personalData,
              .unknown:
             "exclamationmark.triangle.fill"
         }
@@ -89,6 +94,7 @@ extension CleanQuestionLine.Kind {
              .removedByItsTool,
              .unrecognized,
              .notMadeAgain,
+             .personalData,
              .unknown:
             true
         case .download,

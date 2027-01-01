@@ -2,7 +2,7 @@ import PengkiKit
 import Testing
 @testable import PengkiApp
 
-@Suite("The question before a Gradle folder goes")
+@Suite("The question before a Gradle folder or an emulator goes")
 struct TrashQuestionTests {
     private func question(_ folder: String, use: GradleUse = GradleUse(), isAgain: Bool = false) -> TrashQuestion {
         let path = "/Users/someone/.gradle/\(folder)"
@@ -77,5 +77,77 @@ struct TrashQuestionTests {
     ])
     func `it covers what it said and no more`(told: GradleUse, now: GradleUse, covers: Bool) {
         #expect(AndroidUse.gradle(told).covers(.gradle(now)) == covers)
+    }
+
+    // MARK: Emulators
+
+    private func emulator(_ use: EmulatorUse = EmulatorUse()) -> TrashQuestion {
+        let path = "/Users/someone/.android/avd/Pixel_8.avd"
+        return TrashQuestion(
+            entry: AndroidEntry(kind: .emulator, path: path, title: "Pixel 8", kilobytes: 9_000_000),
+            use: .emulator(use),
+        )
+    }
+
+    @Test
+    func `an emulator's says that its apps and data can't be downloaded again`() {
+        let question = self.emulator()
+        #expect(question.title == "Move the Pixel 8 emulator to the Trash?")
+        #expect(question.destination == "You can put it back until you quit Pengki.")
+        #expect(question.line.kind.after == "Its apps and data can't be downloaded again")
+        #expect(question.line.kind.isCaution && question.line.names == "Pixel 8")
+        #expect(question.cautions.isEmpty)
+    }
+
+    @Test(arguments: [(true, "It is running"), (nil, "Pengki couldn't tell")] as [(Bool?, String)])
+    func `a running emulator is said, with what to do`(isRunning: Bool?, caution: String) {
+        let cautions = self.emulator(EmulatorUse(isRunning: isRunning)).cautions
+        #expect(cautions.count == 1)
+        #expect(cautions[0].hasPrefix(caution) && cautions[0].contains("lose it first to keep it whole."))
+    }
+
+    @Test(arguments: [
+        (
+            "/Volumes/Big/Pixel_8.avd",
+            true,
+            "starts another emulator, in /Volumes/Big/Pixel_8.avd. That one and the file",
+        ),
+        ("/Volumes/Big/Pixel_8.avd", false, "a folder that isn't there now, /Volumes/Big/Pixel_8.avd, so it stays."),
+        (nil, false, "doesn't say which emulator it starts, so it stays."),
+    ] as [(String?, Bool, String)])
+    func `a file that leads elsewhere is named`(folder: String?, isThere: Bool, caution: String) {
+        let other = OtherEmulatorStart(file: "Pixel_8.ini", folder: folder, isThere: isThere)
+        let cautions = self.emulator(EmulatorUse(otherStart: other)).cautions
+        #expect(cautions.count == 1)
+        #expect(cautions[0].hasPrefix("Pixel_8.ini ") && cautions[0].contains(caution))
+    }
+
+    @Test
+    func `a file nobody can read is named, and goes too`() {
+        let cautions = self.emulator(EmulatorUse(unclearFile: "Pixel_8.ini")).cautions
+        #expect(cautions == [
+            "Pengki can't tell which emulator Pixel_8.ini starts. It goes too, but nothing it leads to.",
+        ])
+    }
+
+    @Test
+    func `a folder that can't be listed is said`() {
+        #expect(self.emulator(EmulatorUse(closedFolder: "~/.android/avd")).cautions == [
+            "Pengki can't list ~/.android/avd, so a file by another name that starts this emulator would stay.",
+        ])
+    }
+
+    @Test(arguments: [
+        (false, false, true),
+        (false, true, false),
+        (false, nil, false),
+        (nil, true, false),
+        (nil, nil, true),
+        (true, true, true),
+        (true, nil, true),
+    ] as [(Bool?, Bool?, Bool)])
+    func `one that started since is asked about again`(told: Bool?, now: Bool?, covers: Bool) {
+        let told = AndroidUse.emulator(EmulatorUse(isRunning: told))
+        #expect(told.covers(.emulator(EmulatorUse(isRunning: now))) == covers)
     }
 }
