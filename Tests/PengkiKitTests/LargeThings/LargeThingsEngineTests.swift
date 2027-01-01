@@ -47,4 +47,24 @@ struct LargeThingsEngineTests {
         let missed = try #require(await engine.largeThings(besides: [])).missed.map(\.path)
         #expect(missed.sorted() == ["\(engine.policy.homeReal)/Applications", "/private\(closed[0])"].sorted())
     }
+
+    @Test
+    func `an applications folder set with a tilde is found, and named when it is closed`() async throws {
+        let home = self.mac.home
+        let shared = home.outside("Shared")
+        home.writeZeros("\(shared)/Kite.app/Contents/MacOS/Kite", kilobytes: 300)
+        home.symlink(shared, at: home.path("Applications"))
+        home.mkdir(home.outside("Library"))
+        var config = try self.mac.engine(includeExtras: false).config
+        config.libraryDirectory = home.outside("Library")
+        config.applicationsDirectories = ["~/Applications"]
+        config.largeThingKilobytes = 100
+        let engine = try Engine(config: config, tools: self.mac.tools.tools)
+        #expect(await engine.largeThings(besides: [])?.things.map(\.path) == ["/private\(shared)/Kite.app"])
+
+        unsafe chmod(shared, 0)
+        defer { unsafe chmod(shared, 0o755) }
+        let missed = await engine.largeThings(besides: [])?.missed.map(\.path)
+        #expect(missed == ["\(engine.policy.homeReal)/Applications"])
+    }
 }
