@@ -178,7 +178,7 @@ struct BiggestThingsTests {
         ))])
         #expect(things.map(\.name) == ["atlas", "Other"])
         #expect(things.map(\.kilobytes) == [500, 300])
-        #expect(things.map(\.lastUse) == ["built 2026-10-05", nil])
+        #expect(things.map(\.lastUse) == ["built last week", nil])
     }
 
     @Test(arguments: [["/w/kite/.build"], ["/w/atlas/.build", "/w/kite/.build"]])

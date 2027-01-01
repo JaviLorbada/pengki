@@ -390,7 +390,7 @@ extension PartsListView {
         }
     }
 
-    /// "kite-1", "26 MB, built 2026-10-19, ~/w/kite-1/.build, not marked", and
+    /// "kite-1", "26 MB, used 3 weeks ago, ~/w/kite-1/.build, not marked", and
     /// before the mark where it was opened from; marks only on a line that
     /// can be ticked.
     private func spoken(_ line: Line) -> SpokenLine {

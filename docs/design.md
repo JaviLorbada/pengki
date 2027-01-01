@@ -232,7 +232,7 @@ biggest things as on its own screen.
 A flag has one wording too. What went unused counts its days, "144 days
 unused", in rows, inspectors and VoiceOver on every screen (`DaysUnused`),
 and "144 days unchanged" where a change is all the date says. A simulator
-never used says "never used", and its date says when it was made. A folder that
+never used says "never used", and its row says how long ago it was made. A folder that
 changed too recently to count says when, "changed 20 minutes ago", and one with
 an Xcode archive says so, "has an archive". Its size and its bar are gray beside
 the ones that count, and its item's row says how much that is, "1.2 GB more not
@@ -242,6 +242,11 @@ Nothing to flag never sits on a badge, so a badge always says something: in
 use, or worth a look. A flagged badge leads with a small flag, whether or not
 Differentiate Without Color is on, and no other badge has a symbol, so its
 color is never the only sign.
+
+A row says how long ago, "used 4 months ago", in the same words on every screen
+(`TimeAgo`). Its inspector has the exact day: "Last used on 2026-07-08, 98 days
+ago" (`DatedUse`). A flag counts the days in both. Cleaned keeps its dates, since
+it is about days, and a question names an Xcode archive by its day.
 
 In a row too narrow for all it says, what the row is there for stays: the
 flag's words, or what only a worktree has. What comes after them, such as a runtime,

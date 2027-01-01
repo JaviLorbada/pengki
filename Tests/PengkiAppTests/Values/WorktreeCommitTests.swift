@@ -23,15 +23,20 @@ struct WorktreeCommitTests {
     }
 
     @Test(arguments: [
-        (0.25, "committed today", "Today, 2026-12-30"),
+        (0.25, "committed 15 minutes ago", "Today, 2026-12-30"),
         // Last evening, less than a day ago.
-        (3.0, "committed yesterday", "Yesterday, 2026-12-29"),
-        (288.0, "committed 12 days ago", "12 days ago, 2026-12-18"),
+        (3.0, "committed 3 hours ago", "Yesterday, 2026-12-29"),
+        (288.0, "committed last week", "12 days ago, 2026-12-18"),
+        (3600.0, "committed 150 days ago", "150 days ago, 2026-08-02"),
         // A clock that was ahead.
-        (-30.0, "committed today", "Today, 2026-12-31"),
+        (-30.0, "committed just now", "Today, 2026-12-31"),
     ])
-    func `it counts the days on the calendar`(hoursAgo: Double, text: String, detail: String) {
-        #expect(self.commit(hoursAgo: hoursAgo).text == text)
+    func `its row says how long ago, in days once it is flagged, and the inspector the day`(
+        hoursAgo: Double,
+        text: String,
+        detail: String,
+    ) {
+        #expect(self.commit(hoursAgo: hoursAgo).text(staleDays: 30) == text)
         #expect(self.commit(hoursAgo: hoursAgo).detail == detail)
     }
 
@@ -44,7 +49,7 @@ struct WorktreeCommitTests {
     @Test
     func `without a date it claims nothing`() {
         let unknown = self.commit(hoursAgo: nil)
-        #expect(unknown.text == "last commit unknown" && unknown.detail == "Git couldn't say.")
+        #expect(unknown.text(staleDays: 0) == "last commit unknown" && unknown.detail == "Git couldn't say.")
         #expect(!unknown.isOld(staleDays: 0))
     }
 }

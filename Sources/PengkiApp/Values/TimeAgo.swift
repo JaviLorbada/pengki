@@ -1,8 +1,8 @@
 import Foundation
 
 /// When something happened, as the Overview says it: "yesterday", "4 months
-/// ago". For a list that mixes what several screens show, so that every row
-/// says it the same way.
+/// ago". Every row of every screen says it this way. An inspector has the day
+/// too, as `DatedUse` says it.
 struct TimeAgo {
     let now: Date
 

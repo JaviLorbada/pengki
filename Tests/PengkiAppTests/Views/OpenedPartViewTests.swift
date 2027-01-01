@@ -20,12 +20,14 @@ struct OpenedPartViewTests {
 
     @Test
     func `a project past the five largest is listed, and says it isn't ticked while another is`() throws {
+        // 21 days after the project was built.
+        self.app.tick(now: Date(timeIntervalSince1970: 1_795_024_000))
         self.app.marks.setMarked(.folder("/dd/P2"), of: .derivedData, true)
         self.open(.folder("/dd/P8"), of: .derivedData)
         let tree = self.inspector()
 
         let line = try #require(tree.all.first { $0.label == "AVeryLongFolderName-8" })
-        #expect(line.value == "6.0 GB, built 2026-10-28, Opened from Biggest things, not marked")
+        #expect(line.value == "6.0 GB, built 3 weeks ago, Opened from Biggest things, not marked")
         #expect(tree.all.contains { $0.label == "2 more projects" })
         // No tick changed, and Clean still says what it takes.
         #expect(self.app.marks.markedParts(of: .derivedData) == [.folder("/dd/P2")])

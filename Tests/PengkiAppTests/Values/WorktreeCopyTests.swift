@@ -85,9 +85,10 @@ struct WorktreeCopyTests {
     @Test
     func `one whose last commit git couldn't tell isn't said to have none`() {
         var worktree = sampleWorktrees[2]
-        #expect(worktree.lastCommitText.hasPrefix("committed 20"))
+        let later = (worktree.lastCommit ?? .distantPast).addingTimeInterval(130 * 24 * 3600)
+        #expect(worktree.lastCommitText(now: later) == "committed 4 months ago")
         worktree.lastCommit = nil
-        #expect(worktree.lastCommitText == "last commit unknown")
+        #expect(worktree.lastCommitText(now: later) == "last commit unknown")
     }
 
     @Test
@@ -103,8 +104,8 @@ struct WorktreeCopyTests {
     func `VoiceOver hears a row's name, size, last commit and what it would lose`() {
         let later = (sampleWorktrees[0].lastCommit ?? .distantPast).addingTimeInterval(45 * 24 * 3600)
         let size = SizeText.of(kilobytes: 623_000)
-        #expect(sampleWorktrees[2].accessibilityLabel(now: later)
-            == "marble-game-exploration-2c9287, \(size), \(WorktreeCommit(sampleWorktrees[2], now: later).text)")
-        #expect(sampleWorktrees[4].accessibilityLabel(now: later).hasSuffix(" days ago, locked"))
+        #expect(sampleWorktrees[2].accessibilityLabel(staleDays: 90, now: later)
+            == "marble-game-exploration-2c9287, \(size), \(sampleWorktrees[2].lastCommitText(now: later))")
+        #expect(sampleWorktrees[4].accessibilityLabel(staleDays: 30, now: later).hasSuffix(" days ago, locked"))
     }
 }

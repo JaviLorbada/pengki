@@ -1,4 +1,5 @@
 import CoreGraphics // swiftlint:disable:this unused_import - the file's only source of CGFloat
+import Foundation
 import PengkiKit
 import Testing
 @testable import PengkiApp
@@ -38,7 +39,8 @@ struct InspectorAccessibilityTests {
     func `each line is one element saying its size, status and mark, and pressing ticks it`() throws {
         let (app, tree) = self.inspector()
         let line = try #require(tree.all.first { $0.label == "AVeryLongFolderName-1" })
-        #expect(line.value == "48.1 GB, built 2026-10-21, not marked")
+        let ago = TimeAgo(now: Date()).text(day: "2026-10-21")
+        #expect(line.value == "48.1 GB, built \(ago), not marked")
         #expect(line.role == "AXButton" && line.children.isEmpty)
         let cache = try #require(tree.all.first { $0.label == "Shared compilation cache" })
         #expect(cache.value == "44.0 GB, not marked")

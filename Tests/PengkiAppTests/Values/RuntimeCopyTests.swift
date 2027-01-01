@@ -1,3 +1,4 @@
+import Foundation
 import PengkiKit
 import Testing
 @testable import PengkiApp
@@ -24,6 +25,15 @@ struct RuntimeCopyTests {
         #expect(self.runtime(daysAgo: 235, simulators: 0).badge(staleDays: 90) == "235 days unused, no simulators")
         #expect(self.runtime(daysAgo: 3, simulators: 0).badge(staleDays: 90) == "no simulators")
         #expect(self.runtime(daysAgo: nil, simulators: 0).badge(staleDays: 90) == "no simulators")
+    }
+
+    @Test
+    func `its row says how long ago it was last used, and the inspector the day`() {
+        let now = Date(timeIntervalSince1970: 1_792_000_000)
+        #expect(self.runtime(daysAgo: 227, simulators: 2).lastUse(now: now) == "used 7 months ago")
+        #expect(self.runtime(daysAgo: nil, simulators: 2).lastUse(now: now) == "never used")
+        #expect(RuntimeWords.usage(self.runtime(daysAgo: 227, simulators: 1), staleDays: 90)
+            == "Last used on 2026-03-01, 227 days ago. 1 simulator uses it.")
     }
 
     @Test
