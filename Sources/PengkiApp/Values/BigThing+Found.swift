@@ -12,7 +12,7 @@ extension BigThing {
             leavesOut: found.thing.leavesOut,
             kilobytes: found.thing.kilobytes,
             freedKilobytes: found.thing.kilobytes,
-            lastUse: found.thing.lastModified.map { "changed \(StatusText.relative(min($0, now), to: now))" },
+            lastUse: found.thing.lastModified.map { "changed \(TimeAgo(now: now).text($0))" },
             recency: nil,
             status: .neutral,
         )

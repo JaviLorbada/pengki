@@ -30,7 +30,8 @@ struct RowOrderTests {
             return AnyView(AndroidRowView(entry: entry, largest: 1e9))
         }),
         ("biggest things", 40, { name in
-            let thing = BigThing(Simulator(named: name, kilobytes: 9, daysAgo: 98), staleDays: 30)
+            let simulator = Simulator(named: name, kilobytes: 9, daysAgo: 98)
+            let thing = BigThing(simulator, staleDays: 30, now: Date())
             return AnyView(BigThingRowView(thing: thing, fraction: 0, isSelected: false) {})
         }),
     ]

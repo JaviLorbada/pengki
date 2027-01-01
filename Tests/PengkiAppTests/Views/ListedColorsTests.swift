@@ -36,7 +36,7 @@ struct ListedColorsTests {
     func `a simulator, a booted one too`(state: String, daysAgo: Int, status: StatusColor) throws {
         let simulator = Simulator(named: "iPhone Air", state: state, kilobytes: 9, daysAgo: daysAgo)
         try self.expectSameColors(
-            BigThing(simulator, staleDays: self.staleDays),
+            BigThing(simulator, staleDays: self.staleDays, now: Date()),
             status,
             row: SimulatorRowView(simulator: simulator, largest: 9, staleDays: self.staleDays, isSelected: false) {},
             details: SimulatorDetailsView(simulator: simulator, staleDays: self.staleDays),
@@ -70,7 +70,7 @@ struct ListedColorsTests {
             simulatorCount: 1,
         )
         try self.expectSameColors(
-            BigThing(runtime, staleDays: self.staleDays),
+            BigThing(runtime, staleDays: self.staleDays, now: Date()),
             status,
             row: RuntimeRowView(runtime: runtime, largest: 9),
             details: RuntimeDetailsView(runtime: runtime),

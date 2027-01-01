@@ -28,8 +28,8 @@ struct BiggestThings {
         }
         if let extras {
             things += extras.xcodes.map { BigThing($0, staleDays: staleDays, now: now) }
-            things += extras.runtimes.map { BigThing($0, staleDays: staleDays) }
-            things += extras.simulators.map { BigThing($0, staleDays: staleDays) }
+            things += extras.runtimes.map { BigThing($0, staleDays: staleDays, now: now) }
+            things += extras.simulators.map { BigThing($0, staleDays: staleDays, now: now) }
             things += extras.worktrees.map { BigThing($0, staleDays: staleDays, now: now) }
         }
         if let android {

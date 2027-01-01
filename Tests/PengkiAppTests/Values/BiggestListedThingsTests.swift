@@ -123,6 +123,19 @@ struct BiggestListedThingsTests {
     }
 
     @Test
+    func `every screen's things say how long ago, and no date`() {
+        let extras = Extras(
+            xcodes: [self.xcode("27.0", kilobytes: 9000, opened: 3)],
+            runtimes: sampleExtras.runtimes,
+            worktrees: sampleWorktrees,
+            simulators: sampleSimulators,
+        )
+        let words = self.list(.everything, extras: extras, android: sampleAndroid).compactMap(\.lastUse)
+        #expect(words.contains("opened 3 days ago") && words.contains { $0.hasPrefix("committed ") })
+        #expect(words.allSatisfy { !$0.contains(/\d{4}-\d\d/) }, "a date is in \(words)")
+    }
+
+    @Test
     func `an Android Studio not opened for 30 days is flagged, as an Xcode is`() {
         let studios = [("Old", 30.0), ("New", 29)].map { name, days in
             AndroidEntry(

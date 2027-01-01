@@ -334,13 +334,14 @@ enum AndroidWords {
     }
 
     /// "used 2026-10-20" for what is flagged by date, "opened ..." for an install.
-    static func lastUse(_ entry: AndroidEntry) -> String? {
+    /// `day` can say the day in other words.
+    static func lastUse(_ entry: AndroidEntry, day: (Date) -> String = DayFormat.utc) -> String? {
         switch entry.kind {
         case .studio:
-            entry.lastUsed.map { "opened \(DayFormat.utc($0))" } ?? "last opened unknown"
+            entry.lastUsed.map { "opened \(day($0))" } ?? "last opened unknown"
         case .systemImage,
              .emulator:
-            entry.lastUsed.map { "used \(DayFormat.utc($0))" }
+            entry.lastUsed.map { "used \(day($0))" }
         default:
             nil
         }

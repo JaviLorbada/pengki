@@ -38,16 +38,16 @@ extension Simulator {
     }
 
     /// "used 2026-07-08", or "never used"; "made 2026-08-30" when its badge
-    /// already says it was never used.
-    func lastUse(staleDays: Int) -> String {
+    /// already says it was never used. `day` can say the day in other words.
+    func lastUse(staleDays: Int, day words: (String) -> String = \.self) -> String {
         if let day = self.lastUsedDay {
-            return "used \(day)"
+            return "used \(words(day))"
         }
         guard let made = self.createdDay, self.isAvailable, self.flagReason(staleDays: staleDays) != nil else {
             return "never used"
         }
 
-        return "made \(made)"
+        return "made \(words(made))"
     }
 
     /// ", 98 days ago", or nothing for today or when the days aren't known.
