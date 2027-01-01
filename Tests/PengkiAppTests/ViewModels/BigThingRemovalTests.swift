@@ -105,11 +105,26 @@ struct BigThingRemovalTests {
         self.large.look = .looking
         await removal.confirm(asked)
         #expect(removal.problem == "Wait for Pengki to finish looking.")
+        await removal.putBack(self.trip)
 
         self.large.look = .ended
         self.listings.isScanTaskRunning = true
         await removal.ask(about: self.trip)
         #expect(removal.asked == nil)
-        #expect(self.large.told.isEmpty)
+        #expect(self.large.told.isEmpty && self.large.putBacks.isEmpty)
+    }
+
+    @Test(arguments: [
+        (PutBackOutcome(restored: ["/x"]), nil), (PutBackOutcome(failed: ["/x"]), "Couldn't put back “Trip.mov”."),
+        (PutBackOutcome(failed: ["/x"], strays: ["/x"]), "Something else is now where “Trip.mov” was."),
+        (PutBackOutcome(failed: ["/x"], replaced: ["/x"]), "Something new is where “Trip.mov” was"),
+        (PutBackOutcome(failed: ["/x"], missing: ["/x"]), "“Trip.mov” is no longer in the Trash"),
+    ])
+    func `Put Back says what kept one from coming back`(outcome: PutBackOutcome, start: String?) async {
+        let removal = self.removal()
+        self.large.outcome = outcome
+        await removal.putBack(self.trip)
+        #expect(self.large.putBacks == [self.trip.id])
+        #expect(start.map { removal.problem?.hasPrefix($0) == true } ?? (removal.problem == nil))
     }
 }
