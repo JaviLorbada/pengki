@@ -30,12 +30,14 @@ final class FakeListings: Listings {
     var putsBack = WorktreeReturn.back
     /// What uses Gradle's folders.
     var use = GradleUse()
-    /// Called as a Gradle folder is asked for, for a test to change what is
+    /// What the question about an emulator says.
+    var emulatorUse = EmulatorUse()
+    /// Called as one that goes to the Trash is asked for, for a test to change what is
     /// there in the meantime.
-    var onGradleUse: (() -> Void)?
-    /// What moving a Gradle folder ends in; to a made-up Trash when nil.
+    var onUse: (() -> Void)?
+    /// What moving one to the Trash ends in; to a made-up Trash when nil.
     var removal: AndroidRemoval?
-    /// What putting each folder back ends in; back in its place when nil.
+    /// What putting them back ends in; all back in their places when nil.
     var putBackOutcome: PutBackOutcome?
     var isBusy = false
     private(set) var askedToRemove: [String] = []
@@ -107,9 +109,9 @@ final class FakeListings: Listings {
         return worktrees.map { _ in self.putsBack }
     }
 
-    func gradleUse() async -> GradleUse {
-        self.onGradleUse?()
-        return self.use
+    func use(of entry: AndroidEntry) async -> AndroidUse {
+        self.onUse?()
+        return entry.kind == .emulator ? .emulator(self.emulatorUse) : .gradle(self.use)
     }
 
     func moveToTrash(_ entry: AndroidEntry) async -> AndroidRemoval {
@@ -117,7 +119,15 @@ final class FakeListings: Listings {
         return self.removal ?? .moved([CleanOutcome.Removed(original: entry.path, trashed: "/Trash/\(entry.path)")])
     }
 
-    func putBack(_ trashed: [TrashedEntry]) async -> [PutBackOutcome]? {
-        self.isBusy ? nil : trashed.map { self.putBackOutcome ?? PutBackOutcome(restored: [$0.entry.path]) }
+    func putBack(_ trashed: inout [TrashedEntry]) async -> PutBackOutcome? {
+        guard !self.isBusy else {
+            return nil
+        }
+
+        let outcome = self.putBackOutcome ?? PutBackOutcome(restored: trashed.map(\.entry.path))
+        if outcome.failed.isEmpty || !outcome.missing.isEmpty {
+            trashed = []
+        }
+        return outcome
     }
 }

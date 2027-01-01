@@ -393,17 +393,17 @@ extension ScanModel {
         return true
     }
 
-    /// Changes the folders listed in `~/.gradle` while nothing scans, cleans
-    /// or removes, and keeps them for the next launch. Their sizes stay the
-    /// last scan's. nil, with nothing changed, when something does.
-    func changeGradleFolders<Outcome>(_ change: (Engine, inout [AndroidEntry]) async -> Outcome) async -> Outcome? {
+    /// Changes what the Android screens list while nothing scans, cleans or
+    /// removes, and keeps it for the next launch. Sizes stay the last scan's.
+    /// nil, with nothing changed, when something does.
+    func changeAndroid<Outcome>(_ change: (Engine, inout AndroidReport) async -> Outcome) async -> Outcome? {
         guard let engine, var android, !self.isScanTaskRunning, !self.isCleaning, !self.isRemovingListing else {
             return nil
         }
 
         self.isRemovingListing = true
         defer { self.isRemovingListing = false }
-        let outcome = await change(engine, &android.gradleCaches)
+        let outcome = await change(engine, &android)
         withAnimation(Motion.animation()) { self.android = android }
         self.savedScan?.keep(android: android)
         self.measureDiskSpace()
