@@ -160,6 +160,7 @@ extension Tools {
             runningApps: UnavailableTool(),
             openFiles: UnavailableTool(),
             gradleUsers: UnavailableTool(),
+            emulators: UnavailableTool(),
             lastUsedDates: UnavailableTool(),
             trash: UnavailableTool(),
             freeSpace: UnavailableTool(),
@@ -168,7 +169,8 @@ extension Tools {
 }
 
 private struct UnavailableTool: SimctlClient, BrewClient, XcodeDefaultsReading, XcodeSelectReading, GitClient,
-    RunningAppsChecking, OpenFilesReading, GradleUsersReading, LastUsedDateReading, TrashService, FreeSpaceReading
+    RunningAppsChecking, OpenFilesReading, GradleUsersReading, EmulatorsReading, LastUsedDateReading,
+    TrashService, FreeSpaceReading
 {
     struct Refused: Error {}
 
@@ -199,6 +201,7 @@ private struct UnavailableTool: SimctlClient, BrewClient, XcodeDefaultsReading, 
     func make(_ change: GitWorktreeChange) async -> Bool { false }
     func isRunning(_ app: DeveloperApp) async -> Bool { false }
     func isRunning(_ user: GradleUser) async -> Bool? { false }
+    func isRunning(_ name: String) async -> Bool? { false }
     func lastUsedDate(of path: String) -> Date? { nil }
     func trash(_ path: String) throws -> String { throw Refused() }
     func putBack(_ trashed: String, to original: String) throws { throw Refused() }

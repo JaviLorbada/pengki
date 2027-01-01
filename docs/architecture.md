@@ -354,6 +354,7 @@ The kit's public entry points, `Engine.init(config:dependencies:)` and
 | Running apps | `RunningAppsChecking` | `PgrepRunningApps`; the app's `WorkspaceRunningApps` | A set |
 | The files programs have open | `OpenFilesReading` | `LiveOpenFiles` | None, or a dictionary behind `ScanRows` |
 | What uses Gradle's folders | `GradleUsersReading` | `PgrepGradleUsers` | `GradleUse`, what a test says runs |
+| Running emulators | `EmulatorsReading` | `PgrepEmulators` | `runningEmulators`, a set of names |
 | The Trash | `TrashService` | `SystemTrash` | `FolderTrash`, a folder inside the temp home |
 | Files: list, attributes, read, remove | `FileSystemAccess` | `LiveFileSystem` | The temp folder itself, or a recording fake |
 | Mounted disks | `MountPointsReading` | `SystemMountPoints`, through `getfsstat` | `FakeMounts`, the mount points a test names |
