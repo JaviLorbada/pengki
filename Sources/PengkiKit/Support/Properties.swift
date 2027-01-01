@@ -1,15 +1,16 @@
 import Foundation
 
 /// A `key=value` file: the SDK's `source.properties`, and an emulator's
-/// `config.ini` and the `.ini` that starts it. Empty when the file can't be read.
+/// `config.ini` and the `.ini` that starts it.
 struct Properties {
-    private let values: [String: String]
+    /// Nil when the file can't be read as text.
+    private let values: [String: String]?
 
     init(_ path: String) {
         guard let data = FileManager.default.contents(atPath: path),
               let text = String(data: data, encoding: .utf8)
         else {
-            self.values = [:]
+            self.values = nil
             return
         }
 
@@ -28,8 +29,12 @@ struct Properties {
         self.values = values
     }
 
+    var isRead: Bool {
+        self.values != nil
+    }
+
     /// The key's first value.
     subscript(key: String) -> String? {
-        self.values[key]
+        self.values?[key]
     }
 }

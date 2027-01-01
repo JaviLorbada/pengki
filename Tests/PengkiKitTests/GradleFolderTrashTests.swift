@@ -31,7 +31,7 @@ struct GradleFolderTrashTests {
 
     /// Where it says it stayed, which has to be true.
     private func expectStays(_ removal: AndroidRemoval, _ reason: String) {
-        guard case let .stayed(warning) = removal else {
+        guard case let .stayed(warning, _) = removal else {
             Issue.record("It went: \(removal)")
             return
         }
@@ -44,14 +44,14 @@ struct GradleFolderTrashTests {
     func `the folder goes alone, and comes back with what it held`() async throws {
         let engine = try self.engine()
         let entry = try await self.caches(engine)
-        guard case let .moved(removed) = await engine.moveToTrash(entry) else {
+        guard case var .moved(removed) = await engine.moveToTrash(entry) else {
             Issue.record("It stayed")
             return
         }
 
         #expect(FileSystem.childNames(self.home.path(".gradle")).sorted() == ["gradle.properties", "init.d"])
         #expect(self.home.isFile("\(self.mac.tools.trashFolder)/caches/modules-2/lib.jar"))
-        #expect(await engine.putBack(removed).restored == [entry.path])
+        #expect(await engine.putBack(&removed).restored == [entry.path])
         #expect(self.home.isFile(self.home.path(".gradle/caches/modules-2/lib.jar")))
     }
 
@@ -59,13 +59,13 @@ struct GradleFolderTrashTests {
     func `one Gradle made again stays, and the old one stays in the Trash`() async throws {
         let engine = try self.engine()
         let entry = try await self.caches(engine)
-        guard case let .moved(removed) = await engine.moveToTrash(entry) else {
+        guard case var .moved(removed) = await engine.moveToTrash(entry) else {
             Issue.record("It stayed")
             return
         }
 
         self.home.fill(self.home.path(".gradle/caches/new"))
-        #expect(await engine.putBack(removed).replaced == [entry.path])
+        #expect(await engine.putBack(&removed).replaced == [entry.path])
         #expect(self.home.isDirectory(self.home.path(".gradle/caches/new")))
         #expect(self.home.isDirectory("\(self.mac.tools.trashFolder)/caches/modules-2"))
     }

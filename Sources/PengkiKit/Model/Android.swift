@@ -73,6 +73,8 @@ public struct AndroidEntry: Sendable, Codable, Equatable, Identifiable {
     public var lastUsed: Date?
     /// For a system image, how many emulators run on it.
     public var emulatorCount: Int?
+    /// For an emulator, the path of the system image it runs on.
+    public var systemImage: String?
 
     public var id: String {
         self.path
@@ -86,6 +88,7 @@ public struct AndroidEntry: Sendable, Codable, Equatable, Identifiable {
         kilobytes: Int64,
         lastUsed: Date? = nil,
         emulatorCount: Int? = nil,
+        systemImage: String? = nil,
     ) {
         self.kind = kind
         self.path = path
@@ -94,6 +97,7 @@ public struct AndroidEntry: Sendable, Codable, Equatable, Identifiable {
         self.kilobytes = kilobytes
         self.lastUsed = lastUsed
         self.emulatorCount = emulatorCount
+        self.systemImage = systemImage
     }
 
     /// Whole days since it was last used.

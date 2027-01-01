@@ -363,7 +363,7 @@ extension Engine {
 
     /// Whether `trashed` is surely gone from the Trash, as once it is emptied.
     /// One that can't be looked at, or whose disk isn't there, may come back.
-    private func leftTheTrash(_ trashed: String) -> Bool {
+    func leftTheTrash(_ trashed: String) -> Bool {
         !FileSystem.existsOrIsSymlink(trashed) && FileSystem.lookupFailure(trashed) == nil
             && FileSystem.physicalDirectory(FileSystem.dirname(trashed)) != nil
     }
@@ -387,7 +387,7 @@ extension Engine {
     }
 
     /// Whether `folder` still resolves to itself, inside home or home itself.
-    private func isIntact(_ folder: String) -> Bool {
+    func isIntact(_ folder: String) -> Bool {
         FileSystem.physicalDirectory(folder).map { $0.bytesEqual(folder) && policy.isInsideOrHome($0) } ?? false
     }
 

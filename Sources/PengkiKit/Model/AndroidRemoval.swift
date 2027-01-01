@@ -5,6 +5,7 @@ public enum AndroidRemoval: Sendable, Equatable {
     case moved([CleanOutcome.Removed])
     /// Something else removed it since the scan.
     case gone
-    /// It stayed, and why.
-    case stayed(warning: String)
+    /// It stayed, and why. `left` is what moved before it and couldn't come
+    /// back, to put back later.
+    case stayed(warning: String, left: [CleanOutcome.Removed] = [])
 }

@@ -46,9 +46,35 @@ extension Engine {
         return self.trashTogether(files + [(entry.path, approved)])
     }
 
-    /// Puts back what `moveToTrash` moved, by the rules a clean's Put Back has.
-    public func putBack(_ removed: [CleanOutcome.Removed]) async -> PutBackOutcome {
-        removed.reduce(PutBackOutcome()) { $0.adding(self.putBack($1)) }
+    /// Puts back what `moveToTrash` moved, by the rules a clean's Put Back
+    /// has: all of it, or none. `parts` keeps what is in the Trash after it,
+    /// and where, and nothing once the folder itself left the Trash.
+    public func putBack(_ parts: inout [CleanOutcome.Removed]) async -> PutBackOutcome {
+        let missing = parts.filter { $0.trashed.map(self.leftTheTrash) ?? false }.map(\.original)
+        guard missing.isEmpty else {
+            if let folder = parts.last?.original, missing.contains(folder) {
+                parts = []
+            }
+            return PutBackOutcome(failed: missing, missing: missing)
+        }
+
+        for (index, part) in parts.enumerated() {
+            let outcome = self.putBack(part)
+            guard outcome.restored.isEmpty else {
+                continue
+            }
+
+            // Those before it return to the Trash, where they can have another name now.
+            let back = parts[..<index]
+            let again = back.compactMap(self.trashAgain)
+            let stayed = back.map(\.original).filter { path in !again.contains { $0.original == path } }
+            parts = again + parts[index...]
+            return PutBackOutcome(restored: stayed).adding(outcome)
+        }
+
+        let restored = parts.map(\.original)
+        parts = []
+        return PutBackOutcome(restored: restored)
     }
 
     /// Whether it is directly in the folder its kind is listed from.
@@ -91,7 +117,10 @@ extension Engine {
         for part in parts {
             var warning = "Couldn't move \(self.policy.tilde(part.path)) to the Trash"
             do {
-                switch try self.trash(part.path, approved: part.approved) {
+                switch try self.isStill(part.path, part.approved)
+                    ? self.trash(part.path, approved: part.approved)
+                    : .kept(warning: "Skipped \(self.policy.tilde(part.path)): it changed since Pengki checked it.")
+                {
                 case let .removed(one):
                     removed.append(one)
                     continue
@@ -105,12 +134,34 @@ extension Engine {
             } catch {
                 warning += Errno(error).map { ": \($0.explanation)." } ?? "."
             }
-            let left = removed.filter { self.putBack($0).restored.isEmpty }.map { one in
+            let left = removed.filter { self.putBack($0).restored.isEmpty }
+            let places = left.map { one in
                 " \(self.policy.tilde(one.original)) couldn't be put back. It is in the Trash, "
                     + "\(self.policy.tilde(one.trashed ?? "")), and the emulator needs it to start."
             }
-            return .stayed(warning: warning + left.joined())
+            return .stayed(warning: warning + places.joined(), left: left)
         }
         return .moved(removed)
+    }
+
+    /// Whether `path` still holds what was there, in a folder that leads nowhere
+    /// else. A move to the Trash goes by the path, so it is asked right before.
+    private func isStill(_ path: String, _ known: FileID) -> Bool {
+        guard self.isIntact(FileSystem.dirname(path)), let there = FileID(path) else {
+            return false
+        }
+
+        return !known.isAnother(than: there, keepsIDs: FileSystem.keepsFileIDs(path))
+    }
+
+    /// Moves what was just put back to the Trash once more, or nil when it stays.
+    private func trashAgain(_ part: CleanOutcome.Removed) -> CleanOutcome.Removed? {
+        guard let id = part.trashedID, self.isStill(part.original, id),
+              case let .removed(again)? = try? self.trash(part.original, approved: id)
+        else {
+            return nil
+        }
+
+        return again
     }
 }

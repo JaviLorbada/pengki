@@ -24,7 +24,7 @@ struct AndroidScanner: ListingScanner {
         if let sdk {
             found += self.sdkParts(in: sdk, context: context)
         }
-        found += self.emulators(in: context)
+        found += self.emulators(in: context, sdk: sdk)
         found += self.gradleCaches(in: context)
 
         // One measuring pass over everything, so the context can measure
@@ -38,7 +38,7 @@ struct AndroidScanner: ListingScanner {
         var images = found.filter { $0.kind == .systemImage }
         // An image counts as used when an emulator on it was.
         for index in images.indices {
-            let users = emulators.filter { self.emulatorUses($0, image: images[index], sdk: sdk) }
+            let users = emulators.filter { $0.systemImage == images[index].path }
             images[index].emulatorCount = users.count
             images[index].lastUsed = ([images[index].lastUsed] + users.map(\.lastUsed)).compactMap(\.self).max()
         }
@@ -173,11 +173,13 @@ struct AndroidScanner: ListingScanner {
 
     // MARK: Emulators
 
-    func emulators(in context: ScanContext) -> [AndroidEntry] {
+    func emulators(in context: ScanContext, sdk: String?) -> [AndroidEntry] {
         let folder = "\(context.home)/.android/avd"
         return self.safeChildren(of: folder, context: context).filter { $0.hasSuffix(".avd") }.map { avd in
             let config = Properties("\(avd)/config.ini")
             let name = FileSystem.basename(avd).removingSuffix(".avd")
+            // It names its system image from the SDK's folder.
+            let image = config["image.sysdir.1"].flatMap { image in sdk.map { "\($0)/\(image.removingSuffix("/"))" } }
             let target = config["target"].map { $0.removingPrefix("android-") }.map { "API \($0)" }
             return AndroidEntry(
                 kind: .emulator,
@@ -186,19 +188,9 @@ struct AndroidScanner: ListingScanner {
                 detail: [target, config["tag.display"]].compactMap(\.self).joined(separator: ", "),
                 kilobytes: 0,
                 lastUsed: self.date(self.newestChange(in: avd, files: context.files)),
+                systemImage: image,
             )
         }
-    }
-
-    /// An emulator's `image.sysdir.1` names its system image relative to the SDK.
-    func emulatorUses(_ emulator: AndroidEntry, image: AndroidEntry, sdk: String?) -> Bool {
-        guard let sdk,
-              let sysdir = Properties("\(emulator.path)/config.ini")["image.sysdir.1"]
-        else {
-            return false
-        }
-
-        return image.path == "\(sdk)/\(sysdir.removingSuffix("/"))"
     }
 
     /// The newest modification time of a folder and what sits directly in it.

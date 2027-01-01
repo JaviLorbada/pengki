@@ -113,7 +113,7 @@ final class AndroidViewModel {
                 self.trashed.insert(TrashedEntry(entry: asked.entry, removed: removed), at: 0)
             case .gone:
                 self.problem = "\(asked.entry.title) was already gone."
-            case let .stayed(warning):
+            case let .stayed(warning, _):
                 self.problem = warning
             }
             return true
