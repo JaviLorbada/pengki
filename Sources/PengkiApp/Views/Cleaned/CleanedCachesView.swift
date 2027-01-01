@@ -34,10 +34,10 @@ private struct CleanedCacheView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(Palette.color(self.cache.family))
+                    .fill(Palette.color(self.cache.group))
                     .frame(width: 11, height: 11)
                     .opacity(self.cache.size == nil ? ChartContrast(self.colorSchemeContrast).notPointedAt : 1)
-                Text(self.cache.family.name)
+                Text(self.cache.group.name)
                     .font(.callout)
                     .foregroundStyle(.muted)
                     // A long name takes two lines: it is never cut.
@@ -50,6 +50,6 @@ private struct CleanedCacheView: View {
                 .minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(self.cache.family.name), \(self.cache.size ?? "nothing")")
+        .accessibilityLabel("\(self.cache.group.name), \(self.cache.size ?? "nothing")")
     }
 }

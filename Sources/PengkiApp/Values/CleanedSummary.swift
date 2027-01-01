@@ -36,7 +36,8 @@ struct CleanedSummary: Equatable {
             .compactMap { calendar.date(byAdding: .day, value: -$0, to: now) }
             .map(calendar.startOfDay)
             .map { date in
-                let caches = Dictionary(grouping: lines[date] ?? [], by: \.item.family).mapValues(CleanedSum.init)
+                let caches = Dictionary(grouping: lines[date] ?? []) { CleanedGroup($0.item) }
+                    .mapValues(CleanedSum.init)
                 return CleanedDay(date: date, caches: date < calendar.startOfDay(for: began) ? nil : caches)
             }
         let words = CleanedDates(now: now, calendar: calendar)
@@ -101,11 +102,11 @@ struct CleanedSummary: Equatable {
 
     /// The caches cleaned in any of the days, so they keep their places.
     private func caches(of bar: CleanedBar) -> [CleanedCache] {
-        Family.allCases
+        CleanedGroup.allCases
             .filter { self.whole.caches?[$0].map { !$0.isNothing } ?? false }
-            .map { family in
-                let sum = bar.caches?[family]
-                return CleanedCache(family: family, size: sum.flatMap { $0.isNothing ? nil : $0.text() })
+            .map { group in
+                let sum = bar.caches?[group]
+                return CleanedCache(group: group, size: sum.flatMap { $0.isNothing ? nil : $0.text() })
             }
     }
 

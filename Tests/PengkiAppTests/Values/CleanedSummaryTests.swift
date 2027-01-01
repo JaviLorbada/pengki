@@ -70,9 +70,9 @@ struct CleanedSummaryTests {
             self.record.clean(self.record.ago(0), nil, of: .npmCache),
         ])
         #expect(summary.figures().caches == [
-            CleanedCache(family: .xcode, size: "6.1 GB"),
-            CleanedCache(family: .homebrew, size: "4.1 GB"),
-            CleanedCache(family: .npm, size: "At least 2.0 GB"),
+            CleanedCache(group: .cache(.xcode), size: "6.1 GB"),
+            CleanedCache(group: .cache(.homebrew), size: "4.1 GB"),
+            CleanedCache(group: .cache(.npm), size: "At least 2.0 GB"),
         ])
         let yesterday = summary.figures(of: summary.bars[5])
         #expect(yesterday.number == "8.2 GB" && yesterday.dates == "Monday 28 December")
@@ -82,6 +82,22 @@ struct CleanedSummaryTests {
         #expect(today.number == "At least 4.1 GB" && today.dates == "Today")
         #expect(today.caches.map(\.size) == [nil, "4.1 GB", "Unknown"])
         #expect(today.notes == ["For 1 of 2 cleans, Pengki couldn't tell all that went."])
+    }
+
+    @Test
+    func `a big thing in no cache has a group of its own, last in the chart and its legend`() throws {
+        let trip = try self.record.clean(self.record.ago(0), 9000, of: nil)
+        let caches = try [
+            self.record.clean(self.record.ago(0), 1000),
+            self.record.clean(self.record.ago(0), 10, of: .toolCaches),
+        ]
+        let summary = self.record.summary(caches + [trip])
+        #expect(summary.figures().caches.map(\.group.name) == ["npm", "Other tools", "Other big things"])
+        #expect(summary.figures().spoken.hasSuffix("Other big things 9.2 GB"))
+        #expect(CleanedChartLayout(summary.bars).pieces.last?.group == .largeThings)
+
+        let back = try self.record.summary([trip, self.record.putBack(trip, on: self.record.ago(0))])
+        #expect(back.figures().number == "Nothing")
     }
 
     @Test

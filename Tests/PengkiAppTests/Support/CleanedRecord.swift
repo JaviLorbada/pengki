@@ -31,7 +31,7 @@ struct CleanedRecord {
     func clean(
         _ date: Date,
         _ megabytes: Int64?,
-        of item: Item = .npmCache,
+        of item: Item? = .npmCache,
         atLeast: Bool = false,
         to: CleanedLine.Destination = .trash,
     ) -> CleanedLine {

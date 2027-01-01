@@ -26,7 +26,9 @@ struct CleanedChartLayoutTests {
             .swiftpmCache: 1_000_000 / 1024,
             .toolCaches: 1_000_000 / 1024,
         ])
-        #expect(pieces.map(\.family) == [.npm, .xcode, .swiftPackages, .homebrew, .otherTools])
+        #expect(pieces.map(\.group) == [
+            .cache(.npm), .cache(.xcode), .cache(.swiftPackages), .cache(.homebrew), .cache(.otherTools),
+        ])
         #expect(pieces.first?.bottom == 0)
         #expect(try abs(#require(pieces.last).top - 190) < 0.5)
         for (below, above) in zip(pieces, pieces.dropFirst()) {
@@ -44,7 +46,7 @@ struct CleanedChartLayoutTests {
             self.record.clean(self.record.ago(0), 1, of: .npmCache),
         ]
         let layout = CleanedChartLayout(self.record.summary(lines).bars)
-        #expect(layout.pieces.map(\.family) == [.homebrew, .xcode])
+        #expect(layout.pieces.map(\.group) == [.cache(.homebrew), .cache(.xcode)])
         #expect(layout.pieces.map(\.isLast) == [true, true])
         #expect(layout.pieces[0].top == 2)
         // 9.217 of 10 GB, with the megabyte of npm's.

@@ -1,7 +1,7 @@
 public import Foundation
 
 /// One clean, or one Put Back, in the record of what was cleaned: of which
-/// item and how much, never which folder.
+/// item, or of a big thing that is in none, and how much, never which folder.
 public struct CleanedLine: Codable, Sendable, Equatable {
     /// The shapes of a line this Pengki reads. Another one doesn't decode.
     enum Version: Int, Codable {
@@ -19,12 +19,24 @@ public struct CleanedLine: Codable, Sendable, Equatable {
         case tool
     }
 
+    /// Its names in the file.
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case date
+        case putBack
+        case subject = "item"
+        case kilobytes
+        case atLeast
+        case to
+        case by
+    }
+
     let version: Version
     /// When it happened.
     public let date: Date
     /// For a Put Back, when what came back was cleaned; nil for a clean.
     public let putBack: Date?
-    public let item: Item
+    private let subject: CleanedSubject
     /// How much went or came back; nil when unknown, never zero for that.
     public let kilobytes: Int64?
     /// Whether `kilobytes` is only what is known of it, and there may be more.
@@ -35,7 +47,7 @@ public struct CleanedLine: Codable, Sendable, Equatable {
     public init(
         date: Date,
         putBack: Date? = nil,
-        item: Item,
+        item: Item?,
         kilobytes: Int64?,
         atLeast: Bool = false,
         to: Destination,
@@ -44,11 +56,19 @@ public struct CleanedLine: Codable, Sendable, Equatable {
         self.version = .one
         self.date = date
         self.putBack = putBack
-        self.item = item
+        self.subject = item.map(CleanedSubject.item) ?? .largeThing
         self.kilobytes = kilobytes
         self.atLeast = atLeast
         self.to = to
         self.by = by
+    }
+
+    /// Nil for a big thing that someone moved to the Trash on its own.
+    public var item: Item? {
+        if case let .item(item) = self.subject {
+            return item
+        }
+        return nil
     }
 
     /// The day it counts on: a Put Back takes from the day of its clean, so
