@@ -71,7 +71,7 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   a version you shipped. A folder that holds one, at any depth, counts in no
   size, and nothing takes it: not cleaning its item, not marking everything, not
   `pengki --run`, which names the archive in a warning and says to move it out.
-  In the app it is among the item's folders, where you can tick it. Pengki then
+  In the app it is among the item's folders, where you can mark it. Pengki then
   asks first, whatever Settings says, naming the archive and the day it was
   made, and moves the folder to the Trash, also with Move to Trash off. It looks
   again right before the folder goes, and keeps one that got another archive
@@ -89,7 +89,7 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   worktree outside your project folders counts in no size while anything in it,
   at any depth, has changed in the last two hours, and nothing takes it: not
   cleaning its item, not marking everything, not `pengki --run`, which says so
-  in a warning. In the app it is among the item's folders, where you can tick
+  in a warning. In the app it is among the item's folders, where you can mark
   it. Pengki then asks first, whatever Settings says: when it changed, that
   something may be building in it, and which program has a file open in it right
   then, if it finds one. It looks again right before a folder goes, and one the
@@ -105,8 +105,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   in any folder, even one with your projects in it. There Pengki cleans only
   the build folders and shared caches Xcode clearly made, and a note says that
   the rest stays. The app lists the folders it leaves alone, under Not made by
-  Xcode. One goes only when you tick it there: marking DerivedData, or
-  everything, never ticks it. Pengki asks first. It names the folder (past eight, the
+  Xcode. One goes only when you mark it there: marking DerivedData, or
+  everything, never marks it. Pengki asks first. It names the folder (past eight, the
   first seven and how many more), says whether it is or holds a git repository,
   and moves it to the Trash even when Settings says to delete for good. It looks
   again right before, and a folder where another repository turned up since
@@ -114,8 +114,8 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   in a hidden folder of your home folder, one that is or holds Xcode Archives,
   an Xcode or Android's tools, one that a git repository above it tracks, and
   one Pengki can't look all through. The scan looks two folders down, and gives
-  no tick to one it sees must stay. If the reason is deeper, Pengki finds it when
-  it looks all through the ticked folder, leaves it alone and says why. The
+  no checkbox to one it sees must stay. If the reason is deeper, Pengki finds it when
+  it looks all through the marked folder, leaves it alone and says why. The
   default DerivedData folder goes whole, unless a project in it has a worktree's
   commits.
 - **No worktree goes without saying what you'd lose.** You can remove any git
@@ -165,7 +165,7 @@ privately, as [SECURITY.md](../SECURITY.md) describes.
   Pengki looks for one only in the build and dependency folders of your
   projects, in the worktrees you remove, and in the folders Xcode didn't make in
   a DerivedData folder you chose. There are two exceptions, a worktree with one
-  in it that you remove and a build folder with one in it that you tick: Pengki
+  in it that you remove and a build folder with one in it that you mark: Pengki
   names the archive, asks, and moves the whole worktree or folder to the Trash.
   One that you, or a script, put in any other folder Pengki cleans or removes can
   go with that folder.
