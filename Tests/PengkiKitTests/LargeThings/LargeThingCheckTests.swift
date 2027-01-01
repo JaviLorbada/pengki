@@ -37,6 +37,7 @@ struct LargeThingCheckTests {
 
     @Test(arguments: [
         ("", LargeThingProtection.place), ("Documents", .place), ("Library", .place), ("Library/Fonts", .place),
+        ("Library/Photos", .place), ("Library/Photos/Libraries/Shared.photoslibrary", .place),
         ("Library/Developer", .place), ("Library/Developer/Xcode", .place),
         (".Trash", .trash), (".Trash/Trip", .trash), ("Work/Atlas/.git/objects", .history),
     ])

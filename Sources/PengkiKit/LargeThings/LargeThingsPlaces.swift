@@ -16,6 +16,8 @@ struct LargeThingsPlaces: Sendable {
     private let appData: [String]
     /// Apps' own stores without an extension that says so.
     let libraries: Set<String>
+    /// The one of those that macOS fills too, with what people share with you.
+    let photos: String
     /// macOS asks before an app looks in these, or refuses it, unless the app
     /// has Full Disk Access.
     private let guarded: Set<String>
@@ -43,6 +45,7 @@ struct LargeThingsPlaces: Sendable {
                 "Library/Mobile Documents/com~apple~CloudDocs", "Movies", "Music", "Pictures", "Public",
             ]))
             .union(["Application Support", "Caches", "Developer"].map { "\(library)/\($0)" })
+        self.photos = "\(home)/Library/Photos"
         self.libraries = inHome(["Library/Mail", "Library/Messages", "Library/Photos"])
         self.guarded = inHome([
             "Desktop", "Documents", "Downloads", "Library/Application Support/AddressBook",

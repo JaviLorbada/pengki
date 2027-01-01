@@ -57,6 +57,7 @@ public enum LargeThingProtection: Sendable, Equatable {
         // such as Mail's, can go: the question says whose it is.
         let library = "\(policy.homeReal)/Library"
         guard !parent.bytesEqual(library) || rules.libraries.contains(path),
+              !"\(path)/".hasBytePrefix("\(rules.photos)/"),
               !rules.places.contains(where: { $0.hasBytePrefix("\(path)/") })
         else {
             self = .place
