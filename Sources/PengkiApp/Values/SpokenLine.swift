@@ -4,7 +4,7 @@ struct SpokenLine {
     let label: String
     let value: String
 
-    /// `details` are the line's other words, such as "built 2026-10-19" or
+    /// `details` are the line's other words, such as "built 3 weeks ago" or
     /// its folder, left out when empty; `marked` is nil for a line that
     /// can't be ticked.
     init(name: String, size: String, details: [String?], marked: Bool?) {

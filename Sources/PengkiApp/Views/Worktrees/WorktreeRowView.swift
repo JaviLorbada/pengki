@@ -38,7 +38,7 @@ struct WorktreeRowView: View {
         }
         .selectableRow(
             selected: self.isSelected,
-            label: self.worktree.accessibilityLabel(),
+            label: self.worktree.accessibilityLabel(staleDays: self.worktrees.staleDays),
             // 48 points with one line of each.
             padding: 7,
         ) {
@@ -53,10 +53,11 @@ struct WorktreeRowView: View {
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             if loss == nil || self.columns.showsDate {
                 let commit = WorktreeCommit(self.worktree)
+                let text = commit.text(staleDays: self.worktrees.staleDays)
                 if commit.isOld(staleDays: self.worktrees.staleDays) {
-                    BadgeView(text: commit.text, status: .flagged).fixedSize()
+                    BadgeView(text: text, status: .flagged).fixedSize()
                 } else {
-                    Text(commit.text).foregroundStyle(.muted).fixedSize()
+                    Text(text).foregroundStyle(.muted).fixedSize()
                 }
             }
             if let loss {

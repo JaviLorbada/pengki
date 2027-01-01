@@ -1,9 +1,8 @@
 import Foundation
 import PengkiKit
 
-/// What the screens beside the Overview list, in their own words, but for the
-/// day: here each says how long ago that was. A flag is theirs too, after
-/// Settings' "Flag as unused after".
+/// What the screens beside the Overview list, in their own words. A flag is
+/// theirs too, after Settings' "Flag as unused after".
 extension BigThing {
     init(_ xcode: InstalledXcode, staleDays: Int, now: Date) {
         let unused = DaysUnused(since: xcode.lastOpened, now: now, atLeast: staleDays)?.text
@@ -14,7 +13,7 @@ extension BigThing {
             freedKilobytes: xcode.kilobytes,
             lastUse: xcode.isSelected
                 ? "selected"
-                : unused ?? xcode.lastOpened.map { "opened \(TimeAgo(now: now).text($0))" } ?? "last opened unknown",
+                : unused ?? xcode.lastUse(now: now),
             recency: xcode.isSelected ? .inUse : Recency(unused: unused != nil, isKnown: xcode.lastOpened != nil),
             status: StatusColor(xcode),
         )
@@ -27,7 +26,7 @@ extension BigThing {
             name: runtime.title,
             kilobytes: runtime.kilobytes,
             freedKilobytes: runtime.kilobytes,
-            lastUse: badge ?? runtime.lastUsedDay.map { "used \(TimeAgo(now: now).text(day: $0))" } ?? "never used",
+            lastUse: badge ?? runtime.lastUse(now: now),
             recency: Recency(unused: badge != nil, isKnown: runtime.daysSinceUsed != nil),
             status: StatusColor(runtime, staleDays: staleDays),
         )
@@ -43,7 +42,7 @@ extension BigThing {
             freedKilobytes: simulator.kilobytes,
             lastUse: simulator.isBooted
                 ? "booted"
-                : badge ?? simulator.lastUse(staleDays: staleDays, day: TimeAgo(now: now).text(day:)),
+                : badge ?? simulator.lastUse(staleDays: staleDays, now: now),
             recency: simulator.isBooted
                 ? .inUse
                 : Recency(unused: badge != nil, isKnown: simulator.daysSinceUsed != nil),
@@ -63,8 +62,7 @@ extension BigThing {
             detail: worktree.caption,
             kilobytes: worktree.kilobytes,
             freedKilobytes: worktree.wouldLose == nil ? worktree.kilobytes : 0,
-            lastUse: badge ?? worktree.lastCommit.map { "committed \(TimeAgo(now: now).text($0))" }
-                ?? worktree.lastCommitText,
+            lastUse: badge ?? worktree.lastCommitText(now: now),
             recency: Recency(unused: badge != nil, isKnown: worktree.lastCommit != nil && !isOld),
             status: StatusColor(worktree, staleDays: staleDays, now: now),
         )
@@ -75,7 +73,7 @@ extension BigThing {
         let opened = entry.kind == .studio ? entry.lastUsed : nil
         let unused = entry.badge(staleDays: staleDays, now: now)
             ?? DaysUnused(since: opened, now: now, atLeast: staleDays)?.text
-        let lastUse = unused ?? AndroidWords.lastUse(entry, day: TimeAgo(now: now).text)
+        let lastUse = unused ?? AndroidWords.lastUse(entry, now: now)
         self.init(
             place: .android(screen, path: entry.path),
             name: entry.title,

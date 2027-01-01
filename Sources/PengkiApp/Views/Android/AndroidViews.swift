@@ -181,11 +181,7 @@ struct AndroidRowView: View {
                 }
             }
             if self.columns.showsDate {
-                Text(AndroidWords.lastUse(self.entry) ?? "")
-                    .font(.callout)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                    .frame(width: 120, alignment: .leading)
+                RowDateView(text: AndroidWords.lastUse(self.entry) ?? "")
             }
             if self.columns.showsBar {
                 ThinBarView(fraction: Double(self.entry.kilobytes) / max(self.largest, 1), color: tint)
@@ -333,15 +329,15 @@ enum AndroidWords {
         }
     }
 
-    /// "used 2026-10-20" for what is flagged by date, "opened ..." for an install.
-    /// `day` can say the day in other words.
-    static func lastUse(_ entry: AndroidEntry, day: (Date) -> String = DayFormat.utc) -> String? {
-        switch entry.kind {
+    /// "used 4 months ago" for what is flagged by date, "opened ..." for an install.
+    static func lastUse(_ entry: AndroidEntry, now: Date = Date()) -> String? {
+        let ago = TimeAgo(now: now)
+        return switch entry.kind {
         case .studio:
-            entry.lastUsed.map { "opened \(day($0))" } ?? "last opened unknown"
+            entry.lastUsed.map { "opened \(ago.text($0))" } ?? "last opened unknown"
         case .systemImage,
              .emulator:
-            entry.lastUsed.map { "used \(day($0))" }
+            entry.lastUsed.map { "used \(ago.text($0))" }
         default:
             nil
         }
@@ -350,11 +346,11 @@ enum AndroidWords {
     static func usage(_ entry: AndroidEntry, staleDays: Int) -> String? {
         switch entry.kind {
         case .emulator:
-            guard let days = entry.daysUnused(), let used = entry.lastUsed else {
+            guard let used = entry.lastUsed else {
                 return nil
             }
 
-            return "Its disk images last changed \(DayFormat.utc(used)), \(days == 1 ? "1 day" : "\(days) days") ago. "
+            return "Its disk images last changed on \(DatedUse(used, now: Date()).text). "
                 + "Running an emulator changes them, so it is flagged after \(staleDays) days."
         case .systemImage:
             let count = entry.emulatorCount ?? 0
@@ -366,15 +362,15 @@ enum AndroidWords {
             default:
                 "\(count) emulators run on it."
             }
-            guard let days = entry.daysUnused() else {
+            guard let used = entry.lastUsed else {
                 return emulators
             }
 
-            return "\(emulators) It or an emulator on it last changed \(days == 1 ? "1 day" : "\(days) days") ago; "
+            return "\(emulators) It or an emulator on it last changed on \(DatedUse(used, now: Date()).text); "
                 + "it is flagged after \(staleDays) days."
         case .studio:
-            return entry.lastUsed.map { "Last opened \(DayFormat.utc($0))." } ?? "Spotlight doesn't know when it was "
-                + "last opened."
+            return entry.lastUsed.map { "Last opened on \(DatedUse($0, now: Date()).text)." }
+                ?? "Spotlight doesn't know when it was last opened."
         default:
             return nil
         }

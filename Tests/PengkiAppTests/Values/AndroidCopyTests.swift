@@ -23,6 +23,17 @@ struct AndroidCopyTests {
         #expect(self.badge(.systemImage, daysAgo: 90) == "90 days unused")
     }
 
+    @Test(arguments: [
+        (AndroidEntry.Kind.emulator, "used 3 months ago"), (.systemImage, "used 3 months ago"),
+        (.studio, "opened 3 months ago"),
+    ])
+    func `a row says how long ago it was last used, and the inspector the day`(kind: AndroidEntry.Kind, words: String) {
+        let used = self.now.addingTimeInterval(-98 * 24 * 3600)
+        let entry = AndroidEntry(kind: kind, path: "/a", title: "A", kilobytes: 1, lastUsed: used)
+        #expect(AndroidWords.lastUse(entry, now: self.now) == words)
+        #expect(AndroidWords.usage(entry, staleDays: 90)?.contains(" on \(DayFormat.utc(used)), ") == true)
+    }
+
     @Test
     func `the others have none`() {
         #expect(self.badge(.emulator, daysAgo: 89) == nil)

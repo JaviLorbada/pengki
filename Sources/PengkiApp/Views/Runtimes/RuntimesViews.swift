@@ -77,11 +77,7 @@ struct RuntimeRowView: View {
                 }
             }
             if self.columns.showsDate {
-                Text(self.runtime.lastUsedDay.map { "used \($0)" } ?? "never used")
-                    .font(.callout)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                    .frame(width: 120, alignment: .leading)
+                RowDateView(text: self.runtime.lastUse())
             }
             if self.columns.showsBar {
                 ThinBarView(fraction: Double(self.runtime.kilobytes) / max(self.largest, 1), color: tint)
@@ -261,14 +257,10 @@ struct RemoveRuntimeSheetView: View {
 enum RuntimeWords {
     /// Why it is flagged, or how it is used.
     static func usage(_ runtime: SimulatorRuntime, staleDays: Int) -> String {
-        var sentence: String
-        if let day = runtime.lastUsedDay {
-            sentence = "Last used on \(day)"
-            if let days = runtime.daysSinceUsed, days > 0 {
-                sentence += days == 1 ? ", 1 day ago" : ", \(days) days ago"
-            }
+        var sentence = if let day = runtime.lastUsedDay {
+            "Last used on \(DatedUse(day: day, days: runtime.daysSinceUsed).text)"
         } else {
-            sentence = "Never used"
+            "Never used"
         }
         switch runtime.simulatorCount {
         case 0:

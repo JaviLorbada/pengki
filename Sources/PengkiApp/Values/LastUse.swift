@@ -12,13 +12,13 @@ import PengkiKit
 /// when, "changed 20 minutes ago", whoever wrote it, and one with an Xcode
 /// archive says just that, "has an archive". A DerivedData project
 /// whose project is gone says so, and one from a scan saved before dates says
-/// the day it was built.
+/// how long ago it was built.
 struct LastUse {
     private let item: Item
     private let date: Date?
-    /// What says when without a date: "built 2026-10-19" for a DerivedData
-    /// project; nil for anything else.
-    private let undated: String?
+    /// The day a DerivedData project was built, "2026-10-19", which says when
+    /// without a date; nil for anything else.
+    private let dayBuilt: String?
     /// Whether Xcode is open, for a row with something to clean or a part
     /// every project shares: which folders the open Xcode works in, it
     /// doesn't say.
@@ -43,7 +43,7 @@ struct LastUse {
         self.date = shows ? result?.lastModified : row.onlyRecentChange
         self.justChanged = row.onlyRecentChange != nil
         self.holdsArchive = row.onlyHoldsArchive
-        self.undated = nil
+        self.dayBuilt = nil
         self.xcodeOpen = shows && running.contains(.xcode)
         self.gone = false
         self.now = now
@@ -60,7 +60,11 @@ struct LastUse {
             let recentChange = result.uncountedFolder(path)?.lastChange
             self.date = recentChange ?? project?.lastModified ?? result.folderLastModified?[path]
             self.justChanged = recentChange != nil
-            self.undated = project?.statusText
+            self.dayBuilt = if case let .built(day) = project?.status {
+                day
+            } else {
+                nil
+            }
             // A shared cache outside DerivedData is every project's; a
             // folder in DerivedData can be of one Xcode doesn't have open.
             self.xcodeOpen = running.contains(.xcode) && result.item != .derivedData
@@ -70,7 +74,7 @@ struct LastUse {
              .other:
             self.date = nil
             self.justChanged = false
-            self.undated = nil
+            self.dayBuilt = nil
             self.xcodeOpen = running.contains(.xcode)
             self.gone = false
         }
@@ -79,7 +83,7 @@ struct LastUse {
     }
 
     /// "in use now", "used 3 weeks ago", "changed yesterday", "144 days
-    /// unused", "project gone", "built 2026-10-19"; nil when nothing says.
+    /// unused", "project gone", "built 3 weeks ago"; nil when nothing says.
     var text: String? {
         if self.holdsArchive {
             return "has an archive"
@@ -91,7 +95,7 @@ struct LastUse {
             return "in use now"
         }
         guard let date else {
-            return self.undated
+            return self.dayBuilt.map { "built \(TimeAgo(now: self.now).text(day: $0))" }
         }
 
         let days = self.days(since: date)

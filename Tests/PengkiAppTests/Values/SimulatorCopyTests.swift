@@ -1,9 +1,13 @@
+import Foundation
 import PengkiKit
 import Testing
 @testable import PengkiApp
 
 @Suite("Simulator copy")
 struct SimulatorCopyTests {
+    /// The day the samples count their days to.
+    private let now = Date(timeIntervalSince1970: 1_792_000_000)
+
     @Test
     func `a flagged simulator's badge says how long it has gone unused`() {
         #expect(sampleSimulators[2].badge(staleDays: 90) == "98 days unused")
@@ -23,7 +27,7 @@ struct SimulatorCopyTests {
         #expect(old.status(staleDays: 30) == "never used")
         #expect(old.usageHeading(staleDays: 30) == "Why it is flagged")
         #expect(old.usage == "Never used. Made on 2026-08-30, 45 days ago.")
-        #expect(old.lastUse(staleDays: 30) == "made 2026-08-30", "the badge already says never used")
+        #expect(old.lastUse(staleDays: 30, now: self.now) == "made last month", "the badge already says never used")
         #expect(old.lastUse(staleDays: 90) == "never used")
         #expect(young.lastUse(staleDays: 30) == "never used")
         #expect(old.accessibilityLabel(staleDays: 30) == "iPad Air, 18 MB, never used")
@@ -76,7 +80,7 @@ struct SimulatorCopyTests {
 
     @Test
     func `a row says when it was last used, and reads its name, size and badge aloud`() {
-        #expect(sampleSimulators[2].lastUse(staleDays: 90) == "used 2026-07-08")
+        #expect(sampleSimulators[2].lastUse(staleDays: 90, now: self.now) == "used 3 months ago")
         #expect(sampleSimulators[5].lastUse(staleDays: 0) == "never used")
         #expect(sampleSimulators[2].accessibilityLabel(staleDays: 90) == "iPhone Air, 6.4 GB, 98 days unused")
         #expect(sampleSimulators[1].accessibilityLabel(staleDays: 90) == "iPhone 16 Pro, 7.2 GB")

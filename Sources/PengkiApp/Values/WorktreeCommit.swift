@@ -9,10 +9,13 @@ struct WorktreeCommit {
     private let days: Int?
     /// The day in the same time zone, or "Today" could come with yesterday's.
     private let day: String?
+    /// "committed 2 weeks ago".
+    private let ago: String
 
     init(_ worktree: GitWorktree, now: Date = Date(), calendar: Calendar = .current) {
         let format = Date.ISO8601FormatStyle(timeZone: calendar.timeZone).year().month().day()
         self.day = worktree.lastCommit?.formatted(format)
+        self.ago = worktree.lastCommitText(now: now)
         self.days = worktree.lastCommit.flatMap { date in
             calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day
         }
@@ -23,9 +26,14 @@ struct WorktreeCommit {
         self.days.map { $0 >= staleDays } ?? false
     }
 
-    /// "committed 12 days ago".
-    var text: String {
-        self.when.map { "committed \($0)" } ?? "last commit unknown"
+    /// "committed 2 weeks ago", or "committed 99 days ago" once it is flagged:
+    /// a flag counts the days.
+    func text(staleDays: Int) -> String {
+        guard self.isOld(staleDays: staleDays), let when else {
+            return self.ago
+        }
+
+        return "committed \(when)"
     }
 
     /// "12 days ago, 2026-12-18".

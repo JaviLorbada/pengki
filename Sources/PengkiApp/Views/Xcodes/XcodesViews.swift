@@ -96,11 +96,7 @@ struct XcodeRowView: View {
                 }
             }
             if self.columns.showsDate {
-                Text(self.xcode.lastOpened.map { "opened \(DayFormat.utc($0))" } ?? "last opened unknown")
-                    .font(.callout)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                    .frame(width: 120, alignment: .leading)
+                RowDateView(text: self.xcode.lastUse())
             }
             if self.columns.showsBar {
                 ThinBarView(
@@ -201,10 +197,7 @@ struct XcodeDetailsView: View {
                 Text(self.scan.tilde(self.xcode.path))
                     .font(.caption.monospaced())
                     .textSelection(.enabled)
-                Text(
-                    self.xcode.lastOpened.map { "Last opened \(DayFormat.utc($0))." }
-                        ?? "Spotlight doesn't know when it was last opened.",
-                )
+                Text(self.xcode.usage())
             }
             InspectorSectionView("What happens") {
                 Text(XcodeWords.note(self.xcode, installedCount: self.installedCount))

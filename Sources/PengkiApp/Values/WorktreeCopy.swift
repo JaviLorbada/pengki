@@ -56,10 +56,10 @@ extension GitWorktree {
         self.loss ?? self.repositoryName
     }
 
-    /// When its last commit was: "committed 2026-10-19". Without a date it
-    /// claims nothing: git may have failed to say.
-    var lastCommitText: String {
-        self.lastCommit.map { "committed \(DayFormat.utc($0))" } ?? "last commit unknown"
+    /// How long ago its last commit was: "committed 4 months ago". Without a
+    /// date it claims nothing: git may have failed to say.
+    func lastCommitText(now: Date) -> String {
+        self.lastCommit.map { "committed \(TimeAgo(now: now).text($0))" } ?? "last commit unknown"
     }
 
     /// What removing it does.
@@ -101,11 +101,11 @@ extension GitWorktree {
 
     /// What VoiceOver says for its row: its name, size, last commit and what
     /// removing it would lose.
-    func accessibilityLabel(now: Date = Date()) -> String {
+    func accessibilityLabel(staleDays: Int, now: Date = Date()) -> String {
         [
             self.title,
             SizeText.of(kilobytes: self.kilobytes),
-            WorktreeCommit(self, now: now).text,
+            WorktreeCommit(self, now: now).text(staleDays: staleDays),
             self.loss,
         ]
         .compactMap(\.self)

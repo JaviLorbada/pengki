@@ -26,11 +26,7 @@ struct SimulatorRowView: View {
                 }
             }
             if self.columns.showsDate {
-                Text(self.simulator.lastUse(staleDays: self.staleDays))
-                    .font(.callout)
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-                    .frame(width: 120, alignment: .leading)
+                RowDateView(text: self.simulator.lastUse(staleDays: self.staleDays))
             }
             if self.columns.showsBar {
                 ThinBarView(fraction: Double(self.simulator.kilobytes) / max(self.largest, 1), color: tint)
