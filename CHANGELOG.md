@@ -8,6 +8,75 @@ version's notes from its section. A section can end with a Before and after
 table of its pull requests' screenshots, which the release page shows and the
 update window leaves out.
 
+## 0.15.1
+
+### ✨ Highlights
+
+- 🛟 **Your commits don't go with a cache.** When you make a git worktree from a
+  package that Xcode or SwiftPM downloaded, its commits are in that download.
+  Before, a clean could take them without a word. Now the app warns you and asks
+  first, and `pengki` keeps them and says where the worktree is.
+- 🛟 **Red means gone for good.** Every question now has the same buttons. The main
+  one is what you asked for, and Return presses it. A red one deletes what nothing
+  brings back, and only a click presses it. Cancel is always gray.
+- 🧭 **Carry on where you stopped.** Open the window again less than an hour after
+  the last scan, and that scan, your marks and Put Back are still there. Before,
+  with "Scan when Pengki opens" on, Pengki scanned each time and cleared the marks.
+  It still scans at once when you stopped that scan, or changed the items or the
+  project folders in Settings after it.
+
+### 🧹 Also in this release
+
+What Pengki leaves alone:
+
+- 🛟 A folder that stopped being a build folder after the scan stays, and Pengki says
+  why. Before, a `Pods` folder still went when its `Podfile.lock` was gone, for
+  example.
+- 🛟 `pengki --run` looks again for an open Xcode or Simulator right before it
+  deletes. If one is open, it deletes nothing and says which to quit.
+- 🛟 Playwright's browsers stay when their cache folder is a link to another folder,
+  as with every other linked cache.
+- 🛟 In a folder whose name starts with a combining accent, which is rare, Pengki now
+  finds the files that git tracks, a mounted disk, and a worktree's Xcode archives
+  and git repositories. Before, it could miss them: those files could be
+  deleted, and that disk emptied.
+
+What you can clean now:
+
+- 🔍 A build folder with an Xcode archive in it is in the list with the others, with
+  a yellow badge. Mark it to clean it: Pengki names the archive and asks first, and
+  the folder always goes to the Trash.
+- 🔍 A build folder in a git worktree that changed in the last two hours is in the
+  list too, and says when it changed. Mark it to clean it: Pengki asks first, since
+  a build may be running in it. The sizes don't count it, and they don't count a
+  folder with an archive.
+- 🔍 A build folder in a git worktree outside your project folders counts after two
+  quiet hours, not a day.
+- 🐞 A file that Finder left among a build folder's packages no longer makes Pengki
+  keep that folder.
+
+The rest:
+
+- 💻 Install Pengki with Homebrew: `brew install --cask javilorbada/tap/pengki`
+  brings the app and the command line tool.
+- 🗂️ The question before a worktree goes has Move to Trash as its main button, and
+  Return presses it. Escape still cancels, and the warnings are the same.
+- 📊 Cleaned shows your last clean also when you quit Pengki right after it.
+- 🐞 The menu bar panel offers Put Back only for what you last cleaned from it.
+- 🧭 Pengki says "mark" everywhere for choosing what to clean, never "tick".
+
+### Before and after
+
+| | Before | After |
+|---|:---:|:---:|
+| A project in DerivedData with a worktree's commits | <img width="400" alt="Before: A project in DerivedData with a worktree's commits" src="https://github.com/user-attachments/assets/e74d1a40-4720-42a8-bd61-ec1257887690"> | <img width="400" alt="After: A project in DerivedData with a worktree's commits" src="https://github.com/user-attachments/assets/82148d62-f1c3-4d7c-9be9-e99732d2a649"> |
+| Cleaning that project | It went to the Trash at once | <img width="400" alt="After: Cleaning that project" src="https://github.com/user-attachments/assets/b4fe7e9e-6509-4238-8cec-560a4b038488"> |
+| Clean, and deleting for good | <img width="400" alt="Before: Clean, and deleting for good" src="https://github.com/user-attachments/assets/f4902cde-9e1c-4aaa-a419-d2708ee50600"> | <img width="400" alt="After: Clean, and deleting for good" src="https://github.com/user-attachments/assets/155c30a7-b7dd-4d63-bfbd-1171eec1ab1f"> |
+| The questions about runtimes and simulators | <img width="400" alt="Before: The questions about runtimes and simulators" src="https://github.com/user-attachments/assets/70846c1d-d3a3-4778-8dad-6e1b31762dcc"> | <img width="400" alt="After: The questions about runtimes and simulators" src="https://github.com/user-attachments/assets/6f8562e2-b433-48e0-9b43-775450664be6"> |
+| Moving a worktree to the Trash | <img width="400" alt="Before: Moving a worktree to the Trash" src="https://github.com/user-attachments/assets/afac2c99-702c-4ba6-ba13-30a442fbe4f7"> | <img width="400" alt="After: Moving a worktree to the Trash" src="https://github.com/user-attachments/assets/0af13060-951d-430b-97e1-dedfcf6d26bf"> |
+| Cleaning a build folder with an Xcode archive | It couldn't be cleaned | <img width="400" alt="After: Cleaning a build folder with an Xcode archive" src="https://github.com/user-attachments/assets/f4999145-d78c-48d3-a567-fb0f6f5ddbb0"> |
+| Cleaning a worktree's build folder that just changed | It couldn't be cleaned | <img width="400" alt="After: Cleaning a worktree's build folder that just changed" src="https://github.com/user-attachments/assets/217daf38-8127-41af-bf88-f65135302d68"> |
+
 ## 0.15.0
 
 ### ✨ Highlights
