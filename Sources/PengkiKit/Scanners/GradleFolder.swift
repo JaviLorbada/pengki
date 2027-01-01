@@ -26,6 +26,13 @@ struct GradleFolder {
             "Kotlin build reports"
         case "nodejs":
             "Node.js downloads"
+        case "yarn":
+            "Yarn downloads"
+        case "init.d":
+            "Build scripts of your own"
+        case "develocity",
+             "enterprise":
+            "Build Scans' settings"
         case "android":
             "Android caches, old"
         default:

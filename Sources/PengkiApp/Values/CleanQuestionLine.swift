@@ -15,6 +15,10 @@ struct CleanQuestionLine: Equatable {
         case archived
         /// Folders Xcode didn't make, which no build brings back.
         case unrecognized
+        /// A person's own scripts or keys in `~/.gradle`: Gradle never makes them.
+        case notMadeAgain
+        /// A folder in `~/.gradle` that Pengki doesn't know.
+        case unknown
     }
 
     let kind: Kind
@@ -53,6 +57,10 @@ extension CleanQuestionLine.Kind {
             "Building doesn't bring back what's archived inside"
         case .unrecognized:
             "Not made by Xcode, so building doesn't bring back what's inside"
+        case .notMadeAgain:
+            "Gradle doesn't make these again"
+        case .unknown:
+            "May not come back on its own"
         }
     }
 
@@ -67,13 +75,26 @@ extension CleanQuestionLine.Kind {
             "checkmark"
         case .archived,
              .removedByItsTool,
-             .unrecognized:
+             .unrecognized,
+             .notMadeAgain,
+             .unknown:
             "exclamationmark.triangle.fill"
         }
     }
 
     /// Whether its sign asks for care, in the caution status's color.
     var isCaution: Bool {
-        self == .removedByItsTool || self == .archived || self == .unrecognized
+        switch self {
+        case .archived,
+             .removedByItsTool,
+             .unrecognized,
+             .notMadeAgain,
+             .unknown:
+            true
+        case .download,
+             .rebuild,
+             .nothing:
+            false
+        }
     }
 }

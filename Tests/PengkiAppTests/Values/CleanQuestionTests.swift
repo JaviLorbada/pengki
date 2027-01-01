@@ -1,3 +1,4 @@
+import Foundation
 import PengkiKit
 import Testing
 @testable import PengkiApp
@@ -97,5 +98,23 @@ struct CleanQuestionTests {
         #expect(CleanQuestion(pending, moveToTrash: false).lines == [
             CleanQuestionLine(kind: .download, names: "site/node_modules", size: SizeText.of(kilobytes: 40)),
         ])
+    }
+
+    @Test
+    func `a folder with an archive that also just changed has both said`() {
+        let now = Date(timeIntervalSince1970: 1_792_396_800)
+        let archives = [XcodeArchive(path: "/code/Atlas/build/App.xcarchive", created: now)]
+        let atlas = UncountedFolder(path: "/code/Atlas/build", kilobytes: 40, lastChange: now, archives: archives)
+        let pending = CleanPrompt.partsQuestion(
+            [.folder(atlas.path)],
+            of: .xcodeBuilds,
+            in: ItemResult(item: .xcodeBuilds, paths: [], kilobytes: 0, location: "", uncounted: [atlas]),
+            xcodeOpen: false,
+            now: now,
+            stage: .confirm,
+        )
+        let question = CleanQuestion(pending, moveToTrash: true)
+        #expect(question.lines.map(\.kind) == [.archived])
+        #expect(question.cautions.map { $0.prefix(11) } == ["Atlas/build", "It changed "])
     }
 }
