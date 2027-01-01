@@ -45,15 +45,17 @@ struct TrashQuestionTests {
     }
 
     @Test
-    func `the question says plainly what Gradle never makes again`() {
+    func `the question and the inspector say plainly what Gradle never makes again`() {
         let never = "Gradle doesn't make these again"
         for folder in ["init.d", "develocity", "enterprise"] {
             let question = self.question(folder)
             #expect(question.line.kind.after == never && question.line.kind.isCaution)
             #expect(question.destination == "You can put it back until you quit Pengki.")
+            #expect(AndroidWords.removal(question.entry).contains("\(never)."))
         }
         let unknown = self.question("something-new")
         #expect(unknown.line.kind.after == "May not come back on its own" && unknown.line.kind.isCaution)
+        #expect(!AndroidWords.removal(unknown.entry).contains(never))
     }
 
     @Test

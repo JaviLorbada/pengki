@@ -2,7 +2,8 @@ import PengkiKit
 import SwiftUI
 
 // The Android Studio screens: its installs, the SDK and emulators, and
-// Gradle's shared caches. Listed for a look; Pengki removes none of it.
+// Gradle's shared caches. Listed for a look; only Gradle's folders go to the
+// Trash from here.
 
 struct AndroidStudiosView: View {
     var body: some View {
@@ -13,12 +14,6 @@ struct AndroidStudiosView: View {
 struct AndroidSDKView: View {
     var body: some View {
         ScrollView { AndroidSDKContentView() }
-    }
-}
-
-struct GradleCachesView: View {
-    var body: some View {
-        ScrollView { GradleCachesContentView() }
     }
 }
 
@@ -84,37 +79,25 @@ struct AndroidSDKContentView: View {
     }
 }
 
-struct GradleCachesContentView: View {
-    @Environment(ScanModel.self) private var scan
-
-    var body: some View {
-        AndroidScreenView("Gradle caches") { spoken in
-            AndroidCardView(
-                title: "~/.gradle",
-                note: "shared by every Gradle project",
-                entries: self.scan.android?.gradleCaches ?? [],
-                empty: "No Gradle caches in ~/.gradle.",
-                spoken: spoken,
-            )
-        }
-    }
-}
-
 /// The cards of an Android screen, one list for the keyboard, the arrows
 /// going from one card into the next, and the promise under them.
-private struct AndroidScreenView<Cards: View>: View {
+struct AndroidScreenView<Cards: View>: View {
     @Environment(AndroidViewModel.self) private var android
     @AccessibilityFocusState private var spoken: String?
     /// What VoiceOver calls the list.
     let label: String
+    /// What it says under them.
+    let footer: String
     /// The cards, each row bound to VoiceOver's place in the list.
     @ViewBuilder let cards: (AccessibilityFocusState<String?>.Binding) -> Cards
 
     init(
         _ label: String,
+        footer: String = "\(ProductInfo.name) only lists these. Remove them from Android Studio, or in Finder.",
         @ViewBuilder cards: @escaping (AccessibilityFocusState<String?>.Binding) -> Cards,
     ) {
         self.label = label
+        self.footer = footer
         self.cards = cards
     }
 
@@ -124,7 +107,7 @@ private struct AndroidScreenView<Cards: View>: View {
                 self.cards(self.$spoken)
             }
             .listKeys(self.label, chosen: self.android.chosen, spoken: self.$spoken, move: self.android.select)
-            Text("\(ProductInfo.name) only lists these. Remove them from Android Studio, or in Finder.")
+            Text(self.footer)
                 .font(.callout)
                 .foregroundStyle(.muted)
         }
@@ -133,7 +116,7 @@ private struct AndroidScreenView<Cards: View>: View {
     }
 }
 
-private struct AndroidCardView: View {
+struct AndroidCardView: View {
     @Environment(ScanModel.self) private var scan
     let title: String
     let note: String
@@ -197,19 +180,16 @@ struct AndroidRowView: View {
                 .lineLimit(1)
                 .frame(width: 64, alignment: .trailing)
             Group {
-                if self.columns == .compact {
-                    Button("Reveal in Finder", systemImage: "folder") {
-                        self.android.reveal(self.entry)
+                if self.entry.kind == .gradleCache {
+                    self.button("Move to Trash", symbol: "trash", block: self.android.removalBlock) {
+                        Task {
+                            await self.android.askToRemove(self.entry)
+                        }
                     }
-                    .labelStyle(.iconOnly)
-                    .controlSize(.small)
-                    .help("Reveal in Finder")
                 } else {
-                    Button("Reveal in Finder") {
+                    self.button("Reveal in Finder", symbol: "folder") {
                         self.android.reveal(self.entry)
                     }
-                    .controlSize(.small)
-                    .frame(width: 118, alignment: .trailing)
                 }
             }
             .rowControl()
@@ -220,6 +200,35 @@ struct AndroidRowView: View {
                 + (badge.map { ", \($0)" } ?? ""),
         ) {
             self.android.select(self.entry)
+        }
+        .contextMenu {
+            // The other rows have a button for it.
+            if self.entry.kind == .gradleCache {
+                Button("Reveal in Finder") {
+                    self.android.reveal(self.entry)
+                }
+            }
+        }
+    }
+
+    /// Its symbol alone in a narrow window. `block` says why it is off.
+    @ViewBuilder
+    private func button(
+        _ title: LocalizedStringResource,
+        symbol: String,
+        block: LocalizedStringResource? = nil,
+        action: @escaping @MainActor () -> Void,
+    ) -> some View {
+        let button = Button(action: action) {
+            Label { Text(title) } icon: { Image(systemName: symbol) }
+        }
+        .controlSize(.small)
+        .disabled(block != nil)
+        .help(Text(block ?? title))
+        if self.columns == .compact {
+            button.labelStyle(.iconOnly)
+        } else {
+            button.labelStyle(.titleOnly).frame(width: 118, alignment: .trailing)
         }
     }
 }
@@ -238,10 +247,23 @@ struct AndroidInspectorView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .safeAreaBar(edge: .bottom) {
-                Button("Reveal in Finder") {
-                    self.android.reveal(entry)
+                Group {
+                    if entry.kind == .gradleCache {
+                        Button("Move to Trash") {
+                            Task {
+                                await self.android.askToRemove(entry)
+                            }
+                        }
+                        .buttonStyle(.prominentAction)
+                        .disabled(self.android.removalBlock != nil)
+                        .help(Text(self.android.removalBlock ?? "Move to Trash"))
+                    } else {
+                        Button("Reveal in Finder") {
+                            self.android.reveal(entry)
+                        }
+                        .buttonStyle(.glass)
+                    }
                 }
-                .buttonStyle(.glass)
                 .controlSize(.large)
                 .frame(maxWidth: .infinity)
                 .padding(18)
@@ -280,18 +302,30 @@ struct AndroidDetailsView: View {
                     .font(.callout.weight(.medium))
                     .foregroundStyle(badge == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(StatusColor.flagged.words))
             }
-            InspectorSectionView("Where") {
-                Text(self.scan.tilde(self.entry.path))
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
-                if !self.entry.detail.isEmpty, self.entry.kind != .gradleCache {
-                    Text(self.entry.detail)
+            VStack(alignment: .leading, spacing: 5) {
+                InspectorSectionView("Where") {
+                    Text(self.scan.tilde(self.entry.path))
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                    if !self.entry.detail.isEmpty, self.entry.kind != .gradleCache {
+                        Text(self.entry.detail)
+                    }
+                }
+                // Outside the section, whose muted text would hide that it's a link.
+                if self.entry.kind == .gradleCache {
+                    Button("Reveal in Finder") {
+                        self.android.reveal(self.entry)
+                    }
+                    .buttonStyle(.link)
+                    .font(.callout)
                 }
             }
             if let usage = AndroidWords.usage(entry, staleDays: android.staleDays) {
                 InspectorSectionView(badge == nil ? "Usage" : "Why it is flagged") { Text(usage) }
             }
-            InspectorSectionView("To remove it") { Text(AndroidWords.removal(self.entry.kind)) }
+            InspectorSectionView(self.entry.kind == .gradleCache ? "What happens" : "To remove it") {
+                Text(AndroidWords.removal(self.entry))
+            }
         }
         .padding(.horizontal, 18)
         .padding(.top, WindowLayout.inspectorTopPadding)
@@ -379,8 +413,8 @@ enum AndroidWords {
         }
     }
 
-    static func removal(_ kind: AndroidEntry.Kind) -> String {
-        switch kind {
+    static func removal(_ entry: AndroidEntry) -> String {
+        switch entry.kind {
         case .studio:
             "Move the app to the Trash. Its settings and caches in your Library stay until you remove them."
         case .systemImage,
@@ -392,8 +426,13 @@ enum AndroidWords {
         case .emulator:
             "In Android Studio's Device Manager, choose Delete from the emulator's menu. Its apps and data go with it."
         case .gradleCache:
-            "Quit Android Studio and run ./gradlew --stop first. Gradle downloads or rebuilds what it needs on the "
-                + "next build, which is slower."
+            [
+                "It goes to the Trash, so you can put it back.",
+                "\(entry.afterTrash.after)\(entry.afterTrash == .download ? ", so the next build is slower" : "").",
+                entry.trashCaution,
+            ]
+            .compactMap(\.self)
+            .joined(separator: " ")
         }
     }
 }
