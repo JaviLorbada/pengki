@@ -3,9 +3,11 @@ import PengkiKit
 import UserNotifications
 
 /// When the app scans on its own while it runs: a day after the last scan,
-/// in this launch or the one before.
+/// in this launch or the one before, and as the window opens once this
+/// launch's last scan is an hour old.
 enum ScanSchedule {
     static let interval: TimeInterval = 24 * 60 * 60
+    static let windowInterval: TimeInterval = 60 * 60
 
     static func isDue(lastScan: Date?, now: Date) -> Bool {
         guard let lastScan else {
@@ -13,6 +15,12 @@ enum ScanSchedule {
         }
 
         return now.timeIntervalSince(lastScan) >= self.interval
+    }
+
+    /// Whether the window scans as it opens; `lastScan` is nil when this
+    /// launch has none to show.
+    static func isDueInWindow(lastScan: Date?, now: Date) -> Bool {
+        lastScan.map { now.timeIntervalSince($0) >= self.windowInterval } ?? true
     }
 }
 

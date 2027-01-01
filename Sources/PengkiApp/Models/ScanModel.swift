@@ -73,6 +73,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
     @ObservationIgnored private var progressFlush: Task<Void, Never>?
     @ObservationIgnored private var diskSpaceMeasure: Task<Void, Never>?
     private var scanTask: Task<Void, Never>?
+    /// What the preferences asked of this launch's last scan.
+    @ObservationIgnored private var scanned: ScanConfig?
     /// The number of the scan `scanTask` runs. Only that scan changes this
     /// model: one it replaced has a lower number.
     @ObservationIgnored private var latestScan = 0
@@ -133,6 +135,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
             return
         }
 
+        self.scanned = self.preferences.scanConfig(environment: self.environment)
         // First, while the rows still say what was cleaned.
         self.onStart?()
 
@@ -180,6 +183,21 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
 
     var isWritingRecord: Bool {
         self.writer?.isWriting ?? false
+    }
+
+    /// When this launch's last scan measured every item. Nil when it was stopped
+    /// before its listings were in too, or when Settings has changed since what
+    /// to look for, or where.
+    var lastWholeScan: Date? {
+        let isWhole = self.scanTiming != nil || self.scanTask?.isCancelled == false
+        let asked = self.preferences.scanConfig(environment: self.environment)
+        guard isWhole, let scanned = self.scanned, scanned.skipped == asked.skipped,
+              scanned.projectDirectories == asked.projectDirectories
+        else {
+            return nil
+        }
+
+        return self.lastScan
     }
 
     /// Whether a scan's task is still winding down, even after `isScanning` turned false.
@@ -405,14 +423,6 @@ extension ScanModel {
 /// The rows during a clean: what CleaningModel asks for, between
 /// `beginCleaning()` and `endCleaning(warnings:)`.
 extension ScanModel {
-    func check(_ folder: UnrecognizedFolder) async -> FolderCheck {
-        await self.engine?.check(folder) ?? FolderCheck()
-    }
-
-    func programs(in folders: [String]) async -> [String: String] {
-        await self.engine?.programs(in: folders) ?? [:]
-    }
-
     /// Hands over the rows and the engine for a clean or a put back, which
     /// writes down what each took, when scanning, cleaning and listing
     /// removal are idle and there is a home.

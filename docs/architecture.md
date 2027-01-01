@@ -32,9 +32,9 @@ Mac is doing goes first. A Swift task hands its priority down to the tasks it
 starts, but not to a queue, a thread or a tool, so each walk and each tool asks
 `WorkQuality` for it as it starts. A tool passes it on to what it starts, as
 brew does to git. Opening the window while the daily scan measures its items
-shows that scan, at the priority it has. Once they are measured, a scan
-someone asks for, or the window's at launch, replaces what is left of it, at
-the usual priority.
+shows that scan, at the priority it has, and so does opening it while the
+listings load. Once the items are measured, a scan someone asks for replaces
+what is left of it, at the usual priority.
 
 `pengki` writes those events as they come, in `Report`'s words. With `--json`
 it writes one `JSONReport`, a value whose fields
@@ -524,7 +524,7 @@ bringing the app forward, and opening at login.
 | `SessionTotals` | What this session moved to the Trash and deleted, less what came back. | `CleaningModel` |
 | `CleanPrompt` | The questions' titles and names, by name up to three and by count past that, and why Xcode has to quit. | `CleaningModel`, the window's alerts, `CleanQuestion` |
 | `CleanQuestion` | What the question before a clean says: where it goes, a line for each cost with its items and size, and what needs care. | The clean's sheet |
-| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; selects one of the biggest things opened on its own screen; the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; and what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background. | The app's scenes and menus, the app delegate |
+| `AppCoordinator` | Builds everything; wires a scan's start to the marks, and its end to the selection and the growth check; selects one of the biggest things opened on its own screen; the scan as the window opens, unless this launch has a whole one less than an hour old (`ScanSchedule`); the half-minute tick and the daily scan, a day after the last one even across a restart, which waits while a clean runs or waits on an answer; and what launching does: renaming a copy still called DevSweep.app first, then the app to the front, or, at login, left in the background. | The app's scenes and menus, the app delegate |
 
 State is `private(set)`. What a view binds stays settable (the screen, the
 chart, the Trash toggle, an open sheet); everything else changes through a
