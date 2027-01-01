@@ -5,6 +5,13 @@ import Foundation
 struct LargeThingPlace: Equatable {
     let title: String
 
+    /// After "in": "Movies", "your home folder".
+    var inSentence: String {
+        self.title == Self.home ? "your home folder" : self.title
+    }
+
+    private static let home = "Home folder"
+
     /// - Parameters:
     ///   - thing: the thing's path.
     ///   - home: the home folder, resolved as `thing` is.
@@ -28,7 +35,7 @@ struct LargeThingPlace: Equatable {
 
         let parts = folder.dropFirst(own.count)
         if parts.isEmpty {
-            self.title = "Home folder"
+            self.title = Self.home
         } else if parts.starts(with: ["Library", "Mobile Documents", "com~apple~CloudDocs"]) {
             self.title = (["iCloud Drive"] + parts.dropFirst(3)).joined(separator: "/")
         } else if parts.starts(with: ["Library", "CloudStorage"]), let account = parts.dropFirst(2).first {
