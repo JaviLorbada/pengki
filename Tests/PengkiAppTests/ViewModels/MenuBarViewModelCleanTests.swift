@@ -63,6 +63,27 @@ struct MenuBarViewModelCleanTests {
     }
 
     @Test
+    func `with nothing left here, it says what the window can still clean`() {
+        let menuBar = self.menuBar
+        let cleaned = ScanRow(.npmCache, .cleaned, kilobytes: 1000)
+        let homebrew = ScanRow(.homebrew, .measured, kilobytes: 900)
+        let simulators = ScanRow(.simulators, .measured, kilobytes: 500)
+        for (rows, note) in [
+            ([cleaned, homebrew], "Open Pengki to clean Homebrew's old versions."),
+            ([cleaned, simulators], "Open Pengki to clean simulators without a runtime."),
+            (
+                [cleaned, simulators, homebrew],
+                "Open Pengki to clean simulators without a runtime and Homebrew's old versions.",
+            ),
+            ([cleaned], "What you clean goes to the Trash."),
+            ([ScanRow(.npmCache, .measured, kilobytes: 1000), homebrew], "What you clean goes to the Trash."),
+        ] {
+            self.results.tally = Tally(ordered: rows)
+            #expect(menuBar.note == note)
+        }
+    }
+
+    @Test
     func `with Xcode open, what needs it closed is asked about in the window, and Clean says so before`() async {
         let menuBar = self.menuBar
         self.apps.running = [.xcode]

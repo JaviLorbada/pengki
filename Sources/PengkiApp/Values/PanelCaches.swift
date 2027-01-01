@@ -1,42 +1,42 @@
 import PengkiKit
 
 /// The rows of the menu bar panel, which of them are ticked, and what those
-/// take. The rows' sizes add up to what is reclaimable, and the ticked ones'
-/// to what they take: only what the Trash can give back. While a scan runs no
-/// row comes, goes or moves, so a click lands on the one it was meant for: each
-/// keeps its last size until the new one is in, and what was found where there
-/// was no row waits for the end.
+/// take: only what the Trash can give back. What an item's own tool deletes for
+/// good, Homebrew's and the simulators' without a runtime, the window cleans,
+/// and no row, piece or total here counts it. While a scan runs each row keeps
+/// its last size until the new one is in.
 struct PanelCaches {
+    /// A row each, always, so a click lands on the one it was meant for.
+    static let families = Family.allCases.filter { !$0.items.allSatisfy(\.cleanedByItsTool) }
+
     /// The caches ticked: as chosen, or the three biggest while no one has,
     /// and none until a first scan has ended and can tell which those are.
     let ticked: Set<Family>
+    /// Of what the panel can clean.
     let tally: Tally
     /// What the panel's clean that runs is to take.
     let cleaning: [Item]
-    private let isScanning: Bool
+    /// What only the window can clean, less what surely has nothing.
+    private let others: [ScanRow]
 
     init(_ tally: Tally, chosen: Set<Family>?, cleaning: [Item] = []) {
-        let unmeasured = tally.rows.filter { $0.state == .waiting || $0.state == .measuring }
-        let isScanning = !unmeasured.isEmpty
-        let rows = tally.rows.map { row in
-            let isNew = isScanning && row.state == .measured && !row.wasThere
-                && PanelEntry.allCases.contains(.apart(row.item))
-            return row.state == .measuring || isNew ? ScanRow(item: row.item, previous: row.previous) : row
-        }
+        let here = tally.rows.filter { !$0.item.cleanedByItsTool }
+        let rows = here.map { $0.state == .measuring ? ScanRow(item: $0.item, previous: $0.previous) : $0 }
         let steady = Tally(
             order: rows.map(\.item),
             rows: Dictionary(uniqueKeysWithValues: rows.map { ($0.item, $0) }),
             isCleaning: tally.isCleaning,
         )
         self.cleaning = cleaning
-        self.isScanning = isScanning
         self.tally = steady
-        let sizes = PanelEntry.allCases
-            .filter(\.comesBack)
-            .map { (family: $0.family, kilobytes: steady.kilobytes(of: $0.items)) }
-        let count = unmeasured.contains { $0.previous == nil } ? 0 : 3
+        self.others = tally.rows.filter { $0.item.cleanedByItsTool && !Self.hasNothing($0) }
+        let sizes = Self.families.map { (family: $0, kilobytes: steady.kilobytes(of: $0)) }
+        let isFirstScan = rows.contains { $0.state == .waiting && $0.previous == nil }
         self.ticked = chosen ?? Set(
-            sizes.filter { $0.kilobytes > 0 }.sorted { $0.kilobytes > $1.kilobytes }.prefix(count).map(\.family),
+            sizes.filter { $0.kilobytes > 0 }
+                .sorted { $0.kilobytes > $1.kilobytes }
+                .prefix(isFirstScan ? 0 : 3)
+                .map(\.family),
         )
     }
 
@@ -69,7 +69,7 @@ struct PanelCaches {
     }
 
     private var taken: [ScanRow] {
-        self.tally.live.filter { self.ticked.contains($0.item.family) && !$0.item.cleanedByItsTool }
+        self.tally.live.filter { self.ticked.contains($0.item.family) }
     }
 
     /// The ticks once `family`'s is changed.
@@ -78,8 +78,8 @@ struct PanelCaches {
     }
 
     var rows: [PanelCache] {
-        PanelEntry.allCases.filter(self.isListed).map { entry in
-            PanelCache(entry: entry, kilobytes: self.kilobytes(of: entry), state: self.state(of: entry))
+        Self.families.map { family in
+            PanelCache(family: family, kilobytes: self.kilobytes(of: family), state: self.state(of: family))
         }
     }
 
@@ -87,58 +87,61 @@ struct PanelCaches {
     /// nothing left, since Charts can crash when a sector leaves a ring that
     /// moves.
     var slices: [PanelSlice] {
-        zip(PanelEntry.allCases, self.shares()).map { entry, share in
-            let eaten = self.tally.isCleaning ? self.taken(of: entry)?.portion(of: share) : nil
-            return PanelSlice(entry: entry, share: share, eaten: eaten ?? 0, tone: self.tone(of: entry))
+        zip(Self.families, self.shares()).map { family, share in
+            let eaten = self.tally.isCleaning ? self.taken(of: family)?.portion(of: share) : nil
+            return PanelSlice(family: family, share: share, eaten: eaten ?? 0, tone: self.tone(of: family))
         }
     }
 
     /// A ticked one stays so once it is cleaned, for the bites still to go in.
-    private func tone(of entry: PanelEntry) -> PanelSlice.Tone {
-        if self.tally.showsOnlyPrevious(entry.items) {
+    private func tone(of family: Family) -> PanelSlice.Tone {
+        if self.tally.familyShowsPrevious(family) {
             return .lastScan
         }
-        return entry.comesBack && self.ticked.contains(entry.family) ? .ticked : .unticked
+        return self.ticked.contains(family) ? .ticked : .unticked
     }
 
     /// Everything was measured, and nothing is left: no size that couldn't be
     /// told either.
     var hasNothingToClean: Bool {
-        !self.tally.rows.isEmpty && self.tally.rows.allSatisfy { row in
-            row.state == .cleaned || (row.state == .measured && !row.isLive && row.sizeKnown)
-        }
+        !self.tally.rows.isEmpty && self.tally.rows.allSatisfy(Self.hasNothing)
+    }
+
+    /// Whether what only the window can clean may have something: also when it
+    /// isn't measured yet, or its size couldn't be told.
+    var windowMayHaveMore: Bool {
+        !self.others.isEmpty
+    }
+
+    /// What of that surely has something.
+    var leftInWindow: [Item] {
+        self.others.filter(\.isLive).map(\.item)
+    }
+
+    private static func hasNothing(_ row: ScanRow) -> Bool {
+        row.state == .cleaned || (row.state == .measured && !row.isLive && row.sizeKnown)
     }
 
     var reclaimableKilobytes: Int64 {
         self.tally.reclaimableKilobytes
     }
 
-    /// Every cache, and an item apart while there is something of it, or until
-    /// a scan has ended and says there is nothing.
-    private func isListed(_ entry: PanelEntry) -> Bool {
-        entry == .cache(entry.family) || self.tally.kilobytes(of: entry.items) > 0
-            || self.found(entry).contains { row in
-                row.wasThere && (row.state == .notMeasured || (self.isScanning && row.state == .measured))
-            }
+    private func kilobytes(of family: Family) -> Int64? {
+        let kilobytes = self.tally.measuredKilobytes(of: family)
+        return kilobytes == 0 && self.found(family).contains { $0.shownResult?.sizeKnown == false } ? nil : kilobytes
     }
 
-    private func kilobytes(of entry: PanelEntry) -> Int64? {
-        let kilobytes = self.tally.measuredKilobytes(of: entry.items)
-        return kilobytes == 0 && self.found(entry).contains { $0.shownResult?.sizeKnown == false } ? nil : kilobytes
+    func found(_ family: Family) -> [ScanRow] {
+        self.tally.rows.filter { $0.item.family == family }
     }
 
-    func found(_ entry: PanelEntry) -> [ScanRow] {
-        self.tally.rows.filter { entry.items.contains($0.item) }
-    }
-
-    private func state(of entry: PanelEntry) -> PanelCache.State {
-        let rows = self.found(entry)
+    private func state(of family: Family) -> PanelCache.State {
+        let rows = self.found(family)
         let isLeft = rows.contains { row in
             row.isLive || row.state == .cleaning || !row.wasMeasured || (row.state == .measured && !row.sizeKnown)
         }
-        if !isLeft, rows.contains(where: { $0.state == .cleaned }) {
-            return .cleaned
-        }
-        return entry.comesBack ? .box(isOn: self.ticked.contains(entry.family)) : .opens
+        return !isLeft && rows.contains { $0.state == .cleaned }
+            ? .cleaned
+            : .box(isOn: self.ticked.contains(family))
     }
 }

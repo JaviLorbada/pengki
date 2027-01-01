@@ -14,9 +14,6 @@ final class MenuBarViewModel {
     /// How many times the panel was asked to close. The panel closes on
     /// each new request, with SwiftUI's own action.
     private(set) var closeRequests = 0
-    /// Selects an item that has a row of its own in the panel, once the
-    /// window shows its cache.
-    var onOpenItem: ((Item) -> Void)?
     /// What the panel's last clean was asked to take, until a tick changes
     /// or a scan starts.
     private var lastCleaned: [Item] = []
@@ -94,13 +91,10 @@ final class MenuBarViewModel {
         self.lastCleaned = []
     }
 
-    /// Opens a cache the panel can't clean in the window, whose scene then
-    /// closes the panel with `bringToFront()`.
-    func open(_ entry: PanelEntry) {
-        self.window.open(.cache(entry.family))
-        if case let .apart(item) = entry {
-            self.onOpenItem?(item)
-        }
+    /// Opens a cache that was cleaned in the window, whose scene then closes
+    /// the panel with `bringToFront()`.
+    func open(_ family: Family) {
+        self.window.open(.cache(family))
     }
 
     /// When the last scan was, or how much the last clean moved.
@@ -110,11 +104,19 @@ final class MenuBarViewModel {
     }
 
     /// Where what is ticked goes, or why Clean asks first; after a clean, why
-    /// there is no more free space yet.
+    /// there is no more free space yet, and with nothing left here, what the
+    /// window still can clean.
     var note: String {
         self.offersPutBack
             ? "Empty it to get the space back."
-            : self.question?.line ?? "What you clean goes to the Trash."
+            : self.question?.line ?? self.leftInWindow ?? "What you clean goes to the Trash."
+    }
+
+    private var leftInWindow: String? {
+        let names = self.caches.leftInWindow.map { $0.questionName(leads: false) }
+        return self.caches.hasNothingToClean && !names.isEmpty
+            ? "Open \(ProductInfo.name) to clean \(names.joined(separator: " and "))."
+            : nil
     }
 
     /// Why Clean has to ask first, which the window does; nil when it doesn't.

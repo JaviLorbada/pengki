@@ -150,8 +150,8 @@ struct MenuBarPanelView: View {
                     ForEach(self.menuBar.caches.rows) { cache in
                         PanelCacheRowView(
                             cache: cache,
-                            toggle: { self.menuBar.toggle(cache.entry.family) },
-                            open: { self.menuBar.open(cache.entry) },
+                            toggle: { self.menuBar.toggle(cache.family) },
+                            open: { self.menuBar.open(cache.family) },
                         )
                     }
                 }
