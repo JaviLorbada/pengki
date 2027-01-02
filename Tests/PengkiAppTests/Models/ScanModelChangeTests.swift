@@ -35,12 +35,16 @@ struct ScanModelChangeTests {
         #expect(scan.listed(inside: "\(policy.homeReal)/Wor") == ListedInside(), "a name's start isn't a folder")
         var canClean = true
         var canScan = true
+        var started = true
         let went = await scan.change(listed) { _ in
             canClean = scan.canBeginCleaning
             canScan = scan.canScanOrStop
+            // As the daily scan and the Shortcuts action do.
+            scan.scan()
+            started = scan.isScanning
             return self.move(trip, to: aside)
         }
-        #expect(went && !canClean && !canScan, "no clean and no scan starts meanwhile")
+        #expect(went && !canClean && !canScan && !started, "no clean and no scan starts meanwhile")
         #expect(scan.rows[.swiftpmBuilds]?.kilobytes == 100)
         let cameBack = await scan.change(listed) { _ in self.move(aside, to: trip) }
         #expect(cameBack)
