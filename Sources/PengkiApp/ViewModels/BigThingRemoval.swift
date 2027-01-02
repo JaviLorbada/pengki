@@ -3,16 +3,16 @@ import Observation
 import PengkiKit
 
 /// The biggest things' part for moving one that no other screen lists to the
-/// Trash: what keeps one there, and the question. One at a time, and only to
-/// the Trash, whatever the Trash toggle says.
+/// Trash: what keeps one there, the question, and Put Back. One at a time, and
+/// only to the Trash, whatever the Trash toggle says.
 @MainActor
 @Observable
 final class BigThingRemoval {
     /// What the sheet asks about; the sheet shows while it is set.
     private(set) var asked: AskedLargeThing?
-    /// What is being looked through or moved; nil otherwise.
+    /// What is being looked through, moved or put back; nil otherwise.
     private(set) var busy: Work?
-    /// Why the last one stayed.
+    /// Why the last one stayed, or couldn't come back.
     private(set) var problem: String?
     /// Whether each one the inspector showed can go.
     private var verdicts: [LargeThing.ID: Verdict] = [:]
@@ -37,7 +37,7 @@ final class BigThingRemoval {
         self.listings = listings
     }
 
-    /// Why none can go right now; nil when one can. While a look
+    /// Why none can go or come back right now; nil when one can. While a look
     /// runs, one that moved could be listed again as if it were still there.
     var block: LocalizedStringResource? {
         if let block = self.listings.removalBlock {
@@ -100,6 +100,16 @@ final class BigThingRemoval {
         case nil:
             self.problem = "“\(asked.found.name)” stays: there is no home folder to scan."
         }
+    }
+
+    func putBack(_ found: FoundThing) async {
+        guard self.block == nil else {
+            return
+        }
+
+        self.problem = nil
+        let outcome = await self.work("Putting it back…", on: found) { await self.large.putBack(found) }
+        self.problem = outcome.flatMap { PutBackNote($0, name: found.name).text }
     }
 
     private func ask(about found: FoundThing, told: LargeThingCheck?, isAgain: Bool = false) {

@@ -4,6 +4,7 @@ import SwiftUI
 /// What the inspector says about one of the biggest things.
 struct BigThingDetailsView: View {
     @Environment(ScanModel.self) private var scan
+    @Environment(BiggestThingsViewModel.self) private var model
     let thing: BigThing
 
     var body: some View {
@@ -17,8 +18,16 @@ struct BigThingDetailsView: View {
                 .font(.largeTitle.weight(.bold))
                 .monospacedDigit()
             if let path = self.thing.place.path {
-                InspectorSectionView("Where") {
+                InspectorSectionView(self.thing.isInTrash ? "Where it was" : "Where") {
                     Text(self.scan.tilde(path)).textSelection(.enabled)
+                    if self.thing.pathInFinder != nil {
+                        Button(self.thing.openTitle) {
+                            self.model.open(self.thing)
+                        }
+                        .buttonStyle(.link)
+                        // The section's muted would gray it.
+                        .foregroundStyle(.link)
+                    }
                 }
                 if self.thing.leavesOut {
                     InspectorSectionView("Size") {
@@ -31,12 +40,12 @@ struct BigThingDetailsView: View {
                 }
             }
             if let lastUse = self.thing.lastUse {
-                InspectorSectionView(self.thing.place.screen == nil ? "Last change" : "Last use") {
-                    BadgeView(text: lastUse, status: StatusColor(lastUse: self.thing.recency))
+                InspectorSectionView(self.thing.lastUseTitle) {
+                    BadgeView(text: lastUse, status: self.thing.lastUseStatus)
                 }
             }
             InspectorSectionView("What happens") {
-                Text(self.thing.whatHappens)
+                Text(self.model.whatHappens(to: self.thing))
             }
         }
         .padding(.horizontal, 18)

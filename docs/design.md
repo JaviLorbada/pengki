@@ -194,6 +194,9 @@ stops anyone. Most things have none of these, so the sheet is often three lines.
 It always goes to the Trash, whatever the Trash toggle says. So by the rule below,
 Move to Trash is the main button, also under a warning.
 
+Once it is in the Trash, its row keeps its place and its size, with a green dot, "In
+Trash" and Put Back. The inspector has Put Back too, where Move to Trash was.
+
 ## The buttons of a question
 
 A sheet takes its buttons from `QuestionButtonsView`, and an alert from

@@ -75,6 +75,8 @@ struct BigThing: Identifiable, Equatable {
     /// What its dot and its bar say: what they say on its own screen, which
     /// isn't always when it was last used. A cache's say its last use.
     let status: StatusColor
+    /// Whether Pengki moved it to the Trash, from where it can come back.
+    var isInTrash = false
 
     var id: Place {
         self.place

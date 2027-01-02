@@ -80,7 +80,7 @@ flags what looks unused. "Flag as unused after" in Settings says when.
 
 | Screen | What it shows | What you can remove |
 |---|---|---|
-| Biggest things | The biggest single things of every cache and every screen below, and what else is over 1 GB on your Mac, in one list | What its own screen lets you: the inspector's button shows it there, a cache's folder in that cache's list. What has no screen, such as a video, only opens in Finder |
+| Biggest things | The biggest single things of every cache and every screen below, and what else is over 1 GB on your Mac, in one list | What its own screen lets you: the inspector's button shows it there, a cache's folder in that cache's list. What has no screen, such as a video, goes to the Trash from here, one at a time, after a question |
 | Xcode versions | The Xcodes you have installed | View only |
 | Simulator runtimes | The runtimes you have installed, like iOS 18.5 | One at a time, after a question |
 | Simulators | Each simulator's runtime, state, size and last use | See below |
@@ -96,6 +96,12 @@ dates. Without Full Disk Access it doesn't look in folders that macOS would ask
 you about, such as Desktop and Documents, and says so. To include them, turn on
 Full Disk Access for Pengki in System Settings > Privacy & Security. Then scan
 again. None of these things is ever marked, cleaned or counted in a total.
+
+Move to Trash in the inspector takes one of them. It asks first, and the question
+says what to know: a program that has it open, a git repository in it, or a cloud it
+goes from too. It always goes to the Trash, also when Move to Trash is off for
+cleans. Put Back is then in its row and in the inspector until you quit Pengki. What
+macOS won't let go has no button, and the inspector says why.
 
 **Simulators.** Quit Simulator first. Then delete a shut-down simulator from its
 inspector, or erase its apps, data and settings and keep the device. Either is

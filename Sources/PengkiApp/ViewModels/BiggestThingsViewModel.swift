@@ -3,8 +3,8 @@ import PengkiKit
 
 /// The biggest things' own state: which of them the list shows, the one
 /// selected, what the screen says about them, and when to look for what else is
-/// big. Only opening one leaves the list, for its own screen, where it is
-/// cleaned, or for Finder; nothing is removed from here.
+/// big. Opening one leaves the list, for its own screen, where it is cleaned, or
+/// for Finder. One without a screen goes to the Trash from here (`removal`).
 @MainActor
 @Observable
 final class BiggestThingsViewModel {
@@ -14,6 +14,9 @@ final class BiggestThingsViewModel {
     private(set) var selectedPlace: BigThing.Place?
     /// Selects the one opened on its own screen, once that shows.
     var onOpen: (@MainActor (BigThing.Place) -> Void)?
+
+    /// Moving one that no other screen lists to the Trash, and back.
+    let removal: BigThingRemoval
 
     /// The most rows the list shows: past these, none is big.
     private let limit = 50
@@ -29,7 +32,7 @@ final class BiggestThingsViewModel {
         window: any Navigation,
         scan: any ScanResults,
         listings: any Listings,
-        large: any LargeThingsFinding,
+        large: any LargeThingsFinding & LargeThingMoving,
         apps: any RunningApps,
         preferences: Preferences,
         finder: any FileRevealing,
@@ -41,11 +44,12 @@ final class BiggestThingsViewModel {
         self.apps = apps
         self.preferences = preferences
         self.finder = finder
+        self.removal = BigThingRemoval(large: large, listings: listings)
     }
 
     /// The things the list shows, what frees the most first.
     var things: [BigThing] {
-        Array(self.found.prefix(self.limit))
+        self.shown(of: self.found)
     }
 
     /// The selected thing while the list shows it, or else its first.
@@ -95,9 +99,9 @@ final class BiggestThingsViewModel {
     /// Beside the list's title: when a thing is flagged, or how many are
     /// left out.
     var note: String {
-        let count = self.found.count
-        if count > self.limit {
-            return "the first \(self.limit) of \(count)"
+        let found = self.found
+        if self.shown(of: found).count < found.count {
+            return "the first \(self.limit) of \(found.count)"
         }
         return self.filter == .gatheringDust ? "flagged after \(self.preferences.staleDays) days unused" : ""
     }
@@ -108,6 +112,12 @@ final class BiggestThingsViewModel {
             return "Looking for the biggest things…"
         }
         return self.biggest.list(.everything).isEmpty ? "Nothing found yet." : "Nothing is flagged as unused."
+    }
+
+    /// The first of `found`, and any past them in the Trash: only this list
+    /// has their Put Back.
+    private func shown(of found: [BigThing]) -> [BigThing] {
+        found.prefix(self.limit) + found.dropFirst(self.limit).filter(\.isInTrash)
     }
 
     private var found: [BigThing] {
@@ -130,6 +140,39 @@ final class BiggestThingsViewModel {
 
     private var home: String {
         self.listings.policy?.homeReal ?? ""
+    }
+}
+
+// MARK: Removing one
+
+extension BiggestThingsViewModel {
+    /// What a look found at `thing`; nil for one that a screen lists.
+    func found(_ thing: BigThing) -> FoundThing? {
+        thing.place.path.flatMap { path in self.large.found.first { $0.id == path } }
+    }
+
+    /// What the inspector says about removing `thing`.
+    func whatHappens(to thing: BigThing) -> String {
+        guard let found = self.found(thing) else {
+            return thing.whatHappens
+        }
+        guard !found.isInTrash else {
+            return "It takes up space until you empty the Trash. Until then, Put Back returns it to where it was."
+        }
+
+        if case let .stays(reason) = self.removal.verdict(on: found) {
+            return reason
+        }
+        return "Move to Trash asks first, and says what goes. You can put it back until you empty the Trash. "
+            + "No clean ever takes it."
+    }
+
+    /// A row's Put Back.
+    func putBack(_ thing: BigThing) async {
+        if let found = self.found(thing) {
+            self.select(thing)
+            await self.removal.putBack(found)
+        }
     }
 }
 

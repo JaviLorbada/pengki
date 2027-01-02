@@ -37,6 +37,12 @@ struct BiggestThingsContentView: View {
         .padding(.vertical, 18)
     }
 
+    private func putBack(_ thing: BigThing) {
+        Task {
+            await self.model.putBack(thing)
+        }
+    }
+
     private func rows(_ things: [BigThing]) -> some View {
         let largest = things.map(\.kilobytes).max() ?? 1
         let current = self.model.current
@@ -47,9 +53,10 @@ struct BiggestThingsContentView: View {
                         thing: thing,
                         fraction: Double(thing.kilobytes) / Double(largest),
                         isSelected: thing.id == current?.id,
-                    ) {
-                        self.model.select(thing)
-                    }
+                        select: { self.model.select(thing) },
+                        canPutBack: self.model.removal.block == nil,
+                        putBack: { self.putBack(thing) },
+                    )
                     .accessibilityFocused(self.$spoken, equals: thing.id)
                 }
             }
