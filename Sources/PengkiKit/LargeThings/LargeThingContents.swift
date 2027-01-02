@@ -35,4 +35,16 @@ public struct LargeThingContents: Sendable, Equatable {
         self.isComplete = isComplete
         self.programs = programs
     }
+
+    /// Whether this has something the question didn't say, when it said `told`.
+    func hasNews(since told: LargeThingContents) -> Bool {
+        // An app writes to its data all the time: only a size the question got wrong is news.
+        self.kilobytes > told.kilobytes + max(told.kilobytes / 10, 100_000)
+            || (self.isRepository && !told.isRepository)
+            || (self.isArchive && !told.isArchive)
+            || (told.isComplete && !self.isComplete)
+            || !Set(self.repositories).isSubset(of: told.repositories)
+            || !Set(self.archives).isSubset(of: told.archives)
+            || !Set(self.programs).isSubset(of: told.programs)
+    }
 }

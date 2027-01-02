@@ -32,4 +32,50 @@ extension Engine {
 
         return LargeThingCheck(contents: contents, id: before)
     }
+
+    /// Moves to the Trash the one thing someone picked and said yes to,
+    /// whatever is in it, as long as the question said so. No clean takes one,
+    /// and there is no way to delete it for good. Right before it goes it is
+    /// looked at again: one with something the question didn't say, or that
+    /// another replaced, stays, with what is there now to ask again.
+    /// - Parameter told: what `check(_:)` found, as the question said it.
+    public func moveToTrash(_ thing: LargeThing, told: LargeThingCheck) async -> LargeThingRemoval {
+        let skipped = "Skipped \(policy.tilde(thing.path)):"
+        let now = await self.check(thing)
+        if let protection = now.protection {
+            return .stayed(warning: "\(skipped) \(protection.reason)")
+        }
+        guard !Task.isCancelled, let contents = now.contents, let id = now.id else {
+            return .stayed(warning: "\(skipped) it was stopped before it went.")
+        }
+        guard let said = told.contents else {
+            return .changed(now, warning: "\(skipped) Pengki hadn't said what would go.")
+        }
+        guard told.id == id else {
+            return .changed(now, warning: "\(skipped) something else took its place since Pengki asked.")
+        }
+        guard !contents.hasNews(since: said) else {
+            return .changed(now, warning: "\(skipped) what is in it changed since Pengki asked.")
+        }
+
+        do {
+            switch try self.trash(thing.path, approved: id) {
+            case let .removed(removed):
+                return .moved(removed)
+            case let .kept(warning):
+                return .stayed(warning: warning)
+            case .gone,
+                 .skipped,
+                 .failed:
+                return .stayed(warning: "\(skipped) it couldn't be moved to the Trash.")
+            }
+        } catch {
+            return .stayed(warning: "\(skipped) macOS didn't move it to the Trash.")
+        }
+    }
+
+    /// Puts back what `moveToTrash` moved, where it was, as after a clean.
+    public func putBack(moved removed: CleanOutcome.Removed) async -> PutBackOutcome {
+        self.putBack(removed)
+    }
 }

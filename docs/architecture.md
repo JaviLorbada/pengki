@@ -375,6 +375,10 @@ mark and no total can hold it.
   answer about. What someone may lose is no reason to refuse. A program that has the
   thing open isn't either, nor is a part that Pengki can't read, or all of it: the
   question says so, and the person decides. `Engine.check(_:)` asks all of this.
+- `Engine.moveToTrash(_:told:)` moves the one thing that someone said yes to, and only
+  to the Trash. It asks everything again right before. When there is something that the
+  question didn't say, the thing stays, and `LargeThingRemoval.changed` has what is
+  there now, for a new question. `Engine.putBack(moved:)` returns it.
 
 ## Seams
 
