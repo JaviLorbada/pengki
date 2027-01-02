@@ -75,6 +75,12 @@ extension ScanModel {
         if listed.hasExtras {
             await self.listExtrasAgain(engine)
         }
+        if listed.hasAndroid {
+            await self.listAndroidAgain(engine)
+        }
+        if listed.hasAgents {
+            await self.listAgentsAgain(engine)
+        }
     }
 
     /// Removes with `remove`, when nothing else has the rows, then lists the

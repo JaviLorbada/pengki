@@ -401,7 +401,23 @@ extension ScanModel {
         withAnimation(Motion.animation()) { self.extras = fresh }
         self.isLoadingExtras = false
         self.isLoadingWorktrees = false
-        self.savedScan?.keep(extras: self.extras)
+        self.savedScan?.update { $0.extras = self.extras }
+    }
+
+    func listAndroidAgain(_ engine: Engine) async {
+        self.isLoadingAndroid = true
+        let fresh = await engine.android()
+        withAnimation(Motion.animation()) { self.android = fresh }
+        self.isLoadingAndroid = false
+        self.savedScan?.update { $0.android = fresh }
+    }
+
+    func listAgentsAgain(_ engine: Engine) async {
+        self.isLoadingAgents = true
+        let fresh = await engine.agents()
+        withAnimation(Motion.animation()) { self.agents = fresh }
+        self.isLoadingAgents = false
+        self.savedScan?.update { $0.agents = fresh }
     }
 }
 

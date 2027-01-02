@@ -171,6 +171,11 @@ public struct Engine: Sendable {
         await AndroidScanner().scan(in: self.listingContext())
     }
 
+    /// Lists what coding agents and AI tools keep, without scanning the items.
+    public func agents() async -> [AgentTool] {
+        await AgentScanner().scan(in: self.listingContext())
+    }
+
     private func listingContext(
         concurrentFolders: Int = 1,
         warn: @escaping @Sendable (String) -> Void = { _ in },

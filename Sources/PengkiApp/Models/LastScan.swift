@@ -41,14 +41,14 @@ struct LastScan {
         try? self.store.save(scan)
     }
 
-    /// Keeps the extras, listed again after a removal, with the scan saved.
-    /// The rows may not be measured yet, so the rest stays as saved.
-    func keep(extras: Extras?) {
+    /// Keeps what was listed again after a removal with the scan saved. The
+    /// rows may not be measured yet, so the rest stays as saved.
+    func update(_ change: (inout SavedScan) -> Void) {
         guard var saved = self.load() else {
             return
         }
 
-        saved.extras = extras
+        change(&saved)
         try? self.store.save(saved)
     }
 }

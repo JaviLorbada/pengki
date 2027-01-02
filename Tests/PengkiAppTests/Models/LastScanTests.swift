@@ -35,10 +35,10 @@ struct LastScanTests {
 
     @Test
     func `extras listed again go with the scan kept, and without one nowhere`() throws {
-        self.last.keep(extras: Extras())
+        self.last.update { $0.extras = Extras() }
         #expect(self.last.load() == nil)
         self.keep([ScanRow(.npmCache, .measured, kilobytes: 64)])
-        self.last.keep(extras: Extras())
+        self.last.update { $0.extras = Extras() }
         let saved = try #require(self.last.load())
         #expect(saved.extras == Extras())
         #expect(saved.results.map(\.kilobytes) == [64])

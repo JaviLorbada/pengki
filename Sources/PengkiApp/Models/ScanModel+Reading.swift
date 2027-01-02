@@ -62,7 +62,13 @@ extension ScanModel {
     }
 
     func listed(inside path: String) -> ListedInside {
-        ListedInside(path, rows: Array(self.rows.values), extras: self.extras)
+        ListedInside(
+            path,
+            rows: Array(self.rows.values),
+            extras: self.extras,
+            android: self.android,
+            agents: self.agents,
+        )
     }
 
     /// `path` with the home folder as `~`.
