@@ -37,9 +37,13 @@ public enum LargeThingProtection: Sendable, Equatable {
             return
         }
 
+        // "Documents/" and "documents" are Documents too, which the rules know
+        // only by the name it has on disk.
         var status = stat()
         guard unsafe lstat(path, &status) == 0, status.st_mode & S_IFMT != S_IFLNK,
-              FileSystem.physicalDirectory(parent)?.bytesEqual(parent) == true, let rootID = FileID(root)
+              FileSystem.physicalDirectory(parent)?.bytesEqual(parent) == true,
+              status.st_mode & S_IFMT != S_IFDIR || FileSystem.resolved(path).bytesEqual(path),
+              let rootID = FileID(root)
         else {
             self = FileSystem.lookupFailure(path) == nil ? .moved : .unseen
             return

@@ -53,6 +53,13 @@ struct LargeThingCheckTests {
         #expect(!told.canGo)
     }
 
+    @Test(arguments: ["Documents/", "Documents//", "Documents/.", "Documents/Trip/..", "documents", ".trash"])
+    func `one of your folders stays, however its path is written`(_ name: String) async {
+        self.mac.home.fill(self.path("Documents/Trip"))
+        self.mac.home.fill(self.path(".Trash"))
+        #expect(await self.engine.check(self.thing(name)).protection == .moved)
+    }
+
     @Test
     func `nothing of macOS's, and nothing behind a link can be picked`() async {
         let shared = self.mac.home.fill(self.mac.home.outside("Library/Audio/Kite"))
