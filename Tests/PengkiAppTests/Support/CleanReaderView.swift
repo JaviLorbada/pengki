@@ -10,7 +10,7 @@ struct CleanReaderView: View {
     var body: some View {
         self.onDraw()
         return VStack {
-            Text(verbatim: "\(self.app.scan.rows.count) \(self.app.marks.marked.count)")
+            Text(verbatim: "\(self.app.scan.isCleaning) \(self.app.scan.rows.count) \(self.app.marks.marked.count)")
             Text(verbatim: "\(self.app.cleaning.trashedThisSession) \(self.app.cleaning.partsCleans.count)")
         }
     }

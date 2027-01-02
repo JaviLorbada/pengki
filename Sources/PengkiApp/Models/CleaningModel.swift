@@ -312,7 +312,7 @@ extension CleaningModel {
             changes.ends { self.cleaned(item, outcome, of: result) }
         }
 
-        await changes.showLast()
+        await changes.showLast(atOnce: self.isCleaningForPanel)
         self.scan.endCleaning(warnings: leftAlone.flatMap(\.lines))
         self.show(.leftAlone(leftAlone, gone: gone))
     }
