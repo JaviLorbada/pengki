@@ -34,14 +34,23 @@ struct ChewingViewTests {
             crunch: FakeCrunch(),
             preferences: Preferences(storage: InMemoryPreferencesStore()),
         )
+        let cleaning = CleaningModel(
+            scan: FakeScanRows([]), marks: FakeMarking(), apps: FakeRunningApps(), moveToTrash: true,
+        )
+        cleaning.run.isForPanel = true
         let view = ChewedView(clean: clean, bites: bites)
-            .environment(\.bitesShowAtOnce, true)
+            .modifier(StillWindow())
+            .environment(cleaning)
             .environment(\.appearsActive, true)
         let drawn = DrawnView(view, width: 100, height: 100)
         clean.reach(3)
         try await clean.settle(with: 3)
         #expect(!clean.drawn.showedMoving)
         #expect(trackpad.ticks == 0)
-        _ = drawn
+
+        let draws = clean.drawn.count
+        cleaning.run.isForPanel = false
+        _ = drawn.picture()
+        #expect(clean.drawn.count == draws, "it may move again, which draws nothing")
     }
 }

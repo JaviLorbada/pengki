@@ -7,11 +7,11 @@ struct StillWindow: ViewModifier {
     @Environment(CleaningModel.self) private var cleaning
 
     func body(content: Content) -> some View {
-        let isStill = self.cleaning.isCleaningForPanel
+        let stillness = Stillness(cleaning: self.cleaning)
         content
-            .environment(\.bitesShowAtOnce, isStill)
+            .environment(\.stillness, stillness)
             .transaction { transaction in
-                if isStill {
+                if stillness.isStill {
                     transaction.animation = nil
                     transaction.disablesAnimations = true
                 }
@@ -21,5 +21,5 @@ struct StillWindow: ViewModifier {
 
 extension EnvironmentValues {
     /// Whether what a clean bites off is just gone, with no bite going in.
-    @Entry var bitesShowAtOnce = false
+    @Entry var stillness = Stillness()
 }
