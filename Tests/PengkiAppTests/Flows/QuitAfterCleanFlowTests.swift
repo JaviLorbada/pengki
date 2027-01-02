@@ -71,4 +71,28 @@ struct QuitAfterCleanFlowTests {
         #expect(self.fake.record.lines.map(\.change) == [folder.kilobytes])
         #expect(!FileManager.default.fileExists(atPath: folder.path))
     }
+
+    @Test(arguments: [false, true])
+    func `a big thing that went to the Trash is waited for too, and so is its Put Back`(putsBack: Bool) async throws {
+        self.fake.write(300, to: "Work/Trip")
+        let app = await self.fake.scannedApp()
+        let home = try #require(app.scan.policy?.homeReal)
+        let trip = FoundThing(thing: LargeThing(path: "\(home)/Work/Trip", kind: .folder, kilobytes: 300))
+        app.largeThings.look(besides: [])
+        await Condition { app.largeThings.look == .ended }.met()
+        let told = try #require(await app.largeThings.check(trip))
+        if !putsBack {
+            self.fake.record.answer = .never
+        }
+        _ = await app.largeThings.moveToTrash(trip, told: told)
+        if putsBack {
+            await Condition { !app.scan.isWritingRecord }.met()
+            self.fake.record.answer = .never
+            _ = await app.largeThings.putBack(trip)
+        }
+
+        await self.quit(app)
+        #expect(self.fake.record.lines.map(\.change) == (putsBack ? [300, -300] : [300]))
+        #expect(FileManager.default.fileExists(atPath: trip.id) == putsBack)
+    }
 }

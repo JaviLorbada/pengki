@@ -5,6 +5,8 @@ struct FoundThing: Identifiable, Equatable {
     let thing: LargeThing
     /// The app that keeps it, for an app's data; nil when none is known.
     var app: KeepingApp?
+    /// Whether Pengki moved it to the Trash, from where it can come back.
+    var isInTrash = false
 
     var id: LargeThing.ID {
         self.thing.id

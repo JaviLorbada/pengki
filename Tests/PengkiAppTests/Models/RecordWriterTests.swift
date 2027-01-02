@@ -24,6 +24,18 @@ struct RecordWriterTests {
         #expect(self.record.lines == [self.line(.npmCache)])
     }
 
+    @Test(arguments: [true, false])
+    func `it is writing from before what it writes down happens, also when nothing did`(isLine: Bool) async {
+        let writer = RecordWriter(record: self.record)
+        await writer.write {
+            #expect(writer.isWriting)
+            return isLine ? self.line(.npmCache) : nil
+        }
+        #expect(writer.isWriting == isLine)
+        await Condition { !writer.isWriting }.met()
+        #expect(self.record.lines == (isLine ? [self.line(.npmCache)] : []))
+    }
+
     @Test
     func `it is writing until the last of several is in`() async {
         self.record.answer = .never

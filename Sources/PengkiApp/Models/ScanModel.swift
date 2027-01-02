@@ -64,7 +64,7 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
     private let dependencies: Dependencies
     private let store: (any ScanMemoryStore)?
     /// Writes down what each clean and Put Back took.
-    private let writer: RecordWriter?
+    let writer: RecordWriter?
     /// What cleans the rows of this scan, made for the first clean.
     @ObservationIgnored private var cleaner: RecordingCleaner?
     @ObservationIgnored private var stopwatch: ScanStopwatch?
@@ -179,10 +179,6 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
 
     func stopScan() {
         self.scanTask?.cancel()
-    }
-
-    var isWritingRecord: Bool {
-        self.writer?.isWriting ?? false
     }
 
     /// When this launch's last scan measured every item. Nil when it was stopped

@@ -1,9 +1,11 @@
+import Foundation
 import Observation
 import PengkiKit
 
 /// The big things on the Mac that no other screen lists: files, folders, apps
 /// and what apps keep. It looks for them when asked, once after each scan, and
-/// only lists them: none is ever marked, cleaned or counted as reclaimable.
+/// moves one to the Trash after a question about that one. None is ever marked,
+/// cleaned or counted as reclaimable.
 @MainActor
 @Observable
 final class LargeThingsModel: LargeThingsFinding {
@@ -13,6 +15,10 @@ final class LargeThingsModel: LargeThingsFinding {
 
     private let source: any WholeMacGiving
     private let apps: any AppFinding
+    /// Where each one in the Trash is, until it is put back or the app quits.
+    @ObservationIgnored private var removed: [LargeThing.ID: CleanOutcome.Removed] = [:]
+    /// Those on their way back: a second Put Back would find them gone.
+    @ObservationIgnored private var returning: Set<LargeThing.ID> = []
     @ObservationIgnored private var task: Task<Void, Never>?
     /// The number of the latest look: only that one changes this model.
     @ObservationIgnored private var latest = 0
@@ -47,10 +53,18 @@ final class LargeThingsModel: LargeThingsFinding {
                 return
             }
 
-            self.found = found
+            self.found = self.besideTrashed(found)
             self.missed = all.missed
             self.look = .ended
         }
+    }
+
+    /// What a look found, and those in the Trash, still to put back. One found
+    /// where another was isn't that one.
+    private func besideTrashed(_ found: [FoundThing]) -> [FoundThing] {
+        let paths = Set(found.map(\.id))
+        self.removed = self.removed.filter { !paths.contains($0.key) }
+        return found + self.found.filter { self.removed[$0.id] != nil }
     }
 
     /// `things`, each app's data with the app that keeps it.
@@ -61,5 +75,72 @@ final class LargeThingsModel: LargeThingsFinding {
             found.append(FoundThing(thing: thing, app: app))
         }
         return found
+    }
+}
+
+// MARK: The Trash
+
+extension LargeThingsModel: LargeThingMoving {
+    func protection(of found: FoundThing) async -> LargeThingProtection? {
+        await self.source.wholeMac?.protection(of: found.thing)
+    }
+
+    func check(_ found: FoundThing) async -> LargeThingCheck? {
+        await self.source.wholeMac?.check(found.thing)
+    }
+
+    func moveToTrash(_ found: FoundThing, told: LargeThingCheck) async -> LargeThingRemoval? {
+        // A look that saw it before it went would list it as if it were still there.
+        guard self.look == .ended, let mac = self.source.wholeMac else {
+            return nil
+        }
+
+        var removal: LargeThingRemoval?
+        await self.source.write {
+            let answer = await mac.moveToTrash(found.thing, told: told)
+            removal = answer
+            guard case let .moved(removed) = answer else {
+                return nil
+            }
+
+            self.removed[found.id] = removed
+            self.setInTrash(true, found.id)
+            return removed.largeThingLine(by: .app, at: Date())
+        }
+        return removal
+    }
+
+    func putBack(_ found: FoundThing) async -> PutBackOutcome? {
+        guard self.look == .ended, let removed = self.removed[found.id], let mac = self.source.wholeMac,
+              self.returning.insert(found.id).inserted
+        else {
+            return nil
+        }
+
+        defer { self.returning.remove(found.id) }
+        var outcome: PutBackOutcome?
+        await self.source.write {
+            let answer = await mac.putBack(moved: removed)
+            outcome = answer
+            guard answer.restored.isEmpty else {
+                self.removed[found.id] = nil
+                self.setInTrash(false, found.id)
+                return removed.largeThingPutBackLine(by: .app, at: Date())
+            }
+
+            if !answer.missing.isEmpty || !answer.strays.isEmpty {
+                // Nothing Pengki knows of is there to put back any more.
+                self.removed[found.id] = nil
+                self.found.removeAll { $0.id == found.id }
+            }
+            return nil
+        }
+        return outcome
+    }
+
+    private func setInTrash(_ isInTrash: Bool, _ id: LargeThing.ID) {
+        if let index = self.found.firstIndex(where: { $0.id == id }) {
+            self.found[index].isInTrash = isInTrash
+        }
     }
 }
