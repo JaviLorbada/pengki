@@ -67,6 +67,22 @@ struct PanelCacheRowTests {
     }
 
     @Test
+    func `a row looks the same while a clean runs, or its mark would flash as the clean ends`() {
+        let drawn = { (isOn: Bool, canTick: Bool) in
+            let cache = PanelCache(family: .npm, kilobytes: 3_200_000, state: .box(isOn: isOn))
+            return DrawnView(
+                PanelCacheRowView(cache: cache, toggle: {}, open: {}).disabled(!canTick),
+                width: 196,
+                height: 24,
+            )
+            .picture()
+        }
+        #expect(drawn(true, false) == drawn(true, true))
+        #expect(drawn(false, false) == drawn(false, true))
+        #expect(drawn(true, true) != drawn(false, true), "it draws something")
+    }
+
+    @Test
     func `with everything cleaned, the ring says there is nothing to clean`() {
         let words = { (state: ScanRow.State, homebrew: Int64) in
             let rows = [ScanRow(.npmCache, state, kilobytes: 1000), ScanRow(.homebrew, .measured, kilobytes: homebrew)]
