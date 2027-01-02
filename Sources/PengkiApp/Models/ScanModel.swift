@@ -443,12 +443,9 @@ extension ScanModel {
     /// Gives the rows back after a clean, with the free space measured again
     /// and the results kept for the next launch. `warnings` join the scan's.
     func endCleaning(warnings: [String]) {
-        // Moving as the last item's end does, for the window to draw the two once.
-        withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
-            self.isCleaning = false
-            // Again once it has landed: a view SwiftUI redraws while it lands would miss it.
-            self.withMutation(keyPath: \.isCleaning) {}
-        }
+        self.isCleaning = false
+        // Again once it has landed: a view SwiftUI redraws while it lands would miss it.
+        self.withMutation(keyPath: \.isCleaning) {}
         self.warnings += warnings
         self.diskChanged()
     }
