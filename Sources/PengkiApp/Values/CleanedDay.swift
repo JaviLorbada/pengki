@@ -7,5 +7,5 @@ struct CleanedDay: Equatable {
     let date: Date
     /// What was cleaned of each cache, which can be nothing; nil before the
     /// record began, when nobody knows.
-    let caches: [Family: CleanedSum]?
+    let caches: [CleanedGroup: CleanedSum]?
 }

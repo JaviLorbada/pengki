@@ -36,6 +36,12 @@ public struct LargeThingContents: Sendable, Equatable {
         self.programs = programs
     }
 
+    /// How much of it Pengki could measure; nil when that is none of it, never
+    /// zero for that.
+    public var measuredKilobytes: Int64? {
+        self.kilobytes == 0 && !self.isComplete ? nil : self.kilobytes
+    }
+
     /// Whether this has something the question didn't say, when it said `told`.
     func hasNews(since told: LargeThingContents) -> Bool {
         // An app writes to its data all the time: only a size the question got wrong is news.

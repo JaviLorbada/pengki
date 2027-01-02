@@ -6,7 +6,7 @@ import PengkiKit
 struct CleanedPiece: Hashable, Identifiable {
     /// Its bar, counted from the oldest.
     let bar: Int
-    let family: Family
+    let group: CleanedGroup
     let bottom: CGFloat
     let top: CGFloat
     /// Whether it ends the bar, and has its round corners.

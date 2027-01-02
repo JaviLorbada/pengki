@@ -91,6 +91,16 @@ enum Palette {
         }
     }
 
+    /// The Cleaned screen's. What is in no cache is gray, as no cache is.
+    static func color(_ group: CleanedGroup) -> Color {
+        switch group {
+        case let .cache(family):
+            self.color(family)
+        case .largeThings:
+            Color(light: 0x85858B, dark: 0x8E8E93)
+        }
+    }
+
     /// The reclaimable part of the disk meter.
     static let reclaimable = Color(light: 0x2A78D6, dark: 0x3987E5)
 

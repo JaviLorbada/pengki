@@ -320,7 +320,8 @@ took something and each one put back, so a Put Back can add several:
 {"atLeast":false,"by":"app","date":"2026-12-29T21:20:41Z","item":"npm-cache","kilobytes":2048,"putBack":"2026-12-29T21:14:03Z","to":"trash","version":1}
 ```
 
-`to` is `trash` or `for-good`, and `by` is `app` or `tool`. A line without
+`item` is the item's name, or `large-thing` for a big thing in none, moved on its
+own. `to` is `trash` or `for-good`, and `by` is `app` or `tool`. A line without
 `kilobytes` is of an unknown size, and with `atLeast` there may be more. A Put
 Back has the date of its clean in `putBack`, and counts on that day
 (`CleanedLine.counted`): counted on its own, a week could have more put back

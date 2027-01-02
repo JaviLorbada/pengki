@@ -119,7 +119,7 @@ place, with a dash.
 
 The pieces go up in one order, npm, Xcode, Swift packages, Homebrew, the rest,
 which isn't the sidebar's: Swift packages' orange and npm's amber are too alike
-to touch. The two lines are at round amounts (`CleanedScale`), and the base
+to touch. Big things that are in no cache come last, in gray. The two lines are at round amounts (`CleanedScale`), and the base
 line has none.
 
 The number is no surer than the record. A clean Pengki couldn't measure makes

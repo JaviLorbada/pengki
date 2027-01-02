@@ -11,7 +11,7 @@ struct CleanedBar: Equatable {
     /// "November".
     let label: String?
     /// What was cleaned of each cache; nil when nobody knows of any of its days.
-    let caches: [Family: CleanedSum]?
+    let caches: [CleanedGroup: CleanedSum]?
 
     init(_ days: [CleanedDay], dates: String, label: String? = nil) {
         self.days = days

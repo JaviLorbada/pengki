@@ -21,7 +21,7 @@ struct CleanedBarsView: View {
                 yEnd: .value("Top", Double(piece.top)),
                 width: .fixed(self.layout.barWidth(in: self.width)),
             )
-            .foregroundStyle(Palette.color(piece.family))
+            .foregroundStyle(Palette.color(piece.group))
             .cornerRadius(0)
             .clipShape(UnevenRoundedRectangle(
                 topLeadingRadius: piece.isLast ? 4 : 0,

@@ -6,13 +6,13 @@ import PengkiKit
 struct CleanedStack {
     let pieces: [CleanedPiece]
 
-    init(_ caches: [Family: CleanedSum], bar: Int, pointsPerKilobyte: CGFloat) {
+    init(_ caches: [CleanedGroup: CleanedSum], bar: Int, pointsPerKilobyte: CGFloat) {
         let gap: CGFloat = 1.5
         // From the base line. Swift packages' orange and npm's amber are too
         // alike to touch.
         let order: [Family] = [.npm, .xcode, .swiftPackages, .homebrew, .otherTools]
-        let parts = order.compactMap { family in
-            caches[family].flatMap { $0.kilobytes > 0 ? (family: family, size: CGFloat($0.kilobytes)) : nil }
+        let parts = (order.map(CleanedGroup.cache) + [.largeThings]).compactMap { group in
+            caches[group].flatMap { $0.kilobytes > 0 ? (group: group, size: CGFloat($0.kilobytes)) : nil }
         }
         let total = parts.map(\.size).reduce(0, +)
         // Whatever little was cleaned can be seen, and pointed at.
@@ -28,7 +28,7 @@ struct CleanedStack {
             defer { bottom = top + gap }
             return CleanedPiece(
                 bar: bar,
-                family: part.family,
+                group: part.group,
                 bottom: bottom,
                 top: top,
                 isLast: index == drawn.count - 1,

@@ -18,7 +18,7 @@ struct CleanedFigures: Equatable {
     /// its dates.
     var spoken: String {
         ([self.number] + self.caches.compactMap { cache in
-            cache.size.map { "\(cache.family.name) \($0)" }
+            cache.size.map { "\(cache.group.name) \($0)" }
         }).joined(separator: ", ")
     }
 }
