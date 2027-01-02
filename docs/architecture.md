@@ -595,13 +595,13 @@ view model's test needs no scan.
 | `CleaningTotals` | What this session moved to the Trash and deleted. | `CleaningModel` | `OverviewViewModel` |
 | `CleanStopping` | How far a clean is, stopping it after the item it is on, and letting it go on. | `CleaningModel` | `QuitModel` |
 | `ScanStopping` | Whether a scan runs, and stopping it with its tools. | `ScanModel` | `QuitModel` |
-| `RecordWriting` | Whether the app still writes down what a clean or a Put Back changed. | `ScanModel` | `QuitModel` |
+| `RecordWriting` | Whether the app still writes down what a clean or a Put Back changed, or still moves a big thing to write down. | `ScanModel` | `QuitModel` |
 | `CleanedReading` | The record of what was cleaned, whether it can't be read, what couldn't be written, and reading it again. | `CleanedModel` | `CleanedViewModel` |
 | `Navigation` | The screen on show, showing another, and opening the window on one from outside it. | `WindowViewModel` | `OverviewViewModel`, `AndroidViewModel`, `AgentsViewModel`, `BiggestThingsViewModel`, `MenuBarViewModel`, `ScanIntent` |
 | `Scanning` | Whether a scan runs, whether the window's scan control is available, and starting a scan. | `ScanModel` | `MenuBarViewModel`, `ScanIntent` |
 | `LargeThingsFinding` | What else is big, how far the look for it is, the folders it couldn't look in, and starting a look. | `LargeThingsModel` | `BiggestThingsViewModel` |
 | `LargeThingMoving` | What keeps one of those things out of the Trash, what would go with it, and moving it there and back. | `LargeThingsModel` | `BiggestThingsViewModel` |
-| `WholeMacGiving` | The `WholeMac`, once there is a home to scan, and writing down what went or came back, which a quit waits for. | `ScanModel` | `LargeThingsModel` |
+| `WholeMacGiving` | The `WholeMac`, once there is a home to scan, and writing down what goes or comes back: a quit waits from the start of the move. | `ScanModel` | `LargeThingsModel` |
 | `WholeMac` | Looking for what else is big and looking through one thing, and moving one to the Trash and back. | The kit's `Engine` | `LargeThingsModel` |
 | `UpdateChecking` | Whether the build updates itself, whether a check can start, starting one, and the update that waits, with installing it once it is downloaded. | `UpdatesModel` | `MenuBarViewModel` |
 

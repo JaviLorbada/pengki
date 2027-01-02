@@ -31,4 +31,15 @@ final class RecordWriter {
             self.unended -= 1
         }
     }
+
+    /// Runs `change`, and writes down the line it answers, if any. It counts
+    /// as writing from the start: a quit that comes once something moved, and
+    /// before its line is here, would leave it out.
+    func write(after change: () async -> CleanedLine?) async {
+        self.unended += 1
+        if let line = await change() {
+            self.write([line])
+        }
+        self.unended -= 1
+    }
 }

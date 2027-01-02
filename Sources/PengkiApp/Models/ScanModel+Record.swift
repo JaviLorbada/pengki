@@ -7,7 +7,13 @@ extension ScanModel {
         self.writer?.isWriting ?? false
     }
 
-    func write(_ lines: [CleanedLine]) {
-        self.writer?.write(lines)
+    func write(after change: () async -> CleanedLine?) async {
+        guard let writer else {
+            // Without a record, it still moves.
+            _ = await change()
+            return
+        }
+
+        await writer.write(after: change)
     }
 }

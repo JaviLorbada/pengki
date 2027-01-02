@@ -7,12 +7,17 @@ import PengkiKit
 final class FakeWholeMacGiver: WholeMacGiving {
     let wholeMac: (any WholeMac)?
     private(set) var lines: [CleanedLine] = []
+    private(set) var isWriting = false
 
     init(_ mac: (any WholeMac)?) {
         self.wholeMac = mac
     }
 
-    func write(_ lines: [CleanedLine]) {
-        self.lines += lines
+    func write(after change: () async -> CleanedLine?) async {
+        self.isWriting = true
+        if let line = await change() {
+            self.lines.append(line)
+        }
+        self.isWriting = false
     }
 }

@@ -100,4 +100,15 @@ struct LargeThingsModelTrashTests {
         #expect(model.found.map(\.isInTrash) == [false, false])
         #expect(try await model.putBack(#require(model.found.first)) == nil)
     }
+
+    @Test
+    func `a quit waits from the start of a move and of a Put Back, not only once they are written down`() async throws {
+        var waits: [Bool] = []
+        self.mac.whileMoving = { waits.append(self.source.isWriting) }
+        let model = try await self.trashed()
+        self.mac.putBack = PutBackOutcome(restored: [self.trip.path])
+        _ = try await model.putBack(#require(model.found.first))
+        #expect(waits == [true, true])
+        #expect(!self.source.isWriting)
+    }
 }

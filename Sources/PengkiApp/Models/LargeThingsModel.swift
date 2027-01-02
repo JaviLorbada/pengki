@@ -88,33 +88,46 @@ extension LargeThingsModel: LargeThingMoving {
     }
 
     func moveToTrash(_ found: FoundThing, told: LargeThingCheck) async -> LargeThingRemoval? {
-        guard let removal = await self.source.wholeMac?.moveToTrash(found.thing, told: told) else {
+        guard let mac = self.source.wholeMac else {
             return nil
         }
 
-        if case let .moved(removed) = removal {
+        var removal: LargeThingRemoval?
+        await self.source.write {
+            let answer = await mac.moveToTrash(found.thing, told: told)
+            removal = answer
+            guard case let .moved(removed) = answer else {
+                return nil
+            }
+
             self.removed[found.id] = removed
             self.setInTrash(true, found.id)
-            self.source.write([removed.largeThingLine(by: .app, at: Date())])
+            return removed.largeThingLine(by: .app, at: Date())
         }
         return removal
     }
 
     func putBack(_ found: FoundThing) async -> PutBackOutcome? {
-        guard let removed = self.removed[found.id],
-              let outcome = await self.source.wholeMac?.putBack(moved: removed)
-        else {
+        guard let removed = self.removed[found.id], let mac = self.source.wholeMac else {
             return nil
         }
 
-        if !outcome.restored.isEmpty {
-            self.removed[found.id] = nil
-            self.setInTrash(false, found.id)
-            self.source.write([removed.largeThingPutBackLine(by: .app, at: Date())])
-        } else if !outcome.missing.isEmpty || !outcome.strays.isEmpty {
-            // Nothing Pengki knows of is there to put back any more.
-            self.removed[found.id] = nil
-            self.found.removeAll { $0.id == found.id }
+        var outcome: PutBackOutcome?
+        await self.source.write {
+            let answer = await mac.putBack(moved: removed)
+            outcome = answer
+            guard answer.restored.isEmpty else {
+                self.removed[found.id] = nil
+                self.setInTrash(false, found.id)
+                return removed.largeThingPutBackLine(by: .app, at: Date())
+            }
+
+            if !answer.missing.isEmpty || !answer.strays.isEmpty {
+                // Nothing Pengki knows of is there to put back any more.
+                self.removed[found.id] = nil
+                self.found.removeAll { $0.id == found.id }
+            }
+            return nil
         }
         return outcome
     }

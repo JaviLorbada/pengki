@@ -9,6 +9,7 @@ protocol WholeMacGiving: AnyObject {
     /// Nil without a home folder to scan.
     var wholeMac: (any WholeMac)? { get }
 
-    /// Writes down what went or came back, which a quit waits for.
-    func write(_ lines: [CleanedLine])
+    /// Runs `change`, and writes down what went or came back, if anything
+    /// did. A quit waits from the start.
+    func write(after change: () async -> CleanedLine?) async
 }
