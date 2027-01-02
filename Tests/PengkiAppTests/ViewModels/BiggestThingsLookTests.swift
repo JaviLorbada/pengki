@@ -98,4 +98,18 @@ struct BiggestThingsLookTests {
         #expect(self.large.putBacks == [self.trip.path])
         #expect(model.current?.place.path == self.trip.path)
     }
+
+    @Test
+    func `one in the Trash stays listed past the first 50, as its Put Back is only there`() {
+        let films = (1...50).map { LargeThing(path: "/h/Movies/\($0).mov", kind: .video, kilobytes: 90_000_000) }
+        let notes = LargeThing(path: "/h/Work/Notes", kind: .folder, kilobytes: 2)
+        self.large.found = films.map { FoundThing(thing: $0) }
+        let model = self.model()
+        #expect(model.things.count == 50)
+
+        self.large.found.append(FoundThing(thing: notes, isInTrash: true))
+        #expect(model.things.count == 51)
+        #expect(model.things.last?.place.path == notes.path)
+        #expect(model.note.hasPrefix("the first 50 of "), "the caches are still left out")
+    }
 }

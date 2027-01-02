@@ -49,7 +49,7 @@ final class BiggestThingsViewModel {
 
     /// The things the list shows, what frees the most first.
     var things: [BigThing] {
-        Array(self.found.prefix(self.limit))
+        self.shown(of: self.found)
     }
 
     /// The selected thing while the list shows it, or else its first.
@@ -99,9 +99,9 @@ final class BiggestThingsViewModel {
     /// Beside the list's title: when a thing is flagged, or how many are
     /// left out.
     var note: String {
-        let count = self.found.count
-        if count > self.limit {
-            return "the first \(self.limit) of \(count)"
+        let found = self.found
+        if self.shown(of: found).count < found.count {
+            return "the first \(self.limit) of \(found.count)"
         }
         return self.filter == .gatheringDust ? "flagged after \(self.preferences.staleDays) days unused" : ""
     }
@@ -112,6 +112,12 @@ final class BiggestThingsViewModel {
             return "Looking for the biggest things…"
         }
         return self.biggest.list(.everything).isEmpty ? "Nothing found yet." : "Nothing is flagged as unused."
+    }
+
+    /// The first of `found`, and any past them in the Trash: only this list
+    /// has their Put Back.
+    private func shown(of found: [BigThing]) -> [BigThing] {
+        found.prefix(self.limit) + found.dropFirst(self.limit).filter(\.isInTrash)
     }
 
     private var found: [BigThing] {
