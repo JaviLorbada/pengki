@@ -88,7 +88,8 @@ extension LargeThingsModel: LargeThingMoving {
     }
 
     func moveToTrash(_ found: FoundThing, told: LargeThingCheck) async -> LargeThingRemoval? {
-        guard let mac = self.source.wholeMac else {
+        // A look that saw it before it went would list it as if it were still there.
+        guard self.look == .ended, let mac = self.source.wholeMac else {
             return nil
         }
 
@@ -108,7 +109,7 @@ extension LargeThingsModel: LargeThingMoving {
     }
 
     func putBack(_ found: FoundThing) async -> PutBackOutcome? {
-        guard let removed = self.removed[found.id], let mac = self.source.wholeMac else {
+        guard self.look == .ended, let removed = self.removed[found.id], let mac = self.source.wholeMac else {
             return nil
         }
 

@@ -102,6 +102,18 @@ struct LargeThingsModelTrashTests {
     }
 
     @Test
+    func `nothing moves or comes back while a look runs, which may have seen it before`() async throws {
+        let model = try await self.trashed()
+        let found = model.found
+        model.scanStarted()
+        #expect(await model.moveToTrash(found[1], told: self.mac.check) == nil, "a look is due")
+        model.look(besides: [])
+        #expect(await model.moveToTrash(found[1], told: self.mac.check) == nil)
+        #expect(await model.putBack(found[0]) == nil)
+        #expect(self.mac.told.count == 1, "only the one before the look moved")
+    }
+
+    @Test
     func `a quit waits from the start of a move and of a Put Back, not only once they are written down`() async throws {
         var waits: [Bool] = []
         self.mac.whileMoving = { waits.append(self.source.isWriting) }

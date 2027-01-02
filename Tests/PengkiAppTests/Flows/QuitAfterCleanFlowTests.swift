@@ -78,6 +78,8 @@ struct QuitAfterCleanFlowTests {
         let app = await self.fake.scannedApp()
         let home = try #require(app.scan.policy?.homeReal)
         let trip = FoundThing(thing: LargeThing(path: "\(home)/Work/Trip", kind: .folder, kilobytes: 300))
+        app.largeThings.look(besides: [])
+        await Condition { app.largeThings.look == .ended }.met()
         let told = try #require(await app.largeThings.check(trip))
         if !putsBack {
             self.fake.record.answer = .never
