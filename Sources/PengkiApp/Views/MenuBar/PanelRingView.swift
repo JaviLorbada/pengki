@@ -74,6 +74,11 @@ struct PanelRingView: View {
                 .font(.caption)
                 .foregroundStyle(.muted)
         }
+        // The number changes at once, so it takes its new place at once too:
+        // the clean's animation left it where the longer one began, to drift back.
+        .transaction { transaction in
+            transaction.animation = nil
+        }
         .accessibilityElement(children: .combine)
     }
 
