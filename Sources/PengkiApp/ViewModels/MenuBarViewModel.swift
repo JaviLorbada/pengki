@@ -68,8 +68,13 @@ final class MenuBarViewModel {
         RingMeal(
             bites: self.caches.bites(removedBytes: self.results.removedBytes),
             isCleaning: self.results.isCleaning,
-            cleanNumber: self.results.cleansBegun,
+            cleanNumber: self.cleanNumber,
         )
+    }
+
+    /// The clean that runs, or ran last, by number.
+    var cleanNumber: Int {
+        self.results.cleansBegun
     }
 
     /// Not while a clean takes what is ticked.

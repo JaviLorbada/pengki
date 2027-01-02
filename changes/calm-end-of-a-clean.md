@@ -1,0 +1,1 @@
+- In the menu bar panel, the bites stand still for less time as a clean ends, and the ring closes only once the last crumbs have fallen.

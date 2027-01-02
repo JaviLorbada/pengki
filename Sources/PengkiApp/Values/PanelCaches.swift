@@ -85,10 +85,11 @@ struct PanelCaches {
 
     /// The ring's pieces, a row's each: always every one, with 0 for what has
     /// nothing left, since Charts can crash when a sector leaves a ring that
-    /// moves.
-    var slices: [PanelSlice] {
-        zip(Self.families, self.shares()).map { family, share in
-            let eaten = self.tally.isCleaning ? self.taken(of: family)?.portion(of: share) : nil
+    /// moves. `keepingCleaned` leaves the bites of a clean their place after it.
+    func slices(keepingCleaned: Bool = false) -> [PanelSlice] {
+        zip(Self.families, self.shares(keepingCleaned: keepingCleaned)).map { family, share in
+            let isEaten = keepingCleaned || self.tally.isCleaning
+            let eaten = isEaten ? self.taken(of: family)?.portion(of: share) : nil
             return PanelSlice(family: family, share: share, eaten: eaten ?? 0, tone: self.tone(of: family))
         }
     }

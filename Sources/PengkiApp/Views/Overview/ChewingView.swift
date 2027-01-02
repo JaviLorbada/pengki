@@ -49,6 +49,8 @@ struct ChewingView: View {
             }
         }
         .padding(-self.margin)
+        // Also true before the first of them has gone in.
+        .preference(key: BitesMoveKey.self, value: self.isMoving || self.taken > self.chews.times.count)
         .onChange(of: self.taken, initial: true) { _, taken in
             let now = Date.now.timeIntervalSinceReferenceDate
             let chews = self.showsAtOnce ? BiteChews(alreadyIn: taken) : self.chews.taking(taken, at: now)

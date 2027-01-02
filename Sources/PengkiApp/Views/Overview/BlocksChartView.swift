@@ -204,7 +204,7 @@ private struct TreemapCellView: View {
             .padding(.horizontal, BlocksChartView.labelPadding.horizontal)
             .padding(.vertical, BlocksChartView.labelPadding.vertical)
             .frame(width: max(self.frame.width, 0), height: max(self.frame.height, 0), alignment: .topLeading)
-            .animation(self.isCleaning ? Motion.bite : Motion.healing) { $0.opacity(self.isEaten ? 0 : 1) }
+            .animation(self.isCleaning ? Motion.bite : Motion.healing()) { $0.opacity(self.isEaten ? 0 : 1) }
             .background {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(self.contrast.blockFill(self.row.item, selected: self.selected))
@@ -213,7 +213,7 @@ private struct TreemapCellView: View {
                         lineWidth: self.contrast.blockEdgeWidth,
                     )
                     // Handed over to the bites at once, as the two would show through each other.
-                    .animation(self.isCleaning ? nil : Motion.healing) { $0.opacity(self.isEaten ? 0 : 1) }
+                    .animation(self.isCleaning ? nil : Motion.healing()) { $0.opacity(self.isEaten ? 0 : 1) }
             }
             .opacity(self.row.isLive || self.isEaten ? 1 : self.contrast.pending)
             .opacity(self.overview.isListed(self.row.item) ? 1 : self.contrast.dimmed)

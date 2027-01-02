@@ -88,7 +88,7 @@ struct PanelCacheRowTests {
             let rows = [ScanRow(.npmCache, state, kilobytes: 1000), ScanRow(.homebrew, .measured, kilobytes: homebrew)]
             let caches = PanelCaches(Tally(ordered: rows), chosen: nil)
             return AccessibilityTree(
-                PanelRingView(caches: caches) { RingMeal(bites: [], isCleaning: false, cleanNumber: 0) }
+                PanelRingView(caches: caches, cleanNumber: 0) { RingMeal(bites: [], isCleaning: false, cleanNumber: 0) }
                     .environment(FakeApp().app().ringBites),
                 width: 100,
                 height: 100,

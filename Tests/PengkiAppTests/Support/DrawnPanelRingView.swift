@@ -6,7 +6,7 @@ struct DrawnPanelRingView: View {
     let menuBar: MenuBarViewModel
 
     var body: some View {
-        PanelRingView(caches: self.menuBar.caches) { self.menuBar.meal }
+        PanelRingView(caches: self.menuBar.caches, cleanNumber: self.menuBar.cleanNumber) { self.menuBar.meal }
             .foregroundStyle(.black)
             .background(.white)
     }
