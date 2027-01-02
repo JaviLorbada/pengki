@@ -18,6 +18,8 @@ struct BiteChews {
     /// The longest the bites the clean has got ahead by take to go in.
     private let catchUp = 0.6
     private let jolting = 0.2
+    /// How long a chunk takes to lose the ring's full width.
+    private let thinning = 0.12
 
     /// When everything has stopped moving.
     var settled: TimeInterval {
@@ -103,15 +105,27 @@ struct BiteChews {
         return (transform: transform, opacity: 1 - progress * progress)
     }
 
-    /// How far what is left has jolted at `now` toward the latest bite,
-    /// pulled `toward` it as its chunk tears off.
-    func jolt(at now: TimeInterval, toward direction: CGVector) -> CGSize {
-        let done = self.done(at: now)
-        guard let age = self.age(of: done, at: now), age < self.jolting else {
-            return .zero
+    /// How much of the ring's full width bite `bite`'s chunk still has over
+    /// its own at `now`: all of it as it tears off, as what it was part of
+    /// was drawn, then less and less, so it doesn't turn thin at once.
+    func fullness(of bite: Int, at now: TimeInterval) -> Double {
+        guard let age = self.age(of: bite, at: now) else {
+            return 1
         }
 
-        let pull = 1.4 * sin(.pi * age / self.jolting)
+        let progress = min(1, age / self.thinning)
+        return 1 - progress * progress * (3 - 2 * progress)
+    }
+
+    /// How far what is left has jolted at `now` toward the latest bite,
+    /// pulled `toward` it as its chunk tears off. When bites come faster than
+    /// it settles, the strongest pull holds, or it would jump back at each.
+    func jolt(at now: TimeInterval, toward direction: CGVector) -> CGSize {
+        let pull = self.moving(at: now)
+            .compactMap { self.age(of: $0, at: now) }
+            .filter { $0 < self.jolting }
+            .map { 1.4 * sin(.pi * $0 / self.jolting) }
+            .max() ?? 0
         return CGSize(width: direction.dx * pull, height: direction.dy * pull)
     }
 }

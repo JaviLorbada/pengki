@@ -1,0 +1,1 @@
+- The bites a clean takes out of the ring move more smoothly: a piece no longer turns thin at once as it breaks off, and the ring no longer shakes at each bite.

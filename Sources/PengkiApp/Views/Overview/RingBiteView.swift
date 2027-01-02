@@ -89,7 +89,8 @@ struct RingBiteView: View {
         )
     }
 
-    private func draw(
+    /// Draws a moment of the bites in `ring`, with `room` around it.
+    func draw(
         _ chews: BiteChews,
         at now: TimeInterval,
         in context: inout GraphicsContext,
@@ -134,7 +135,9 @@ struct RingBiteView: View {
                 away: shape.outward(at: origin),
                 spin: noise.value(5) * 2 - 1,
             ) {
-                self.carry(chunk, of: bite, in: shape, flight: flight, context: context)
+                let fullness = chews.fullness(of: bite, at: now)
+                let cuts = [shape.edge(bite - 1), shape.edge(bite)]
+                self.carry(chunk, cuts: cuts, flight: flight, fullness: fullness, context: context)
             }
             guard let age = chews.age(of: bite, at: now) else {
                 continue
@@ -150,20 +153,23 @@ struct RingBiteView: View {
         }
     }
 
-    /// Bite `bite`'s chunk where its flight has got to, its cuts in shadow.
+    /// A bite's chunk where its flight has got to, its cuts in shadow.
+    /// With a `fullness` of 1 it is as wide as the ring it was part of, and
+    /// its cuts don't show yet.
     private func carry(
         _ chunk: Path,
-        of bite: Int,
-        in shape: BiteShape,
+        cuts: [[CGPoint]],
         flight: (transform: CGAffineTransform, opacity: Double),
+        fullness: Double,
         context: GraphicsContext,
     ) {
         var carried = context
         carried.opacity = flight.opacity
         carried.concatenate(flight.transform)
-        carried.fill(chunk, with: .color(self.color))
+        self.fill(chunk, with: .color(self.color), fullness: fullness, in: &carried)
         carried.clip(to: chunk)
-        for cut in [shape.edge(bite - 1), shape.edge(bite)] where !cut.isEmpty {
+        carried.opacity *= 1 - fullness
+        for cut in cuts where !cut.isEmpty {
             carried.stroke(
                 Path { $0.addLines(cut) },
                 with: .color(self.color.mix(with: .black, by: 0.3)),
@@ -189,13 +195,22 @@ struct RingBiteView: View {
     }
 
     /// Filled, then drawn over with a line twice the corner wide, it has the
-    /// chart's rounded corners.
-    private func fill(_ path: Path, with shading: GraphicsContext.Shading, in context: inout GraphicsContext) {
+    /// chart's rounded corners. The line is thinner with less `fullness`.
+    private func fill(
+        _ path: Path,
+        with shading: GraphicsContext.Shading,
+        fullness: Double = 1,
+        in context: inout GraphicsContext,
+    ) {
         context.fill(path, with: shading)
+        guard fullness > 0 else {
+            return
+        }
+
         context.stroke(
             path,
             with: shading,
-            style: StrokeStyle(lineWidth: 2 * self.corner / self.scale, lineJoin: .round),
+            style: StrokeStyle(lineWidth: 2 * self.corner / self.scale * fullness, lineJoin: .round),
         )
     }
 }

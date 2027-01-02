@@ -134,4 +134,23 @@ struct BiteChewsTests {
         #expect(chews.jolt(at: 0.1, toward: away).height < -0.5)
         #expect(chews.jolt(at: 1, toward: away) == .zero)
     }
+
+    @Test
+    func `bites close together never let what is left jump back`() {
+        let chews = BiteChews().taking(13, at: 0)
+        let away = CGVector(dx: 1, dy: 0)
+        let pulls = (0...120).map { chews.jolt(at: Double($0) / 120, toward: away).width }
+        #expect(zip(pulls, pulls.dropFirst()).allSatisfy { abs($1 - $0) < 0.2 })
+        #expect((pulls.max() ?? 0) <= 1.4, "no further than with one bite")
+        #expect(pulls.last == 0)
+    }
+
+    @Test
+    func `a chunk is as wide as the ring when it tears off, then thins little by little`() {
+        let chews = BiteChews().taking(1, at: 0)
+        let widths = (0...24).map { chews.fullness(of: 1, at: Double($0) / 120) }
+        #expect(widths.first == 1)
+        #expect(widths.last == 0)
+        #expect(zip(widths, widths.dropFirst()).allSatisfy { $1 <= $0 && $0 - $1 < 0.15 })
+    }
 }
