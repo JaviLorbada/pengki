@@ -22,7 +22,9 @@ struct LargeThingQuestion: Equatable {
     ///   - home: the home folder, resolved.
     init(_ found: FoundThing, contents: LargeThingContents, home: String) {
         let place = LargeThingPlace(of: found.thing.path, home: home).inSentence
-        let size = "\(contents.isComplete ? "" : "At least ")\(SizeText.of(kilobytes: contents.kilobytes))"
+        let size = contents.measuredKilobytes.map {
+            "\(contents.isComplete ? "" : "At least ")\(SizeText.of(kilobytes: $0))"
+        } ?? "Size unknown"
         self.title = "Move “\(found.name)” to the Trash?"
         self.detail = "\(size), in \(place). You can put it back until you empty the Trash."
         self.cautions = [

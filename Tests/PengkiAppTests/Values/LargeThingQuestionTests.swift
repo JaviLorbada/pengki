@@ -86,4 +86,11 @@ struct LargeThingQuestionTests {
         #expect(question.detail.hasPrefix("At least \(self.size), in Work."))
         #expect(question.cautions == ["Pengki couldn't look at all of it, so there may be more in it than this says."])
     }
+
+    @Test
+    func `when Pengki couldn't measure any of it, the size is unknown, not zero`() {
+        let detail = { self.question(contents: LargeThingContents(kilobytes: 0, isComplete: $0)).detail }
+        #expect(detail(false) == "Size unknown, in Work. You can put it back until you empty the Trash.")
+        #expect(detail(true).hasPrefix("0 KB, in Work."), "an empty one is measured")
+    }
 }
