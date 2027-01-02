@@ -70,6 +70,21 @@ struct LargeThingCheckTests {
     }
 
     @Test
+    func `one whose folder became a link while Pengki looked has to stay`() async throws {
+        let trip = self.work()
+        let work = self.path("Work")
+        let elsewhere = self.path("Elsewhere")
+        let tools = self.mac.tools
+        tools.onOpenFiles = {
+            try? FileManager.default.moveItem(atPath: work, toPath: elsewhere)
+            try? FileManager.default.createSymbolicLink(atPath: work, withDestinationPath: elsewhere)
+        }
+        let engine = try Engine(config: self.engine.config, tools: tools.tools)
+        #expect(await engine.check(trip).protection == .moved)
+        #expect(FileSystem.exists("\(elsewhere)/Trip"))
+    }
+
+    @Test
     func `one that Pengki can't look at isn't said to be gone`() async {
         let trip = self.work()
         unsafe chmod(self.path("Work"), 0)

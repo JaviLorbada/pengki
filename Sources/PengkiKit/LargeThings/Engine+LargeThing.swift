@@ -17,7 +17,11 @@ extension Engine {
 
         var contents = seen
         contents.programs = await self.tools.openFiles.programs(using: thing.path)
-        // What was found may be another's, when one took its place meanwhile.
+        // The look took a while: a folder above may be a link by now, and what
+        // was found may be another's, when one took its place.
+        if let protection = LargeThingProtection(thing, policy: policy, places: self.largeThingsPlaces) {
+            return LargeThingCheck(protection: protection)
+        }
         guard let before, FileID(thing.path) == before else {
             return LargeThingCheck(protection: .moved)
         }
