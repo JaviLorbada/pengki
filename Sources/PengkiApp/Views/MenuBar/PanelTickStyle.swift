@@ -3,7 +3,8 @@ import SwiftUI
 /// A tick in the color of what it ticks, as Calendar's sidebar has them, so
 /// it is the legend too. The system's checkbox takes only the accent color.
 /// A click anywhere on the row changes it, and VoiceOver reads the system's
-/// own toggle.
+/// own toggle. It can't be used only while a clean runs, and looks the same
+/// then: a quick clean would dim it and bring it back in a flash.
 struct PanelTickStyle: ToggleStyle {
     static let side: CGFloat = 14
     /// Between the tick and its label.
@@ -20,7 +21,7 @@ struct PanelTickStyle: ToggleStyle {
                 configuration.label
             }
         }
-        .buttonStyle(PanelMenuItemStyle())
+        .buttonStyle(PanelMenuItemStyle(dimsWhenDisabled: false))
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }
         }

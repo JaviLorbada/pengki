@@ -1,0 +1,1 @@
+- In the menu bar panel, the ring's number stays in the middle as a clean changes it, and the caches' marks no longer flash.

@@ -35,7 +35,7 @@ struct PanelCacheRowView: View {
                 self.label
             }
         }
-        .buttonStyle(PanelMenuItemStyle())
+        .buttonStyle(PanelMenuItemStyle(dimsWhenDisabled: false))
     }
 
     private var label: some View {
