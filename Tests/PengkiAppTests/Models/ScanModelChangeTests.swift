@@ -34,11 +34,13 @@ struct ScanModelChangeTests {
         #expect(listed == ListedInside(items: [.swiftpmBuilds]))
         #expect(scan.listed(inside: "\(policy.homeReal)/Wor") == ListedInside(), "a name's start isn't a folder")
         var canClean = true
+        var canScan = true
         let went = await scan.change(listed) { _ in
             canClean = scan.canBeginCleaning
+            canScan = scan.canScanOrStop
             return self.move(trip, to: aside)
         }
-        #expect(went && !canClean, "no clean starts meanwhile")
+        #expect(went && !canClean && !canScan, "no clean and no scan starts meanwhile")
         #expect(scan.rows[.swiftpmBuilds]?.kilobytes == 100)
         let cameBack = await scan.change(listed) { _ in self.move(aside, to: trip) }
         #expect(cameBack)
