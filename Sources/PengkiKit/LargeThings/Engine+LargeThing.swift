@@ -62,7 +62,7 @@ extension Engine {
             switch try self.trash(thing.path, approved: id) {
             case var .removed(removed):
                 removed.date = self.dependencies.clock.now()
-                removed.kilobytes = contents.kilobytes
+                removed.kilobytes = contents.measuredKilobytes
                 removed.atLeast = !contents.isComplete
                 return .moved(removed)
             case let .kept(warning):

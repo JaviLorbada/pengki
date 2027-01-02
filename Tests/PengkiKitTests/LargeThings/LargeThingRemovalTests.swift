@@ -141,6 +141,18 @@ struct LargeThingRemovalTests {
         unsafe chmod("\(trashed)/Closed", 0o755)
     }
 
+    @Test
+    func `one it can't look in at all goes too, without a number for its size`() async throws {
+        let thing = self.work()
+        unsafe chmod(thing.path, 0o300)
+        let told = await self.engine.check(thing)
+        let removed = try await self.went(thing, self.engine.moveToTrash(thing, told: told))
+        let trashed = try #require(removed.trashed)
+        unsafe chmod(trashed, 0o755)
+        #expect(removed.kilobytes == nil)
+        #expect(removed.atLeast)
+    }
+
     @Test(arguments: ["Notes/.git", ".git", "build/App.xcarchive"])
     func `what turned up since the question comes back, to ask again`(_ name: String) async throws {
         let thing = self.work()
