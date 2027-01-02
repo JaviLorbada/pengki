@@ -20,6 +20,16 @@ struct DrawnView {
         self.host.layoutSubtreeIfNeeded()
     }
 
+    /// Takes the view out of the window, as when the menu bar panel closes.
+    func close() {
+        self.window.contentView = nil
+    }
+
+    /// Puts it back, as when the panel opens again.
+    func open() {
+        self.window.contentView = self.host
+    }
+
     /// What it draws now, with every change made so far.
     func picture() -> Data {
         CATransaction.flush()

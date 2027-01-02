@@ -312,8 +312,8 @@ extension CleaningModel {
             changes.ends { self.cleaned(item, outcome, of: result) }
         }
 
-        await changes.showLast()
-        self.scan.endCleaning(warnings: leftAlone.flatMap(\.lines))
+        await changes.showLast(atOnce: self.isCleaningForPanel)
+        self.endCleaning(warnings: leftAlone.flatMap(\.lines))
         self.show(.leftAlone(leftAlone, gone: gone))
     }
 
@@ -358,7 +358,7 @@ extension CleaningModel {
     /// Changes what an item's end changes beside its row, with the row's own
     /// animation. SwiftUI draws the window again, at once, for each change that
     /// moves another way than the one before it, or not at all.
-    private func moving(_ change: () -> Void) {
+    func moving(_ change: () -> Void) {
         withAnimation(Motion.animation(.easeInOut(duration: 0.4))) { change() }
     }
 

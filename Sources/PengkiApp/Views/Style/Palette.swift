@@ -256,12 +256,17 @@ enum Motion {
     /// How the ring closes up once a clean ends, after its last chunks have
     /// flown; with Reduce Motion, at once after the fade.
     static var closing: Animation {
-        self.reduced ? .linear(duration: 0.01).delay(0.4) : .easeInOut(duration: 0.6).delay(0.9)
+        self.closing(after: 0.9)
+    }
+
+    /// The same, `wait` seconds later: none for a ring that knows when its last crumbs have fallen.
+    static func closing(after wait: Double) -> Animation {
+        self.reduced ? .linear(duration: 0.01).delay(0.4) : .easeInOut(duration: 0.6).delay(wait)
     }
 
     /// How the tooth marks on what stays of a segment go, as the ring starts to close up.
-    static var healing: Animation {
-        self.reduced ? self.closing : .linear(duration: 0.1).delay(0.9)
+    static func healing(after wait: Double = 0.9) -> Animation {
+        self.reduced ? self.closing : .linear(duration: 0.1).delay(wait)
     }
 }
 

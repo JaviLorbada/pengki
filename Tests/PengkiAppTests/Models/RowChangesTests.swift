@@ -16,8 +16,23 @@ struct RowChangesTests {
         }
         #expect(self.shown.lines.isEmpty)
 
-        await changes.showLast()
+        await changes.showLast(atOnce: false)
         #expect(self.shown.lines == ["npm starts", "pip starts", "npm ends", "pip ends"])
+    }
+
+    @Test
+    func `at once, the starts and the ends show in one turn`() async {
+        let changes = RowChanges(wait: .seconds(600))
+        changes.starts {
+            self.shown.lines.append("npm starts")
+            Task {
+                self.shown.lines.append("another turn")
+            }
+        }
+        changes.ends { self.shown.lines.append("npm ends") }
+
+        await changes.showLast(atOnce: true)
+        #expect(self.shown.lines == ["npm starts", "npm ends"])
     }
 
     @Test
@@ -39,8 +54,8 @@ struct RowChangesTests {
         }
 
         changes.ends { self.shown.lines.append("ends") }
-        await changes.showLast()
-        await changes.showLast()
+        await changes.showLast(atOnce: false)
+        await changes.showLast(atOnce: false)
         #expect(self.shown.lines == ["starts", "ends"])
     }
 

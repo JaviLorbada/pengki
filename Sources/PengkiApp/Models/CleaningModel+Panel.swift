@@ -20,6 +20,16 @@ extension CleaningModel: PanelCleaning {
         self.run.isForPanel = false
     }
 
+    /// Gives the rows back after a clean. The panel's ends as its last item's
+    /// row moves, for the window to draw the two once.
+    func endCleaning(warnings: [String]) {
+        if self.isCleaningForPanel {
+            self.moving { self.scan.endCleaning(warnings: warnings) }
+        } else {
+            self.scan.endCleaning(warnings: warnings)
+        }
+    }
+
     func kilobytesInTrash(of items: [Item]) -> Int64? {
         let sizes = items.filter(self.takenForPanel.contains).compactMap { item in
             if let row = self.scan.rows[item], row.canPutBack {

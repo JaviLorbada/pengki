@@ -334,7 +334,10 @@ bites go on after the clean for about a second; they never hold it up. Opened in
 the middle of a clean, or after one, the panel shows what is left, and only the
 bites still to come move. The window doesn't move during that clean: it shows at
 once what the clean changes (`StillWindow`). If both moved, the bites in the
-panel would stop at each frame of the window.
+panel would stop at each frame of the window. For the same reason the window is
+drawn once as that clean ends, with the first bites of a quick one, and not
+again while they move. The panel's ring closes up when the last crumbs have
+fallen, not a fixed time after the clean.
 
 In the blocks, the bites are mouthfuls from the top left corner in, about
 eleven for a big block and one for a small one. The block's label goes as

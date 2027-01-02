@@ -7,18 +7,33 @@ import SwiftUI
 struct PanelRingView: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     let caches: PanelCaches
+    /// The clean that runs, or ran last.
+    let cleanNumber: Int
     let meal: () -> RingMeal
     private let innerRatio = 0.8
+    /// The last clean the ring has closed up after: it keeps the place of what
+    /// a clean took until its last crumbs have fallen.
+    @State private var closedAfter: Int?
+
+    init(caches: PanelCaches, cleanNumber: Int, meal: @escaping () -> RingMeal) {
+        self.caches = caches
+        self.cleanNumber = cleanNumber
+        self.meal = meal
+        // A ring that comes on screen after a clean has nothing to wait for.
+        self._closedAfter = State(initialValue: caches.tally.isCleaning ? nil : cleanNumber)
+    }
 
     var body: some View {
         let contrast = ChartContrast(self.colorSchemeContrast)
-        let slices = self.caches.slices
+        let isCleaning = self.caches.tally.isCleaning
+        let isOpen = isCleaning || self.closedAfter != self.cleanNumber
+        let slices = self.caches.slices(keepingCleaned: isOpen)
         let isEaten = slices.contains { $0.eaten > 0 }
         ZStack {
             RingView(
                 segments: slices.flatMap { slice in
                     [
-                        // Room for the bites, which closes up once the clean ends.
+                        // Room for the bites, which closes up once they have settled.
                         RingView.Segment(id: "\(slice.family.name) eaten", weight: slice.eaten, color: .clear),
                         RingView.Segment(
                             id: slice.family.name,
@@ -49,11 +64,21 @@ struct PanelRingView: View {
                     // Under half the window's ring across, and up to the panel's edge.
                     scale: 0.42,
                     margin: 16,
+                    closesAfter: 0,
                     look: { self.look(of: $0, in: slices, contrast) },
-                    meal: self.meal,
+                    meal: {
+                        let meal = self.meal()
+                        return RingMeal(bites: meal.bites, isCleaning: isOpen, cleanNumber: meal.cleanNumber)
+                    },
                 )
             }
-            .animation(isEaten ? nil : Motion.closing, value: isEaten)
+            // By the clean's number, as the ring may never draw a short one running.
+            .backgroundPreferenceValue(BitesMoveKey.self) { moves in
+                Color.clear.onChange(of: isCleaning || moves ? nil : self.cleanNumber) { _, settled in
+                    self.closedAfter = settled ?? self.closedAfter
+                }
+            }
+            .animation(isEaten ? nil : Motion.closing(after: 0), value: isEaten)
             .animation(Motion.animation(), value: slices.map(\.share))
             .animation(Motion.animation(.easeInOut(duration: 0.25)), value: slices.map(\.tone))
             if self.caches.hasNothingToClean {

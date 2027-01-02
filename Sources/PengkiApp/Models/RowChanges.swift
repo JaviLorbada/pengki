@@ -27,10 +27,11 @@ final class RowChanges {
 
     /// Shows what still waits, as the clean is over. The caller ends the clean
     /// in the same turn, for the window to draw both at once, before the bites
-    /// move. The ring first has to draw each item as started, or it keeps the
-    /// piece that the bites eat.
-    func showLast() async {
-        if !self.starts.isEmpty {
+    /// move. The window's ring first has to draw each item as started, or it
+    /// keeps the piece that the bites eat. With `atOnce` there is no such draw:
+    /// the menu bar panel's ring keeps the place by itself.
+    func showLast(atOnce: Bool) async {
+        if !self.starts.isEmpty, !atOnce {
             self.showStarts()
             try? await Task.sleep(for: .milliseconds(20))
         }

@@ -47,7 +47,7 @@ struct PanelCachesTests {
         let caches = PanelCaches(self.tally, chosen: nil)
         #expect(caches.rows.map(\.family) == [.xcode, .swiftPackages, .npm, .otherTools])
         #expect(caches.rows.map(\.kilobytes) == [8000, 3000, 1000, 2000])
-        #expect(caches.slices.map(\.family) == caches.rows.map(\.family))
+        #expect(caches.slices().map(\.family) == caches.rows.map(\.family))
         #expect(caches.reclaimableKilobytes == 14000)
     }
 
@@ -94,7 +94,7 @@ struct PanelCachesTests {
                 row.kilobytes == last.kilobytes || !Set(measured).isDisjoint(with: row.family.items)
             })
             #expect(caches.rows.compactMap(\.kilobytes).reduce(0, +) == caches.reclaimableKilobytes)
-            let pieces = caches.slices
+            let pieces = caches.slices()
             #expect(pieces.map(\.family) == last.map(\.family), "the ring's keep their order too")
             #expect(pieces.first { $0.family == .xcode }.map { $0.share > 0 } == true, "and never drop to 0")
         }
@@ -178,7 +178,7 @@ struct PanelCachesTests {
                 ScanRow(.npmCache, .waiting, kilobytes: 0, previous: 1000),
             ]),
             chosen: [.xcode, .swiftPackages, .npm],
-        ).slices
+        ).slices()
         #expect(slices.map(\.tone) == [.ticked, .ticked, .lastScan, .unticked])
         #expect(slices.map { $0.share > 0 } == [true, false, true, false])
         #expect(abs(slices.reduce(0) { $0 + $1.share } - 1) < 0.001)
@@ -197,7 +197,7 @@ struct PanelCachesTests {
         let npm = ItemResult(.npmCache, kilobytes: 2_343_750)
         for items in [small + large, small] {
             let tally = Tally(measured: [npm] + items.map { ItemResult($0.item, kilobytes: $0.blocks * 65536) })
-            let slices = PanelCaches(tally, chosen: nil).slices
+            let slices = PanelCaches(tally, chosen: nil).slices()
             let largestFirst = slices
                 .sorted { tally.kilobytes(of: $0.family) > tally.kilobytes(of: $1.family) }
             #expect(largestFirst.map(\.family) == slices.sorted { $0.share > $1.share }.map(\.family))
@@ -210,7 +210,7 @@ struct PanelCachesTests {
         let slices = PanelCaches(
             Tally(measured: [ItemResult(.derivedData, kilobytes: 190_000_000), ItemResult(.npmCache, kilobytes: 9)]),
             chosen: nil,
-        ).slices
+        ).slices()
         #expect(slices.first { $0.family == .npm }?.share == ChartScale.minimumShare)
         #expect(slices.map(\.family) == [.xcode, .swiftPackages, .npm, .otherTools])
     }
