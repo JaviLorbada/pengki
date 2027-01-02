@@ -20,7 +20,8 @@ struct LargeThingQuestion: Equatable {
     /// - Parameters:
     ///   - contents: what would go, as Pengki just saw it.
     ///   - home: the home folder, resolved.
-    init(_ found: FoundThing, contents: LargeThingContents, home: String) {
+    ///   - isAgain: whether there was more in it after the last yes.
+    init(_ found: FoundThing, contents: LargeThingContents, home: String, isAgain: Bool = false) {
         let place = LargeThingPlace(of: found.thing.path, home: home).inSentence
         let size = contents.measuredKilobytes.map {
             "\(contents.isComplete ? "" : "At least ")\(SizeText.of(kilobytes: $0))"
@@ -28,6 +29,7 @@ struct LargeThingQuestion: Equatable {
         self.title = AppLibrary(found.thing)?.storeTitle ?? "Move “\(found.name)” to the Trash?"
         self.detail = "\(size), in \(place). You can put it back until you empty the Trash."
         self.cautions = [
+            isAgain ? "It changed since you answered, so Pengki asks again." : nil,
             Self.open(contents.programs, isApp: found.thing.kind == .app),
             contents.cloud.map { "It goes from \($0) too, and from your other devices." },
             found.thing.kind == .appData ? "\(found.app?.name ?? "Its app") loses what it keeps there." : nil,
