@@ -177,6 +177,7 @@ private struct UnavailableTool: SimctlClient, BrewClient, XcodeDefaultsReading, 
 
     func unavailableDevicesListing() async -> String { "" }
     func programs(in folders: [String]) async -> [String: String] { [:] }
+    func programs(using path: String) async -> [String] { [] }
     func runtimesJSON() async -> Data? { nil }
     func devicesJSON(in set: Simulator.DeviceSet) async -> Data? { nil }
     func deleteUnavailable() async -> Bool { false }
