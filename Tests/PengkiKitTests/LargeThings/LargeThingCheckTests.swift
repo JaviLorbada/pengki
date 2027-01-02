@@ -139,4 +139,19 @@ struct LargeThingCheckTests {
         #expect(told.protection == nil)
         #expect(!told.canGo)
     }
+
+    @Test
+    func `one stopped while Pengki asks who has it open says nothing either`() async throws {
+        let thing = self.work()
+        let tools = self.mac.tools
+        tools.onOpenFiles = {
+            unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+        }
+        let engine = try Engine(config: self.engine.config, tools: tools.tools)
+        let told = await Task {
+            await engine.check(thing)
+        }.value
+        #expect(told.protection == nil)
+        #expect(!told.canGo)
+    }
 }

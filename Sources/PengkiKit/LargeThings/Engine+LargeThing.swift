@@ -17,6 +17,10 @@ extension Engine {
 
         var contents = seen
         contents.programs = await self.tools.openFiles.programs(using: thing.path)
+        guard !Task.isCancelled else {
+            return LargeThingCheck(protection: nil)
+        }
+
         // The look took a while: a folder above may be a link by now, and what
         // was found may be another's, when one took its place.
         if let protection = LargeThingProtection(thing, policy: policy, places: self.largeThingsPlaces) {
