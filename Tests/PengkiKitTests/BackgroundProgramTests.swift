@@ -8,12 +8,15 @@ struct BackgroundProgramTests {
 
     /// An app of macOS's own in the fake home, and its program.
     private func app(_ name: String, hasWindow: Bool) throws -> String {
+        try self.app(name, flags: ["LSUIElement": !hasWindow])
+    }
+
+    private func app(_ name: String, flags: [String: Any]) throws -> String {
         let contents = self.home.path("Applications/\(name).app/Contents")
         self.home.mkdir(contents)
-        let info: [String: Any] = ["CFBundleIdentifier": "com.example.\(name)", "LSUIElement": !hasWindow]
-        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        try PropertyListSerialization.data(fromPropertyList: flags, format: .xml, options: 0)
             .write(to: URL(filePath: "\(contents)/Info.plist"))
-        return "\(contents)/MacOS/\(name)"
+        return "\(contents)/MacOS/\(FileSystem.basename(name))"
     }
 
     @Test
@@ -26,16 +29,34 @@ struct BackgroundProgramTests {
     }
 
     @Test
+    func `an app is one when it says so in either way, as a yes or as text`() throws {
+        let program = BackgroundProgram(applications: [self.home.path("Applications")])
+        #expect(try program.matches(self.app("Time Machine", flags: ["LSUIElement": "1"])))
+        #expect(try program.matches(self.app("Dock Extra", flags: ["LSUIElement": "YES"])))
+        #expect(try program.matches(self.app("Agent", flags: ["LSBackgroundOnly": true])))
+        #expect(try !program.matches(self.app("Helper", flags: ["LSBackgroundOnly": "0"])))
+        #expect(try !program.matches(self.app("Installer", flags: [:])))
+    }
+
+    @Test
+    func `an app inside another speaks for itself`() throws {
+        let program = BackgroundProgram(applications: [self.home.path("Applications")])
+        #expect(try !program.matches(self.app("Weather", hasWindow: true)))
+        #expect(try program.matches(self.app("Weather.app/Contents/Library/WeatherMenu", hasWindow: false)))
+    }
+
+    @Test
     func `macOS's helpers are, and another maker's app isn't, whatever it says`() throws {
         #expect(BackgroundProgram().matches("/usr/libexec/photolibraryd"))
+        #expect(BackgroundProgram().matches("/System/Library/CoreServices/launchservicesd"))
         #expect(BackgroundProgram().matches("/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder"))
         #expect(try !BackgroundProgram().matches(self.app("Sync", hasWindow: false)))
     }
 
-    @Test
-    func `an app with a window in macOS's own folder of utilities isn't one`() {
-        let utilities = "/System/Library/CoreServices/Applications"
-        #expect(!BackgroundProgram().matches("\(utilities)/Archive Utility.app/Contents/MacOS/Archive Utility"))
+    @Test(arguments: ["Applications/Archive Utility", "Installer"])
+    func `an app with a window that macOS keeps among its services isn't one`(_ app: String) {
+        let program = "/System/Library/CoreServices/\(app).app/Contents/MacOS/\(FileSystem.basename(app))"
+        #expect(!BackgroundProgram().matches(program))
     }
 
     @Test(arguments: ["Cryptexes", "Volumes/Preboot/Cryptexes", "Volumes/Preboot/Cryptexes/Incoming"])
