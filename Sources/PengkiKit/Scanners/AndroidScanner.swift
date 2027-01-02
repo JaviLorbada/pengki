@@ -1,8 +1,8 @@
 import Foundation
 
 /// Android Studio installs; the SDK's system images, platforms, build tools
-/// and other parts; emulators; and Gradle's shared caches. Listed, never
-/// deleted.
+/// and other parts; emulators; and Gradle's shared caches. A scan only lists
+/// them.
 ///
 /// Built like the item scanners: everything inside home passes the path
 /// policy and is measured with the context's measurer, so a clean step can

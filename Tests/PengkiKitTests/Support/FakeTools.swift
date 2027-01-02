@@ -27,6 +27,7 @@ final class FakeTools: @unchecked Sendable {
     var customDerivedData = ""
     var selectedDeveloperDirectory = ""
     var running: Set<DeveloperApp> = []
+    var gradleUse = GradleUse()
     var lastUsed: [String: Date] = [:]
     /// Finder's free space in bytes, nil to fall back to `df`'s figure.
     var freeBytes: Int64?
@@ -60,6 +61,7 @@ final class FakeTools: @unchecked Sendable {
             git: gitClient,
             runningApps: FakeRunningApps(log: self.log, running: self.running),
             openFiles: Tools.unavailable.openFiles,
+            gradleUsers: FakeGradleUsers(use: self.gradleUse),
             lastUsedDates: FakeLastUsed(dates: self.lastUsed),
             trash: LoggingTrash(trash: FolderTrash(folder: self.trashFolder), log: self.log),
             freeSpace: FakeFreeSpace(bytes: self.freeBytes),
@@ -188,6 +190,14 @@ struct FakeRunningApps: RunningAppsChecking {
     func isRunning(_ app: DeveloperApp) async -> Bool {
         self.log.record("pgrep -xq \(app.rawValue)")
         return self.running.contains(app)
+    }
+}
+
+struct FakeGradleUsers: GradleUsersReading {
+    let use: GradleUse
+
+    func isRunning(_ user: GradleUser) async -> Bool? {
+        self.use.unknown.contains(user) ? nil : self.use.running.contains(user)
     }
 }
 
