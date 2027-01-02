@@ -112,4 +112,50 @@ struct ScanModelChangeTests {
         #expect(waited && turns == 1, "it had no turn")
         #expect(measured.isEmpty)
     }
+
+    @Test
+    func `the Android and agents' lists leave out what went along, and have it again once back`() async throws {
+        self.fake.write(300, to: ".android/avd/Pixel.avd")
+        self.fake.write(200, to: ".codex/sessions")
+        let store = InMemoryScanStore()
+        let scan = self.fake.scanModel(store: store)
+        scan.scan()
+        await Condition { !scan.isScanTaskRunning && scan.lastScan != nil }.met()
+        let home = try #require(scan.policy).homeReal
+        let aside = "\(self.fake.home.root)/aside"
+        #expect(scan.android?.all.count == 1 && scan.agents?.map(\.name) == ["Codex"])
+
+        for folder in [".android", ".codex"].map({ "\(home)/\($0)" }) {
+            let listed = scan.listed(inside: folder)
+            #expect(await scan.change(listed) { _ in self.move(folder, to: aside) })
+            #expect(scan.android?.all.isEmpty == folder.hasSuffix(".android"))
+            #expect(scan.agents?.isEmpty == folder.hasSuffix(".codex"))
+            let saved = store.load(home: home)
+            #expect(saved?.android == scan.android && saved?.agents == scan.agents, "for the next launch")
+            #expect(!scan.isLoadingAndroid && !scan.isLoadingAgents)
+
+            #expect(await scan.change(listed) { _ in self.move(aside, to: folder) })
+            #expect(scan.android?.all.count == 1 && scan.agents?.map(\.name) == ["Codex"])
+        }
+    }
+
+    @Test
+    func `a row whose folder is in the Trash already removes nothing, and nothing counts as cleaned`() async throws {
+        let emulator = self.fake.write(300, to: ".android/avd/Pixel.avd")
+        let other = self.fake.write(200, to: ".android/avd/Tablet.avd")
+        let scan = self.fake.scanModel()
+        scan.scan()
+        await Condition { !scan.isScanTaskRunning && scan.lastScan != nil }.met()
+        #expect(self.move(emulator, to: "\(self.fake.home.root)/aside"))
+
+        let window = FakeNavigation(.androidSDK)
+        let preferences = Preferences(storage: InMemoryPreferencesStore())
+        let android = AndroidViewModel(window: window, scan: scan, preferences: preferences, finder: self.fake.finder)
+        let stale = try #require(android.entries.first)
+        android.select(stale)
+        android.reveal(stale)
+        #expect(self.fake.finder.revealed == [stale.path], "all that a row does")
+        #expect(FileManager.default.fileExists(atPath: "\(other)/blob"))
+        #expect(self.fake.record.lines.isEmpty)
+    }
 }

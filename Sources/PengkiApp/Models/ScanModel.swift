@@ -371,26 +371,9 @@ extension ScanModel {
 // MARK: Removing a listing
 
 extension ScanModel {
-    /// Removes a worktree, takes it off the list and lists the extras again. One
-    /// that got another disk stays, and its row says so.
-    func removeWorktree(_ worktree: GitWorktree, accepting accepted: WorktreeLoss) async -> WorktreeRemoval {
-        var removal = WorktreeRemoval.failed
-        await self.removeListing { engine in
-            removal = await engine.removeWorktree(worktree, accepting: accepted)
-            guard removal.isGone else {
-                return false
-            }
-
-            let others = self.extras?.worktrees.filter { $0.id != worktree.id } ?? []
-            withAnimation(Motion.animation()) { self.extras = self.extras?.replacing(worktrees: others) }
-            return true
-        }
-        if case let .holdsMore(loss) = removal, let worktrees = self.extras?.worktrees {
-            self.extras = self.extras?.replacing(worktrees: worktrees.map {
-                $0.id == worktree.id ? $0.replacing(mountedDisks: loss.mountedDisks) : $0
-            })
-        }
-        return removal
+    /// Shows `worktrees` in place of those listed.
+    func show(worktrees: [GitWorktree]) {
+        self.extras = self.extras?.replacing(worktrees: worktrees)
     }
 
     /// Lets `remove` work when nothing else has the rows, then measures and
@@ -418,7 +401,23 @@ extension ScanModel {
         withAnimation(Motion.animation()) { self.extras = fresh }
         self.isLoadingExtras = false
         self.isLoadingWorktrees = false
-        self.savedScan?.keep(extras: self.extras)
+        self.savedScan?.update { $0.extras = self.extras }
+    }
+
+    func listAndroidAgain(_ engine: Engine) async {
+        self.isLoadingAndroid = true
+        let fresh = await engine.android()
+        withAnimation(Motion.animation()) { self.android = fresh }
+        self.isLoadingAndroid = false
+        self.savedScan?.update { $0.android = fresh }
+    }
+
+    func listAgentsAgain(_ engine: Engine) async {
+        self.isLoadingAgents = true
+        let fresh = await engine.agents()
+        withAnimation(Motion.animation()) { self.agents = fresh }
+        self.isLoadingAgents = false
+        self.savedScan?.update { $0.agents = fresh }
     }
 }
 

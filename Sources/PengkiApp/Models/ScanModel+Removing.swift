@@ -1,4 +1,5 @@
 import PengkiKit
+import SwiftUI
 
 /// Removing what a scan listed, one at a time, putting worktrees back, and
 /// moving what else is big.
@@ -21,6 +22,28 @@ extension ScanModel {
 
     func loss(of worktree: GitWorktree) async -> WorktreeLoss? {
         await self.engine?.loss(of: worktree)
+    }
+
+    /// Removes a worktree, takes it off the list and lists the extras again. One
+    /// that got another disk stays, and its row says so.
+    func removeWorktree(_ worktree: GitWorktree, accepting accepted: WorktreeLoss) async -> WorktreeRemoval {
+        var removal = WorktreeRemoval.failed
+        await self.removeListing { engine in
+            removal = await engine.removeWorktree(worktree, accepting: accepted)
+            guard removal.isGone else {
+                return false
+            }
+
+            let others = self.extras?.worktrees.filter { $0.id != worktree.id } ?? []
+            withAnimation(Motion.animation()) { self.show(worktrees: others) }
+            return true
+        }
+        if case let .holdsMore(loss) = removal, let worktrees = self.extras?.worktrees {
+            self.show(worktrees: worktrees.map {
+                $0.id == worktree.id ? $0.replacing(mountedDisks: loss.mountedDisks) : $0
+            })
+        }
+        return removal
     }
 
     /// Puts worktrees back from the Trash, then lists the extras again.
@@ -51,6 +74,12 @@ extension ScanModel {
         }
         if listed.hasExtras {
             await self.listExtrasAgain(engine)
+        }
+        if listed.hasAndroid {
+            await self.listAndroidAgain(engine)
+        }
+        if listed.hasAgents {
+            await self.listAgentsAgain(engine)
         }
     }
 
