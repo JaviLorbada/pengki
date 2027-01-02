@@ -18,6 +18,8 @@ struct BiteChews {
     /// The longest the bites the clean has got ahead by take to go in.
     private let catchUp = 0.6
     private let jolting = 0.2
+    /// How long a chunk takes to lose the ring's full width.
+    private let thinning = 0.12
 
     /// When everything has stopped moving.
     var settled: TimeInterval {
@@ -101,6 +103,18 @@ struct BiteChews {
                 y: origin.y + direction.dy * 18 * eased - 4 * eased,
             ))
         return (transform: transform, opacity: 1 - progress * progress)
+    }
+
+    /// How much of the ring's full width bite `bite`'s chunk still has over
+    /// its own at `now`: all of it as it tears off, as what it was part of
+    /// was drawn, then less and less, so it doesn't turn thin at once.
+    func fullness(of bite: Int, at now: TimeInterval) -> Double {
+        guard let age = self.age(of: bite, at: now) else {
+            return 1
+        }
+
+        let progress = min(1, age / self.thinning)
+        return 1 - progress * progress * (3 - 2 * progress)
     }
 
     /// How far what is left has jolted at `now` toward the latest bite,

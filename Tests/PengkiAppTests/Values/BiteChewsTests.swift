@@ -144,4 +144,13 @@ struct BiteChewsTests {
         #expect((pulls.max() ?? 0) <= 1.4, "no further than with one bite")
         #expect(pulls.last == 0)
     }
+
+    @Test
+    func `a chunk is as wide as the ring when it tears off, then thins little by little`() {
+        let chews = BiteChews().taking(1, at: 0)
+        let widths = (0...24).map { chews.fullness(of: 1, at: Double($0) / 120) }
+        #expect(widths.first == 1)
+        #expect(widths.last == 0)
+        #expect(zip(widths, widths.dropFirst()).allSatisfy { $1 <= $0 && $0 - $1 < 0.15 })
+    }
 }
