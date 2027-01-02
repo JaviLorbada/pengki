@@ -71,11 +71,11 @@ struct PanelRingView: View {
                         return RingMeal(bites: meal.bites, isCleaning: isOpen, cleanNumber: meal.cleanNumber)
                     },
                 )
-                .transformPreference(BitesMoveKey.self) { $0 = $0 || isCleaning }
             }
-            .onPreferenceChange(BitesMoveKey.self) { moves in
-                if !moves {
-                    self.closedAfter = self.cleanNumber
+            // By the clean's number, as the ring may never draw a short one running.
+            .backgroundPreferenceValue(BitesMoveKey.self) { moves in
+                Color.clear.onChange(of: isCleaning || moves ? nil : self.cleanNumber) { _, settled in
+                    self.closedAfter = settled ?? self.closedAfter
                 }
             }
             .animation(isEaten ? nil : Motion.closing(after: 0), value: isEaten)
