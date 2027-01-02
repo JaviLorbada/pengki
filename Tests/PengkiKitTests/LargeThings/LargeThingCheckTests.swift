@@ -60,6 +60,30 @@ struct LargeThingCheckTests {
         #expect(await self.engine.check(self.thing(name)).protection == .moved)
     }
 
+    /// The search gives the paths. `mkdir` keeps an accent the way it is
+    /// written, which FileManager doesn't.
+    @Test(arguments: ["V\u{ED}deos", "Vi\u{301}deos"])
+    func `one with accents that the search found can go, in a home written in another case`(
+        _ name: String,
+    ) async throws {
+        let folder = self.path("Work/\(name)")
+        self.mac.home.mkdir(self.path("Work"))
+        #expect(unsafe mkdir(folder, 0o755) == 0)
+        #expect(unsafe mkdir("\(folder)/\(name)", 0o755) == 0)
+        for file in 1...6 {
+            self.mac.home.writeZeros("\(folder)/\(name)/\(file)", kilobytes: 50)
+        }
+        var config = self.engine.config
+        config.home = self.mac.home.outside("HOME")
+        config.libraryDirectory = self.mac.home.outside("Library")
+        config.largeThingKilobytes = 100
+        let engine = try Engine(config: config, tools: self.mac.tools.tools)
+
+        let found = try #require(await engine.largeThings(besides: [])?.things.first)
+        #expect(found.path.bytesEqual("\(folder)/\(name)"))
+        #expect(await engine.check(found).canGo)
+    }
+
     @Test
     func `nothing of macOS's, and nothing behind a link can be picked`() async {
         let shared = self.mac.home.fill(self.mac.home.outside("Library/Audio/Kite"))
