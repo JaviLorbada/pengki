@@ -61,6 +61,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
     @ObservationIgnored var onFinished: (() -> Void)?
     /// An item is about to be measured again, as something it lists moved.
     @ObservationIgnored var onMeasuringAgain: ((Item) -> Void)?
+    /// It was, and its row has what it lists now.
+    @ObservationIgnored var onMeasuredAgain: ((Item) -> Void)?
 
     private let environment: [String: String]
     private let dependencies: Dependencies

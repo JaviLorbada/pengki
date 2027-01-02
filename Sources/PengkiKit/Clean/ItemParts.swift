@@ -174,6 +174,16 @@ extension ItemResult {
         return self.uncountedFolder(path) != nil
     }
 
+    /// Whether `part` is still one to pick. A folder may have gone since; the
+    /// shared caches and the rest of DerivedData are always there.
+    public func lists(_ part: ItemPart) -> Bool {
+        guard case .folder = part else {
+            return true
+        }
+
+        return self.parts.contains(part) || self.isUncounted(part)
+    }
+
     /// The Xcode archives in `part`, when it is a folder.
     public func archives(in part: ItemPart) -> [XcodeArchive] {
         guard case let .folder(path) = part else {

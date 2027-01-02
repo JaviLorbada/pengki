@@ -44,6 +44,7 @@ extension ScanModel {
         for item in self.scanOrder where listed.items.contains(item) {
             self.onMeasuringAgain?(item)
             await self.measureAgain(item)
+            self.onMeasuredAgain?(item)
         }
         if !listed.items.isEmpty {
             self.saveScan()
