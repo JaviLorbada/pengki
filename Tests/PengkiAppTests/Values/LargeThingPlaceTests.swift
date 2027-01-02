@@ -30,6 +30,12 @@ struct LargeThingPlaceTests {
     }
 
     @Test
+    func `in a sentence only the home folder changes its words`() {
+        #expect(LargeThingPlace(of: "/h/me/Trip", home: "/h/me").inSentence == "your home folder")
+        #expect(LargeThingPlace(of: "/h/me/Movies/Trip", home: "/h/me").inSentence == "Movies")
+    }
+
+    @Test
     func `without a home folder a path stays whole`() {
         #expect(LargeThingPlace(of: "/h/me/Movies/Trip", home: "").title == "/h/me/Movies")
     }
