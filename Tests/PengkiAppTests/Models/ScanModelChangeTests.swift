@@ -53,6 +53,42 @@ struct ScanModelChangeTests {
     }
 
     @Test
+    func `a folder git can't answer for any more leaves the total, and a note says so once`() async throws {
+        let work = "\(self.fake.home.path)/Work"
+        for package in ["Trip", "Other"] {
+            self.fake.write(100, to: "Work/\(package)/.build")
+            FileManager.default.createFile(atPath: "\(work)/\(package)/Package.swift", contents: Data())
+        }
+        let scan = self.fake.scanModel(projectFolders: work)
+        scan.scan()
+        await Condition { !scan.isScanTaskRunning && scan.lastScan != nil }.met()
+        #expect(scan.rows[.swiftpmBuilds]?.kilobytes == 200)
+        #expect(scan.warnings.isEmpty)
+
+        // A repository since the scan, and this Mac's git fails.
+        self.fake.write(1, to: "Work/Other/.git")
+        let policy = try #require(scan.policy)
+        let trip = "\(policy.homeReal)/Work/Trip"
+        let aside = "\(self.fake.home.root)/aside"
+        let listed = scan.listed(inside: trip)
+        let note = "Skipped \(policy.tilde("\(policy.homeReal)/Work/Other/.build")): "
+            + "couldn't check whether git tracks it."
+        #expect(await scan.change(listed) { _ in self.move(trip, to: aside) })
+        let row = try #require(scan.rows[.swiftpmBuilds])
+        #expect(!row.isLive && row.kilobytes == 0)
+        #expect(scan.warnings == [note])
+
+        scan.scan()
+        await Condition { !scan.isScanTaskRunning && !scan.isScanning }.met()
+        #expect(scan.rows[.swiftpmBuilds]?.result == row.result, "a scan says the same")
+        #expect(scan.warnings == [note])
+
+        #expect(await scan.change(listed) { _ in self.move(aside, to: trip) })
+        #expect(scan.rows[.swiftpmBuilds]?.kilobytes == 100)
+        #expect(scan.warnings == [note])
+    }
+
+    @Test
     func `nothing moves while a clean has the rows, and nothing is measured when nothing moved`() async {
         self.fake.writeFourItems()
         let scan = self.fake.scanModel()

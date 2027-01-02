@@ -92,12 +92,15 @@ public struct Engine: Sendable {
         }
     }
 
-    /// Measures one item again, as a scan does, and tells nothing else: the
-    /// scan before said what it warns of. For a row whose folders changed.
+    /// Measures one item again, as a scan does, with its warnings: git may not
+    /// answer now for a folder it answered for in the scan. Tells nothing else.
+    /// For a row whose folders changed.
     public func measure(_ item: Item, _ options: ScanOptions = .interactive) -> AsyncStream<ScanEvent> {
         AsyncStream { continuation in
             let task = Task(priority: options.priority) {
-                let context = self.listingContext(concurrentFolders: options.concurrentFolders)
+                let context = self.listingContext(concurrentFolders: options.concurrentFolders) {
+                    continuation.yield(.warning($0))
+                }
                 _ = await ScanRun(context: context, items: [item], events: continuation).measure(item)
                 continuation.finish()
             }
@@ -168,7 +171,10 @@ public struct Engine: Sendable {
         await AndroidScanner().scan(in: self.listingContext())
     }
 
-    private func listingContext(concurrentFolders: Int = 1) -> ScanContext {
+    private func listingContext(
+        concurrentFolders: Int = 1,
+        warn: @escaping @Sendable (String) -> Void = { _ in },
+    ) -> ScanContext {
         ScanContext(
             config: self.config,
             policy: self.policy,
@@ -176,7 +182,7 @@ public struct Engine: Sendable {
             roots: self.policy.projectFolders(self.config.projectDirectories).roots,
             measurer: self.measurer,
             concurrentFolders: concurrentFolders,
-            warn: { _ in },
+            warn: warn,
         )
     }
 

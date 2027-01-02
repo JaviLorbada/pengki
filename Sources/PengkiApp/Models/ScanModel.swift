@@ -255,7 +255,8 @@ final class ScanModel: ScanResults, Listings, ScanRows, Scanning, ScanStopping, 
                 }
             }
         case let .warning(message):
-            self.warnings.append(message)
+            // An item measured again can warn of what its scan did.
+            self.warnings += self.warnings.contains(message) ? [] : [message]
         case let .finished(result):
             self.pendingProgress[result.item] = nil
             withAnimation(Motion.animation(.easeInOut(duration: 0.4))) {
