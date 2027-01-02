@@ -71,11 +71,12 @@ struct LargeThingLook: Sendable {
     }
 
     private func contents(of path: String, _ seen: Seen) -> LargeThingContents {
+        // A walk gives a folder it can't read twice, such as a `.git`.
         let below = { (paths: [String]) in
             paths
                 .filter { $0.hasBytePrefix("\(path)/") }
                 .map { $0.removingPrefix("\(path)/") }
-                .sortedBytewise()
+                .sortedUniqueBytewise()
         }
         return LargeThingContents(
             kilobytes: (seen.blocks + 1) / 2,
