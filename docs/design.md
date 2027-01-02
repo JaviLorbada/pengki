@@ -185,8 +185,10 @@ line up. Quitting Xcode first stays an alert: it is one short question.
 What else is big goes one at a time, and its sheet has the same measures. The title
 names the thing. The line under it says how much, in which folder, and that it can be
 put back. Then a sentence beside the caution sign for each thing to know first: a
-program that has it open, an app that loses what it keeps there, a git repository or
-an Xcode archive that goes too, and a part that Pengki couldn't look at. None of them
+program that has it open, a cloud it goes from too, an app that loses what it keeps
+there, a git repository or an Xcode archive that goes too, and a part that Pengki
+couldn't look at. A library of Photos, Mail or Messages says what is in it, and that
+Pengki can't tell whether iCloud still has it. None of them
 stops anyone. Most things have none of these, so the sheet is often three lines.
 
 It always goes to the Trash, whatever the Trash toggle says. So by the rule below,

@@ -17,6 +17,9 @@ public struct LargeThingContents: Sendable, Equatable {
     public let isComplete: Bool
     /// The programs that have it or something in it open, or run from it, sorted.
     public internal(set) var programs: [String]
+    /// The cloud that keeps it too, such as "iCloud" or "Dropbox": it goes
+    /// from there as well. Nil for one only on this Mac.
+    public internal(set) var cloud: String?
 
     public init(
         kilobytes: Int64,
@@ -26,6 +29,7 @@ public struct LargeThingContents: Sendable, Equatable {
         archives: [String] = [],
         isComplete: Bool = true,
         programs: [String] = [],
+        cloud: String? = nil,
     ) {
         self.kilobytes = kilobytes
         self.isRepository = isRepository
@@ -34,6 +38,7 @@ public struct LargeThingContents: Sendable, Equatable {
         self.archives = archives
         self.isComplete = isComplete
         self.programs = programs
+        self.cloud = cloud
     }
 
     /// How much of it Pengki could measure; nil when that is none of it, never
@@ -52,5 +57,6 @@ public struct LargeThingContents: Sendable, Equatable {
             || !Set(self.repositories).isSubset(of: told.repositories)
             || !Set(self.archives).isSubset(of: told.archives)
             || !Set(self.programs).isSubset(of: told.programs)
+            || (self.cloud != nil && self.cloud != told.cloud)
     }
 }
