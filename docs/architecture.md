@@ -368,6 +368,13 @@ mark and no total can hold it.
 - `LargeThingLook` goes all through one thing, for a question to say what goes with
   it: its whole size, and the git repositories and Xcode archives in it. It also says
   when there was a part that Pengki couldn't see, or another disk mounted in it.
+- `LargeThingProtection` is its own policy, apart from `PathPolicy`. Only what is in
+  the home folder or an applications folder can go. What macOS keeps and what only an
+  administrator can move have to stay. So do the folders that macOS and apps expect, the
+  Trash, a repository's `.git` on its own, other disks, and a thing that macOS gives no
+  answer about. What someone may lose is no reason to refuse. A program that has the
+  thing open isn't either, nor is a part that Pengki can't read, or all of it: the
+  question says so, and the person decides. `Engine.check(_:)` asks all of this.
 
 ## Seams
 

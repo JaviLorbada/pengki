@@ -15,6 +15,8 @@ public struct LargeThingContents: Sendable, Equatable {
     /// Whether Pengki looked all through it. When it couldn't, there may be a
     /// repository or an archive it didn't see.
     public let isComplete: Bool
+    /// The programs that have it or something in it open, or run from it, sorted.
+    public internal(set) var programs: [String]
 
     public init(
         kilobytes: Int64,
@@ -23,6 +25,7 @@ public struct LargeThingContents: Sendable, Equatable {
         isArchive: Bool = false,
         archives: [String] = [],
         isComplete: Bool = true,
+        programs: [String] = [],
     ) {
         self.kilobytes = kilobytes
         self.isRepository = isRepository
@@ -30,5 +33,6 @@ public struct LargeThingContents: Sendable, Equatable {
         self.isArchive = isArchive
         self.archives = archives
         self.isComplete = isComplete
+        self.programs = programs
     }
 }

@@ -88,6 +88,19 @@ struct LargeThingLookTests {
     }
 
     @Test
+    func `a repository whose history it can't read is named once`() async throws {
+        let home = FakeHome()
+        let trip = home.path("Work/Trip")
+        home.mkdir("\(trip)/Notes/.git")
+        unsafe chmod("\(trip)/Notes/.git", 0)
+        defer { unsafe chmod("\(trip)/Notes/.git", 0o755) }
+
+        let contents = try #require(await LargeThingLook().look(through: trip)).contents
+        #expect(contents.repositories == ["Notes"])
+        #expect(!contents.isComplete)
+    }
+
+    @Test
     func `a stopped look says nothing`() async {
         let home = FakeHome()
         let trip = home.fill(home.path("Work/Trip"))
