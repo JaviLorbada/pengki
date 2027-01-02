@@ -11,9 +11,12 @@ line. What it will and won't delete is in [safety.md](safety.md).
 
 ## Clean
 
-Pengki scans when it opens. Open its window again within an hour, and the last
-scan and your marks are still there. Mark items and press Clean at the bottom of
-the window, or click Clean on a row to clean that whole item.
+Pengki scans when it opens, unless you turn off "Scan when Pengki opens" in
+Settings. Open its window again less than an hour after the last scan, and that
+scan and your marks are still there. Pengki scans again if you stopped that scan,
+or changed the items or the project folders in Settings after it. Mark items and
+press Clean at the bottom of the window, or click Clean on a row to clean that
+whole item.
 
 - **Look at one cache.** Click it in the sidebar, the ring's inner circle or
   its legend: the list then has only its items, and so do Mark all, Mark none
