@@ -24,6 +24,32 @@ struct MarksModelTests {
     }
 
     @Test
+    func `an item measured again keeps the ticks of what it still lists`() {
+        let gone = UnrecognizedFolder(path: "/w/Gone", isRepository: false)
+        let left = UnrecognizedFolder(path: "/w/Left", isRepository: false)
+        let marks = MarksModel(scan: self.scan)
+        for folder in [gone, left] {
+            marks.setMarked(folder, of: .derivedData, true)
+        }
+        for part in [ItemPart.compilationCache, .other, .folder("/w/Gone-abc")] {
+            marks.setMarked(part, of: .derivedData, true)
+        }
+        marks.setMarked(.folder("/n"), of: .npmCache, true)
+        marks.markAll(in: nil)
+
+        self.scan.tally = Tally(measured: [
+            ItemResult(item: .derivedData, paths: ["/w"], kilobytes: 8, location: "/w", unrecognized: [left]),
+            ItemResult(.toolCaches, kilobytes: 0),
+        ])
+        marks.measuredAgain(.derivedData)
+        marks.measuredAgain(.toolCaches)
+        #expect(marks.markedFolders(of: .derivedData) == [left])
+        #expect(marks.markedParts(of: .derivedData) == [.compilationCache, .other])
+        #expect(marks.markedParts(of: .npmCache) == [.folder("/n")], "it wasn't measured again")
+        #expect(marks.marked == [.derivedData, .swiftpmCache, .npmCache])
+    }
+
+    @Test
     func `a clean of what is ticked leaves a part only when others are and it isn't`() {
         let marks = MarksModel(scan: self.scan)
         #expect(!marks.leaves(.other, of: .derivedData), "nothing is ticked, so Clean takes the item")

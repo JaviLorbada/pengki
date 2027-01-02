@@ -1,6 +1,7 @@
 import PengkiKit
 
-/// Removing what a scan listed, one at a time, and putting worktrees back.
+/// Removing what a scan listed, one at a time, putting worktrees back, and
+/// moving what else is big.
 extension ScanModel {
     /// Removes a runtime through simctl, then lists the extras again.
     /// Whether simctl removed it.
@@ -32,5 +33,31 @@ extension ScanModel {
             return returns.contains(.back) || returns.contains(.incomplete)
         }
         return returns
+    }
+
+    func change(_ listed: ListedInside, with change: (any WholeMac) async -> Bool) async -> Bool {
+        await self.takeRows(toMeasure: listed) { await change($0) }
+    }
+
+    /// Measures and lists again what is `listed`, after something in it moved.
+    func readAgain(_ listed: ListedInside, with engine: Engine) async {
+        for item in self.scanOrder where listed.items.contains(item) {
+            self.onMeasuringAgain?(item)
+            await self.measureAgain(item)
+            self.onMeasuredAgain?(item)
+        }
+        if !listed.items.isEmpty {
+            self.saveScan()
+        }
+        if listed.hasExtras {
+            await self.listExtrasAgain(engine)
+        }
+    }
+
+    /// Removes with `remove`, when nothing else has the rows, then lists the
+    /// extras again. Whether it removed anything.
+    @discardableResult
+    func removeListing(_ remove: (Engine) async -> Bool) async -> Bool {
+        await self.takeRows(toMeasure: ListedInside(hasExtras: true), remove)
     }
 }

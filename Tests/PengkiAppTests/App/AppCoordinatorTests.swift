@@ -32,6 +32,36 @@ struct AppCoordinatorTests {
     }
 
     @Test
+    func `a folder that went along with a big thing isn't ticked any more, and the others still are`() async throws {
+        let fake = FakeApp()
+        let work = "\(fake.home.path)/Work"
+        for package in ["Trip", "Other"] {
+            fake.write(200, to: "Work/\(package)/.build")
+            FileManager.default.createFile(atPath: "\(work)/\(package)/Package.swift", contents: Data())
+        }
+        fake.write(100, to: ".npm/_cacache")
+        let app = await fake.scannedApp(projectFolders: work)
+        let home = try #require(app.scan.policy).homeReal
+        let other = ItemPart.folder("\(home)/Work/Other/.build")
+        app.marks.setMarked(.folder("\(home)/Work/Trip/.build"), of: .swiftpmBuilds, true)
+        app.marks.setMarked(other, of: .swiftpmBuilds, true)
+        app.marks.markAll(in: nil)
+
+        func move(_ folder: String, to place: String) async -> Bool {
+            await app.scan.change(app.scan.listed(inside: folder)) { _ in
+                (try? FileManager.default.moveItem(atPath: folder, toPath: place)) != nil
+            }
+        }
+        #expect(await move("\(home)/Work/Trip", to: "\(fake.home.root)/Trip"))
+        #expect(app.marks.markedParts(of: .swiftpmBuilds) == [other])
+        #expect(app.marks.marked == [.swiftpmBuilds, .npmCache])
+
+        #expect(await move("\(home)/.npm", to: "\(fake.home.root)/npm"))
+        #expect(app.marks.marked == [.swiftpmBuilds], "nothing of npm's is left to clean")
+        #expect(app.marks.markedParts(of: .swiftpmBuilds) == [other], "it wasn't in that one")
+    }
+
+    @Test
     func `a new scan makes the look for what else is big due again`() async {
         let fake = FakeApp()
         let app = fake.scanningApp()

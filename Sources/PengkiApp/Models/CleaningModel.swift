@@ -68,7 +68,7 @@ final class CleaningModel: Cleaning {
     }
 
     /// The same for one item, about to be measured again.
-    private func setApart(_ item: Item) {
+    func setApart(_ item: Item) {
         let parts = self.partsCleans.removeValue(forKey: item)
         self.earlier.keep(item, parts: parts, folders: self.unrecognized.takeCleans(of: item))
     }

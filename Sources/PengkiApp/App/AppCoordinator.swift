@@ -236,6 +236,12 @@ final class AppCoordinator {
                 self?.overview.selectFirstIfNone()
             }
         }
+        self.scan.onMeasuringAgain = { [weak self] item in
+            self?.cleaning.setApart(item)
+        }
+        self.scan.onMeasuredAgain = { [weak self] item in
+            self?.marks.measuredAgain(item)
+        }
         self.scan.onFinished = { [weak self] in
             self?.checkGrowth()
         }

@@ -15,8 +15,9 @@ final class LargeThingsModel: LargeThingsFinding {
 
     private let source: any WholeMacGiving
     private let apps: any AppFinding
-    /// Where each one in the Trash is, until it is put back or the app quits.
-    @ObservationIgnored private var removed: [LargeThing.ID: CleanOutcome.Removed] = [:]
+    /// Where each one in the Trash is, and what Pengki listed in it, until it
+    /// is put back or the app quits.
+    @ObservationIgnored private var removed: [LargeThing.ID: (place: CleanOutcome.Removed, listed: ListedInside)] = [:]
     /// Those on their way back: a second Put Back would find them gone.
     @ObservationIgnored private var returning: Set<LargeThing.ID> = []
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -91,49 +92,54 @@ extension LargeThingsModel: LargeThingMoving {
 
     func moveToTrash(_ found: FoundThing, told: LargeThingCheck) async -> LargeThingRemoval? {
         // A look that saw it before it went would list it as if it were still there.
-        guard self.look == .ended, let mac = self.source.wholeMac else {
+        guard self.look == .ended else {
             return nil
         }
 
+        let listed = self.source.listed(inside: found.id)
         var removal: LargeThingRemoval?
-        await self.source.write {
-            let answer = await mac.moveToTrash(found.thing, told: told)
-            removal = answer
-            guard case let .moved(removed) = answer else {
-                return nil
-            }
+        _ = await self.source.change(listed) { mac in
+            await self.source.write {
+                let answer = await mac.moveToTrash(found.thing, told: told)
+                removal = answer
+                guard case let .moved(removed) = answer else {
+                    return nil
+                }
 
-            self.removed[found.id] = removed
-            self.setInTrash(true, found.id)
-            return removed.largeThingLine(by: .app, at: Date())
+                self.removed[found.id] = (removed, listed)
+                self.setInTrash(true, found.id)
+                return removed.largeThingLine(by: .app, at: Date())
+            }
+            return self.removed[found.id] != nil
         }
         return removal
     }
 
     func putBack(_ found: FoundThing) async -> PutBackOutcome? {
-        guard self.look == .ended, let removed = self.removed[found.id], let mac = self.source.wholeMac,
-              self.returning.insert(found.id).inserted
-        else {
+        guard self.look == .ended, let removed = self.removed[found.id], self.returning.insert(found.id).inserted else {
             return nil
         }
 
         defer { self.returning.remove(found.id) }
         var outcome: PutBackOutcome?
-        await self.source.write {
-            let answer = await mac.putBack(moved: removed)
-            outcome = answer
-            guard answer.restored.isEmpty else {
-                self.removed[found.id] = nil
-                self.setInTrash(false, found.id)
-                return removed.largeThingPutBackLine(by: .app, at: Date())
-            }
+        _ = await self.source.change(removed.listed) { mac in
+            await self.source.write {
+                let answer = await mac.putBack(moved: removed.place)
+                outcome = answer
+                guard answer.restored.isEmpty else {
+                    self.removed[found.id] = nil
+                    self.setInTrash(false, found.id)
+                    return removed.place.largeThingPutBackLine(by: .app, at: Date())
+                }
 
-            if !answer.missing.isEmpty || !answer.strays.isEmpty {
-                // Nothing Pengki knows of is there to put back any more.
-                self.removed[found.id] = nil
-                self.found.removeAll { $0.id == found.id }
+                if !answer.missing.isEmpty || !answer.strays.isEmpty {
+                    // Nothing Pengki knows of is there to put back any more.
+                    self.removed[found.id] = nil
+                    self.found.removeAll { $0.id == found.id }
+                }
+                return nil
             }
-            return nil
+            return outcome?.restored.isEmpty == false
         }
         return outcome
     }

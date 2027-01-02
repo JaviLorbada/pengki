@@ -66,6 +66,21 @@ final class MarksModel: Marking {
         self.marked.remove(item)
     }
 
+    /// `item` was measured again: what it doesn't list any more, as it moved,
+    /// can't be ticked, and neither can an item with nothing left to clean.
+    func measuredAgain(_ item: Item) {
+        guard let row = self.scan.tally.rows.first(where: { $0.item == item }), let result = row.result else {
+            return
+        }
+
+        if !row.isLive {
+            self.marked.remove(item)
+        }
+        self.partMarks[item] = self.partMarks[item]?.filter(result.lists)
+        let folders = Set(result.unrecognized?.map(\.path) ?? [])
+        self.folderMarks[item] = self.folderMarks[item]?.filter { folders.contains($0.path) }
+    }
+
     // MARK: Parts
 
     func markedParts(of item: Item) -> Set<ItemPart> {
