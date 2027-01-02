@@ -16,7 +16,7 @@ final class FakeWholeMac: WholeMac {
     var removal = LargeThingRemoval.stayed(warning: "")
     var putBack = PutBackOutcome()
     /// Run while a move or a Put Back is on its way.
-    var whileMoving: () -> Void = {}
+    var whileMoving: () async -> Void = {}
     /// What each move was told the question said.
     private(set) var told: [LargeThingCheck] = []
 
@@ -40,12 +40,12 @@ final class FakeWholeMac: WholeMac {
 
     func moveToTrash(_ thing: LargeThing, told: LargeThingCheck) async -> LargeThingRemoval {
         self.told.append(told)
-        self.whileMoving()
+        await self.whileMoving()
         return self.removal
     }
 
     func putBack(moved removed: CleanOutcome.Removed) async -> PutBackOutcome {
-        self.whileMoving()
+        await self.whileMoving()
         return self.putBack
     }
 }

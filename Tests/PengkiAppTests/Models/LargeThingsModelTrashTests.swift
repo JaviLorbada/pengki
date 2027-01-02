@@ -68,6 +68,25 @@ struct LargeThingsModelTrashTests {
     }
 
     @Test
+    func `a second Put Back while one is on its way does nothing, and what came back stays listed`() async throws {
+        let model = try await self.trashed()
+        let found = try #require(model.found.first)
+        var second: [PutBackOutcome?] = []
+        self.mac.whileMoving = {
+            self.mac.whileMoving = {}
+            // By then it has left the Trash.
+            self.mac.putBack = PutBackOutcome(failed: [found.id], missing: [found.id])
+            await second.append(model.putBack(found))
+            self.mac.putBack = PutBackOutcome(restored: [found.id])
+        }
+        #expect(await model.putBack(found)?.restored == [found.id])
+        #expect(second.count == 1 && second.first.flatMap(\.self) == nil)
+        #expect(model.found.map(\.thing) == [self.trip, self.old])
+        #expect(model.found.map(\.isInTrash) == [false, false])
+        #expect(self.source.lines.compactMap(\.change) == [9000, -9000])
+    }
+
+    @Test
     func `one that stayed changes nothing, and writes nothing down`() async throws {
         let model = await self.looked()
         self.mac.removal = .stayed(warning: "Skipped")

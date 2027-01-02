@@ -17,6 +17,8 @@ final class LargeThingsModel: LargeThingsFinding {
     private let apps: any AppFinding
     /// Where each one in the Trash is, until it is put back or the app quits.
     @ObservationIgnored private var removed: [LargeThing.ID: CleanOutcome.Removed] = [:]
+    /// Those on their way back: a second Put Back would find them gone.
+    @ObservationIgnored private var returning: Set<LargeThing.ID> = []
     @ObservationIgnored private var task: Task<Void, Never>?
     /// The number of the latest look: only that one changes this model.
     @ObservationIgnored private var latest = 0
@@ -109,10 +111,13 @@ extension LargeThingsModel: LargeThingMoving {
     }
 
     func putBack(_ found: FoundThing) async -> PutBackOutcome? {
-        guard self.look == .ended, let removed = self.removed[found.id], let mac = self.source.wholeMac else {
+        guard self.look == .ended, let removed = self.removed[found.id], let mac = self.source.wholeMac,
+              self.returning.insert(found.id).inserted
+        else {
             return nil
         }
 
+        defer { self.returning.remove(found.id) }
         var outcome: PutBackOutcome?
         await self.source.write {
             let answer = await mac.putBack(moved: removed)
