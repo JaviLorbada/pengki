@@ -104,14 +104,14 @@ struct BiteChews {
     }
 
     /// How far what is left has jolted at `now` toward the latest bite,
-    /// pulled `toward` it as its chunk tears off.
+    /// pulled `toward` it as its chunk tears off. When bites come faster than
+    /// it settles, the strongest pull holds, or it would jump back at each.
     func jolt(at now: TimeInterval, toward direction: CGVector) -> CGSize {
-        let done = self.done(at: now)
-        guard let age = self.age(of: done, at: now), age < self.jolting else {
-            return .zero
-        }
-
-        let pull = 1.4 * sin(.pi * age / self.jolting)
+        let pull = self.moving(at: now)
+            .compactMap { self.age(of: $0, at: now) }
+            .filter { $0 < self.jolting }
+            .map { 1.4 * sin(.pi * $0 / self.jolting) }
+            .max() ?? 0
         return CGSize(width: direction.dx * pull, height: direction.dy * pull)
     }
 }
